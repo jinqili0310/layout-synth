@@ -1,0 +1,137 @@
+/** Input validation (SPEC 2): the schema's shape rules and the limits of section 2.4, with one issue per break. */
+import { LIMITS, UNITS_PER_EM, pair } from './data';
+import { LayoutError, type PageIssue } from './errors';
+import { wordAdvance } from './text';
+import type { LayoutPage } from './types.generated';
+
+type Record_ = Record<string, unknown>;
+
+const RATIOS = new Set(['minor-third', 'major-third', 'perfect-fourth', 'augmented-fourth', 'perfect-fifth']);
+const ID = new RegExp(LIMITS.idPattern);
+const WORDS = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+( [\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+)*$/;
+const FIELDS: Readonly<Record<string, readonly string[]>> = {
+  text: ['id', 'kind', 'text', 'minWidth', 'maxWidth'],
+  heading: ['id', 'kind', 'level', 'text'],
+  image: ['id', 'kind', 'src', 'alt', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth'],
+};
+const MAX_WIDTH_BOUND = 100000;
+
+function isRecord(value: unknown): value is Record_ {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isInt(value: unknown, lo: number, hi: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= lo && value <= hi;
+}
+
+function isString(value: unknown, minLength: number, maxLength: number): value is string {
+  return typeof value === 'string' && value.length >= minLength && value.length <= maxLength;
+}
+
+function issue(rule: string, message: string, block?: string): PageIssue {
+  return block === undefined ? { rule, message } : { block, rule, message };
+}
+
+function heuristicIsValid(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const keys = Object.keys(value).sort().join(',');
+  if (value.kind === 'golden') return keys === 'kind';
+  return value.kind === 'modular' && keys === 'kind,ratio' && typeof value.ratio === 'string' && RATIOS.has(value.ratio);
+}
+
+function pageIssues(input: Record_): PageIssue[] {
+  const out: PageIssue[] = [];
+  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks'].includes(k));
+  if (extra.length > 0) out.push(issue('page.shape', `unknown page field ${extra.join(', ')}`));
+  if (input.format !== 'layout-page/1') out.push(issue('page.format', 'format must be "layout-page/1"'));
+  if (!heuristicIsValid(input.heuristic)) out.push(issue('page.heuristic', 'heuristic must be {"kind":"golden"} or {"kind":"modular","ratio":<a supported ratio>}'));
+  if (!Array.isArray(input.blocks)) out.push(issue('page.blocks', 'blocks must be an array'));
+  else if (input.blocks.length > LIMITS.maxBlocks) out.push(issue('page.blocks', `at most ${LIMITS.maxBlocks} blocks are allowed, got ${input.blocks.length}`));
+  return out;
+}
+
+function textIssue(block: Record_, maxChars: number, maxEm: readonly number[]): [string, string] | undefined {
+  const { text } = block;
+  if (typeof text !== 'string' || !WORDS.test(text)) return ['text.words', 'text must be words of supported characters separated by single spaces'];
+  if (text.length > maxChars) return ['text.length', `text has ${text.length} characters, the limit is ${maxChars}`];
+  const [num, den] = pair(maxEm, 'limits maxWordEm');
+  const wide = text.split(' ').find((word) => wordAdvance(word) * den > num * UNITS_PER_EM);
+  return wide === undefined ? undefined : ['text.word-width', `word "${wide.slice(0, 40)}" is wider than ${num}/${den} em`];
+}
+
+function imageIssue(block: Record_): [string, string] | undefined {
+  const { image } = LIMITS;
+  if (!isString(block.src, 1, 2048) || (block.alt !== undefined && !isString(block.alt, 0, 500))) return ['block.shape', 'src must be 1 to 2048 characters and alt at most 500'];
+  const aspect = block.aspect;
+  if (!Array.isArray(aspect) || aspect.length !== 2 || !aspect.every((v) => isInt(v, 1, image.aspectTermMax))) {
+    return ['image.aspect', `aspect must be two integers in 1..${image.aspectTermMax}`];
+  }
+  const [an, ad] = pair(aspect, 'aspect');
+  const [minN, minD] = pair(image.minAspect, 'limits minAspect');
+  const [maxN, maxD] = pair(image.maxAspect, 'limits maxAspect');
+  if (an * minD < minN * ad || an * maxD > maxN * ad) return ['image.aspect-range', `aspect ${an}:${ad} is outside ${minN}:${minD} to ${maxN}:${maxD}`];
+  const t = block.cropTolerance ?? image.cropToleranceDefault;
+  const [tLo, tHi] = pair(image.cropToleranceRange, 'limits cropToleranceRange');
+  if (!isInt(t, tLo, tHi)) return ['image.crop-tolerance', `cropTolerance must be an integer percent in ${tLo}..${tHi}`];
+  const [sqN, sqD] = pair(image.minCroppedAspect, 'limits minCroppedAspect');
+  if (an * (100 + t) * sqD < 100 * ad * sqN) return ['image.square-crop', `aspect ${an}:${ad} cannot be cropped to ${sqN}:${sqD} or wider within ${t}%`];
+  return undefined;
+}
+
+function widthIssue(block: Record_): [string, string] | undefined {
+  const { minWidthAtMost, maxWidthAtLeast } = LIMITS.boxWidth;
+  if (block.minWidth !== undefined && !isInt(block.minWidth, 0, minWidthAtMost)) return ['block.min-width', `minWidth must be an integer in 0..${minWidthAtMost}`];
+  if (block.maxWidth !== undefined && !isInt(block.maxWidth, maxWidthAtLeast, MAX_WIDTH_BOUND)) return ['block.max-width', `maxWidth must be an integer of at least ${maxWidthAtLeast}`];
+  return undefined;
+}
+
+function kindIssue(block: Record_): [string, string] | undefined {
+  if (block.kind === 'image') return imageIssue(block) ?? widthIssue(block);
+  if (block.kind === 'text') return textIssue(block, LIMITS.text.maxChars, LIMITS.text.maxWordEm) ?? widthIssue(block);
+  const [lo, hi] = pair(LIMITS.heading.levels, 'limits heading.levels');
+  if (!isInt(block.level, lo, hi)) return ['heading.level', `heading level must be an integer in ${lo}..${hi}`];
+  return textIssue(block, LIMITS.heading.maxChars, LIMITS.heading.maxWordEm);
+}
+
+function blockIssue(block: unknown, index: number, seen: Set<string>): PageIssue | undefined {
+  if (!isRecord(block)) return issue('block.shape', `block ${index} is not an object`);
+  const id = typeof block.id === 'string' ? block.id : `#${index}`;
+  if (typeof block.id !== 'string' || !ID.test(block.id)) return issue('block.id', `block ${index} has an id that does not match ${LIMITS.idPattern}`, id);
+  if (seen.has(block.id)) return issue('block.id-unique', `block id "${id}" is used more than once`, id);
+  seen.add(block.id);
+  const fields = typeof block.kind === 'string' ? FIELDS[block.kind] : undefined;
+  if (!fields) return issue('block.kind', 'kind must be "text", "heading" or "image"', id);
+  const extra = Object.keys(block).filter((k) => !fields.includes(k));
+  if (extra.length > 0) return issue('block.shape', `unknown field ${extra.join(', ')}`, id);
+  const found = kindIssue(block);
+  return found ? issue(found[0], found[1], id) : undefined;
+}
+
+/** Every rule of SPEC 2 the input breaks; empty when the page is valid. */
+export function validatePage(input: unknown): PageIssue[] {
+  if (!isRecord(input)) return [issue('page.shape', 'the page must be a JSON object')];
+  const out = pageIssues(input);
+  if (!Array.isArray(input.blocks) || out.some((i) => i.rule === 'page.blocks')) return out;
+  const seen = new Set<string>();
+  input.blocks.forEach((block, index) => {
+    const found = blockIssue(block, index, seen);
+    if (found) out.push(found);
+  });
+  return out;
+}
+
+function describe(issue: PageIssue): string {
+  return `${issue.block === undefined ? 'page' : `block "${issue.block}"`}: ${issue.rule}: ${issue.message}`;
+}
+
+/** The page, typed, or a LayoutError (code layout.invalid-page) listing every issue. */
+export function requireValidPage(input: unknown): LayoutPage {
+  const issues = validatePage(input);
+  if (issues.length > 0) {
+    const shown = issues.slice(0, 10).map(describe).join('; ');
+    const more = issues.length > 10 ? ` (and ${issues.length - 10} more)` : '';
+    throw new LayoutError('layout.invalid-page', `invalid page: ${shown}${more}`, issues);
+  }
+  // Safe: validatePage has just checked every field the LayoutPage type describes.
+  return input as LayoutPage;
+}

@@ -1,2 +1,10 @@
-export { LayoutError, solve } from './solve';
+export { LayoutError, type LayoutErrorCode, type PageIssue } from './errors';
+export { LANE_ORDER, PRESET_KEYS, presetFor, presetKey, type LaneName, type PresetData, type TierData } from './data';
+export { boxWidth, frameAt, frameRecord, type WidthFrame } from './frame';
+export { charsPerLine, countLines, measureText, wordAdvance, type LineCount, type MeasuredText } from './text';
+export { solve } from './solve';
+export { MAX_ROW_BOXES, MEASURE_RANGE, WEIGHTS } from './cost';
+export type { RowChoice } from './row';
+export { createSolver, layoutAt, serializeLayout, solveAt, type SolvedRow, type Solver, type WidthSolution } from './solver';
+export { requireValidPage, validatePage } from './validate';
 export type * from './types.generated';

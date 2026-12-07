@@ -397,6 +397,7 @@ more exist.
 - **Search (session 2).** Costs must be integers and ties broken by a fixed order so the layout is a pure
   function of the page. `split` in `presets.json` is the preferred two-way span ratio. Image row heights are
   free within the crop band, the cap and the baseline grid; text row heights within one line of slack.
+  Implemented: cost terms, weights, tie-break order and the single-width API are in `COST.md`.
 - **Pieces (session 3).** Pieces must not cross tier boundaries (the frame changes there). Row heights are step
   functions, so a piece needs no new break when only a height changes.
 - **Incremental (session 4).** Canonical form (5.2) makes insert-then-delete comparable byte for byte.
