@@ -1,0 +1,30 @@
+@font-face {
+  font-family: 'Inter Layout';
+  src: url('../../docs/layout/data/fonts/inter-latin-400-normal.woff') format('woff');
+  font-weight: 400;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; font: 13px/1.4 -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; color: #1f2328; }
+#shot { display: inline-block; padding: 12px; min-width: 360px; }
+.head { margin-bottom: 8px; max-width: 960px; }
+.title { font-weight: 600; font-size: 14px; }
+.meta { color: #59636e; }
+.verdict { margin-top: 4px; padding: 4px 8px; border-radius: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; }
+.verdict.ok { background: #dafbe1; color: #116329; }
+.verdict.bad { background: #ffebe9; color: #a40e26; }
+.clip { position: relative; overflow: hidden; border: 1px solid #d1d9e0; }
+.clip.cut::after { content: attr(data-cut); position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 4px; text-align: center; color: #59636e; background: linear-gradient(transparent, #fff 60%); }
+.stage { position: relative; transform-origin: 0 0; background: #f6f8fa; }
+.content { position: absolute; top: 0; bottom: 0; background: #fff; }
+.col { position: absolute; top: 0; bottom: 0; background: rgba(255, 0, 110, 0.05); }
+.box { position: absolute; border: 1px solid #afb8c1; background: #fff; overflow: hidden; }
+.box.heading { border-color: #8c959f; }
+.box.image { border: 0; opacity: 0.85; }
+.above { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: 2px 8px; text-align: center; color: #59636e; background: rgba(255, 255, 255, 0.9); }
+.box.hit { outline: 4px solid #d1242f; outline-offset: 2px; z-index: 2; }
+.label { position: absolute; right: 0; top: 0; padding: 0 4px; font: 11px/16px ui-monospace, Menlo, monospace; background: rgba(31, 35, 40, 0.7); color: #fff; z-index: 1; }
+.hit .label { background: #d1242f; }
+.text { font-family: 'Inter Layout'; font-weight: 400; font-kerning: none; font-variant-ligatures: none;
+  font-feature-settings: "kern" 0, "liga" 0, "calt" 0; letter-spacing: 0; word-spacing: 0; hyphens: manual; color: #1f2328; }
+.text .w { white-space: nowrap; }
+.note { position: absolute; left: 8px; top: 8px; color: #a40e26; font-weight: 600; }
