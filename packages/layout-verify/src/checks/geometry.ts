@@ -4,8 +4,9 @@
  */
 import type { Tier } from '../data';
 import { LIMITS } from '../data';
-import { breakLines, measureText, type LineBreak, type MeasuredText } from '../text';
+import { breakLines, measureText } from '../text';
 import type { Block, Box, Row, ViolationCode } from '../types';
+import { compositeNeed, isComposite, type PartNeed } from './composite';
 
 export type Emit = (code: ViolationCode, block: string | undefined, details: string) => void;
 
@@ -31,13 +32,24 @@ export function fillGrid(grid: Grid, w: number, tier: Tier, maxContentWidth: num
   }
 }
 
+/** Lines a text or composite box needs at a width, of `lineHeight` each (SPEC 4.3 and 2.5). */
+export type Need = (size: number, width: number, lineHeight: number) => PartNeed;
+
 interface BoxState {
   box: Box;
   block: Block | undefined;
-  text: MeasuredText | undefined;
+  need: Need | undefined;
   lineHeight: number;
   lastWidth: number;
-  last: LineBreak;
+  last: PartNeed;
+}
+
+/** The need function of a text, heading or composite block; undefined for images. */
+export function needOf(block: Block | undefined): Need | undefined {
+  if (!block || block.kind === 'image') return undefined;
+  if (isComposite(block)) return compositeNeed(block);
+  const text = measureText(block.text);
+  return (size, width) => breakLines(text, size, width);
 }
 
 export interface RowState {
@@ -50,9 +62,8 @@ export interface RowState {
 export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, Block>): RowState {
   const boxes = row.boxes.map((box): BoxState => {
     const block = blocks.get(box.block);
-    const text = block && block.kind !== 'image' ? measureText(block.text) : undefined;
     const lineHeight = block?.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
-    return { box, block, text, lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
+    return { box, block, need: needOf(block), lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
   });
   return { row, ok, boxes, cursor: 0 };
 }
@@ -66,9 +77,9 @@ export function heightAt(state: RowState, w: number): number {
 }
 
 function checkText(state: BoxState, width: number, height: number, emit: Emit): void {
-  if (!state.text) return;
+  if (!state.need) return;
   if (state.lastWidth !== width) {
-    state.last = breakLines(state.text, state.box.fontSize ?? 0, width);
+    state.last = state.need(state.box.fontSize ?? 0, width, state.lineHeight);
     state.lastWidth = width;
   }
   const { lines, overflow } = state.last;
@@ -92,7 +103,7 @@ function checkImage(block: Block, width: number, height: number, cap: number, em
 }
 
 function checkWidth(block: Block, width: number, emit: Emit): void {
-  if (block.kind === 'heading') return;
+  if (block.kind !== 'text' && block.kind !== 'image') return;
   if (width < (block.minWidth ?? 0)) emit('clip.width', block.id, `width ${width} is below minWidth ${block.minWidth}`);
   if (block.maxWidth !== undefined && width > block.maxWidth) emit('clip.width', block.id, `width ${width} is above maxWidth ${block.maxWidth}`);
 }

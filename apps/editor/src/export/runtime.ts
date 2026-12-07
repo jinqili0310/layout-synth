@@ -50,7 +50,8 @@ function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<strin
     const node = el('div', 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
     node.dataset.block = box.id;
     node.dataset.kind = block.kind;
-    node.appendChild(block.kind === 'image' ? imageNode(block, data.images) : textNode(box, block));
+    if (block.kind === 'image') node.appendChild(imageNode(block, data.images));
+    else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block));
     content.appendChild(node);
   }
   root.style.width = `${w}px`;

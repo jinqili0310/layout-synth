@@ -98,6 +98,7 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         const block = blocks.get(box.id);
         if (!block) return null;
         const mark = markOf(placeholders.get(box.id), box.id === editingId);
+        if (block.kind !== 'image' && block.kind !== 'text' && block.kind !== 'heading') return null;
         const node = block.kind === 'image' ? <ImageBox box={box} block={block} /> : <TextBox box={box} block={block} mark={mark} />;
         return (
           <div key={box.id} className="lp-hit" onMouseDown={() => onSelect(box.id)} onClick={() => block.kind !== 'image' && onEdit(box.id)}>

@@ -31,6 +31,7 @@ export function placeholderImage(seed: string, [an, ad]: readonly [number, numbe
 function toDocBlock(block: Block): DocBlock {
   if (block.kind === 'heading') return { id: block.id, kind: 'heading', level: block.level === 1 ? 1 : block.level === 2 ? 2 : 3, text: block.text };
   if (block.kind === 'image') return { ...block, src: placeholderImage(block.id, block.aspect) };
+  if (block.kind !== 'text') throw new Error(`random pages do not make ${block.kind} blocks yet`);
   return block;
 }
 

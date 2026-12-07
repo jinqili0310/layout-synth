@@ -1,0 +1,100 @@
+/**
+ * Height need of the composite blocks of SPEC 2.5, computed from the spec's parts table with the
+ * verifier's own text measurement. A part is a function from box width to its height in lines.
+ */
+import { LIMITS, UNITS_PER_EM } from '../data';
+import { breakLines, fits, measureText, wordAdvance } from '../text';
+import type { CompositeBlock } from '../types';
+
+/** Height of a part in lines of textLineHeight, and whether something in it is wider than its measure. */
+export interface PartNeed {
+  lines: number;
+  overflow: boolean;
+}
+
+type PartFn = (size: number, width: number, lineHeight: number) => PartNeed;
+
+/** `lines(x, i)`: x broken greedily at measure W - i*s - 1. */
+function textPart(text: string, insetEm: number): PartFn {
+  const measured = measureText(text);
+  return (size, width) => breakLines(measured, size, width - insetEm * size);
+}
+
+/** `chips(X, p)`: labels padded by p em each side, one em apart, broken greedily; each line is p+1 lines tall. */
+function chipPart(labels: readonly string[], padEm: number): PartFn {
+  const widths = labels.map((label) => wordAdvance(label) + 2 * padEm * UNITS_PER_EM);
+  return (size, width) => {
+    let rows = 0;
+    let used = -1;
+    let overflow = false;
+    for (const unit of widths) {
+      if (!fits(unit, size, width)) overflow = true;
+      if (used >= 0 && fits(used + UNITS_PER_EM + unit, size, width)) used += UNITS_PER_EM + unit;
+      else {
+        rows += 1;
+        used = unit;
+      }
+    }
+    return { lines: rows * (padEm + 1), overflow };
+  };
+}
+
+/** `display(x, i)`: one word at twice the text size, two lines tall. */
+function displayPart(word: string, insetEm: number): PartFn {
+  const doubled = 2 * wordAdvance(word);
+  return (size, width) => ({ lines: 2, overflow: !fits(doubled, size, width - insetEm * size) });
+}
+
+function blank(lines: number): PartFn {
+  return () => ({ lines, overflow: false });
+}
+
+const [PLOT_LO, PLOT_HI] = LIMITS.composite.plotLines;
+
+/** `plot`: floor(W / (3L)) lines, clamped to the plot range. */
+const plot: PartFn = (_size, width, lineHeight) => {
+  const lines = Math.floor(width / (LIMITS.composite.plotWidthLines * lineHeight));
+  return { lines: Math.min(PLOT_HI ?? 0, Math.max(PLOT_LO ?? 0, lines)), overflow: false };
+};
+
+const maybe = (text: string | undefined, insetEm: number): PartFn[] => (text === undefined ? [] : [textPart(text, insetEm)]);
+
+function partsOf(block: CompositeBlock): PartFn[] {
+  switch (block.kind) {
+    case 'list': return block.items.map((item) => textPart(item, 2));
+    case 'quote': return [textPart(block.text, 2), ...maybe(block.cite, 2)];
+    case 'qa': return [textPart(block.question, 0), textPart(block.answer, 0)];
+    case 'divider': return [blank(1)];
+    case 'buttons': return [chipPart(block.labels, 1)];
+    case 'menu': return [chipPart([block.brand, ...block.links], 0), blank(1)];
+    case 'card': return [blank(2), textPart(block.title, 2), textPart(block.text, 2), blank(1)];
+    case 'number': return [blank(1), displayPart(block.value, 0), textPart(block.label, 0)];
+    case 'price': return [blank(1), textPart(block.plan, 2), displayPart(block.amount, 2), ...maybe(block.period, 2),
+      ...block.features.map((feature) => textPart(feature, 2)), blank(1)];
+    case 'chart': return [textPart(block.title, 0), plot, blank(1)];
+    case 'rating': return [textPart(block.question, 0), blank(2)];
+    case 'steps': return [...maybe(block.title, 0), chipPart(block.steps, 1), blank(6)];
+    case 'form': return [textPart(block.title, 0), ...block.fields.map(() => blank(3)), chipPart([block.submit], 1)];
+    case 'footer': return [blank(1), textPart(block.text, 2), chipPart(block.links, 0), blank(1)];
+    case 'banner': return [blank(2)];
+  }
+}
+
+/** The block's need at a box width, in lines of `lineHeight`, as a function of (size, width, lineHeight). */
+export function compositeNeed(block: CompositeBlock): PartFn {
+  const parts = partsOf(block);
+  return (size, width, lineHeight) => {
+    let lines = 0;
+    let overflow = false;
+    for (const part of parts) {
+      const need = part(size, width, lineHeight);
+      lines += need.lines;
+      overflow ||= need.overflow;
+    }
+    return { lines, overflow };
+  };
+}
+
+export function isComposite(block: { kind: string }): block is CompositeBlock {
+  return block.kind !== 'text' && block.kind !== 'heading' && block.kind !== 'image';
+}

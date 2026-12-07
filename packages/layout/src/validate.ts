@@ -2,6 +2,7 @@
 import { LIMITS, UNITS_PER_EM, pair } from './data';
 import { LayoutError, type PageIssue } from './errors';
 import { wordAdvance } from './text';
+import { COMPOSITE_RULES, compositeIssue } from './validate-composite';
 import type { Block, LayoutPage } from './types.generated';
 
 type Record_ = Record<string, unknown>;
@@ -13,6 +14,7 @@ const FIELDS: Readonly<Record<string, readonly string[]>> = {
   text: ['id', 'kind', 'text', 'minWidth', 'maxWidth'],
   heading: ['id', 'kind', 'level', 'text'],
   image: ['id', 'kind', 'src', 'alt', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth'],
+  ...Object.fromEntries(Object.entries(COMPOSITE_RULES).map(([kind, rules]) => [kind, ['id', 'kind', ...Object.keys(rules)]])),
 };
 const MAX_WIDTH_BOUND = 100000;
 
@@ -88,6 +90,7 @@ function widthIssue(block: Record_): [string, string] | undefined {
 function kindIssue(block: Record_): [string, string] | undefined {
   if (block.kind === 'image') return imageIssue(block) ?? widthIssue(block);
   if (block.kind === 'text') return textIssue(block, LIMITS.text.maxChars, LIMITS.text.maxWordEm) ?? widthIssue(block);
+  if (typeof block.kind === 'string' && block.kind in COMPOSITE_RULES) return compositeIssue(block, block.kind);
   const [lo, hi] = pair(LIMITS.heading.levels, 'limits heading.levels');
   if (!isInt(block.level, lo, hi)) return ['heading.level', `heading level must be an integer in ${lo}..${hi}`];
   return textIssue(block, LIMITS.heading.maxChars, LIMITS.heading.maxWordEm);
@@ -100,7 +103,7 @@ function blockIssue(block: unknown, index: number, seen: Set<string>): PageIssue
   if (seen.has(block.id)) return issue('block.id-unique', `block id "${id}" is used more than once`, id);
   seen.add(block.id);
   const fields = typeof block.kind === 'string' ? FIELDS[block.kind] : undefined;
-  if (!fields) return issue('block.kind', 'kind must be "text", "heading" or "image"', id);
+  if (!fields) return issue('block.kind', `kind must be one of ${Object.keys(FIELDS).join(', ')}`, id);
   const extra = Object.keys(block).filter((k) => !fields.includes(k));
   if (extra.length > 0) return issue('block.shape', `unknown field ${extra.join(', ')}`, id);
   const found = kindIssue(block);

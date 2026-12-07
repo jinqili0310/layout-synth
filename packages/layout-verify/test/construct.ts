@@ -1,15 +1,14 @@
 /**
  * The all-alone layout L* of SPEC 8, built for tests: every block in a row of its own, headings in the
- * full lane, everything else in the text lane, images at the smallest baseline-snapped height the crop
+ * full lane, everything else (composites included, at their need) in the text lane, images at the smallest baseline-snapped height the crop
  * band allows. It stands in for a solver so the feasibility argument can be checked.
  */
 import { LIMITS, presetFor, type Preset, type Tier } from '../src/data';
-import { createGrid, fillGrid } from '../src/checks/geometry';
+import { createGrid, fillGrid, needOf, type Need } from '../src/checks/geometry';
 import { expectedFontSize } from '../src/checks/structure';
-import { breakLines, measureText, type MeasuredText } from '../src/text';
 import { presetKey, type Block, type FrameRange, type Layout, type Page, type Row } from '../src/types';
 
-function boxHeight(block: Block, measured: MeasuredText | undefined, width: number, tier: Tier, baseline: number): number {
+function boxHeight(block: Block, need: Need | undefined, width: number, tier: Tier, baseline: number): number {
   if (block.kind === 'image') {
     const an = block.aspect[0] ?? 1;
     const ad = block.aspect[1] ?? 1;
@@ -19,7 +18,7 @@ function boxHeight(block: Block, measured: MeasuredText | undefined, width: numb
   }
   const size = expectedFontSize(block, tier) ?? 0;
   const lineHeight = block.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
-  return measured ? breakLines(measured, size, width).lines * lineHeight : 0;
+  return need ? need(size, width, lineHeight).lines * lineHeight : 0;
 }
 
 function aloneRow(block: Block, tier: Tier, preset: Preset): Row {
@@ -27,11 +26,11 @@ function aloneRow(block: Block, tier: Tier, preset: Preset): Row {
   const { first, last } = tier.lanes[lane];
   const fontSize = expectedFontSize(block, tier);
   const grid = createGrid();
-  const measured = block.kind === 'image' ? undefined : measureText(block.text);
+  const need = needOf(block);
   const height: number[][] = [];
   for (let w = tier.minWidth; w <= tier.maxWidth; w++) {
     fillGrid(grid, w, tier, preset.maxContentWidth);
-    const h = boxHeight(block, measured, (grid.right[last] ?? 0) - (grid.left[first] ?? 0), tier, preset.baseline);
+    const h = boxHeight(block, need, (grid.right[last] ?? 0) - (grid.left[first] ?? 0), tier, preset.baseline);
     if (height.at(-1)?.[1] !== h) height.push([w, h]);
   }
   const box = { block: block.id, col: first, span: last - first + 1, ...(fontSize === undefined ? {} : { fontSize }) };

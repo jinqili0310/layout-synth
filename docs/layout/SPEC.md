@@ -52,6 +52,7 @@ Every block has an `id` (unique within the page) and a `kind`:
 | `text` | `text`, optional `minWidth`, `maxWidth` | A paragraph. |
 | `heading` | `level` (1 to 3), `text` | A heading. Headings have no width bounds: they always take the full lane. |
 | `image` | `src`, optional `alt`, `aspect` `[an, ad]`, optional `cropTolerance`, `minWidth`, `maxWidth` | An image with intrinsic aspect `an / ad` (width / height). |
+| composite | see 2.5 | A list, quote, question and answer, divider, buttons, menu bar, card, big number, price, chart, rating, step-by-step form, form, footer or moving banner. |
 
 Defaults: `minWidth` = 0, `maxWidth` = unbounded, `cropTolerance` = 15 (percent).
 
@@ -88,6 +89,50 @@ invalid page with a message naming the block and the rule; the verifier reports 
 `advance(word)` is defined in section 4. The last image rule means a portrait image is accepted only when its
 crop tolerance lets it be shown in a square box (a 3:4 photo needs `t >= 34`). Section 8 shows why each limit
 is needed.
+
+Composite blocks (2.5) have their own limits, in `limits.json` under `composite`: every word of their text is
+at most 8 em (`advance(word) <= 8 * U`); a **label** is words with `advance(label) <= 9 * U` (spaces included)
+and at most 40 characters; a **display word** is a single word with `2 * advance(word) <= 9 * U` (4.5 em) and at
+most 12 characters; the lengths and counts of the table in 2.5.
+
+### 2.5 Composite blocks
+
+A composite block is drawn as a stack of **parts**, top to bottom, all at the tier's `textSize` `s` and
+`textLineHeight` `L` (3.4), in a box of width `W`. `U` is `unitsPerEm`. A part is one of:
+
+| Part | Height | Overflow |
+| --- | --- | --- |
+| `lines(x, i)` | The words of `x` broken as in 4.3 at size `s` with measure `W - i*s - 1` (inset `i` em): `lines * L`. | A word overflows that measure. |
+| `chips(X, p)` | The labels `X` broken as in 4.3 at size `s` and measure `W - 1`, where each label is one unit of advance `advance(label) + 2*p*U` and the space between units is `U` (one em): `lines * (p + 1) * L`; 0 when `X` is empty. | A unit overflows the measure. |
+| `display(x, i)` | One line of the word `x` at size `2s`: `2L`. | `2 * advance(x) * s > (W - i*s - 1) * U`. |
+| `space(k)` | `k * L`. | Never. |
+| `plot` | `k * L` with `k = min(12, max(4, floor(W / (3L))))`. | Never. |
+
+A part listed with `?` is present only when its optional field is. The **need** of the box is the sum of its
+parts' heights; it is a multiple of `L`. Fields and parts (counts and lengths are inclusive; "words" are 2.2
+words of at most 8 em; "label" and "display word" are defined in 2.4):
+
+| Kind | Fields | Parts |
+| --- | --- | --- |
+| `list` | `style` (`bulleted` or `numbered`), `items`: 1 to 12 words of at most 300 characters | `lines(item, 2)` for each item |
+| `quote` | `text`: words, at most 1000; optional `cite`: words, at most 100 | `lines(text, 2)`, `lines(cite, 2)?` |
+| `qa` | `question`: words, at most 200; `answer`: words, at most 2000 | `lines(question, 0)`, `lines(answer, 0)` |
+| `divider` | none | `space(1)` |
+| `buttons` | `labels`: 1 to 3 labels | `chips(labels, 1)` |
+| `menu` | `brand`: label; `links`: 0 to 6 labels | `chips([brand, ...links], 0)`, `space(1)` |
+| `card` | `title`: words, at most 100; `text`: words, at most 500 | `space(2)`, `lines(title, 2)`, `lines(text, 2)`, `space(1)` |
+| `number` | `value`: display word; `label`: words, at most 200 | `space(1)`, `display(value, 0)`, `lines(label, 0)` |
+| `price` | `plan`: words, at most 60; `amount`: display word; optional `period`: words, at most 30; `features`: 0 to 8 words of at most 120 | `space(1)`, `lines(plan, 2)`, `display(amount, 2)`, `lines(period, 2)?`, `lines(feature, 2)` for each feature, `space(1)` |
+| `chart` | `title`: words, at most 100; `bars`: 1 to 12 of `{label, value}`, `label` a label, `value` an integer in `[0, 10^9]` | `lines(title, 0)`, `plot`, `space(1)` |
+| `rating` | `question`: words, at most 200 | `lines(question, 0)`, `space(2)` |
+| `steps` | optional `title`: words, at most 100; `steps`: 2 to 6 labels | `lines(title, 0)?`, `chips(steps, 1)`, `space(6)` |
+| `form` | `title`: words, at most 100; `fields`: 1 to 8 labels; `submit`: label | `lines(title, 0)`, `space(3)` for each field, `chips([submit], 1)` |
+| `footer` | `text`: words, at most 500; `links`: 0 to 6 labels | `space(1)`, `lines(text, 2)`, `chips(links, 0)`, `space(1)` |
+| `banner` | `items`: 1 to 8 labels | `space(2)` (the items scroll sideways and are clipped, so they never overflow) |
+
+Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
+icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines
+computed above, as in 4.4.
 
 ## 3. Frame
 
@@ -138,6 +183,7 @@ Every row is in exactly one lane and fills it (section 6, `fill.lane`). Space be
 
 - A text box's font size is `textSize` (16) and its line height `textLineHeight`.
 - A heading of level `l` has font size `headingSizes[l-1]` and line height `headingLineHeights[l-1]`.
+- A composite box (2.5) has font size `textSize` and line height `textLineHeight`.
 - Rows are separated vertically by `rowGap`, except that a row whose first box is a heading is preceded by
   `sectionGap` (the first row of a page has no gap above it).
 
@@ -300,7 +346,7 @@ rules hold by construction of the format; they are listed so that it is clear no
 | `input.schema` | The page does not match `page.schema.json`. |
 | `input.limit` | The page breaks a rule of section 2.4. |
 | `layout.schema` | The layout does not match `layout.schema.json`. |
-| `layout.format` | A step function does not start at its instance's `from`, is not strictly increasing, leaves the instance, or repeats a height; boxes are not in increasing `col`; `fontSize` is missing on a text or heading box or present on an image box; `frames` are not sorted by `from` or two adjacent entries have identical `frame` values; `rows` are not in the order of 5.2 rule 2 (an instance whose first block is not in the page is left out of this rule), or two instances should be one (rule 3). |
+| `layout.format` | A step function does not start at its instance's `from`, is not strictly increasing, leaves the instance, or repeats a height; boxes are not in increasing `col`; `fontSize` is missing on a text, heading or composite box or present on an image box; `frames` are not sorted by `from` or two adjacent entries have identical `frame` values; `rows` are not in the order of 5.2 rule 2 (an instance whose first block is not in the page is left out of this rule), or two instances should be one (rule 3). |
 
 ### 6.2 Coverage
 
@@ -338,9 +384,9 @@ Because boxes sit on column edges and adjacent spans are one gutter apart, a row
 | Code | Violation |
 | --- | --- |
 | `align.baseline` | `H mod b != 0` for a row, so its bottom (and the next row's top) is off the baseline grid. Row tops are `0` plus heights plus gaps, and gaps are multiples of `b`, so this is the only way a row top leaves the grid. |
-| `clip.text` | A text or heading box has `lines * lineHeight > H`. |
-| `clip.word` | A text or heading box contains a word that overflows its measure (4.3). |
-| `dead.slack` | A text or heading box has `H - lines * lineHeight > lineHeight` (more than one empty line below its last line). |
+| `clip.text` | A text or heading box has `lines * lineHeight > H`, or a composite box has `need > H` (2.5). |
+| `clip.word` | A text or heading box contains a word that overflows its measure (4.3), or a part of a composite box overflows (2.5). |
+| `dead.slack` | A text or heading box has `H - lines * lineHeight > lineHeight` (more than one empty line below its last line), or a composite box has `H - need > textLineHeight`. |
 | `clip.crop` | An image box's aspect `W / H` is outside `[A * (1 - t), A * (1 + t)]` with `A = an / ad`, `t` = tolerance / 100. Exactly: it passes when `(100 - t) * an * H <= 100 * ad * W <= (100 + t) * an * H`. |
 | `clip.width` | A text or image box has `W < minWidth` or `W > maxWidth`. |
 | `cap.image` | An image box has `H > cap(w)` (section 7). |
@@ -376,8 +422,8 @@ The ranges together cover every width from 320 to 2560. The tightest caps are la
 
 **Construction `L*`.** One `frames` entry per tier (`[320, 559]`, `[560, 1023]`, `[1024, 2560]`), with the
 tier as `frame`. In each tier, each block gets a row instance of its own covering the tier: a heading in the `full` lane, a text or image block in the `text`
-lane, one box spanning the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
-`lines * lineHeight`; an image box gets `H = ceilTo(100 * ad * W / (an * (100 + t)), b)`. Steps are merged
+lane (a composite block too), one box spanning the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
+`lines * lineHeight`; a composite box gets its `need`; an image box gets `H = ceilTo(100 * ad * W / (an * (100 + t)), b)`. Steps are merged
 where consecutive heights are equal.
 
 **Proof, rule by rule.**
@@ -386,12 +432,16 @@ where consecutive heights are equal.
   by construction.
 - `align.baseline`: every `lineHeight` in `presets.json` is a multiple of `b`, and image heights are rounded up
   to a multiple of `b`.
-- `clip.text`, `dead.slack`: `H = lines * lineHeight` exactly.
+- `clip.text`, `dead.slack`: `H = lines * lineHeight` exactly (`H = need` for a composite box; `need` is a
+  multiple of `L`, which is a multiple of `b`).
 - `clip.word`: the text lane is at least 228 px wide at every width in every preset (the minimum is the
   perfect-fifth preset at 560 px), so its measure is at least 227 px, and a text word is at most 14 em = 224 px.
   The full lane is at least 288 px; the largest heading in each tier is 36, 45 and 68 px, and the full lane at
   each tier's narrowest width is at least 288, 480 and 896 px, so a 7.5 em heading word (at most 270, 338 and
   510 px) fits every measure.
+  A composite part's widest unit plus its inset is at most 11 em (a 9 em label with 2 em of padding, a 4.5 em
+  display word at `2s` plus 2 em of inset, or an 8 em word plus 2 em of inset); `textSize` is 16 px in every
+  tier, so that is at most 176 px, inside the 227 px measure.
 - `clip.width`: the text lane is between 228 and 708 px wide at every width in every preset, and limits require
   `minWidth <= 224` and `maxWidth >= 720`.
 - `clip.crop`: `H` is at least the lower bound `100 * ad * W / (an * (100 + t))`. The band between that and the
@@ -441,3 +491,6 @@ more exist.
   `docs/layout/data/fonts/`.
   Implemented: `apps/editor` (see its README) runs the solver in a Web Worker and applies edit diffs; text
   parity is recorded in 4.4.
+- **Builder blocks.** Composite blocks (2.5) give the builder lists, quotes, cards, charts, forms and the rest
+  with the same exact height model as text: each is a stack of measured lines, label flows and fixed bands, so
+  the solver and the verifier compute the same `need` independently and section 8 still holds.

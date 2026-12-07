@@ -27,6 +27,7 @@ For a box of width `W` (SPEC 5.1) each block allows an interval of row heights:
 | --- | --- | --- |
 | text | `need` to `need + lineHeight`, `need = lines * lineHeight` (SPEC 4) | a word overflows the measure; `W` outside `[minWidth, maxWidth]` |
 | image | `ceil(100 ad W / ((100 + t) an))` to `min(floor(100 ad W / ((100 - t) an)), cap(w))` | the interval is empty; `W` outside `[minWidth, maxWidth]` |
+| composite | `need` to `need + textLineHeight`, `need` the sum of its parts (SPEC 2.5) | a part overflows |
 
 The row's interval is the intersection, narrowed to multiples of the baseline `b`:
 `[ceilTo(lo, b), floorTo(hi, b)]`. If it is empty the row does not exist. A feasible row therefore passes
@@ -52,6 +53,10 @@ cheaper to win, so ties go to the shorter row.
 | image comfort | 1/4 | `floor(s^2 / 4)`, `s` = shortfall of `W` below `max(160, floor(contentWidth / 4))` | Images are not squeezed into slivers. |
 | slack | 4 | per px of `H - need` in each text box | Text boxes end close to their last line. |
 | crop | 2 | per per-mille of image area cut: `floor(1000 \|an H - ad W\| / max(an H, ad W))` | Images keep as much of themselves as possible. |
+
+Composite blocks (SPEC 2.5) pay the image comfort cost (they are not squeezed into slivers either), the
+measure cost of their longest `lines` part (most characters; its measure is `W - inset * size`), and slack
+like text. They do not count as text boxes for text pair, so a card or a price can sit beside a paragraph.
 
 Weights are hand-tuned against the hand-checked cases in `packages/layout/test/search.test.ts` (for
 example, at 1440 px a lone paragraph runs 87 characters a line in the text lane, which costs 288; text pair

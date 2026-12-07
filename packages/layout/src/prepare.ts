@@ -1,4 +1,5 @@
 /** Blocks prepared once per page: measured text, image terms and width bounds, with per-width line caches. */
+import { compositeNeed, compositeParts, isComposite, type CompositeKind, type Part } from './composite';
 import { LIMITS, MAX_WIDTH, UNITS_PER_EM } from './data';
 import { countLines, measureText, type LineCount, type MeasuredText } from './text';
 import type { Block } from './types.generated';
@@ -25,9 +26,31 @@ export interface PreparedImage extends Bounds {
   tolerance: number;
 }
 
-export type Prepared = PreparedText | PreparedImage;
+export interface PreparedComposite extends Bounds {
+  kind: 'composite';
+  block: CompositeKind;
+  parts: readonly Part[];
+  /** The `lines` part with the most characters (the first on ties): its measure is what the cost judges. */
+  longest: Extract<Part, { kind: 'lines' }> | undefined;
+  /** Need per (font size, line height) key, indexed by box width: 0 = not yet computed, -1 = overflow. */
+  need: Map<number, Int32Array>;
+  /** Line count of `longest` per font size, indexed by box width; 0 = not yet counted. */
+  longestLines: Map<number, Int32Array>;
+}
+
+export type Prepared = PreparedText | PreparedImage | PreparedComposite;
+
+function prepareComposite(block: Block & { kind: CompositeKind }): PreparedComposite {
+  const parts = compositeParts(block);
+  let longest: PreparedComposite['longest'];
+  for (const part of parts) {
+    if (part.kind === 'lines' && (!longest || part.text.chars > longest.text.chars)) longest = part;
+  }
+  return { kind: 'composite', block: block.kind, id: block.id, minWidth: 0, maxWidth: Number.POSITIVE_INFINITY, parts, longest, need: new Map(), longestLines: new Map() };
+}
 
 function prepareBlock(block: Block): Prepared {
+  if (isComposite(block)) return prepareComposite(block);
   if (block.kind === 'image') {
     return {
       kind: 'image', id: block.id, minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
@@ -58,4 +81,40 @@ export function linesAt(item: PreparedText, size: number, width: number): LineCo
     table[width] = lines;
   }
   return { lines, overflow };
+}
+
+/** A composite box's need at a font size, line height and width (SPEC 2.5), cached; -1 when a part overflows. */
+export function needAt(item: PreparedComposite, size: number, lineHeight: number, width: number): number {
+  if (width < 1 || width > MAX_WIDTH) return compositeNeed(item.parts, size, lineHeight, width);
+  const key = size * 4096 + lineHeight;
+  let table = item.need.get(key);
+  if (!table) {
+    table = new Int32Array(MAX_WIDTH + 1);
+    item.need.set(key, table);
+  }
+  let need = table[width] ?? 0;
+  if (need === 0) {
+    need = compositeNeed(item.parts, size, lineHeight, width);
+    table[width] = need;
+  }
+  return need;
+}
+
+/** Lines of a composite's longest text part at a font size and box width, cached. */
+export function longestLinesAt(item: PreparedComposite, size: number, width: number): number {
+  const longest = item.longest;
+  if (!longest) return 0;
+  const measure = width - longest.inset * size;
+  if (width < 1 || width > MAX_WIDTH) return countLines(longest.text, size, measure).lines;
+  let table = item.longestLines.get(size);
+  if (!table) {
+    table = new Int32Array(MAX_WIDTH + 1);
+    item.longestLines.set(size, table);
+  }
+  let lines = table[width] ?? 0;
+  if (lines === 0) {
+    lines = countLines(longest.text, size, measure).lines;
+    table[width] = lines;
+  }
+  return lines;
 }

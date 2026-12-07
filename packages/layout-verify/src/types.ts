@@ -30,7 +30,25 @@ export interface ImageBlock {
   maxWidth?: number;
 }
 
-export type Block = TextBlock | HeadingBlock | ImageBlock;
+/** The builder blocks of SPEC 2.5; each is drawn as a stack of parts measured with the text model. */
+export type CompositeBlock =
+  | { id: string; kind: 'list'; style: 'bulleted' | 'numbered'; items: string[] }
+  | { id: string; kind: 'quote'; text: string; cite?: string }
+  | { id: string; kind: 'qa'; question: string; answer: string }
+  | { id: string; kind: 'divider' }
+  | { id: string; kind: 'buttons'; labels: string[] }
+  | { id: string; kind: 'menu'; brand: string; links: string[] }
+  | { id: string; kind: 'card'; title: string; text: string }
+  | { id: string; kind: 'number'; value: string; label: string }
+  | { id: string; kind: 'price'; plan: string; amount: string; period?: string; features: string[] }
+  | { id: string; kind: 'chart'; title: string; bars: { label: string; value: number }[] }
+  | { id: string; kind: 'rating'; question: string }
+  | { id: string; kind: 'steps'; title?: string; steps: string[] }
+  | { id: string; kind: 'form'; title: string; fields: string[]; submit: string }
+  | { id: string; kind: 'footer'; text: string; links: string[] }
+  | { id: string; kind: 'banner'; items: string[] };
+
+export type Block = TextBlock | HeadingBlock | ImageBlock | CompositeBlock;
 
 export type Heuristic = { kind: 'golden' } | { kind: 'modular'; ratio: string };
 
