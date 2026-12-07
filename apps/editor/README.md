@@ -36,7 +36,9 @@ model's own lines (`breakLines`, SPEC 4.4) with the bundled Inter font.
 ```sh
 yarn workspace editor test        # unit tests (vitest)
 yarn workspace editor typecheck
-yarn editor:e2e                   # Playwright: smoke flow, then browser-vs-model text parity
+yarn editor:e2e                   # Playwright: smoke, view controls, pictures and limits, text parity
+node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
+node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input
 BROWSERS=chromium,webkit,firefox node e2e/editor-text-parity.cjs
 node e2e/editor-screenshots.cjs   # refreshes docs/layout/screenshots/
 ```
@@ -45,3 +47,6 @@ The e2e scripts reuse a server on port 3002 (or `EDITOR_URL`) and otherwise star
 recomputes the SPEC 4.3 lines from `docs/layout/data/font-metrics.json` itself and, for every text box on
 five random pages at 13 widths, asserts that the drawn lines equal the model's and that each line's real
 width fits its box. Results are in SPEC 4.4.
+
+The smoke, view and pictures checks save screenshots of their key steps to
+`docs/layout/e2e-screenshots/05/`.

@@ -14,10 +14,10 @@
  *   8. The verifier finds no violation in the layout.
  *   9. The page is saved; after a reload the same blocks come back in the same order, and the sample page is kept.
  *  10. A phone width and a heuristic change redraw the page.
- * No page error and no console error is allowed.
+ * No page error and no console error is allowed. Screenshots of the key steps go to docs/layout/e2e-screenshots/05/.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, shoot } = require('./editor-server.cjs');
 
 const SVG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#7aa"/></svg>');
 
@@ -86,6 +86,7 @@ async function main() {
       await laidOut(5);
       const loaded = await page.locator('.lp-box img').evaluateAll((els) => els.filter((el) => el.complete && el.naturalWidth > 0).length);
       expect(loaded === 2, `${loaded} pictures drawn`);
+      await shoot(page, 'smoke-typed-and-pictures.png');
     });
 
     await step('Alt+ArrowUp moves a paragraph up and the boxes follow', async () => {
@@ -104,6 +105,7 @@ async function main() {
       expect(after[0] === before[4] && after[1] === before[0], `order ${after.join(',')} from ${before.join(',')}`);
       await laidOut(5);
       expect(JSON.stringify(await drawn()) === JSON.stringify(after), 'drawn order differs from the list');
+      await shoot(page, 'smoke-reordered.png');
     });
 
     await step('input outside the spec limits is refused with a message', async () => {
@@ -157,6 +159,7 @@ async function main() {
       expect(loaded.length === 1 && loaded.every(Boolean), `pictures after reload: ${JSON.stringify(loaded)}`);
       const pages = await page.getByTestId('page-select').locator('option').allInnerTexts();
       expect(pages.length === 2, `pages: ${pages.join(', ')}`);
+      await shoot(page, 'smoke-restored-after-reload.png');
       return `${back.length} blocks, ${pages.length} pages`;
     });
 

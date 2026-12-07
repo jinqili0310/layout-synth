@@ -3,6 +3,7 @@
  * one, otherwise starts `vite` for apps/editor and stops it again at the end.
  */
 const { spawn } = require('node:child_process');
+const { mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 
 const PORT = 3002;
@@ -68,4 +69,47 @@ async function settled(page, timeout = 60_000) {
   await page.waitForFunction(() => document.querySelector('[data-testid=status]')?.getAttribute('data-busy') === '0', null, { timeout });
 }
 
-module.exports = { startEditor, stepper, expect, settled };
+/** Where the e2e scripts save their screenshots of key steps. */
+const SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', '05');
+
+/** Saves a screenshot of the page, or of one element, once fonts and pictures have settled. */
+async function shoot(page, name, target) {
+  mkdirSync(SHOTS, { recursive: true });
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode().catch(() => undefined))));
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(150);
+  const path = join(SHOTS, name);
+  if (target) await target.screenshot({ path, animations: 'disabled', caret: 'hide' });
+  else await page.screenshot({ path, animations: 'disabled', caret: 'hide' });
+  return name;
+}
+
+/** A new browser context and tab on the editor; page errors and console errors are collected in `errors`. */
+async function openTab(browser, url, viewport = { width: 1280, height: 800 }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  page.on('dialog', (d) => d.accept());
+  await page.goto(url, { waitUntil: 'load' });
+  return { context, page, errors };
+}
+
+/** Waits for the worker, then checks the status line says all `n` blocks are laid out; returns the status. */
+async function laidOut(page, n, timeout) {
+  await settled(page, timeout);
+  const text = await page.getByTestId('status').innerText();
+  expect(text.includes(`${n} of ${n} blocks laid out`), `status: ${text}`);
+  return text;
+}
+
+/** Presses Verify and returns the verifier's result line once it has answered. */
+async function verifyNow(page, timeout = 60_000) {
+  await page.getByTestId('verify').click();
+  await page.waitForFunction(() => /Verified|violation|error/.test(document.querySelector('[data-testid=verify-result]')?.textContent ?? ''), null, { timeout });
+  return page.getByTestId('verify-result').innerText();
+}
+
+module.exports = { startEditor, stepper, expect, settled, shoot, openTab, laidOut, verifyNow };

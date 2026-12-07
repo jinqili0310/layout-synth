@@ -1,0 +1,215 @@
+/**
+ * Layout editor: pictures and the input limits, end to end in a real browser. Starts the editor (see
+ * e2e/editor-server.cjs) unless one is running.
+ *
+ *   node e2e/editor-images.cjs
+ *
+ * What it checks:
+ *   1. Pictures from local files are measured (shape in lowest terms), kept in IndexedDB and stored in the page
+ *      as `local:<id>`, so localStorage holds no picture data.
+ *   2. The crop tolerance slider offers only the range the spec allows for the shape: a 2:3 portrait must be
+ *      croppable to a square, so its slider is fixed at 50%.
+ *   3. Out-of-limit input is refused with a message and the block is left off the page: a picture wider than
+ *      4:1 or taller than 2:3, an address over 2,048 characters, a heading over 200 characters, a word too wide
+ *      for a column, and minimum and maximum widths outside the spec. Fixing the input brings the block back.
+ *   4. After a reload the pictures come back from IndexedDB, decoded at their stored size, and the verifier
+ *      finds no violation.
+ *   5. Deleting the page deletes its pictures from IndexedDB.
+ * Screenshots of the key steps go to docs/layout/e2e-screenshots/05/.
+ */
+const { chromium } = require('playwright');
+const { startEditor, stepper, expect, settled, shoot, openTab, laidOut, verifyNow } = require('./editor-server.cjs');
+
+/** A PNG file of the given size drawn by the browser: a gradient so a crop is visible. */
+async function png(page, width, height, from, to) {
+  const url = await page.evaluate(({ width, height, from, to }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, from);
+    gradient.addColorStop(1, to);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+    return canvas.toDataURL('image/png');
+  }, { width, height, from, to });
+  return { name: `picture-${width}x${height}.png`, mimeType: 'image/png', buffer: Buffer.from(url.split(',')[1], 'base64') };
+}
+
+/** A screenshot of the block list with a window tall enough to show every block of this short page. */
+async function shootList(page, name) {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  await settled(page);
+  await shoot(page, name, page.locator('.side'));
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
+const storedImages = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const open = indexedDB.open('layout-editor-images', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('images');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const request = open.result.transaction('images').objectStore('images').getAllKeys();
+    request.onsuccess = () => { open.result.close(); resolve(request.result.map(String)); };
+  };
+}));
+
+/** The stored record of the page titled `title`. */
+const storedPage = (page, title) => page.evaluate((title) => Object.keys(localStorage)
+  .filter((k) => k.startsWith('layout-editor:page:'))
+  .map((k) => localStorage.getItem(k) ?? '')
+  .find((text) => JSON.parse(text).title === title) ?? '', title);
+
+/** The image fields of the last image block, after adding a picture from `file`. */
+async function addPicture(page, file) {
+  const index = await page.getByTestId('block-item').count();
+  await page.getByTestId('add-image').click();
+  const item = page.getByTestId('block-item').nth(index);
+  await item.getByLabel('Image file').setInputFiles(file);
+  await page.waitForFunction(() => !document.querySelector('.image-fields .hint'));
+  return item;
+}
+
+async function pictures(page) {
+  const wide = await addPicture(page, await png(page, 1200, 400, '#6a8dff', '#ffd36a'));
+  await wide.getByText('Shape 3:1').waitFor();
+  await wide.getByLabel('Image description').fill('A wide gradient');
+  const portrait = await addPicture(page, await png(page, 400, 600, '#ff7a9a', '#7affd1'));
+  await portrait.getByText('Shape 2:3').waitFor();
+  await portrait.getByLabel('Image description').fill('A portrait gradient');
+  await laidOut(page, 3);
+  const slider = portrait.getByLabel('Crop tolerance');
+  const range = [await slider.getAttribute('min'), await slider.getAttribute('max'), await slider.inputValue()];
+  expect(range.join() === '50,50,50', `2:3 crop slider min,max,value = ${range}`);
+  const wideRange = [await wide.getByLabel('Crop tolerance').getAttribute('min'), await wide.getByLabel('Crop tolerance').getAttribute('max')];
+  expect(wideRange.join() === '10,50', `3:1 crop slider min,max = ${wideRange}`);
+  await wide.getByLabel('Crop tolerance').fill('30');
+  await wide.getByText('May crop up to 30%').waitFor();
+  await laidOut(page, 3);
+  await page.getByTestId('save-state').filter({ hasText: 'Saved' }).waitFor({ timeout: 5000 });
+  const keys = await storedImages(page);
+  expect(keys.length === 2, `IndexedDB holds ${keys.length} pictures`);
+  const text = await storedPage(page, 'Pictures');
+  expect(text !== '', 'the page is not in localStorage');
+  expect(keys.every((k) => text.includes(`local:${k}`)), 'the page does not refer to its pictures by local: id');
+  expect(!text.includes('data:image'), 'localStorage holds picture data');
+  await shoot(page, 'images-local-files.png');
+  return `IndexedDB keys ${keys.join(', ')}; the stored page is ${text.length} characters, with no picture data`;
+}
+
+async function refusedPicture(page, file, pattern) {
+  const item = await addPicture(page, file);
+  const alert = await item.getByRole('alert').innerText();
+  expect(pattern.test(alert), `message: ${alert}`);
+  return { item, alert };
+}
+
+async function badPictures(page) {
+  const blocks = await page.getByTestId('block-item').count();
+  const wide = await refusedPicture(page, await png(page, 1000, 200, '#888', '#ccc'), /5:1, wider than 4:1/);
+  const tall = await refusedPicture(page, await png(page, 200, 400, '#888', '#ccc'), /1:2, taller than 2:3/);
+  await page.getByTestId('add-image').click();
+  const address = page.getByTestId('block-item').nth(blocks + 2);
+  await address.getByLabel('Image address').fill(`https://example.com/${'a'.repeat(2100)}.png`);
+  await address.getByRole('button', { name: 'Use' }).click();
+  const long = await address.getByRole('alert').innerText();
+  expect(/at most 2048 are allowed/.test(long), `message: ${long}`);
+  await settled(page);
+  const status = await page.getByTestId('status').innerText();
+  expect(status.includes(`3 of ${blocks + 3} blocks laid out`), `status: ${status}`);
+  await shootList(page, 'refused-pictures.png');
+  for (const item of [address, tall.item, wide.item]) await item.getByRole('button', { name: 'Delete block' }).click();
+  await laidOut(page, 3);
+  return [wide.alert, tall.alert, long].map((a) => a.split('.')[0]).join(' | ');
+}
+
+async function refusedText(page, label, value, pattern) {
+  const item = page.getByTestId('block-item').filter({ has: page.getByRole('textbox', { name: label, exact: true }) }).first();
+  await item.getByRole('textbox', { name: label, exact: true }).fill(value);
+  const alert = await item.getByRole('alert').innerText();
+  expect(pattern.test(alert), `${label}: ${alert}`);
+  return { item, alert };
+}
+
+async function badText(page) {
+  await page.getByTestId('add-h2').click();
+  await page.getByTestId('add-text').click();
+  const heading = await refusedText(page, 'Heading 2 text', 'H'.repeat(201), /Too long/);
+  const word = await refusedText(page, 'Text', `A ${'W'.repeat(40)} word.`, /word is too long/);
+  await word.item.getByRole('textbox', { name: 'Text', exact: true }).fill('Fixed text.');
+  await word.item.locator('summary').click();
+  await word.item.getByLabel('Minimum width').fill('300');
+  const min = await word.item.getByRole('alert').innerText();
+  expect(/Minimum width must be a whole number from 0 to 224/.test(min), min);
+  await word.item.getByLabel('Minimum width').fill('');
+  await word.item.getByLabel('Maximum width').fill('500');
+  const max = await word.item.getByRole('alert').innerText();
+  expect(/Maximum width must be a whole number of at least 720/.test(max), max);
+  await settled(page);
+  expect((await page.getByTestId('status').innerText()).includes('3 of 5 blocks laid out'), await page.getByTestId('status').innerText());
+  await shootList(page, 'refused-text-and-widths.png');
+  await word.item.getByLabel('Maximum width').fill('');
+  await heading.item.getByRole('textbox', { name: 'Heading 2 text', exact: true }).fill('Fixed heading');
+  await laidOut(page, 5);
+  return [heading.alert, word.alert, min, max].map((a) => a.split('.')[0]).join(' | ');
+}
+
+async function reloadKeepsPictures(page) {
+  const before = await storedImages(page);
+  await page.getByTestId('save-state').filter({ hasText: 'Saved' }).waitFor({ timeout: 5000 });
+  await page.reload({ waitUntil: 'load' });
+  await laidOut(page, 5);
+  const sizes = await page.locator('.lp-box img').evaluateAll((els) => Promise.all(els.map((el) => el.decode().then(() => `${el.naturalWidth}x${el.naturalHeight}`, () => 'broken'))));
+  expect(sizes.sort().join() === '1200x400,400x600', `pictures after reload: ${sizes}`);
+  expect((await storedImages(page)).sort().join() === before.sort().join(), 'IndexedDB changed across the reload');
+  const result = await verifyNow(page);
+  expect(/^Verified: 0 violations/.test(result), result);
+  await shoot(page, 'images-after-reload.png');
+  return `${sizes.join(', ')}; ${result}`;
+}
+
+async function deletePageDropsPictures(page) {
+  await page.getByRole('button', { name: 'Delete page' }).click();
+  await settled(page);
+  await page.waitForFunction(() => new Promise((resolve) => {
+    const open = indexedDB.open('layout-editor-images', 1);
+    open.onsuccess = () => {
+      const request = open.result.transaction('images').objectStore('images').count();
+      request.onsuccess = () => { open.result.close(); resolve(request.result === 0); };
+    };
+  }), null, { timeout: 5000 });
+  return `${(await storedImages(page)).length} pictures left in IndexedDB`;
+}
+
+async function main() {
+  console.log('Layout editor pictures and input limits');
+  const editor = await startEditor();
+  const browser = await chromium.launch();
+  const { results, step } = stepper();
+  try {
+    const { page, errors } = await openTab(browser, `${editor.url}/?w=1024`);
+    await laidOut(page, 13);
+    await page.getByRole('button', { name: 'New page' }).click();
+    await page.getByTestId('page-title').fill('Pictures');
+    await page.getByTestId('add-h1').click();
+    await page.getByRole('textbox', { name: 'Heading 1 text' }).fill('Pictures from files');
+    await step('pictures from local files are kept in IndexedDB, not localStorage', () => pictures(page));
+    await step('pictures outside 2:3 to 4:1 and over-long addresses are refused', () => badPictures(page));
+    await step('over-long text and widths outside the spec are refused, fixing them brings the blocks back', () => badText(page));
+    await step('after a reload the pictures come back from IndexedDB and verify clean', () => reloadKeepsPictures(page));
+    await step('deleting the page deletes its pictures', () => deletePageDropsPictures(page));
+    await step('no page or console errors', () => expect(errors.length === 0, errors.join('\n')));
+  } finally {
+    await browser.close();
+    await editor.stop();
+  }
+  const failed = results.filter((r) => !r.ok);
+  console.log(failed.length === 0 ? `All ${results.length} steps passed.` : `${failed.length} of ${results.length} steps failed.`);
+  process.exitCode = failed.length === 0 ? 0 : 1;
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
