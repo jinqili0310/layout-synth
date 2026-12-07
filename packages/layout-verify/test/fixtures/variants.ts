@@ -2,7 +2,7 @@
  * Failing fixtures: each is the passing base fixture with one hand-made change that breaks exactly one
  * invariant. `expect` is the only violation code the verifier may report, with its block and first width.
  */
-import { blockAt, boxAt, pieceAt, rowAt, type Fixture } from '../helpers';
+import { blockAt, boxAt, frameAt, rowAt, type Fixture } from '../helpers';
 import type { ViolationCode } from '../../src/types';
 
 export interface Variant {
@@ -34,34 +34,74 @@ export const VARIANTS: Variant[] = [
     apply: edit((f) => setBlock(f, 'i1', { aspect: [3, 4], cropTolerance: 15 })),
   },
   {
-    name: 'a piece without rows',
+    name: 'row instances without a width interval',
     expect: { code: 'layout.schema', from: 320 },
-    apply: (f) => ({ page: f.page, layout: { ...f.layout, pieces: f.layout.pieces.map(({ rows: _rows, ...rest }) => rest) } }),
+    apply: (f) => ({ page: f.page, layout: { ...f.layout, rows: f.layout.rows.map(({ from: _from, ...rest }) => rest) } }),
   },
   {
-    name: 'a height step function that does not start at the piece',
+    name: 'a height step function that does not start at its row',
     expect: { code: 'layout.format', block: 't1', from: 320 },
     apply: edit((f) => { rowAt(f.layout, 0, 1).height = [[321, 24]]; }),
   },
   {
-    name: 'a gap between pieces',
-    expect: { code: 'coverage.width', from: 1001 },
-    apply: edit((f) => { pieceAt(f.layout, 1).to = 1000; }),
+    name: 'rows out of block order',
+    expect: { code: 'layout.format', block: 't1', from: 320 },
+    apply: edit((f) => {
+      const [first, second] = [rowAt(f.layout, 0, 1), rowAt(f.layout, 0, 2)];
+      f.layout.rows[3] = second;
+      f.layout.rows[6] = first;
+    }),
   },
   {
-    name: 'two rows in the wrong order',
-    expect: { code: 'coverage.blocks', block: 't1', from: 320 },
+    name: 'two instances of one block that overlap',
+    expect: { code: 'layout.format', block: 'i1', from: 560 },
+    apply: edit((f) => { rowAt(f.layout, 0, 3).to = 600; }),
+  },
+  {
+    name: 'a row that should be joined to the one before it',
+    expect: { code: 'layout.format', block: 'i1', from: 2000 },
     apply: edit((f) => {
-      const rows = pieceAt(f.layout, 0).rows;
-      const [first, second] = [rowAt(f.layout, 0, 1), rowAt(f.layout, 0, 2)];
-      rows[1] = second;
-      rows[2] = first;
+      const row = rowAt(f.layout, 2, 3);
+      f.layout.rows.splice(12, 0, { ...structuredClone(row), from: 2000, height: [[2000, 240]] });
+      row.to = 1999;
+    }),
+  },
+  {
+    name: 'a gap between frames',
+    expect: { code: 'coverage.width', from: 1001 },
+    apply: edit((f) => { frameAt(f.layout, 1).to = 1000; }),
+  },
+  {
+    name: 'two boxes in the wrong order',
+    expect: { code: 'coverage.blocks', block: 'tA', from: 320 },
+    apply: edit((f) => {
+      for (const tier of [0, 1, 2]) {
+        const [left, right] = [boxAt(f.layout, tier, 2, 0), boxAt(f.layout, tier, 2, 1)];
+        [left.block, right.block] = [right.block, left.block];
+      }
+    }),
+  },
+  {
+    name: 'a missing row instance',
+    expect: { code: 'coverage.blocks', block: 'tA', from: 560 },
+    apply: edit((f) => { f.layout.rows.splice(7, 1); }),
+  },
+  {
+    name: 'a row instance that ends early, leaving its block uncovered at some widths',
+    expect: { code: 'coverage.blocks', block: 'i1', from: 2001 },
+    apply: edit((f) => { rowAt(f.layout, 2, 3).to = 2000; }),
+  },
+  {
+    name: 'two instances covering the same block at the same widths',
+    expect: { code: 'coverage.blocks', block: 'i1', from: 320 },
+    apply: edit((f) => {
+      f.layout.rows.splice(9, 0, { from: 320, to: 559, lane: 'text', height: [[320, 24]], boxes: [{ block: 'tB', col: 0, span: 4, fontSize: 16 }] });
     }),
   },
   {
     name: 'a frame with the wrong gutter',
     expect: { code: 'frame', from: 1024 },
-    apply: edit((f) => { pieceAt(f.layout, 2).frame.gutter = 24; }),
+    apply: edit((f) => { frameAt(f.layout, 2).frame.gutter = 24; }),
   },
   {
     name: 'a heading in the text lane',

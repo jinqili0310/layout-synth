@@ -1,9 +1,9 @@
 /**
- * Rules that depend only on a piece's structure, not on the width inside it (SPEC 6.2 to 6.4):
- * coverage.blocks, align.column, overlap, fill.lane, heading.row and snap.font.
+ * Rules that depend only on the rows present at a width and their structure, not on the width itself
+ * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row and snap.font.
  */
 import type { Tier } from '../data';
-import type { Block, Piece, Row, ViolationCode } from '../types';
+import type { Block, Row, ViolationCode } from '../types';
 
 export interface Finding {
   code: ViolationCode;
@@ -11,21 +11,20 @@ export interface Finding {
   details: string;
 }
 
-export interface PieceFacts {
-  /** coverage.blocks findings: reported at every width the piece owns. */
-  coverage: Finding[];
-  /** Structural findings: reported at the widths where the piece's frame is right. */
+export interface RowFacts {
+  /** Structural findings: reported at the widths where the row exists and the frame is right. */
   structure: Finding[];
-  /** Rows whose boxes all sit inside the grid; only these get per-width checks. */
-  rowOk: boolean[];
+  /** True when the row's boxes all sit inside the grid; only such rows get per-width checks. */
+  ok: boolean;
 }
 
 function finding(code: ViolationCode, block: string | undefined, details: string): Finding {
   return { code, ...(block === undefined ? {} : { block }), details };
 }
 
-function checkOrder(piece: Piece, order: string[]): Finding[] {
-  const placed = piece.rows.flatMap((row) => row.boxes.map((box) => box.block));
+/** coverage.blocks for the rows present at one width, top to bottom. */
+export function checkOrder(rows: readonly Row[], order: string[]): Finding[] {
+  const placed = rows.flatMap((row) => row.boxes.map((box) => box.block));
   const length = Math.max(placed.length, order.length);
   for (let i = 0; i < length; i++) {
     const expected = order[i];
@@ -87,13 +86,10 @@ function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Findi
   }
 }
 
-export function pieceFacts(piece: Piece, tier: Tier, blocks: Map<string, Block>, order: string[]): PieceFacts {
+export function rowFacts(row: Row, tier: Tier, blocks: Map<string, Block>): RowFacts {
   const structure: Finding[] = [];
-  const rowOk = piece.rows.map((row) => {
-    const ok = checkColumns(row, tier.columns, structure);
-    if (ok) checkFill(row, tier, structure);
-    checkKinds(row, tier, blocks, structure);
-    return ok;
-  });
-  return { coverage: checkOrder(piece, order), structure, rowOk };
+  const ok = checkColumns(row, tier.columns, structure);
+  if (ok) checkFill(row, tier, structure);
+  checkKinds(row, tier, blocks, structure);
+  return { structure, ok };
 }

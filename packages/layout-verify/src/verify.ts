@@ -1,23 +1,43 @@
 /** The verifier: checks a layout against a page at every width (SPEC 6). */
-import { MAX_WIDTH, MIN_WIDTH, imageCapAt, presetFor, tierAt, tierWithColumns, type Preset, type Tier } from './data';
+import { MAX_WIDTH, MIN_WIDTH, imageCapAt, presetFor, tierAt, type Preset, type Tier } from './data';
 import { checkFormat } from './checks/format';
 import { checkPageLimits } from './checks/input';
 import { checkRowAt, createGrid, fillGrid, rowState, type RowState } from './checks/geometry';
-import { pieceFacts, type Finding, type PieceFacts } from './checks/structure';
+import { checkOrder, rowFacts, type Finding, type RowFacts } from './checks/structure';
 import { Collector, buildReport } from './report';
 import { parseLayout, parsePage } from './schema';
-import { presetKey, type Block, type Frame, type Layout, type Page, type Piece, type Report, type Violation } from './types';
+import { presetKey, type Block, type Frame, type Layout, type Page, type Report, type Row, type Violation } from './types';
 
 export interface VerifyOptions {
   /** Most violations listed in the report (default 1000); counts are always complete. */
   maxViolations?: number;
 }
 
-interface PieceState {
-  piece: Piece;
-  tier: Tier | undefined;
-  facts: PieceFacts;
-  rows: RowState[];
+/** A row instance's structural facts and per-width state in one tier, built the first time they are needed. */
+interface TierState {
+  facts: RowFacts;
+  state: RowState;
+}
+
+interface Instance {
+  row: Row;
+  tiers: (TierState | undefined)[];
+}
+
+/** The row instances present at the current width, in array order (SPEC 5), and their coverage findings. */
+interface Sweep {
+  instances: Instance[];
+  changes: Uint8Array;
+  active: Instance[];
+  coverage: Finding[];
+}
+
+interface Context {
+  layout: Layout;
+  preset: Preset;
+  blocks: Map<string, Block>;
+  order: string[];
+  collector: Collector;
 }
 
 function whole(code: Violation['code'], details: string): Violation {
@@ -35,54 +55,77 @@ function frameDiff(frame: Frame, tier: Tier, preset: Preset): string | undefined
   return wrong.length === 0 ? undefined : wrong.map((key) => `${key} ${frame[key]}, expected ${expected[key]}`).join('; ');
 }
 
-function preparePiece(piece: Piece, preset: Preset, blocks: Map<string, Block>, order: string[]): PieceState {
-  const tier = tierWithColumns(preset, piece.frame.columns);
-  if (!tier) return { piece, tier, facts: { coverage: [], structure: [], rowOk: [] }, rows: [] };
-  const facts = pieceFacts(piece, tier, blocks, order);
-  const rows = piece.rows.map((row, i) => rowState(row, facts.rowOk[i] ?? false, tier, blocks));
-  return { piece, tier, facts, rows };
-}
-
-function checkPieceRanges(layout: Layout, collector: Collector): void {
-  for (const piece of layout.pieces) {
-    if (piece.from > piece.to || piece.from < MIN_WIDTH || piece.to > MAX_WIDTH) {
-      collector.addRange({ code: 'coverage.width', from: piece.from, to: piece.to, details: `piece ${piece.from}-${piece.to} is empty or outside ${MIN_WIDTH}-${MAX_WIDTH}` });
+function checkRanges(layout: Layout, collector: Collector): void {
+  const ranges = [...layout.frames.map((f) => ({ ...f, what: 'frame' })), ...layout.rows.map((r) => ({ ...r, what: 'row' }))];
+  for (const { from, to, what } of ranges) {
+    if (from > to || from < MIN_WIDTH || to > MAX_WIDTH) {
+      collector.addRange({ code: 'coverage.width', from, to, details: `${what} ${from}-${to} is empty or outside ${MIN_WIDTH}-${MAX_WIDTH}` });
     }
   }
+}
+
+function createSweep(rows: Row[]): Sweep {
+  const changes = new Uint8Array(MAX_WIDTH + 2);
+  for (const row of rows) {
+    changes[Math.min(Math.max(row.from, MIN_WIDTH), MAX_WIDTH + 1)] = 1;
+    changes[Math.min(Math.max(row.to + 1, MIN_WIDTH), MAX_WIDTH + 1)] = 1;
+  }
+  return { instances: rows.map((row) => ({ row, tiers: [] })), changes, active: [], coverage: [] };
+}
+
+/** Recomputes the rows present at w and their coverage, only at widths where some row starts or ends. */
+function advance(sweep: Sweep, w: number, order: string[]): void {
+  if (w !== MIN_WIDTH && sweep.changes[w] !== 1) return;
+  sweep.active = sweep.instances.filter((i) => i.row.from <= w && w <= i.row.to);
+  sweep.coverage = checkOrder(sweep.active.map((i) => i.row), order);
+}
+
+function tierState(instance: Instance, index: number, tier: Tier, blocks: Map<string, Block>): TierState {
+  const existing = instance.tiers[index];
+  if (existing) return existing;
+  const facts = rowFacts(instance.row, tier, blocks);
+  const created = { facts, state: rowState(instance.row, facts.ok, tier, blocks) };
+  instance.tiers[index] = created;
+  return created;
 }
 
 function emitAll(collector: Collector, findings: Finding[], w: number): void {
   for (const f of findings) collector.add(f.code, f.block, w, f.details);
 }
 
-function checkWidth(w: number, states: PieceState[], preset: Preset, collector: Collector): void {
-  const owners = states.filter((s) => s.piece.from <= w && w <= s.piece.to);
+function checkWidth(w: number, sweep: Sweep, ctx: Context): void {
+  const { collector, preset } = ctx;
+  advance(sweep, w, ctx.order);
+  emitAll(collector, sweep.coverage, w);
+  const owners = ctx.layout.frames.filter((f) => f.from <= w && w <= f.to);
   const owner = owners[0];
-  if (!owner) return collector.add('coverage.width', undefined, w, `no piece covers width ${w}`);
-  if (owners.length > 1) collector.add('coverage.width', undefined, w, `${owners.length} pieces cover width ${w}`);
-  emitAll(collector, owner.facts.coverage, w);
+  if (!owner) return collector.add('coverage.width', undefined, w, `no frame covers width ${w}`);
+  if (owners.length > 1) collector.add('coverage.width', undefined, w, `${owners.length} frames cover width ${w}`);
   const tier = tierAt(preset, w);
-  const diff = frameDiff(owner.piece.frame, tier, preset);
+  const diff = frameDiff(owner.frame, tier, preset);
   if (diff !== undefined) return collector.add('frame', undefined, w, diff);
-  emitAll(collector, owner.facts.structure, w);
+  const index = preset.tiers.indexOf(tier);
   const grid = createGrid();
   fillGrid(grid, w, tier, preset.maxContentWidth);
-  const ctx = { w, grid, baseline: preset.baseline, cap: imageCapAt(w) };
+  const width = { w, grid, baseline: preset.baseline, cap: imageCapAt(w) };
   const emit = (code: Violation['code'], block: string | undefined, details: string) => collector.add(code, block, w, details);
-  for (const row of owner.rows) if (row.ok) checkRowAt(row, ctx, emit);
+  for (const instance of sweep.active) {
+    const { facts, state } = tierState(instance, index, tier, ctx.blocks);
+    emitAll(collector, facts.structure, w);
+    if (facts.ok) checkRowAt(state, width, emit);
+  }
 }
 
 function verifyLayout(page: Page, layout: Layout): Violation[] {
   const blocks = new Map(page.blocks.map((b) => [b.id, b]));
-  const format = checkFormat(layout, blocks);
-  if (format.length > 0) return format;
-  const preset = presetFor(presetKey(page.heuristic));
   const order = page.blocks.map((b) => b.id);
-  const states = layout.pieces.map((piece) => preparePiece(piece, preset, blocks, order));
-  const collector = new Collector();
-  checkPieceRanges(layout, collector);
-  for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) checkWidth(w, states, preset, collector);
-  return collector.violations();
+  const format = checkFormat(layout, blocks, order);
+  if (format.length > 0) return format;
+  const ctx: Context = { layout, preset: presetFor(presetKey(page.heuristic)), blocks, order, collector: new Collector() };
+  checkRanges(layout, ctx.collector);
+  const sweep = createSweep(layout.rows);
+  for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) checkWidth(w, sweep, ctx);
+  return ctx.collector.violations();
 }
 
 export function verify(page: unknown, layout: unknown, options: VerifyOptions = {}): Report {

@@ -42,7 +42,7 @@ const HEURISTICS: Heuristic[] = [...PRESETS.keys()].map((key) => (key === 'golde
 
 describe('feasibility (SPEC 8)', () => {
   it('uses words at the input limits', () => {
-    expect(verify(worstCasePage({ kind: 'golden' }), { format: 'layout/1', pieces: [] }).counts['input.limit']).toBeUndefined();
+    expect(verify(worstCasePage({ kind: 'golden' }), { format: 'layout/2', frames: [], rows: [] }).counts['input.limit']).toBeUndefined();
     expect(verify({ ...worstCasePage({ kind: 'golden' }), blocks: [{ id: 'x', kind: 'text', text: `${TEXT_WORD}M` }] }, {}).counts['input.limit']).toBe(1);
   });
 

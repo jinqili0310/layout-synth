@@ -83,10 +83,6 @@ export function tierAt(preset: Preset, w: number): Tier {
   return tier;
 }
 
-export function tierWithColumns(preset: Preset, columns: number): Tier | undefined {
-  return preset.tiers.find((t) => t.columns === columns);
-}
-
 export const UNITS_PER_EM = fontJson.unitsPerEm;
 
 /** Advance in font units per code point 0..255; -1 where the font data has no entry. */

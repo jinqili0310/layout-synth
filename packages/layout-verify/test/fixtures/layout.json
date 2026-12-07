@@ -1,38 +1,25 @@
 {
-  "format": "layout/1",
-  "pieces": [
-    {
-      "from": 320, "to": 559,
-      "frame": { "columns": 4, "margin": 16, "gutter": 16, "rowGap": 24, "sectionGap": 56, "baseline": 8 },
-      "rows": [
-        { "lane": "full", "height": [[320, 32]], "boxes": [{ "block": "h", "col": 0, "span": 4, "fontSize": 26 }] },
-        { "lane": "text", "height": [[320, 24]], "boxes": [{ "block": "t1", "col": 0, "span": 4, "fontSize": 16 }] },
-        { "lane": "text", "height": [[320, 24]], "boxes": [{ "block": "tA", "col": 0, "span": 1, "fontSize": 16 }, { "block": "tB", "col": 1, "span": 3, "fontSize": 16 }] },
-        { "lane": "text", "height": [[320, 288]], "boxes": [{ "block": "i1", "col": 0, "span": 4 }] },
-        { "lane": "full", "height": [[320, 88]], "boxes": [{ "block": "i2", "col": 0, "span": 2 }, { "block": "i3", "col": 2, "span": 2 }] }
-      ]
-    },
-    {
-      "from": 560, "to": 1023,
-      "frame": { "columns": 8, "margin": 32, "gutter": 24, "rowGap": 24, "sectionGap": 56, "baseline": 8 },
-      "rows": [
-        { "lane": "full", "height": [[560, 56]], "boxes": [{ "block": "h", "col": 0, "span": 8, "fontSize": 42 }] },
-        { "lane": "text", "height": [[560, 24]], "boxes": [{ "block": "t1", "col": 2, "span": 4, "fontSize": 16 }] },
-        { "lane": "wide", "height": [[560, 24]], "boxes": [{ "block": "tA", "col": 1, "span": 2, "fontSize": 16 }, { "block": "tB", "col": 3, "span": 4, "fontSize": 16 }] },
-        { "lane": "text", "height": [[560, 160]], "boxes": [{ "block": "i1", "col": 2, "span": 4 }] },
-        { "lane": "full", "height": [[560, 160]], "boxes": [{ "block": "i2", "col": 0, "span": 4 }, { "block": "i3", "col": 4, "span": 4 }] }
-      ]
-    },
-    {
-      "from": 1024, "to": 2560,
-      "frame": { "columns": 12, "margin": 56, "gutter": 32, "rowGap": 24, "sectionGap": 56, "baseline": 8 },
-      "rows": [
-        { "lane": "full", "height": [[1024, 88]], "boxes": [{ "block": "h", "col": 0, "span": 12, "fontSize": 68 }] },
-        { "lane": "text", "height": [[1024, 24]], "boxes": [{ "block": "t1", "col": 3, "span": 6, "fontSize": 16 }] },
-        { "lane": "text", "height": [[1024, 24]], "boxes": [{ "block": "tA", "col": 3, "span": 2, "fontSize": 16 }, { "block": "tB", "col": 5, "span": 4, "fontSize": 16 }] },
-        { "lane": "text", "height": [[1024, 240]], "boxes": [{ "block": "i1", "col": 3, "span": 6 }] },
-        { "lane": "full", "height": [[1024, 240]], "boxes": [{ "block": "i2", "col": 0, "span": 6 }, { "block": "i3", "col": 6, "span": 6 }] }
-      ]
-    }
+  "format": "layout/2",
+  "frames": [
+    {"from": 320, "to": 559, "frame": {"columns": 4, "margin": 16, "gutter": 16, "rowGap": 24, "sectionGap": 56, "baseline": 8}},
+    {"from": 560, "to": 1023, "frame": {"columns": 8, "margin": 32, "gutter": 24, "rowGap": 24, "sectionGap": 56, "baseline": 8}},
+    {"from": 1024, "to": 2560, "frame": {"columns": 12, "margin": 56, "gutter": 32, "rowGap": 24, "sectionGap": 56, "baseline": 8}}
+  ],
+  "rows": [
+    {"from": 320, "to": 559, "lane": "full", "height": [[320, 32]], "boxes": [{"block": "h", "col": 0, "span": 4, "fontSize": 26}]},
+    {"from": 560, "to": 1023, "lane": "full", "height": [[560, 56]], "boxes": [{"block": "h", "col": 0, "span": 8, "fontSize": 42}]},
+    {"from": 1024, "to": 2560, "lane": "full", "height": [[1024, 88]], "boxes": [{"block": "h", "col": 0, "span": 12, "fontSize": 68}]},
+    {"from": 320, "to": 559, "lane": "text", "height": [[320, 24]], "boxes": [{"block": "t1", "col": 0, "span": 4, "fontSize": 16}]},
+    {"from": 560, "to": 1023, "lane": "text", "height": [[560, 24]], "boxes": [{"block": "t1", "col": 2, "span": 4, "fontSize": 16}]},
+    {"from": 1024, "to": 2560, "lane": "text", "height": [[1024, 24]], "boxes": [{"block": "t1", "col": 3, "span": 6, "fontSize": 16}]},
+    {"from": 320, "to": 559, "lane": "text", "height": [[320, 24]], "boxes": [{"block": "tA", "col": 0, "span": 1, "fontSize": 16}, {"block": "tB", "col": 1, "span": 3, "fontSize": 16}]},
+    {"from": 560, "to": 1023, "lane": "wide", "height": [[560, 24]], "boxes": [{"block": "tA", "col": 1, "span": 2, "fontSize": 16}, {"block": "tB", "col": 3, "span": 4, "fontSize": 16}]},
+    {"from": 1024, "to": 2560, "lane": "text", "height": [[1024, 24]], "boxes": [{"block": "tA", "col": 3, "span": 2, "fontSize": 16}, {"block": "tB", "col": 5, "span": 4, "fontSize": 16}]},
+    {"from": 320, "to": 559, "lane": "text", "height": [[320, 288]], "boxes": [{"block": "i1", "col": 0, "span": 4}]},
+    {"from": 560, "to": 1023, "lane": "text", "height": [[560, 160]], "boxes": [{"block": "i1", "col": 2, "span": 4}]},
+    {"from": 1024, "to": 2560, "lane": "text", "height": [[1024, 240]], "boxes": [{"block": "i1", "col": 3, "span": 6}]},
+    {"from": 320, "to": 559, "lane": "full", "height": [[320, 88]], "boxes": [{"block": "i2", "col": 0, "span": 2}, {"block": "i3", "col": 2, "span": 2}]},
+    {"from": 560, "to": 1023, "lane": "full", "height": [[560, 160]], "boxes": [{"block": "i2", "col": 0, "span": 4}, {"block": "i3", "col": 4, "span": 4}]},
+    {"from": 1024, "to": 2560, "lane": "full", "height": [[1024, 240]], "boxes": [{"block": "i2", "col": 0, "span": 6}, {"block": "i3", "col": 6, "span": 6}]}
   ]
 }

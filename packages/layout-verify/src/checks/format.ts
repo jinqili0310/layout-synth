@@ -1,19 +1,19 @@
 /** Canonical-form and well-formedness rules of SPEC 5 and 5.2, reported as layout.format. */
-import type { Block, Box, Frame, Layout, Piece, Row, Violation } from '../types';
+import type { Block, Box, Frame, FrameRange, Layout, Row, Violation } from '../types';
 
-function fault(piece: Piece, details: string, block?: string): Violation {
-  return { code: 'layout.format', ...(block === undefined ? {} : { block }), from: piece.from, to: piece.to, details };
+function fault(range: { from: number; to: number }, details: string, block?: string): Violation {
+  return { code: 'layout.format', ...(block === undefined ? {} : { block }), from: range.from, to: range.to, details };
 }
 
-function stepProblem(piece: Piece, row: Row): string | undefined {
+function stepProblem(row: Row): string | undefined {
   let prevW = Number.NEGATIVE_INFINITY;
   let prevH = Number.NaN;
   for (const [i, step] of row.height.entries()) {
     const [w, h] = step;
     if (w === undefined || h === undefined) return `height step ${i} is not a pair`;
-    if (i === 0 && w !== piece.from) return `first height step is at ${w}, not at the piece's from ${piece.from}`;
+    if (i === 0 && w !== row.from) return `first height step is at ${w}, not at the row's from ${row.from}`;
     if (i > 0 && w <= prevW) return `height step ${i} at ${w} does not increase`;
-    if (i > 0 && w > piece.to) return `height step ${i} at ${w} is past the piece's to ${piece.to}`;
+    if (i > 0 && w > row.to) return `height step ${i} at ${w} is past the row's to ${row.to}`;
     if (h === prevH) return `height steps ${i - 1} and ${i} repeat height ${h}`;
     prevW = w;
     prevH = h;
@@ -29,16 +29,14 @@ function boxProblem(box: Box, previous: Box | undefined, blocks: Map<string, Blo
   return undefined;
 }
 
-function checkPiece(piece: Piece, blocks: Map<string, Block>, out: Violation[]): void {
-  for (const row of piece.rows) {
-    const steps = stepProblem(piece, row);
-    if (steps !== undefined) out.push(fault(piece, steps, row.boxes[0]?.block));
-    let previous: Box | undefined;
-    for (const box of row.boxes) {
-      const problem = boxProblem(box, previous, blocks);
-      if (problem !== undefined) out.push(fault(piece, problem, box.block));
-      previous = box;
-    }
+function checkRow(row: Row, blocks: Map<string, Block>, out: Violation[]): void {
+  const steps = stepProblem(row);
+  if (steps !== undefined) out.push(fault(row, steps, row.boxes[0]?.block));
+  let previous: Box | undefined;
+  for (const box of row.boxes) {
+    const problem = boxProblem(box, previous, blocks);
+    if (problem !== undefined) out.push(fault(row, problem, box.block));
+    previous = box;
   }
 }
 
@@ -47,33 +45,47 @@ function sameFrame(a: Frame, b: Frame): boolean {
     && a.rowGap === b.rowGap && a.sectionGap === b.sectionGap && a.baseline === b.baseline;
 }
 
-function sameBoxes(a: Box[], b: Box[]): boolean {
-  return a.length === b.length && a.every((box, i) => {
-    const other = b[i];
+/** True when two row instances hold the same row (lane and boxes), whatever their widths and heights. */
+export function sameRow(a: Row, b: Row): boolean {
+  return a.lane === b.lane && a.boxes.length === b.boxes.length && a.boxes.every((box, i) => {
+    const other = b.boxes[i];
     return other !== undefined && box.block === other.block && box.col === other.col
       && box.span === other.span && box.fontSize === other.fontSize;
   });
 }
 
-/** True when two pieces differ in nothing but row heights (SPEC 5.2): they should be one piece. */
-export function sameStructure(a: Piece, b: Piece): boolean {
-  if (!sameFrame(a.frame, b.frame) || a.rows.length !== b.rows.length) return false;
-  return a.rows.every((row, i) => {
-    const other = b.rows[i];
-    return other !== undefined && row.lane === other.lane && sameBoxes(row.boxes, other.boxes);
-  });
+function checkFrames(frames: FrameRange[], out: Violation[]): void {
+  let previous: FrameRange | undefined;
+  for (const range of frames) {
+    if (previous && range.from < previous.from) out.push(fault(range, `frame from ${range.from} comes after a frame from ${previous.from}`));
+    if (previous && sameFrame(previous.frame, range.frame)) {
+      out.push(fault(range, `frame from ${range.from} has the same values as the frame before it and should be joined to it`));
+    }
+    previous = range;
+  }
 }
 
-export function checkFormat(layout: Layout, blocks: Map<string, Block>): Violation[] {
+/** SPEC 5.2 rules 2 and 3 between two consecutive row instances. */
+function orderProblem(a: Row, b: Row, position: Map<string, number>): string | undefined {
+  const pa = position.get(a.boxes[0]?.block ?? '');
+  const pb = position.get(b.boxes[0]?.block ?? '');
+  if (pa === undefined || pb === undefined || pa < pb) return undefined;
+  if (pa > pb) return `row from block position ${pb} comes after a row from position ${pa}`;
+  if (a.to >= b.from) return `row from ${b.from} does not follow the row before it, which ends at ${a.to}, for the same first block`;
+  if (a.to + 1 === b.from && sameRow(a, b)) return `row from ${b.from} is the same row as the one before it and should be joined to it`;
+  return undefined;
+}
+
+export function checkFormat(layout: Layout, blocks: Map<string, Block>, order: string[]): Violation[] {
   const out: Violation[] = [];
-  let previous: Piece | undefined;
-  for (const piece of layout.pieces) {
-    if (previous && piece.from < previous.from) out.push(fault(piece, `piece from ${piece.from} comes after a piece from ${previous.from}`));
-    if (previous && previous.to + 1 === piece.from && sameStructure(previous, piece)) {
-      out.push(fault(piece, `piece from ${piece.from} has the same structure as the piece before it and should be joined to it`));
-    }
-    checkPiece(piece, blocks, out);
-    previous = piece;
+  checkFrames(layout.frames, out);
+  const position = new Map(order.map((id, i) => [id, i]));
+  let previous: Row | undefined;
+  for (const row of layout.rows) {
+    const problem = previous && orderProblem(previous, row, position);
+    if (problem !== undefined) out.push(fault(row, problem, row.boxes[0]?.block));
+    checkRow(row, blocks, out);
+    previous = row;
   }
   return out;
 }

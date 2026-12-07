@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { verify } from '../src/verify';
 import { VIOLATION_CODES } from '../src/types';
 import { VARIANTS } from './fixtures/variants';
-import { loadBase, pieceAt, rowAt } from './helpers';
+import { frameAt, loadBase, rowAt } from './helpers';
 
 describe('verify on hand-made fixtures', () => {
   it('passes the base fixture at every width', () => {
@@ -32,9 +32,9 @@ describe('verify on hand-made fixtures', () => {
     expect(verify(page, layout).violations.map((v) => [v.from, v.to])).toEqual([[568, 693]]);
   });
 
-  it('reports widths covered by two pieces, evaluating them with the first', () => {
+  it('reports widths covered by two frames, evaluating them with the first', () => {
     const { page, layout } = loadBase();
-    pieceAt(layout, 1).to = 1030;
+    frameAt(layout, 1).to = 1030;
     const report = verify(page, layout);
     expect(report.violations.map((v) => [v.code, v.from, v.to])).toEqual([
       ['coverage.width', 1024, 1030],
@@ -42,26 +42,33 @@ describe('verify on hand-made fixtures', () => {
     ]);
   });
 
-  it('accepts a row height that changes inside a piece', () => {
+  it('accepts a row height that changes inside a row instance', () => {
     const { page, layout } = loadBase();
     rowAt(layout, 0, 3).height = [[320, 176], [420, 248], [500, 288]];
     expect(verify(page, layout).ok).toBe(true);
   });
 
-  it('rejects two adjacent pieces that differ only in heights', () => {
+  it('rejects two adjacent frames with the same values', () => {
     const { page, layout } = loadBase();
-    const split = structuredClone(pieceAt(layout, 2));
-    pieceAt(layout, 2).to = 1999;
+    const split = structuredClone(frameAt(layout, 2));
+    frameAt(layout, 2).to = 1999;
     split.from = 2000;
-    for (const row of split.rows) row.height = row.height.map(([, h]) => [2000, h ?? 0]);
-    layout.pieces.push(split);
+    layout.frames.push(split);
     const report = verify(page, layout);
     expect(report.violations.map((v) => [v.code, v.from])).toEqual([['layout.format', 2000]]);
   });
 
+  it('checks each row instance in the tier of the width, not of its first width', () => {
+    const { page, layout } = loadBase();
+    rowAt(layout, 0, 1).to = 600;
+    Object.assign(rowAt(layout, 1, 1), { from: 601, height: [[601, 24]] });
+    const report = verify(page, layout);
+    expect(report.violations.map((v) => [v.code, v.block, v.from, v.to])).toEqual([['fill.lane', 't1', 560, 600]]);
+  });
+
   it('lists at most maxViolations and says it truncated', () => {
     const { page, layout } = loadBase();
-    for (const piece of layout.pieces) piece.rows[1] = { ...rowAt(layout, 0, 1), height: [[piece.from, 25]] };
+    for (const tier of [0, 2]) rowAt(layout, tier, 1).height = [[rowAt(layout, tier, 1).from, 25]];
     const report = verify(page, layout, { maxViolations: 1 });
     expect(report.violations).toHaveLength(1);
     expect(report.truncated).toBe(true);

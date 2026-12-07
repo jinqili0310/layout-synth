@@ -56,22 +56,25 @@ export interface Box {
   fontSize?: number;
 }
 
+/** A row instance (SPEC 5): one row that exists unchanged at every width from `from` to `to`. */
 export interface Row {
+  from: number;
+  to: number;
   lane: LaneName;
   height: number[][];
   boxes: Box[];
 }
 
-export interface Piece {
+export interface FrameRange {
   from: number;
   to: number;
   frame: Frame;
-  rows: Row[];
 }
 
 export interface Layout {
-  format: 'layout/1';
-  pieces: Piece[];
+  format: 'layout/2';
+  frames: FrameRange[];
+  rows: Row[];
 }
 
 export const VIOLATION_CODES = [
