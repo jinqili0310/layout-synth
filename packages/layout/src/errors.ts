@@ -1,7 +1,6 @@
 /** Typed errors of the solver. Every error carries a stable code; page errors also list each issue found. */
 
 export type LayoutErrorCode =
-  | 'layout.not-implemented'
   | 'layout.invalid-page'
   | 'layout.invalid-width'
   | 'layout.data'

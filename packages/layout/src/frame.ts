@@ -1,4 +1,5 @@
 /** The frame at one viewport width (SPEC 3): tier, content width, column edges, lanes and the image cap. */
+import { comfortWidth } from './cost';
 import { MAX_WIDTH, MIN_WIDTH, imageCap, type Lane, type LaneName, type PresetData, type TierData } from './data';
 import { LayoutError } from './errors';
 import type { Frame } from './types.generated';
@@ -60,4 +61,18 @@ export function frameRecord(frame: WidthFrame): Frame {
     columns: tier.columns, margin: tier.margin, gutter: tier.gutter,
     rowGap: tier.rowGap, sectionGap: tier.sectionGap, baseline: frame.preset.baseline,
   };
+}
+
+/**
+ * Everything the row search reads from a frame, as a string (docs/layout/COST.md section 5). Two widths with
+ * the same key have the same rows, lanes, boxes, heights and costs: the search uses the frame only through
+ * the tier, box widths (differences of column edges, so x0 cancels), the comfort width and the image cap, and
+ * the cap only through floorTo(cap, b) (a row's height interval is snapped down to the baseline).
+ */
+export function searchKey(frame: WidthFrame): string {
+  const x0 = frame.left[0] ?? 0;
+  const b = frame.preset.baseline;
+  const edges: number[] = [];
+  for (let i = 0; i < frame.left.length; i++) edges.push((frame.left[i] ?? 0) - x0, (frame.right[i] ?? 0) - x0);
+  return `${frame.tier.columns}|${comfortWidth(frame.contentWidth)}|${frame.cap - (frame.cap % b)}|${edges.join(',')}`;
 }

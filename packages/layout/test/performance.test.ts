@@ -1,6 +1,7 @@
-/** Single-width solve time for the largest page SPEC 2.4 allows. Times are logged for docs/layout/COST.md. */
+/** Single-width and full-range solve times for the largest page SPEC 2.4 allows. Times are logged for docs/layout/COST.md. */
 import { describe, expect, it } from 'vitest';
-import { createSolver } from '../src/index';
+import { verify } from '@storefront/layout-verify';
+import { createSolver, serializeLayout } from '../src/index';
 import { HEURISTICS, randomPage } from './random-page';
 
 const WIDTHS = [320, 918, 1440, 2560];
@@ -19,4 +20,18 @@ describe('performance', () => {
       }
     }
   });
+
+  it('solves a 1,000-block page across all 2,241 widths in seconds, and the verifier passes it', () => {
+    for (const heuristic of HEURISTICS) {
+      const solver = createSolver(randomPage(1, 1000, 200, heuristic));
+      const started = performance.now();
+      const layout = solver.layout();
+      const elapsed = performance.now() - started;
+      console.log(`${heuristic.kind === 'golden' ? 'golden' : heuristic.ratio} 320-2560: ${elapsed.toFixed(0)} ms, ${layout.pieces.length} pieces, ${(serializeLayout(layout).length / 1e6).toFixed(1)} MB`);
+      expect(elapsed).toBeLessThan(20_000);
+    }
+    const page = randomPage(1, 1000, 200, { kind: 'golden' });
+    const report = verify(page, createSolver(page).layout(), { maxViolations: 100 });
+    expect(report.violations).toEqual([]);
+  }, 180_000);
 });

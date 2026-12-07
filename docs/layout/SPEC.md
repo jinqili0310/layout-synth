@@ -399,7 +399,8 @@ more exist.
   free within the crop band, the cap and the baseline grid; text row heights within one line of slack.
   Implemented: cost terms, weights, tie-break order and the single-width API are in `COST.md`.
 - **Pieces (session 3).** Pieces must not cross tier boundaries (the frame changes there). Row heights are step
-  functions, so a piece needs no new break when only a height changes.
+  functions, so a piece needs no new break when only a height changes. Implemented: `solve` and its exactness
+  argument are in `COST.md` section 5.
 - **Incremental (session 4).** Canonical form (5.2) makes insert-then-delete comparable byte for byte.
 - **Editor (session 5).** Section 4.4 lists the CSS the renderer needs. Fonts load from
   `docs/layout/data/fonts/`.

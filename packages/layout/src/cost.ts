@@ -73,8 +73,13 @@ export function measureCost(charsPerLine: number, lines: number): number {
   return WEIGHTS.measure * off * off;
 }
 
+/** The width below which an image box starts to pay the comfort cost. */
+export function comfortWidth(contentWidth: number): number {
+  return Math.max(IMAGE_COMFORT_MIN, floorDiv(contentWidth, 4));
+}
+
 export function imageComfortCost(width: number, contentWidth: number): number {
-  const comfortable = Math.max(IMAGE_COMFORT_MIN, floorDiv(contentWidth, 4));
+  const comfortable = comfortWidth(contentWidth);
   const short = Math.max(0, comfortable - width);
   return floorDiv(short * short, WEIGHTS.imageComfortDivisor);
 }

@@ -1,5 +1,5 @@
 /** Blocks prepared once per page: measured text, image terms and width bounds, with per-width line caches. */
-import { LIMITS } from './data';
+import { LIMITS, MAX_WIDTH, UNITS_PER_EM } from './data';
 import { countLines, measureText, type LineCount, type MeasuredText } from './text';
 import type { Block } from './types.generated';
 
@@ -14,7 +14,8 @@ export interface PreparedText extends Bounds {
   /** Heading level, 0 for a paragraph. */
   level: number;
   text: MeasuredText;
-  lines: Map<number, LineCount>;
+  /** Line counts per font size, indexed by box width; 0 = not yet counted. */
+  lines: Map<number, Int32Array>;
 }
 
 export interface PreparedImage extends Bounds {
@@ -44,10 +45,17 @@ export function prepareBlocks(blocks: readonly Block[]): Prepared[] {
 
 /** Line count of a prepared text at a font size and box width, cached per (size, width). */
 export function linesAt(item: PreparedText, size: number, width: number): LineCount {
-  const key = size * 65536 + width;
-  const cached = item.lines.get(key);
-  if (cached) return cached;
-  const counted = countLines(item.text, size, width);
-  item.lines.set(key, counted);
-  return counted;
+  const overflow = item.text.widest * size > (width - 1) * UNITS_PER_EM;
+  if (width < 1 || width > MAX_WIDTH) return { lines: countLines(item.text, size, width).lines, overflow };
+  let table = item.lines.get(size);
+  if (!table) {
+    table = new Int32Array(MAX_WIDTH + 1);
+    item.lines.set(size, table);
+  }
+  let lines = table[width] ?? 0;
+  if (lines === 0) {
+    lines = countLines(item.text, size, width).lines;
+    table[width] = lines;
+  }
+  return { lines, overflow };
 }

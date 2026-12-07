@@ -93,7 +93,20 @@ export interface RowRequest {
   end: number;
 }
 
-/** The row with blocks start..end-1 on fixed lane and spans, if feasible and cheaper than `bound`. */
+/** Snaps the row's height interval to the baseline and picks its height; undefined when infeasible or not under `bound`. */
+function finishRow(fits: readonly BoxFit[], lo: number, hi: number, cost: number, b: number, lane: LaneName, spans: readonly number[], bound: number): RowChoice | undefined {
+  const snappedLo = lo + ((b - (lo % b)) % b);
+  const snappedHi = hi - (hi % b);
+  if (snappedLo > snappedHi) return undefined;
+  const chosen = chooseHeight(fits, snappedLo, snappedHi, b);
+  const total = cost + chosen.cost;
+  return total < bound ? { lane, spans, height: chosen.height, cost: total } : undefined;
+}
+
+/**
+ * The row with blocks start..end-1 on fixed lane and spans, if feasible and cheaper than `bound`. This is the
+ * plain path (for rowAt and tests); the search uses RowTable, which gives the same result faster.
+ */
 export function evaluateRow(req: RowRequest, lane: LaneName, spans: readonly number[], bound = Number.POSITIVE_INFINITY): RowChoice | undefined {
   const { frame, items, start, end } = req;
   let cost = staticCost(items, start, end, lane, spans, frame);
@@ -113,29 +126,122 @@ export function evaluateRow(req: RowRequest, lane: LaneName, spans: readonly num
     col += span;
   }
   if (cost >= bound) return undefined;
-  const b = frame.preset.baseline;
-  const snappedLo = lo + ((b - (lo % b)) % b);
-  const snappedHi = hi - (hi % b);
-  if (snappedLo > snappedHi) return undefined;
-  const chosen = chooseHeight(fits, snappedLo, snappedHi, b);
-  const total = cost + chosen.cost;
-  return total < bound ? { lane, spans, height: chosen.height, cost: total } : undefined;
+  return finishRow(fits, lo, hi, cost, frame.preset.baseline, lane, spans, bound);
 }
 
-/** The cheapest feasible row for blocks start..end-1 that costs less than `bound`; ties keep the first in tie-break order. */
-export function bestRow(req: RowRequest, bound = Number.POSITIVE_INFINITY): RowChoice | undefined {
-  const count = req.end - req.start;
-  if (count < 1 || count > MAX_ROW_BOXES) return undefined;
-  let best: RowChoice | undefined;
-  for (const lane of distinctLanes(req.frame)) {
-    const { first, last } = req.frame.tier.lanes[lane];
-    if (count > last - first + 1) continue;
-    for (const spans of compositions(last - first + 1, count)) {
-      const found = evaluateRow(req, lane, spans, Math.min(bound, best ? best.cost : bound));
-      if (found) best = found;
+interface Composition {
+  spans: readonly number[];
+  /** Row, lane and harmony cost: constant within a tier. */
+  fixed: number;
+}
+
+interface LanePlan {
+  lane: LaneName;
+  first: number;
+  columns: number;
+  /** Compositions of the lane into k spans (index k), in tie-break order, and the least `fixed` among them. */
+  byCount: readonly (readonly Composition[])[];
+  leastFixed: readonly number[];
+}
+
+const LANE_PLANS = new WeakMap<WidthFrame['tier'], readonly LanePlan[]>();
+
+/** Per tier (each tier belongs to one preset, so its split is fixed): every candidate placement and its static cost. */
+function lanePlans(frame: WidthFrame): readonly LanePlan[] {
+  const cached = LANE_PLANS.get(frame.tier);
+  if (cached) return cached;
+  const plans = distinctLanes(frame).map((lane): LanePlan => {
+    const { first, last } = frame.tier.lanes[lane];
+    const columns = last - first + 1;
+    const byCount: Composition[][] = [[]];
+    const leastFixed = [Number.POSITIVE_INFINITY];
+    for (let k = 1; k <= MAX_ROW_BOXES; k++) {
+      const list = k > columns ? [] : compositions(columns, k).map((spans) => ({
+        spans, fixed: WEIGHTS.row + laneCost(lane) + harmonyCost(spans, frame.preset.split),
+      }));
+      byCount.push(list);
+      leastFixed.push(list.reduce((least, c) => Math.min(least, c.fixed), Number.POSITIVE_INFINITY));
     }
+    return { lane, first, columns, byCount, leastFixed };
+  });
+  LANE_PLANS.set(frame.tier, plans);
+  return plans;
+}
+
+const SLOTS = 13;
+
+/**
+ * Row evaluation at one width for the search: each block's fit in each (column, span) is computed once, and
+ * static costs come from per-tier tables, so a placement that cannot beat the bound costs one comparison.
+ * Results equal evaluateRow's (search.test.ts checks the search against an exhaustive search over it).
+ */
+export class RowTable {
+  readonly frame: WidthFrame;
+  readonly items: readonly Prepared[];
+  private readonly lanes: readonly LanePlan[];
+  private readonly fits: (BoxFit | null | undefined)[];
+  /** texts[i] = number of text blocks before index i. */
+  private readonly texts: Int32Array;
+
+  constructor(frame: WidthFrame, items: readonly Prepared[]) {
+    this.frame = frame;
+    this.items = items;
+    this.lanes = lanePlans(frame);
+    this.fits = new Array<BoxFit | null | undefined>(items.length * SLOTS * SLOTS);
+    this.texts = new Int32Array(items.length + 1);
+    items.forEach((item, i) => { this.texts[i + 1] = (this.texts[i] ?? 0) + (item.kind === 'text' ? 1 : 0); });
   }
-  return best;
+
+  private fitAt(i: number, col: number, span: number): BoxFit | null {
+    const key = (i * SLOTS + col) * SLOTS + span;
+    const known = this.fits[key];
+    if (known !== undefined) return known;
+    const item = this.items[i];
+    const fit = (item && fitBox(item, boxWidth(this.frame, col, span), this.frame)) ?? null;
+    this.fits[key] = fit;
+    return fit;
+  }
+
+  private evaluate(start: number, end: number, plan: LanePlan, spans: readonly number[], fixed: number, bound: number): RowChoice | undefined {
+    let cost = fixed;
+    let col = plan.first;
+    let lo = 1;
+    let hi = Number.POSITIVE_INFINITY;
+    const fits: BoxFit[] = [];
+    for (let i = start; i < end; i++) {
+      const span = spans[i - start] ?? 0;
+      const fit = this.fitAt(i, col, span);
+      if (!fit) return undefined;
+      cost += fit.fixed;
+      if (cost >= bound) return undefined;
+      fits.push(fit);
+      if (fit.lo > lo) lo = fit.lo;
+      if (fit.hi < hi) hi = fit.hi;
+      col += span;
+    }
+    return finishRow(fits, lo, hi, cost, this.frame.preset.baseline, plan.lane, spans, bound);
+  }
+
+  /** The cheapest feasible row for blocks start..end-1 that costs less than `bound`; ties keep the first in tie-break order. */
+  best(start: number, end: number, bound = Number.POSITIVE_INFINITY): RowChoice | undefined {
+    const count = end - start;
+    if (count < 1 || count > MAX_ROW_BOXES) return undefined;
+    const pair = textPairCost((this.texts[end] ?? 0) - (this.texts[start] ?? 0));
+    let best: RowChoice | undefined;
+    let limit = bound;
+    for (const plan of this.lanes) {
+      if (count > plan.columns || (plan.leastFixed[count] ?? 0) + pair >= limit) continue;
+      for (const { spans, fixed } of plan.byCount[count] ?? []) {
+        if (fixed + pair >= limit) continue;
+        const found = this.evaluate(start, end, plan, spans, fixed + pair, limit);
+        if (found) {
+          best = found;
+          limit = found.cost;
+        }
+      }
+    }
+    return best;
+  }
 }
 
 /** A heading's forced row: the full lane, as tall as its lines, at no cost (every layout has it). */
