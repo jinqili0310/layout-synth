@@ -1,0 +1,62 @@
+/* The workspace: the scaled page on grey, the selection chrome, the text editor, the hint bar and Preview. */
+.workspace { grid-area: work; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--work); }
+.canvas-panel { position: relative; flex: 1 1 auto; overflow: auto; min-height: 0; padding: 32px; }
+.canvas-stage { position: relative; margin: 0 auto; }
+.lp-page { transform-origin: 0 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); }
+.lp-content { position: absolute; left: 0; right: 0; }
+.lp-hit { display: contents; }
+.lp-hit > .lp-box { cursor: text; }
+.lp-hit > .lp-box[data-kind='image'] { cursor: pointer; }
+.lp-placeholder .lp-text { color: #b4b4bb; }
+.lp-problem .lp-text { color: var(--danger); }
+.lp-problem { outline: 1px dashed rgba(180, 35, 24, 0.5); outline-offset: 2px; }
+.lp-editing .lp-text { visibility: hidden; }
+.lp-image-empty { background: #f4f4f5; border: 1px dashed #d4d4d8; color: var(--faint); }
+.lp-editor {
+  position: absolute; z-index: 2; display: block; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow: hidden;
+  background: transparent; color: #1d1d1f; font-family: 'Inter Layout'; white-space: pre-wrap; overflow-wrap: break-word;
+  font-kerning: none; font-variant-ligatures: none; letter-spacing: 0; caret-color: var(--blue);
+}
+.lp-editor.lp-heading { color: #111; }
+.lp-editor::placeholder { color: #b4b4bb; }
+.lp-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: system-ui, sans-serif; color: var(--muted); }
+.lp-empty p { margin: 0; font-size: 16px; }
+.lp-fold { position: absolute; left: 0; right: 0; border-top: 2px dashed rgba(194, 65, 12, 0.55); pointer-events: none; }
+.lp-fold span { position: absolute; right: 8px; top: 2px; font: 11px system-ui, sans-serif; color: var(--accent); }
+
+/* Selection chrome (screen pixels) */
+.chrome { position: absolute; pointer-events: none; z-index: 3; }
+.chrome-outline { position: absolute; inset: -4px; border: 2px solid var(--blue); border-radius: 4px; }
+.chrome-tab {
+  position: absolute; left: -4px; bottom: calc(100% + 4px); display: flex; align-items: center; gap: 2px; height: 24px; padding: 0 4px 0 6px;
+  border-radius: 6px 6px 6px 0; background: var(--blue); color: #fff; font-size: 12px; font-weight: 500; pointer-events: auto; cursor: grab; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+}
+.chrome-tab:active { cursor: grabbing; }
+.chrome-label { padding: 0 6px 0 2px; }
+.chrome-tab button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #fff; cursor: pointer; }
+.chrome-tab button:hover { background: rgba(255, 255, 255, 0.2); }
+.plus {
+  position: absolute; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0;
+  border: 2px solid #fff; border-radius: 50%; background: var(--blue); color: #fff; cursor: pointer; pointer-events: auto;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); transition: transform 0.1s;
+}
+.plus:hover { transform: scale(1.15); }
+.plus-left { left: -17px; top: 50%; margin-top: -11px; }
+.plus-right { right: -17px; top: 50%; margin-top: -11px; }
+.plus-bottom { left: 50%; bottom: -17px; margin-left: -11px; }
+.insert-line { position: absolute; z-index: 2; height: 3px; margin-top: -1px; border-radius: 2px; background: var(--blue); pointer-events: none; }
+.insert-line::before, .insert-line::after { content: ''; position: absolute; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+.insert-line::before { left: -4px; }
+.insert-line::after { right: -4px; }
+
+/* Hint bar */
+.hintbar { flex: none; display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; }
+.hint-keys { overflow: hidden; text-overflow: ellipsis; }
+.status { color: var(--faint); font-variant-numeric: tabular-nums; }
+.busy { color: #b54708; }
+
+/* Preview */
+.preview { position: fixed; inset: 0; z-index: 100; background: #fff; }
+.preview-frame { width: 100%; height: 100%; border: 0; display: block; }
+.preview-exit { position: fixed; right: 16px; bottom: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); }

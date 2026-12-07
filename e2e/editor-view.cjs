@@ -11,14 +11,14 @@
  *   2. Every device preset sets its width and draws the fold at its height; choosing a width outside the device
  *      drops the preset.
  *   3. A width typed outside 320 to 2560 px is clamped to the limit.
- *   4. Fit window follows the panel's width as the window is resized, disables the width controls, and gives the
+ *   4. Fit window follows the panel's width as the window is resized, draws the page unscaled, and gives the
  *      chosen width back when switched off.
  *   5. A 200-block and a 1,000-block random page are laid out and verified clean; a 1,001st block is refused
- *      with a message that stays in view at the bottom of the long block list.
+ *      with a message shown above the page.
  * Screenshots of the key steps go to docs/layout/e2e-screenshots/05/.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, shoot, openTab, laidOut, verifyNow } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, shoot, openTab, laidOut, verifyNow, tools, panelTab } = require('./editor-server.cjs');
 
 const SAMPLE_BLOCKS = 13;
 
@@ -32,15 +32,18 @@ async function signature(page) {
 }
 
 async function everyHeuristic(page) {
+  await panelTab(page, 'style');
   const keys = await page.getByTestId('heuristic').locator('option').evaluateAll((els) => els.map((el) => el.value));
   const seen = new Map();
   for (const key of keys) {
     await page.getByTestId('heuristic').selectOption(key);
     await laidOut(page, SAMPLE_BLOCKS);
+    await tools(page);
     const stale = await page.getByTestId('verify-result').innerText();
     expect(stale === '', `${key}: the result for the previous heuristic is still shown: ${stale}`);
     const result = await verifyNow(page);
     expect(/^Verified: 0 violations/.test(result), `${key}: ${result}`);
+    await page.keyboard.press('Escape');
     await laidOut(page, SAMPLE_BLOCKS);
     seen.set(key, await signature(page));
     if (key === 'golden' || key === 'perfect-fifth') await shoot(page, `heuristic-${key}.png`, page.getByTestId('canvas'));
@@ -52,6 +55,7 @@ async function everyHeuristic(page) {
 }
 
 async function everyDevice(page) {
+  await tools(page);
   const options = await page.getByTestId('device').locator('option').evaluateAll((els) => els.filter((el) => el.value).map((el) => ({ id: el.value, text: el.textContent })));
   for (const { id, text } of options) {
     const [, w, h] = /(\d+)×(\d+)$/.exec(text) ?? [];
@@ -65,7 +69,9 @@ async function everyDevice(page) {
   await page.getByTestId('device').selectOption('phone-portrait-16-9');
   await page.getByTestId('width-input').fill('1024');
   await settled(page);
+  await tools(page);
   expect((await page.getByTestId('device').inputValue()) === '', 'the phone preset was kept at 1024 px');
+  await page.keyboard.press('Escape');
   expect((await page.locator('.lp-fold').count()) === 0, 'the fold is still drawn');
   return `${options.length} presets`;
 }
@@ -84,11 +90,12 @@ async function clampedWidths(page) {
 
 async function fitWindow(page) {
   const panel = () => page.getByTestId('canvas').evaluate((el) => el.clientWidth);
-  const expected = async () => Math.min(2560, Math.max(320, Math.floor(await panel())));
-  await page.getByTestId('fit').check();
+  const gutter = Number(await page.getByTestId('canvas').getAttribute('data-gutter'));
+  const expected = async () => Math.min(2560, Math.max(320, Math.floor((await panel()) - 2 * gutter)));
+  await page.getByTestId('fit').click();
   await settled(page);
+  expect((await page.getByTestId('fit').getAttribute('aria-pressed')) === 'true', 'fit is not shown as on');
   expect((await pageWidth(page)) === (await expected()), `fit: page ${await pageWidth(page)} px, panel ${await panel()} px`);
-  expect((await page.getByTestId('width-input').isDisabled()) && (await page.getByTestId('device').isDisabled()), 'width controls are enabled');
   expect((await page.getByTestId('page').getAttribute('data-scale')) === '1', 'the fitted page is scaled');
   const before = await pageWidth(page);
   await page.setViewportSize({ width: 1000, height: 800 });
@@ -97,7 +104,7 @@ async function fitWindow(page) {
   const after = await pageWidth(page);
   expect(after === (await expected()), `after resizing: page ${after} px, panel ${await panel()} px`);
   await shoot(page, 'fit-window-1000.png');
-  await page.getByTestId('fit').uncheck();
+  await page.getByTestId('fit').click();
   await settled(page);
   expect((await pageWidth(page)) === 1024, `fit off: ${await pageWidth(page)} px`);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -105,11 +112,12 @@ async function fitWindow(page) {
 }
 
 async function randomPage(page, blocks) {
-  const pages = await page.getByTestId('page-select').locator('option').count();
+  const pages = await page.getByTestId('page-item').count();
+  await tools(page);
   await page.getByLabel('Random page size').selectOption(String(blocks));
   await page.getByTestId('random-page').click();
   const status = await laidOut(page, blocks, 120_000);
-  expect((await page.getByTestId('page-select').locator('option').count()) === pages + 1, 'the random page was not added');
+  expect((await page.getByTestId('page-item').count()) === pages + 1, 'the random page was not added');
   const title = await page.getByTestId('page-title').inputValue();
   expect(title.includes(`(${blocks} blocks)`), `title: ${title}`);
   const result = await verifyNow(page, 120_000);
@@ -118,14 +126,16 @@ async function randomPage(page, blocks) {
 }
 
 async function overLimit(page) {
-  await page.locator('.side').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await page.keyboard.press('Escape');
+  await panelTab(page, 'add');
   await page.getByTestId('add-text').click();
-  const banner = await page.locator('.side > .banner[role=alert]').innerText();
+  const notice = page.locator('.workspace > .banner[role=alert]');
+  const banner = await notice.innerText();
   expect(/at most 1000 blocks/.test(banner), `banner: ${banner}`);
-  expect((await page.getByTestId('block-item').count()) === 1000, 'a 1,001st block was added');
   await laidOut(page, 1000);
-  const top = await page.locator('.side > .banner[role=alert]').evaluate((el) => el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top);
-  expect(top === 0, `the message is ${top} px from the top of the block list's view`);
+  const box = await notice.boundingBox();
+  const canvas = await page.getByTestId('canvas').boundingBox();
+  expect(box && canvas && box.y + box.height <= canvas.y + 1, 'the message is not above the page');
   await shoot(page, 'random-1000-refused.png');
   return banner;
 }

@@ -61,16 +61,16 @@ function sampleBlocks(): DocBlock[] {
     { id: 's0', kind: 'heading', level: 1, text: 'A neat page without writing CSS' },
     { id: 's1', kind: 'text', text: 'Every block on this page is placed by the layout synthesizer. It picks the row breaks and the sizes by a minimum-cost search, the way a typesetter breaks a paragraph into lines, but for boxes.' },
     picture('s2', 'Hills at dusk', [16, 9]),
-    { id: 's3', kind: 'text', text: 'Rows always fill their lane, every gap comes from one spacing scale, and every font size from one type scale. Drag the width slider to see the same page at every width from a small phone to a wide monitor.' },
+    { id: 's3', kind: 'text', text: 'Rows always fill their lane, every gap comes from one spacing scale, and every font size from one type scale. Drag the ruler at the top to see the same page at every width from a small phone to a wide monitor.' },
     { id: 's4', kind: 'heading', level: 2, text: 'Pictures and words side by side' },
     picture('s5', 'A square picture', [1, 1]),
     { id: 's6', kind: 'text', text: 'On a wide screen a short paragraph can sit next to a picture. On a phone each block takes the whole width, because there is not enough room for two.' },
     picture('s7', 'A portrait picture', [4, 5], 30),
     { id: 's8', kind: 'text', text: 'A portrait picture is cropped a little so that it is never taller than a phone held sideways. The crop tolerance says how much may be cut away.' },
     { id: 's9', kind: 'heading', level: 3, text: 'Try it' },
-    { id: 's10', kind: 'text', text: 'Type in the block list on the left. Press Enter for a new block, Alt and an arrow key to move a block, or drag a block by its handle.' },
+    { id: 's10', kind: 'text', text: 'Click any text on the page and type. Press Enter for a new block, Alt and an arrow key to move a block, or drag a block by its blue tab.' },
     picture('s11', 'A panorama', [3, 1]),
-    { id: 's12', kind: 'text', text: 'Pick another heuristic at the top: the golden ratio gives large headings and generous spacing, a minor third gives a quieter page.' },
+    { id: 's12', kind: 'text', text: 'Pick another heuristic in the Style tab: the golden ratio gives large headings and generous spacing, a minor third gives a quieter page.' },
   ];
 }
 

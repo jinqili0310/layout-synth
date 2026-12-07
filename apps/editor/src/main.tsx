@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import './ui/app.css';
+import './ui/panels.css';
+import './ui/canvas.css';
 import './ui/page.css';
 
 const root = document.getElementById('root');

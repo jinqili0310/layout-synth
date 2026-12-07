@@ -69,8 +69,9 @@ async function settled(page, timeout = 60_000) {
   await page.waitForFunction(() => document.querySelector('[data-testid=status]')?.getAttribute('data-busy') === '0', null, { timeout });
 }
 
-/** Where the e2e scripts save their screenshots of key steps. */
-const SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', '05');
+/** Where the e2e scripts save their screenshots of key steps: docs/layout/e2e-screenshots/<layer>/. */
+let SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', '05');
+function useShots(layer) { SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', layer); }
 
 /** Saves a screenshot of the page, or of one element, once fonts and pictures have settled. */
 async function shoot(page, name, target) {
@@ -105,11 +106,41 @@ async function laidOut(page, n, timeout) {
   return text;
 }
 
+/** Opens the Tools menu unless it is open; returns the menu. */
+async function tools(page) {
+  const button = page.getByTestId('tools');
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+  return page.getByTestId('tools-menu');
+}
+
+/** Shows a tab of the right panel: 'add', 'block' or 'style'. */
+async function panelTab(page, tab) {
+  await page.getByTestId(`tab-${tab}`).click();
+}
+
+/** Block ids in page order, from the outline of the left sidebar. */
+const outlineIds = (page) => page.getByTestId('outline-item').evaluateAll((els) => els.map((el) => el.dataset.blockId));
+
+/** Block ids of the drawn boxes, top to bottom then left to right. */
+const drawnIds = (page) => page.locator('[data-testid=page] .lp-box').evaluateAll((els) => els
+  .map((el) => ({ id: el.dataset.block, y: Math.round(el.getBoundingClientRect().top), x: el.getBoundingClientRect().left }))
+  .sort((a, b) => a.y - b.y || a.x - b.x).map((b) => b.id));
+
+/** Selects a block by clicking it in the outline. */
+async function selectBlock(page, id) {
+  await page.locator(`[data-testid=outline-item][data-block-id="${id}"]`).click();
+  await page.locator(`[data-testid=selection]`).waitFor();
+}
+
+/** The drawn box of a block. */
+const boxOf = (page, id) => page.locator(`[data-testid=page] .lp-box[data-block="${id}"]`);
+
 /** Presses Verify and returns the verifier's result line once it has answered. */
 async function verifyNow(page, timeout = 60_000) {
+  await tools(page);
   await page.getByTestId('verify').click();
   await page.waitForFunction(() => /Verified|violation|error/.test(document.querySelector('[data-testid=verify-result]')?.textContent ?? ''), null, { timeout });
   return page.getByTestId('verify-result').innerText();
 }
 
-module.exports = { startEditor, stepper, expect, settled, shoot, openTab, laidOut, verifyNow };
+module.exports = { startEditor, stepper, expect, settled, shoot, useShots, openTab, laidOut, verifyNow, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf };

@@ -8,7 +8,7 @@
  */
 const { chromium } = require('playwright');
 const { join } = require('node:path');
-const { startEditor, settled } = require('./editor-server.cjs');
+const { startEditor, settled, tools, panelTab } = require('./editor-server.cjs');
 
 const OUT = join(__dirname, '..', 'docs', 'layout', 'screenshots');
 
@@ -31,9 +31,11 @@ async function main() {
     await page.setViewportSize({ width: 1100, height: 1000 });
     await shot('editor-phone-390.png', 390);
     await page.setViewportSize({ width: 1600, height: 1000 });
+    await panelTab(page, 'style');
     await page.getByTestId('heuristic').selectOption({ index: 3 });
     await settled(page);
     await shot('editor-desktop-1440-modular.png', 1440);
+    await tools(page);
     await page.getByLabel('Random page size').selectOption('1000');
     await page.getByTestId('random-page').click();
     await page.waitForFunction(() => (document.querySelector('[data-testid=status]')?.textContent ?? '').includes('1000 of 1000'), null, { timeout: 60_000 });

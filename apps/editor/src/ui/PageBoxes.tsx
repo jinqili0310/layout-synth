@@ -6,6 +6,7 @@ import { breakLines, measureText, type Block, type MeasuredText } from '@layout-
 import { memo, useEffect, useState } from 'react';
 import { resolveImage } from '../io/localImages';
 import type { PlacedBox } from '../model/geometry';
+import { PLACEHOLDER_SRC, type Placeholder } from '../model/page';
 
 const MEASURED_CACHE = 4000;
 const measured = new Map<string, MeasuredText>();
@@ -33,13 +34,13 @@ const Lines = memo(function Lines({ text, size, width }: { text: string; size: n
   );
 });
 
-function TextBox({ box, block }: { box: PlacedBox; block: Block & { text: string } }) {
+function TextBox({ box, block, mark }: { box: PlacedBox; block: Block & { text: string }; mark: string }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
   const Tag = block.kind === 'heading' ? (`h${block.level}` as 'h1' | 'h2' | 'h3') : 'p';
   return (
     <div
-      className="lp-box"
+      className={`lp-box${mark}`}
       data-block={box.id}
       data-kind={block.kind}
       data-line-height={lineHeight}
@@ -56,20 +57,22 @@ function TextBox({ box, block }: { box: PlacedBox; block: Block & { text: string
 }
 
 function ImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: 'image' } }) {
-  const [url, setUrl] = useState<string | undefined>(block.src.startsWith('local:') ? undefined : block.src);
+  const placeholder = block.src === PLACEHOLDER_SRC;
+  const [url, setUrl] = useState<string | undefined>(block.src.startsWith('local:') || placeholder ? undefined : block.src);
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     let live = true;
     setMissing(false);
+    if (placeholder) return undefined;
     resolveImage(block.src).then((resolved) => live && setUrl(resolved), () => live && setMissing(true));
     return () => {
       live = false;
     };
-  }, [block.src]);
+  }, [block.src, placeholder]);
   return (
     <div className="lp-box" data-block={box.id} data-kind="image" style={{ left: box.x, top: box.y, width: box.width, height: box.height }}>
       {missing || !url
-        ? <div className="lp-image-missing">{missing ? 'Image unavailable' : ''}</div>
+        ? <div className={placeholder ? 'lp-image-missing lp-image-empty' : 'lp-image-missing'}>{placeholder ? 'Choose a picture' : missing ? 'Image unavailable' : ''}</div>
         : <img className="lp-image" src={url} alt={block.alt ?? ''} draggable={false} onError={() => setMissing(true)} />}
     </div>
   );
@@ -78,19 +81,26 @@ function ImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: 'imag
 export interface PageBoxesProps {
   boxes: readonly PlacedBox[];
   blocks: ReadonlyMap<string, Block>;
-  selected: string | undefined;
+  placeholders: ReadonlyMap<string, Placeholder>;
+  editingId: string | undefined;
   onSelect(id: string): void;
+  onEdit(id: string): void;
 }
 
-export const PageBoxes = memo(function PageBoxes({ boxes, blocks, selected, onSelect }: PageBoxesProps) {
+function markOf(placeholder: Placeholder | undefined, editing: boolean): string {
+  return `${placeholder ? ` lp-placeholder lp-${placeholder}` : ''}${editing ? ' lp-editing' : ''}`;
+}
+
+export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, onSelect, onEdit }: PageBoxesProps) {
   return (
     <>
       {boxes.map((box) => {
         const block = blocks.get(box.id);
         if (!block) return null;
-        const node = block.kind === 'image' ? <ImageBox box={box} block={block} /> : <TextBox box={box} block={block} />;
+        const mark = markOf(placeholders.get(box.id), box.id === editingId);
+        const node = block.kind === 'image' ? <ImageBox box={box} block={block} /> : <TextBox box={box} block={block} mark={mark} />;
         return (
-          <div key={box.id} className={box.id === selected ? 'lp-hit lp-selected-wrap' : 'lp-hit'} onMouseDown={() => onSelect(box.id)}>
+          <div key={box.id} className="lp-hit" onMouseDown={() => onSelect(box.id)} onClick={() => block.kind !== 'image' && onEdit(box.id)}>
             {node}
           </div>
         );

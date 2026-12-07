@@ -1,7 +1,8 @@
 /**
  * The layout page of a document (SPEC 2). Each block is checked on its own with the solver's validator, so a
  * block the solver would reject is left out of the page and its reason shown next to it; the rest of the page
- * still lays out.
+ * still lays out. The canvas lays out `drawn`, where each left-out block is replaced by a valid stand-in of the
+ * same kind (placeholder text or a blank picture), so an empty or broken block still has a box to click.
  */
 import { validatePage, type Block, type Heuristic, type LayoutPage, type PageIssue } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
@@ -12,8 +13,15 @@ export type BlockStatus =
   | { ok: true; block: Block }
   | { ok: false; empty: boolean; message: string };
 
+export type Placeholder = 'empty' | 'problem';
+
 export interface DerivedPage {
+  /** The blocks that are really on the page: what Download and Preview show. */
   page: LayoutPage;
+  /** `page` with a stand-in for every left-out block, in document order: what the canvas lays out. */
+  drawn: LayoutPage;
+  /** Which blocks of `drawn` are stand-ins, and why. */
+  placeholders: ReadonlyMap<string, Placeholder>;
   /** Why a block is not on the page, by block id; empty blocks are listed with `empty` set. */
   problems: ReadonlyMap<string, { empty: boolean; message: string }>;
 }
@@ -70,13 +78,54 @@ export function blockStatus(block: DocBlock): BlockStatus {
   return status;
 }
 
+/** The placeholder text of an empty block of this kind (Latin-1 only, like all page text). */
+export function placeholderText(block: DocBlock): string {
+  if (block.kind !== 'heading') return 'Type something';
+  return block.level === 1 ? 'Title' : block.level === 2 ? 'Heading' : 'Small heading';
+}
+
+/** The `src` of a stand-in picture; the canvas draws it as an empty picture frame. */
+export const PLACEHOLDER_SRC = 'placeholder:image';
+const PROBLEM_TEXT = "This block can't be shown. Select it to see why.";
+
+const standInCache = new WeakMap<DocBlock, Block>();
+
+function makeStandIn(block: DocBlock, empty: boolean): Block {
+  if (block.kind === 'image') return { id: block.id, kind: 'image', src: PLACEHOLDER_SRC, aspect: [16, 9] };
+  const text = empty ? placeholderText(block) : PROBLEM_TEXT;
+  return block.kind === 'heading' ? { id: block.id, kind: 'heading', level: block.level, text } : { id: block.id, kind: 'text', text };
+}
+
+/** Cached per block object, so an unchanged stand-in is the same object and the worker sees no edit for it. */
+function standIn(block: DocBlock, empty: boolean): Block {
+  let made = standInCache.get(block);
+  if (!made) {
+    made = makeStandIn(block, empty);
+    standInCache.set(block, made);
+  }
+  return made;
+}
+
 export function derivePage(doc: EditorDoc): DerivedPage {
   const blocks: Block[] = [];
+  const drawn: Block[] = [];
   const problems = new Map<string, { empty: boolean; message: string }>();
+  const placeholders = new Map<string, Placeholder>();
   for (const block of doc.blocks) {
     const status = blockStatus(block);
-    if (status.ok) blocks.push(status.block);
-    else problems.set(block.id, { empty: status.empty, message: status.message });
+    if (status.ok) {
+      blocks.push(status.block);
+      drawn.push(status.block);
+      continue;
+    }
+    problems.set(block.id, { empty: status.empty, message: status.message });
+    placeholders.set(block.id, status.empty ? 'empty' : 'problem');
+    drawn.push(standIn(block, status.empty));
   }
-  return { page: { format: 'layout-page/1', heuristic: doc.heuristic, blocks }, problems };
+  return {
+    page: { format: 'layout-page/1', heuristic: doc.heuristic, blocks },
+    drawn: { format: 'layout-page/1', heuristic: doc.heuristic, blocks: drawn },
+    placeholders,
+    problems,
+  };
 }

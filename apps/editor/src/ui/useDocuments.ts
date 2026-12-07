@@ -1,11 +1,13 @@
 /**
  * The open document and the list of saved pages. Edits apply at once; saving to localStorage follows after a
- * short pause (and when the tab is hidden), and a failed save is reported, never dropped silently.
+ * short pause (and when the tab is hidden), and a failed save is reported, never dropped silently. Edits to the
+ * open page can be undone and redone; switching pages starts a new history.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { newId } from '../ids';
 import { deleteLocalImages } from '../io/localImages';
 import { emptyDoc, type EditorDoc } from '../model/doc';
+import { emptyHistory, record, redo as redoStep, undo as undoStep, type History } from '../model/history';
 import { sampleDoc } from '../model/samples';
 import { PageStore, type KeyValueStorage, type PageSummary } from '../model/storage';
 
@@ -17,7 +19,12 @@ export interface Documents {
   doc: EditorDoc;
   pages: PageSummary[];
   save: SaveState;
-  change(update: (doc: EditorDoc) => EditorDoc): void;
+  /** Applies an edit; edits with the same `coalesce` key in quick succession are undone together. */
+  change(update: (doc: EditorDoc) => EditorDoc, coalesce?: string): void;
+  undo(): void;
+  redo(): void;
+  canUndo: boolean;
+  canRedo: boolean;
   open(id: string): void;
   create(doc?: EditorDoc): void;
   remove(id: string): void;
@@ -41,6 +48,12 @@ export function useDocuments(storage: KeyValueStorage): Documents {
   }, []);
   const [pages, setPages] = useState<PageSummary[]>(() => store.index().pages);
   const [save, setSave] = useState<SaveState>({ status: 'saved' });
+  const [history, setHistoryState] = useState<History<EditorDoc>>(emptyHistory);
+  const historyRef = useRef(history);
+  const setHistory = useCallback((next: History<EditorDoc>) => {
+    historyRef.current = next;
+    setHistoryState(next);
+  }, []);
   const unsaved = useRef<EditorDoc | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -78,12 +91,24 @@ export function useDocuments(storage: KeyValueStorage): Documents {
     };
   }, [flush]);
 
-  const change = useCallback((update: (doc: EditorDoc) => EditorDoc) => {
-    const next = update(docRef.current);
-    if (next === docRef.current) return;
+  const change = useCallback((update: (doc: EditorDoc) => EditorDoc, coalesce?: string) => {
+    const before = docRef.current;
+    const next = update(before);
+    if (next === before) return;
+    setHistory(record(historyRef.current, before, coalesce, performance.now()));
     setDoc(next);
     schedule(next);
-  }, [schedule, setDoc]);
+  }, [schedule, setDoc, setHistory]);
+
+  const step = useCallback((which: typeof undoStep) => {
+    const result = which(historyRef.current, docRef.current);
+    if (!result) return;
+    setHistory(result.history);
+    setDoc(result.value);
+    schedule(result.value);
+  }, [schedule, setDoc, setHistory]);
+  const undo = useCallback(() => step(undoStep), [step]);
+  const redo = useCallback(() => step(redoStep), [step]);
 
   const open = useCallback((id: string) => {
     flush();
@@ -93,16 +118,18 @@ export function useDocuments(storage: KeyValueStorage): Documents {
       return;
     }
     store.setCurrent(id);
+    setHistory(emptyHistory());
     setDoc(loaded);
-  }, [flush, setDoc, store]);
+  }, [flush, setDoc, setHistory, store]);
 
   const create = useCallback((next?: EditorDoc) => {
     flush();
     const created = next ?? emptyDoc(newId('p'), 'Untitled');
+    setHistory(emptyHistory());
     setDoc(created);
     unsaved.current = created;
     flush();
-  }, [flush, setDoc]);
+  }, [flush, setDoc, setHistory]);
 
   const remove = useCallback((id: string) => {
     if (unsaved.current?.id === id) unsaved.current = undefined;
@@ -115,9 +142,12 @@ export function useDocuments(storage: KeyValueStorage): Documents {
     const loaded = nextId ? store.load(nextId) : undefined;
     if (loaded) {
       store.setCurrent(loaded.id);
+      setHistory(emptyHistory());
       setDoc(loaded);
     } else create();
-  }, [create, setDoc, store]);
+  }, [create, setDoc, setHistory, store]);
 
-  return { doc, pages, save, change, open, create, remove };
+  const canUndo = history.past.length > 0;
+  const canRedo = history.future.length > 0;
+  return { doc, pages, save, change, undo, redo, canUndo, canRedo, open, create, remove };
 }

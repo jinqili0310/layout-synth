@@ -1,0 +1,77 @@
+/**
+ * The script inside a downloaded page. It lays the page out at the window's width with the editor's own
+ * placement and line breaking (geometry.ts, SPEC 4.3), so the file looks the same as the canvas at every width.
+ */
+import { breakLines, measureText, type Block } from '@layout-synth/layout';
+import { placeLayout, type PlacedBox } from '../model/geometry';
+import { PAGE_PADDING, type ExportedPage } from './types';
+
+const MIN_WIDTH = 320;
+const MAX_WIDTH = 2560;
+
+function el(tag: string, className: string, style: Partial<Record<'left' | 'top' | 'width' | 'height', number>> = {}): HTMLElement {
+  const node = document.createElement(tag);
+  node.className = className;
+  for (const [key, value] of Object.entries(style)) node.style.setProperty(key, `${value}px`);
+  return node;
+}
+
+function textNode(box: PlacedBox, block: Block & { text: string }): HTMLElement {
+  const size = box.fontSize ?? 16;
+  const tag = block.kind === 'heading' ? `h${block.level}` : 'p';
+  const node = el(tag, block.kind === 'heading' ? 'lp-text lp-heading' : 'lp-text');
+  node.style.fontSize = `${size}px`;
+  node.style.lineHeight = `${box.lineHeight ?? size}px`;
+  const words = block.text.split(' ');
+  const starts = breakLines(measureText(block.text), size, box.width);
+  starts.forEach((start, i) => {
+    const line = el('span', 'lp-line');
+    line.textContent = words.slice(start, starts[i + 1] ?? words.length).join(' ');
+    node.appendChild(line);
+  });
+  return node;
+}
+
+function imageNode(block: Block & { kind: 'image' }, images: Record<string, string>): HTMLElement {
+  const img = document.createElement('img');
+  img.className = 'lp-image';
+  img.src = images[block.src] ?? block.src;
+  img.alt = block.alt ?? '';
+  return img;
+}
+
+function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>): void {
+  const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(document.documentElement.clientWidth)));
+  const placement = placeLayout(data.layout, blocks, data.heuristic, w);
+  const content = el('div', 'lp-content', { top: PAGE_PADDING });
+  for (const box of placement.boxes) {
+    const block = blocks.get(box.id);
+    if (!block) continue;
+    const node = el('div', 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
+    node.dataset.block = box.id;
+    node.dataset.kind = block.kind;
+    node.appendChild(block.kind === 'image' ? imageNode(block, data.images) : textNode(box, block));
+    content.appendChild(node);
+  }
+  root.style.width = `${w}px`;
+  root.style.height = `${placement.height + 2 * PAGE_PADDING}px`;
+  root.dataset.width = String(w);
+  root.replaceChildren(content);
+}
+
+function start(): void {
+  const source = document.getElementById('page-data');
+  const root = document.getElementById('page');
+  if (!source || !root) return;
+  const data = JSON.parse(source.textContent ?? '{}') as ExportedPage;
+  const blocks = new Map(data.blocks.map((block) => [block.id, block]));
+  let frame = 0;
+  const draw = (): void => render(data, root, blocks);
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(draw);
+  });
+  draw();
+}
+
+start();

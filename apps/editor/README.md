@@ -1,8 +1,8 @@
 # Layout editor
 
-A Notion-style page editor whose content layout comes entirely from the layout synthesizer
-(`@layout-synth/layout`, contract in `docs/layout/SPEC.md`). Nobody writes CSS for the page: you add blocks,
-pick a heuristic, and the solver decides rows and sizes at every width from 320 to 2560 px.
+A website builder whose page layout comes entirely from the layout synthesizer (`@layout-synth/layout`,
+contract in `docs/layout/SPEC.md`). Nobody writes CSS for the page: you add blocks, pick a heuristic, and the
+solver decides rows and sizes at every width from 320 to 2560 px.
 
 ## Run
 
@@ -11,21 +11,35 @@ yarn install
 yarn editor:dev          # or: yarn workspace editor dev
 ```
 
-Open http://localhost:3002. Pages are kept in this browser's localStorage; pictures from local files are
-scaled down and kept in IndexedDB (the page stores `local:<id>`), so they stay on this browser.
+Open http://localhost:3002.
 
 ## Use
 
-- **Blocks** (left): add text, heading 1 to 3 or image; type inline; Enter adds a block below, Backspace on an
-  empty block deletes it. Reorder by dragging the handle, with the arrow buttons, or Alt+ArrowUp/ArrowDown.
-  Images take an address (https or data URL) or a file; the natural shape is read from the picture, and the
-  slider sets how much it may be cropped. "Width limits" sets min/max widths. Input outside the SPEC limits
-  is refused with a message and the block is left out of the layout until fixed.
-- **Pages**: several pages, a sample page, and random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
-  generator).
-- **View**: heuristic (golden ratio or a modular scale), width slider or number, device presets from
-  `docs/layout/data/devices.json`, "Fit window", and outlines.
-- **Verify** runs the independent verifier (`@layout-synth/layout-verify`) on the current layout at every width.
+The builder has three panes around the page.
+
+- **Left**: the site's pages (new page with +) and "On this page", one entry per block (kind and label).
+  Click an entry to select its block; drag entries to reorder.
+- **Canvas** (centre): the page at the chosen width, scaled to fit the workspace times the zoom. Click text
+  and type; Enter adds a block below, Backspace on an empty block deletes it, "/" in an empty block opens the
+  palette. The selected block has a blue tab: drag it to move the block; its buttons open the settings,
+  move up or down, duplicate and delete. The blue "+" on the left, right and bottom edges set where the next
+  block goes (the blue line). Alt+ArrowUp/ArrowDown moves the block being edited.
+- **Right**: *Add* (the palette: click a name to add at the blue line, drag it onto the page, or search and
+  press Enter), *Block* (the selected block's kind, text, picture address or file, crop, width limits and
+  actions), and *Style* (the heuristic: golden ratio or a modular scale). Input outside the SPEC limits is
+  refused with a message and the block is left out of the layout until fixed.
+- **Toolbar**: phone, tablet and desktop widths; the width ruler, whose ticks are where the layout changes
+  (tall: a new frame tier, short: a row instance starts, from the layout/2 output); the width in px; zoom;
+  fit width to the window; undo and redo (also Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z); hide the right panel;
+  **Preview** (the page alone, full window; Escape leaves it); **Download** (one self-contained HTML file with
+  the layout/2 JSON, the blocks, the font, the pictures and a small script that places the boxes at the
+  window's width, so the file reflows like the canvas without the solver).
+- **Tools** (top right): the sample page, random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
+  generator), the device presets from `docs/layout/data/devices.json`, outlines, **Verify** (runs the
+  independent verifier, `@layout-synth/layout-verify`, on the current layout at every width) and delete page.
+
+Pages are kept in this browser's localStorage ("Saved in this browser" in the top bar); pictures from local
+files are scaled down and kept in IndexedDB (the page stores `local:<id>`).
 
 The solver runs in a Web Worker: a page is solved once when loaded (about 1 s for 1,000 blocks), then each
 edit uses the incremental API and applies the returned diff (tens of milliseconds). Text is drawn as the
@@ -36,7 +50,8 @@ model's own lines (`breakLines`, SPEC 4.4) with the bundled Inter font.
 ```sh
 yarn workspace editor test        # unit tests (vitest)
 yarn workspace editor typecheck
-yarn editor:e2e                   # Playwright: smoke, view controls, pictures and limits, text parity
+yarn editor:e2e                   # Playwright: smoke, view controls, pictures and limits, text parity, builder
+node e2e/builder-01.cjs           # builder shell: ruler ticks, Download, +, tab, palette, outline, Preview
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input
 BROWSERS=chromium,webkit,firefox node e2e/editor-text-parity.cjs
@@ -49,4 +64,4 @@ five random pages at 13 widths, asserts that the drawn lines equal the model's a
 width fits its box. Results are in SPEC 4.4.
 
 The smoke, view and pictures checks save screenshots of their key steps to
-`docs/layout/e2e-screenshots/05/`.
+`docs/layout/e2e-screenshots/05/`, the builder checks to `docs/layout/e2e-screenshots/builder-01/`.

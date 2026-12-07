@@ -646,6 +646,7 @@ __metadata:
     "@vitejs/plugin-react": "npm:6.3.0"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
+    rolldown: "npm:1.2.19"
     typescript: "npm:5.9.3"
     vite: "npm:8.3.8"
     vitest: "npm:5.1.1"
@@ -1191,7 +1192,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rolldown@npm:~1.2.18":
+"rolldown@npm:1.2.19, rolldown@npm:~1.2.18":
   version: 1.2.19
   resolution: "rolldown@npm:1.2.19"
   dependencies:
