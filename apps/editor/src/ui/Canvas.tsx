@@ -2,7 +2,7 @@
  * The page at the chosen width. A page wider than the panel is scaled down to fit (positions are still the
  * solver's, in page pixels), and only the boxes near the visible part are drawn, so 1,000-block pages scroll.
  */
-import type { Block } from '@storefront/layout';
+import type { Block } from '@layout-synth/layout';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { boxesInView, type Placement } from '../model/geometry';
 import { PageBoxes } from './PageBoxes';

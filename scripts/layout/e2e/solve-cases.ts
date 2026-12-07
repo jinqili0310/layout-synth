@@ -10,7 +10,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LayoutError, layoutAt, serializeLayout } from '@storefront/layout';
+import { LayoutError, layoutAt, serializeLayout } from '@layout-synth/layout';
 import { samplePage, type HeuristicKey } from './sample-page.ts';
 
 export interface SolveCase {

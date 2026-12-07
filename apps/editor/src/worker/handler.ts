@@ -2,8 +2,8 @@
  * The worker's logic, apart from the worker global so it can be tested directly: one solver per loaded page,
  * edits through its incremental API (only the row diff goes back), and the independent verifier on request.
  */
-import { createSolver, type Solver } from '@storefront/layout';
-import { verify } from '@storefront/layout-verify';
+import { createSolver, type Solver } from '@layout-synth/layout';
+import { verify } from '@layout-synth/layout-verify';
 import type { WorkerReply, WorkerRequest } from './protocol';
 
 export interface SolverHost {

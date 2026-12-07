@@ -1,10 +1,10 @@
 /**
  * Content to look at: a hand-written mixed page, and seeded random pages from the session 4 fuzz generator
- * (`@storefront/layout/fuzz`), so big pages can be tried without typing. Images are drawn as small inline SVGs,
+ * (`@layout-synth/layout/fuzz`), so big pages can be tried without typing. Images are drawn as small inline SVGs,
  * so samples need no network.
  */
-import type { Block, Heuristic } from '@storefront/layout';
-import { HEURISTICS, randomBlock, randomMix, seededRandom, type BlockMix } from '@storefront/layout/fuzz';
+import type { Block, Heuristic } from '@layout-synth/layout';
+import { HEURISTICS, randomBlock, randomMix, seededRandom, type BlockMix } from '@layout-synth/layout/fuzz';
 import type { DocBlock, EditorDoc } from './doc';
 
 function hueOf(seed: string): number {

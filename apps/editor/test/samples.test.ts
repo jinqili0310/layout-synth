@@ -1,4 +1,4 @@
-import { validatePage } from '@storefront/layout';
+import { validatePage } from '@layout-synth/layout';
 import { describe, expect, it } from 'vitest';
 import { derivePage } from '../src/model/page';
 import { randomDoc, sampleDoc } from '../src/model/samples';

@@ -1,5 +1,5 @@
 /** The editor: pages and view controls on top, the block list on the left, the laid-out page on the right. */
-import type { Block } from '@storefront/layout';
+import type { Block } from '@layout-synth/layout';
 import { useCallback, useMemo } from 'react';
 import { newId } from '../ids';
 import { heuristicFromKey, heuristicKey } from '../model/doc';

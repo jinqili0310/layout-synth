@@ -1,6 +1,6 @@
 /** Positions drawn by the editor: SPEC 5.1 geometry over the solver's layout. */
-import { frameAt, presetFor, solve, type Block, type LayoutPage } from '@storefront/layout';
-import { fuzzPage } from '@storefront/layout/fuzz';
+import { frameAt, presetFor, solve, type Block, type LayoutPage } from '@layout-synth/layout';
+import { fuzzPage } from '@layout-synth/layout/fuzz';
 import { describe, expect, it } from 'vitest';
 import { boxesInView, placeLayout } from '../src/model/geometry';
 

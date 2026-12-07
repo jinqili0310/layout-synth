@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://storefront-demo.local/layout/report-1.schema.json",
+  "$id": "https://layout-synth.local/layout/report-1.schema.json",
   "title": "VerifierReport",
   "description": "Output of packages/layout-verify. One violation per invariant, block and maximal run of consecutive widths. See docs/layout/SPEC.md section 6.",
   "type": "object",

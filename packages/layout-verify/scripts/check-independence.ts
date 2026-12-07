@@ -38,7 +38,7 @@ export function forbidden(file: string, specifier: string): string | undefined {
     return target.startsWith(SOLVER_ROOT) || target === SOLVER_ROOT.slice(0, -1) ? 'resolves into the solver package' : undefined;
   }
   if (specifier.startsWith('/') || /^[A-Za-z]:/.test(specifier)) return 'absolute import paths are not allowed';
-  if (bareName(specifier) === '@storefront/layout') return 'imports the solver package';
+  if (bareName(specifier) === '@layout-synth/layout') return 'imports the solver package';
   if (!ALLOWED_BARE.has(bareName(specifier))) return `package ${bareName(specifier)} is not on the verifier's allowlist`;
   return undefined;
 }
@@ -69,7 +69,7 @@ function manifestProblems(): Problem[] {
   return fields.flatMap((field) => {
     const deps: unknown = Reflect.get(manifest, field);
     if (typeof deps !== 'object' || deps === null) return [];
-    return Object.keys(deps).filter((name) => name === '@storefront/layout').map((name) => ({ file: 'package.json', specifier: name, reason: `${field} lists the solver` }));
+    return Object.keys(deps).filter((name) => name === '@layout-synth/layout').map((name) => ({ file: 'package.json', specifier: name, reason: `${field} lists the solver` }));
   });
 }
 

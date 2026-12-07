@@ -4,7 +4,7 @@
  * and its undo give back the byte-identical layout and that an edit equals a full solve of the edited page.
  * Pages and layouts are passed to the verifier as the objects the solver returned, not re-read from JSON.
  */
-import { verify } from '@storefront/layout-verify';
+import { verify } from '@layout-synth/layout-verify';
 import { LIMITS } from '../../src/data';
 import { createSolver, serializeLayout, solve, type Block, type LayoutPage, type Solver } from '../../src/index';
 import { fuzzPage, randomBlock, seededRandom, type BlockMix, type Random } from './pages';

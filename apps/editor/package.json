@@ -10,11 +10,11 @@
     "start": "vite preview --port 3002 --strictPort",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "e2e": "node ../../e2e/editor-smoke.cjs && node ../../e2e/editor-text-parity.cjs"
+    "e2e": "cd ../.. && yarn editor:e2e"
   },
   "dependencies": {
-    "@storefront/layout": "workspace:*",
-    "@storefront/layout-verify": "workspace:*",
+    "@layout-synth/layout": "workspace:*",
+    "@layout-synth/layout-verify": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

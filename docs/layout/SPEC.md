@@ -205,7 +205,7 @@ Session 5 result (`e2e/editor-text-parity.cjs`): with the browser breaking lines
 lines than the model, but about 3% of boxes fit in fewer lines (a blank line at the bottom of the box), and
 Chrome placed glyphs up to 0.02 px past the box edge because its line breaker rounds widths to 1/64 px. Right
 padding below 1 px either kept the blank lines or let Firefox overflow. The editor therefore emits the lines
-computed by 4.3 (`breakLines` in `@storefront/layout`), one block element per line with `white-space: nowrap`,
+computed by 4.3 (`breakLines` in `@layout-synth/layout`), one block element per line with `white-space: nowrap`,
 so line breaks equal the model by construction. On 14,183 boxes (171,993 lines, every tier, 13 widths) the
 measured browser width of each line minus its model width was at most +0.015 px in Chromium, 0 in WebKit and
 +0.323 px in Firefox (macOS), inside the 1 px the model reserves; no line was wider than its box.
@@ -413,7 +413,7 @@ word limits come from the narrowest measures, and the width limits from the narr
 ## 9. Verifier
 
 `packages/layout-verify` implements sections 3 to 7 from this document and the JSON data alone. It must not
-import anything from `packages/layout` (`@storefront/layout`), not even types; `yarn test` and `yarn typecheck`
+import anything from `packages/layout` (`@layout-synth/layout`), not even types; `yarn test` and `yarn typecheck`
 fail if it does (`packages/layout-verify/scripts/check-independence.ts`).
 
 ```

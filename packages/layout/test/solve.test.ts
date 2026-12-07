@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { verify, type Violation } from '@storefront/layout-verify';
+import { verify, type Violation } from '@layout-synth/layout-verify';
 import { describe, expect, it } from 'vitest';
 import { createSolver, evaluateLayout, frameRecord, serializeLayout, solve, type Layout, type LayoutPage, type Solver } from '../src/index';
 import { HEURISTICS, randomPage } from './random-page';

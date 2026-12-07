@@ -1,6 +1,6 @@
 /**
  * Generates src/types.generated.ts from the contract schemas in docs/layout/schema, so the solver's types
- * cannot drift from the contract. Run with `yarn workspace @storefront/layout gen:types`; a test fails when
+ * cannot drift from the contract. Run with `yarn workspace @layout-synth/layout gen:types`; a test fails when
  * the committed file is stale.
  */
 import { readFileSync, writeFileSync } from 'node:fs';

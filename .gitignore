@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.turbo/
+*.tsbuildinfo
+e2e/artifacts/
+.DS_Store
+
+# Yarn 4 (see .yarnrc.yml): the release, patches, plugins, sdks and versions are committed
+.yarn/*
+!.yarn/releases
+!.yarn/patches
+!.yarn/plugins
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+.claude/

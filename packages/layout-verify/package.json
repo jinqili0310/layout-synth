@@ -1,9 +1,9 @@
 {
-  "name": "@storefront/layout-verify",
+  "name": "@layout-synth/layout-verify",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Independent verifier for layouts produced by the layout synthesizer. Reads only JSON and docs/layout/SPEC.md; imports nothing from @storefront/layout.",
+  "description": "Independent verifier for layouts produced by the layout synthesizer. Reads only JSON and docs/layout/SPEC.md; imports nothing from @layout-synth/layout.",
   "exports": {
     ".": "./src/index.ts"
   },

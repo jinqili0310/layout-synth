@@ -1,6 +1,6 @@
 /**
- * @storefront/layout-verify: an independent checker for layout/2 output (docs/layout/SPEC.md).
- * It must never import @storefront/layout; scripts/check-independence.ts enforces that.
+ * @layout-synth/layout-verify: an independent checker for layout/2 output (docs/layout/SPEC.md).
+ * It must never import @layout-synth/layout; scripts/check-independence.ts enforces that.
  */
 export { verify, type VerifyOptions } from './verify';
 export { buildReport, formatReport, DEFAULT_MAX_VIOLATIONS } from './report';

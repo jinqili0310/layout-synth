@@ -4,8 +4,8 @@
  * to, so what is drawn always is the layout of a page the worker really solved. After a failure the session
  * reloads the latest page and ignores replies to requests sent before the reload.
  */
-import type { Heuristic, Layout, LayoutPage } from '@storefront/layout';
-import type { Report } from '@storefront/layout-verify';
+import type { Heuristic, Layout, LayoutPage } from '@layout-synth/layout';
+import type { Report } from '@layout-synth/layout-verify';
 import { diffBlocks } from '../model/pageDiff';
 import type { WorkerReply, WorkerRequest } from './protocol';
 

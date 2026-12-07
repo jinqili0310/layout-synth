@@ -1,6 +1,6 @@
 /** The layout of the current page, kept by the solver worker; page changes are sent after a short pause. */
-import type { LayoutPage } from '@storefront/layout';
-import type { Report } from '@storefront/layout-verify';
+import type { LayoutPage } from '@layout-synth/layout';
+import type { Report } from '@layout-synth/layout-verify';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutSession, workerChannel, type SessionState } from '../worker/session';
 

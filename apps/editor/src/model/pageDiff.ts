@@ -3,7 +3,7 @@
  * re-solves only near its two ends, COST.md section 6), or one splice covering everything between the common
  * prefix and the common suffix.
  */
-import type { Block } from '@storefront/layout';
+import type { Block } from '@layout-synth/layout';
 
 export type PageEdit =
   | { kind: 'none' }

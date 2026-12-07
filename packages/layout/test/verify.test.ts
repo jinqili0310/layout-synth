@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verify, type Violation } from '@storefront/layout-verify';
+import { verify, type Violation } from '@layout-synth/layout-verify';
 import { describe, expect, it } from 'vitest';
 import { layoutAt, serializeLayout, type LayoutPage } from '../src/index';
 import { HEURISTICS, randomPage } from './random-page';

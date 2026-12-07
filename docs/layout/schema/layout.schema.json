@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://storefront-demo.local/layout/layout-2.schema.json",
+  "$id": "https://layout-synth.local/layout/layout-2.schema.json",
   "title": "Layout",
   "description": "Output of the layout synthesizer: frames and row instances over integer viewport widths. Geometry is derived from these values by the formulas in docs/layout/SPEC.md section 5.",
   "type": "object",

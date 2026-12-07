@@ -1,4 +1,4 @@
-import { breakLines as verifierBreakLines, measureText as verifierMeasure } from '@storefront/layout-verify';
+import { breakLines as verifierBreakLines, measureText as verifierMeasure } from '@layout-synth/layout-verify';
 import { describe, expect, it } from 'vitest';
 import { breakLines, charsPerLine, countLines, measureText, wordAdvance } from '../src/index';
 import { randomWords, seededRandom } from './random-page';

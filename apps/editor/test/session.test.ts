@@ -2,8 +2,8 @@
  * The editor's worker session over the real worker logic: whatever edits arrive, the layout it holds must be
  * the full solve of the page it says it holds, including after a failed request.
  */
-import { serializeLayout, solve, type Block, type LayoutPage } from '@storefront/layout';
-import { fuzzPage, randomBlock, randomMix, seededRandom } from '@storefront/layout/fuzz';
+import { serializeLayout, solve, type Block, type LayoutPage } from '@layout-synth/layout';
+import { fuzzPage, randomBlock, randomMix, seededRandom } from '@layout-synth/layout/fuzz';
 import { describe, expect, it } from 'vitest';
 import { createSolverHost } from '../src/worker/handler';
 import type { WorkerReply, WorkerRequest } from '../src/worker/protocol';

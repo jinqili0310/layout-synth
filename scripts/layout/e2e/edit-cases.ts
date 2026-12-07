@@ -12,7 +12,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { LayoutError, createSolver, serializeLayout, solve, type EditResult, type Layout, type LayoutPage } from '@storefront/layout';
+import { LayoutError, createSolver, serializeLayout, solve, type EditResult, type Layout, type LayoutPage } from '@layout-synth/layout';
 import { randomPage } from '../../../packages/layout/test/random-page.ts';
 import { samplePage } from './sample-page.ts';
 

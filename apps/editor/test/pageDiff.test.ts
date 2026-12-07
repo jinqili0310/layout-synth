@@ -1,4 +1,4 @@
-import type { Block } from '@storefront/layout';
+import type { Block } from '@layout-synth/layout';
 import { describe, expect, it } from 'vitest';
 import { diffBlocks } from '../src/model/pageDiff';
 

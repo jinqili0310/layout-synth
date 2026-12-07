@@ -1,6 +1,6 @@
 # Layout synthesizer: row cost, search, row instances and edits (sessions 2 to 4)
 
-This document defines how `@storefront/layout` chooses rows at one viewport width. `SPEC.md` is the
+This document defines how `@layout-synth/layout` chooses rows at one viewport width. `SPEC.md` is the
 contract (what a valid layout is); this is the policy (which valid layout is preferred). The source is
 `packages/layout/src/cost.ts` (weights and terms), `fit.ts` (one block in one box), `row.ts` (one row),
 `search.ts` (the dynamic programme at one width), `keyed.ts` (the same programme for every search key over
@@ -98,7 +98,7 @@ throws `layout.infeasible`.
 ## 3. API (for sessions 3 to 5)
 
 ```ts
-import { createSolver, solve, evaluateLayout, solveAt, layoutAt, serializeLayout } from '@storefront/layout';
+import { createSolver, solve, evaluateLayout, solveAt, layoutAt, serializeLayout } from '@layout-synth/layout';
 
 const solver = createSolver(page);   // validates (SPEC 2.4) and measures text once; throws layout.invalid-page
 solver.page;                         // the current page (a new object after each edit; inputs are never changed)

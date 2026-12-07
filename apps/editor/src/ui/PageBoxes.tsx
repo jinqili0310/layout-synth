@@ -2,7 +2,7 @@
  * The boxes of a placement, drawn at exactly the solver's positions and sizes. Text is drawn as the model's own
  * lines; e2e/editor-text-parity.cjs checks that the browser's width of every line fits its box.
  */
-import { breakLines, measureText, type Block, type MeasuredText } from '@storefront/layout';
+import { breakLines, measureText, type Block, type MeasuredText } from '@layout-synth/layout';
 import { memo, useEffect, useState } from 'react';
 import { resolveImage } from '../io/localImages';
 import type { PlacedBox } from '../model/geometry';

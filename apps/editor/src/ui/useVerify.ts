@@ -1,5 +1,5 @@
 /** The Verify button: runs the independent verifier on the worker's layout and shows the result for that page only. */
-import type { LayoutPage } from '@storefront/layout';
+import type { LayoutPage } from '@layout-synth/layout';
 import { useEffect, useRef, useState } from 'react';
 import type { LiveLayout } from './useLayout';
 import type { VerifyState } from './ViewBar';

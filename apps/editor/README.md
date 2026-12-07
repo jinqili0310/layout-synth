@@ -1,7 +1,7 @@
 # Layout editor
 
 A Notion-style page editor whose content layout comes entirely from the layout synthesizer
-(`@storefront/layout`, contract in `docs/layout/SPEC.md`). Nobody writes CSS for the page: you add blocks,
+(`@layout-synth/layout`, contract in `docs/layout/SPEC.md`). Nobody writes CSS for the page: you add blocks,
 pick a heuristic, and the solver decides rows and sizes at every width from 320 to 2560 px.
 
 ## Run
@@ -25,7 +25,7 @@ scaled down and kept in IndexedDB (the page stores `local:<id>`), so they stay o
   generator).
 - **View**: heuristic (golden ratio or a modular scale), width slider or number, device presets from
   `docs/layout/data/devices.json`, "Fit window", and outlines.
-- **Verify** runs the independent verifier (`@storefront/layout-verify`) on the current layout at every width.
+- **Verify** runs the independent verifier (`@layout-synth/layout-verify`) on the current layout at every width.
 
 The solver runs in a Web Worker: a page is solved once when loaded (about 1 s for 1,000 blocks), then each
 edit uses the incremental API and applies the returned diff (tens of milliseconds). Text is drawn as the

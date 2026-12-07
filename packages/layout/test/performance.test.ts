@@ -1,6 +1,6 @@
 /** Single-width and full-range solve times for the largest page SPEC 2.4 allows. Times are logged for docs/layout/COST.md. */
 import { describe, expect, it } from 'vitest';
-import { verify } from '@storefront/layout-verify';
+import { verify } from '@layout-synth/layout-verify';
 import { createSolver, serializeLayout } from '../src/index';
 import { HEURISTICS, randomPage } from './random-page';
 

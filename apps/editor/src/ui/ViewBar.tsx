@@ -1,5 +1,5 @@
 /** How the page is looked at: heuristic, viewport width, device presets, fit to window, verify. */
-import type { Report } from '@storefront/layout-verify';
+import type { Report } from '@layout-synth/layout-verify';
 import { HEURISTIC_CHOICES } from '../model/doc';
 import { DEVICES, MAX_WIDTH, MIN_WIDTH } from '../model/limits';
 

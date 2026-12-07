@@ -1,6 +1,6 @@
 /** Messages between the editor and its solver worker. Replies come back in the order requests were sent. */
-import type { Block, LayoutPage, Layout, LayoutDiff } from '@storefront/layout';
-import type { Report } from '@storefront/layout-verify';
+import type { Block, LayoutPage, Layout, LayoutDiff } from '@layout-synth/layout';
+import type { Report } from '@layout-synth/layout-verify';
 
 export type PageEditRequest =
   | { kind: 'move'; from: number; to: number }

@@ -21,7 +21,7 @@ function writeJson(name: string, value: unknown): void {
 }
 
 function writeFontMetrics(): void {
-  const require = createRequire(join(root, 'uif/themes/package.json'));
+  const require = createRequire(join(root, 'package.json'));
   const pkgDir = dirname(require.resolve('@fontsource/inter/package.json'));
   const pkg: { version: string } = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
   const fontPath = join(pkgDir, 'files', FONT_FILE);

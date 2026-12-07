@@ -1,5 +1,5 @@
 /** Document edits as pure functions; each returns a new document, or the reason the edit is refused. */
-import type { Heuristic } from '@storefront/layout';
+import type { Heuristic } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
 import { LIMITS } from './limits';
 

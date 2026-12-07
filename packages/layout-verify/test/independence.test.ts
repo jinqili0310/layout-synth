@@ -6,7 +6,7 @@ const here = fileURLToPath(import.meta.url);
 const reasons = (source: string) => checkSource(here, source).map((p) => p.reason);
 
 // Built at run time so that this file does not itself contain the imports it tests.
-const SOLVER = ['@storefront', 'layout'].join('/');
+const SOLVER = ['@layout-synth', 'layout'].join('/');
 const SOLVER_DIR = ['..', '..', 'layout'].join('/');
 const SOLVER_PATH = ['packages', 'layout', 'src', 'solve.ts'].join('/');
 const q = (specifier: string) => `'${specifier}'`;

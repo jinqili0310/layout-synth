@@ -64,7 +64,7 @@ export function formatReport(results: readonly PageResult[], info: RunInfo): str
   return [
     `# Layout fuzz report`, '',
     `\`yarn layout:fuzz --seed ${info.seed} --pages ${info.pages} --max-blocks ${info.maxBlocks}\` on ${info.machine}.`,
-    'Each page is solved, checked by `@storefront/layout-verify` at every width, then edited: three edits each',
+    'Each page is solved, checked by `@layout-synth/layout-verify` at every width, then edited: three edits each',
     'followed by their undo (insert and delete, or on a full page delete and re-insert, and an update and its',
     'restore), each compared byte for byte with the original layout, and one update compared with a full solve.', '',
     '| | |', '|---|---|', ...summary(results, info), '',

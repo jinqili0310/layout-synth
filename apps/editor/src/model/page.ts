@@ -3,7 +3,7 @@
  * block the solver would reject is left out of the page and its reason shown next to it; the rest of the page
  * still lays out.
  */
-import { validatePage, type Block, type Heuristic, type LayoutPage, type PageIssue } from '@storefront/layout';
+import { validatePage, type Block, type Heuristic, type LayoutPage, type PageIssue } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
 import { withoutUndefined } from './edits';
 import { normalizeText, unsupportedCharacters } from './normalize';

@@ -3,7 +3,7 @@
  * the row heights and gaps. The renderer draws exactly these numbers; nothing about the content layout is left
  * to CSS.
  */
-import { evaluateLayout, frameAt, presetFor, type Block, type Heuristic, type Layout, type WidthFrame } from '@storefront/layout';
+import { evaluateLayout, frameAt, presetFor, type Block, type Heuristic, type Layout, type WidthFrame } from '@layout-synth/layout';
 
 export interface PlacedBox {
   id: string;

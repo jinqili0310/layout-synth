@@ -3,7 +3,7 @@
  * gets the normalised form, page.ts), so a block can be empty or hold a character the font cannot draw while
  * the user is still typing.
  */
-import type { Heuristic } from '@storefront/layout';
+import type { Heuristic } from '@layout-synth/layout';
 
 export interface DocText {
   id: string;
