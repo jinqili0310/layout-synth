@@ -38,8 +38,7 @@ function solveCase(dir: string, heuristic: HeuristicKey, width: number): SolveCa
   mkdirSync(join(dir, slug), { recursive: true });
   writeFileSync(join(dir, slug, 'page.json'), JSON.stringify(page));
   writeFileSync(join(dir, slug, 'layout.json'), bytes);
-  const [piece] = (JSON.parse(bytes) as { pieces: { rows: { boxes: unknown[] }[] }[] }).pieces;
-  const rows = piece?.rows ?? [];
+  const { rows } = JSON.parse(bytes) as { rows: { boxes: unknown[] }[] };
   return {
     slug, heuristic, width, blocks: page.blocks.length, rows: rows.length,
     widestRow: Math.max(...rows.map((r) => r.boxes.length)), deterministic: bytes === again,

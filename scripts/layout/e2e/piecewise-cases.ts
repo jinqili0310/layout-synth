@@ -3,6 +3,8 @@
  * sample page (golden ratio and a modular scale) and a 200-block random page, as page.json and layout.json,
  * plus cases.json with, per page, the piece count, the solve time, which piece covers each screenshot width,
  * and how many widths were read back with evaluateLayout and differed from a fresh one-width search.
+ * A piece is a maximal width interval in which the same row instances hold (layout/2 has no piece list;
+ * these are the intervals between the instances' and frames' boundaries).
  *
  *   tsx scripts/layout/e2e/piecewise-cases.ts <out-dir>
  *
@@ -10,7 +12,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createSolver, evaluateLayout, serializeLayout, solve, type LayoutPage } from '@storefront/layout';
+import { createSolver, evaluateLayout, serializeLayout, solve, type Layout, type LayoutPage } from '@storefront/layout';
 import { randomPage } from '../../../packages/layout/test/random-page.ts';
 import { samplePage } from './sample-page.ts';
 
@@ -22,11 +24,23 @@ export interface PiecewiseCase {
   name: string;
   blocks: number;
   pieces: number;
+  instances: number;
   solveMs: number;
   checkedWidths: number;
   mismatches: number[];
   deterministic: boolean;
   pieceAt: Record<string, string>;
+}
+
+/** The maximal intervals in which the same frame entry and row instances cover every width. */
+function pieces(layout: Layout): [number, number][] {
+  const starts = new Set<number>();
+  for (const r of [...layout.frames, ...layout.rows]) {
+    starts.add(r.from);
+    if (r.to < 2560) starts.add(r.to + 1);
+  }
+  const sorted = [...starts].sort((a, b) => a - b);
+  return sorted.map((from, i): [number, number] => [from, (sorted[i + 1] ?? 2561) - 1]);
 }
 
 function sameRows(a: unknown, b: unknown): boolean {
@@ -55,13 +69,14 @@ function solveCase(dir: string, slug: string, name: string, page: LayoutPage, st
   writeFileSync(join(dir, slug, 'page.json'), JSON.stringify(page));
   writeFileSync(join(dir, slug, 'layout.json'), bytes);
   const { checked, mismatches } = readBack(page, layout, step);
+  const intervals = pieces(layout);
   const pieceAt: Record<string, string> = {};
   for (const w of SHOT_WIDTHS) {
-    const { piece } = evaluateLayout(layout, w);
-    pieceAt[w] = `${piece.from}-${piece.to}`;
+    const found = intervals.find(([from, to]) => from <= w && w <= to);
+    pieceAt[w] = found ? `${found[0]}-${found[1]}` : 'none';
   }
   return {
-    slug, name, blocks: page.blocks.length, pieces: layout.pieces.length, solveMs, checkedWidths: checked,
+    slug, name, blocks: page.blocks.length, pieces: intervals.length, instances: layout.rows.length, solveMs, checkedWidths: checked,
     mismatches, deterministic: serializeLayout(solve(page)) === bytes, pieceAt,
   };
 }

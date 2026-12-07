@@ -4,7 +4,7 @@
  *   node e2e/layout-03-piecewise.cjs        (yarn layout:e2e runs it after the earlier layers)
  *
  * solve(page) with the real solver (through scripts/layout/e2e/piecewise-cases.ts) for the mixed sample page
- * under two heuristics and a 200-block random page. Each whole-range layout/1 must pass the real verifier CLI
+ * under two heuristics and a 200-block random page. Each whole-range layout/2 must pass the real verifier CLI
  * at every width from 320 to 2560 (exit 0, "ok"), read back with evaluateLayout exactly as a fresh one-width
  * search, and be byte-identical when solved twice. The sample page is drawn by the test-only viewer on both
  * sides of each tier boundary (559/560, 1023/1024), at the golden content cap (1440) and above it (2560).
@@ -26,7 +26,7 @@ function checkCase(dir, c) {
   expect(run.code === 0 && run.out === 'ok: no violations\n', `exit ${run.code}: ${run.out.slice(0, 600)}${run.err}`);
   expect(c.mismatches.length === 0, `evaluateLayout differs from a fresh search at ${c.mismatches.slice(0, 10).join(', ')}`);
   expect(c.deterministic, 'a second solve gave different bytes');
-  return `${c.pieces} pieces, solved in ${c.solveMs} ms, ${c.checkedWidths} widths read back identical`;
+  return `${c.pieces} pieces (${c.instances} row instances), solved in ${c.solveMs} ms, ${c.checkedWidths} widths read back identical`;
 }
 
 function caption(w) {

@@ -43,9 +43,13 @@ function passing(dir: string): Case[] {
   ];
 }
 
+/** One case per variant: fail-<code>, then fail-<code>-2, -3 ... when a code has several variants. */
 function failing(dir: string): Case[] {
+  const seen = new Map<string, number>();
   return VARIANTS.map((variant) => {
-    const slug = `fail-${variant.expect.code.replace('.', '-')}`;
+    const n = (seen.get(variant.expect.code) ?? 0) + 1;
+    seen.set(variant.expect.code, n);
+    const slug = `fail-${variant.expect.code.replace('.', '-')}${n > 1 ? `-${n}` : ''}`;
     const { page, layout } = variant.apply(loadBase());
     write(dir, slug, page, layout);
     return { slug, name: variant.name, expect: variant.expect };

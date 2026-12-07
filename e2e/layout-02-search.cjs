@@ -4,9 +4,10 @@
  *   node e2e/layout-02-search.cjs        (yarn layout:e2e runs it after the verifier e2e)
  *
  * Solves the mixed sample page with the real solver (layoutAt, through scripts/layout/e2e/solve-cases.ts) at
- * phone, tablet and desktop widths for the golden ratio and modular scales, then checks each layout/1 with
- * the real verifier CLI. A one-width layout covers its width alone, so the CLI must report coverage.width
- * for the other widths and nothing else (as packages/layout/test/verify.test.ts does). Also checks that the
+ * phone, tablet and desktop widths for the golden ratio and modular scales, then checks each layout/2 with
+ * the real verifier CLI. A one-width layout covers its width alone, so the CLI must report coverage at the
+ * other widths (coverage.width, and coverage.blocks for layout/2 row instances) and nothing else, and no
+ * violation at the solved width (as packages/layout/test/verify.test.ts does). Also checks that the
  * search is deterministic, packs boxes side by side where the width allows, and refuses bad input with a
  * typed error. Screenshots go to docs/layout/e2e-screenshots/02/.
  */
@@ -21,9 +22,10 @@ function verifyAtWidth(dir, c) {
   const page = join(dir, c.slug, 'page.json');
   const layout = join(dir, c.slug, 'layout.json');
   const run = verifyCli([page, layout, '--json', '--max', '100000']);
-  expect(run.code === 1, `exit ${run.code}, expected 1 (coverage.width outside ${c.width}):\n${run.out}${run.err}`);
+  expect(run.code === 1, `exit ${run.code}, expected 1 (coverage outside ${c.width}):\n${run.out}${run.err}`);
   const report = JSON.parse(run.out);
-  expect(Object.keys(report.counts).join() === 'coverage.width', `counts ${JSON.stringify(report.counts)}`);
+  const outside = Object.keys(report.counts).filter((code) => !code.startsWith('coverage.'));
+  expect(outside.length === 0, `counts ${JSON.stringify(report.counts)}`);
   const here = report.violations.filter((v) => v.from <= c.width && c.width <= v.to);
   expect(here.length === 0, `violations at ${c.width}: ${JSON.stringify(here.slice(0, 3))}`);
   return { ok: true, violations: [], counts: {} };

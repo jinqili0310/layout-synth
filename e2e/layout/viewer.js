@@ -1,4 +1,4 @@
-/* Layout viewer for the e2e scripts. window.layoutViewer.show(scene) draws scene.layout (format layout/1) at
+/* Layout viewer for the e2e scripts. window.layoutViewer.show(scene) draws scene.layout (format layout/2) at
  * scene.width with the frame formulas of docs/layout/SPEC.md sections 3 and 5.1 and returns what it drew. */
 (function () {
   'use strict';
@@ -24,12 +24,13 @@
     return { x0, c, left, right, n: frame.columns };
   }
 
-  /** Rows at w as [{frame, rows: [{height, boxes}]}] from a layout/1 piece list. */
+  /** layout/2 (SPEC 5): the frame entry covering w, and the row instances covering w in array order. */
   function rowsAt(layout, w) {
-    const piece = (layout.pieces || []).find((p) => p.from <= w && w <= p.to);
-    if (!piece) return { problem: `no piece covers ${w} px` };
-    if (!Array.isArray(piece.rows)) return { problem: 'the piece has no rows' };
-    return { frame: piece.frame, rows: piece.rows.map((r) => ({ height: heightAt(r.height, w), boxes: r.boxes })) };
+    const entry = (layout.frames || []).find((f) => f.from <= w && w <= f.to);
+    if (!entry) return { problem: `no frame covers ${w} px` };
+    if (!Array.isArray(layout.rows)) return { problem: 'the layout has no rows' };
+    const rows = layout.rows.filter((r) => r.from <= w && w <= r.to && Array.isArray(r.boxes) && r.boxes.length > 0);
+    return { frame: entry.frame, rows: rows.map((r) => ({ height: heightAt(r.height, w), boxes: r.boxes })) };
   }
 
   function place(scene) {
@@ -67,7 +68,8 @@
 
   function drawBox(box, block, scene, hit) {
     const kind = block ? block.kind : 'unknown';
-    const node = el('div', `box ${kind}${hit ? ' hit' : ''}`);
+    const tone = hit && scene.highlightTone === 'edit' ? ' hit edit' : ' hit';
+    const node = el('div', `box ${kind}${hit ? tone : ''}`);
     Object.assign(node.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.width}px`, height: `${box.height}px` });
     node.dataset.block = box.block;
     if (kind === 'text' || kind === 'heading') {
@@ -131,6 +133,12 @@
     shot.replaceChildren();
     const placed = place(scene);
     shot.append(header(scene, placed));
+    const drawn = new Set((placed.boxes || []).map((b) => b.block));
+    const missing = (scene.highlights || []).filter((h) => h.block && !drawn.has(h.block));
+    if (missing.length > 0) {
+      const names = missing.map((h) => `${h.block} (${h.code})`).join(', ');
+      shot.append(el('div', 'verdict bad', `not drawn at ${scene.width} px, no row holds it: ${names}`));
+    }
     const { node, height } = stage(scene, placed);
     const scale = Math.min(1, (scene.maxPx || 960) / scene.width);
     const clip = el('div', 'clip');
@@ -147,13 +155,12 @@
     }
     clip.append(node);
     shot.append(clip);
-    const drawn = new Set((placed.boxes || []).map((b) => b.block));
     return {
       problem: placed.problem || null,
       boxes: placed.boxes || [],
       height: placed.height || 0,
       scale,
-      missingHighlights: (scene.highlights || []).filter((h) => h.block && !drawn.has(h.block)).map((h) => h.block),
+      missingHighlights: missing.map((h) => h.block),
     };
   }
 

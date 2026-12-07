@@ -76,8 +76,10 @@ async function main() {
           title: `Failing fixture: ${c.name}`, page: readJson(f.page), layout: readJson(f.layout), width: c.expect.from, report,
           highlights: c.expect.block ? [{ block: c.expect.block, code: c.expect.code }] : [],
         });
-        expect(drawn.missingHighlights.length === 0, `highlighted block not drawn: ${drawn.missingHighlights}`);
-        return `${c.expect.block ?? 'no block'} from ${c.expect.from} px${drawn.problem ? ` (${drawn.problem})` : ''}`;
+        const absent = c.expect.code === 'coverage.blocks' && drawn.missingHighlights.length > 0;
+        expect(absent || drawn.missingHighlights.length === 0, `highlighted block not drawn: ${drawn.missingHighlights}`);
+        const how = absent ? ', absent from every row there' : '';
+        return `${c.expect.block ?? 'no block'} from ${c.expect.from} px${how}${drawn.problem ? ` (${drawn.problem})` : ''}`;
       });
     }
     await step('CLI exits 2 with the usage line on bad arguments or a missing file', () => {
