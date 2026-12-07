@@ -92,22 +92,25 @@ export class LayoutSession {
     const entry = this.expected.get(reply.id);
     this.expected.delete(reply.id);
     if (!entry) return;
-    if (reply.type === 'verified') entry.verify?.(reply.report);
+    if (entry.verify) this.settleVerify(entry.verify, reply);
     else if (reply.type === 'failed') this.fail(reply.id, reply.message, entry);
     else if (reply.id < this.reloadFrom) this.update({ pending: this.expected.size });
     else if (reply.type === 'loaded') this.accept(reply.layout, entry.page, { type: 'load', ms: reply.ms });
-    else if (this.state.layout) this.accept(applyDiff(this.state.layout, reply.diff), entry.page, { type: 'edit', ms: reply.ms });
+    else if (reply.type === 'edited' && this.state.layout) this.accept(applyDiff(this.state.layout, reply.diff), entry.page, { type: 'edit', ms: reply.ms });
   }
 
   private accept(layout: Layout, page: LayoutPage, lastOp: SessionState['lastOp']): void {
     this.update({ layout, page, lastOp, error: undefined, pending: this.expected.size });
   }
 
+  /** A verify reply changes no layout; it only settles its promise and leaves one request fewer pending. */
+  private settleVerify(settle: (report: Report | Error) => void, reply: WorkerReply): void {
+    this.update({ pending: this.expected.size });
+    if (reply.type === 'verified') settle(reply.report);
+    else settle(new Error(reply.type === 'failed' ? reply.message : `unexpected reply ${reply.type} to verify`));
+  }
+
   private fail(id: number, message: string, entry: Expected): void {
-    if (entry.verify) {
-      entry.verify(new Error(message));
-      return;
-    }
     this.update({ error: message, pending: this.expected.size });
     if (id < this.reloadFrom) return;
     const page = this.sent;

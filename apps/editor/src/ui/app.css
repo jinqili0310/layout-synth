@@ -67,6 +67,8 @@ body {
   background: #fff;
   border-right: 1px solid #e3e5e8;
 }
+/* A refused edit's message stays in view however far down the list the user is. */
+.side > .banner { position: sticky; top: 0; z-index: 2; }
 .block-list { padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .block-item {
   border: 1px solid transparent;

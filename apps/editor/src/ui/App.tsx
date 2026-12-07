@@ -1,6 +1,6 @@
 /** The editor: pages and view controls on top, the block list on the left, the laid-out page on the right. */
 import type { Block } from '@storefront/layout';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { newId } from '../ids';
 import { heuristicFromKey, heuristicKey } from '../model/doc';
 import { setHeuristic } from '../model/edits';
@@ -17,7 +17,8 @@ import { useBlockActions } from './useBlockActions';
 import { useDocuments } from './useDocuments';
 import { useLayout } from './useLayout';
 import { useView } from './useView';
-import { ViewBar, type VerifyState } from './ViewBar';
+import { useVerify } from './useVerify';
+import { ViewBar } from './ViewBar';
 
 const storage = browserStorage();
 
@@ -28,7 +29,7 @@ export function App() {
   const live = useLayout(derived.page);
   const editing = useBlockActions(change);
   const view = useView();
-  const [verify, setVerify] = useState<VerifyState>({ status: 'idle' });
+  const { verify, runVerify } = useVerify(live, derived.page);
 
   const solved = live.state.page;
   const blocks = useMemo(() => new Map<string, Block>((solved?.blocks ?? []).map((b) => [b.id, b])), [solved]);
@@ -39,15 +40,6 @@ export function App() {
   }, [live.state.layout, solved, blocks, view.width]);
 
   const onPanelWidth = useCallback((panel: number) => view.setPanelWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.floor(panel)))), [view]);
-
-  const runVerify = (): void => {
-    setVerify({ status: 'running' });
-    const start = performance.now();
-    live.verify().then(
-      (report) => setVerify({ status: 'done', report, ms: performance.now() - start }),
-      (error: unknown) => setVerify({ status: 'failed', message: error instanceof Error ? error.message : String(error) }),
-    );
-  };
 
   return (
     <div className="app">

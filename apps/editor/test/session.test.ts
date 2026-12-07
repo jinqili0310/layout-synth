@@ -139,5 +139,18 @@ describe('LayoutSession', () => {
     const report = session.verify();
     worker.flush();
     await expect(report).resolves.toMatchObject({ ok: true });
+    expect(session.current().pending).toBe(0);
+  });
+
+  it('is not left busy by a verify request that fails', async () => {
+    const { worker, session } = open();
+    session.sync(fuzzPage(10, 0, 20));
+    worker.flush();
+    const report = session.verify();
+    worker.breakIds.add(2);
+    worker.flush();
+    await expect(report).rejects.toThrow('lost');
+    expect(session.current().pending).toBe(0);
+    expect(session.current().error).toBeUndefined();
   });
 });
