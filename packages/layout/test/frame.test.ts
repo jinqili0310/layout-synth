@@ -39,7 +39,7 @@ describe('frameAt (SPEC 3)', () => {
     expect([559, 560, 1023, 1024].map((w) => frameAt(golden, w).tier.columns)).toEqual([4, 8, 8, 12]);
   });
 
-  it('writes the layout/1 frame record in canonical key order', () => {
+  it('writes the layout frame record in canonical key order', () => {
     expect(JSON.stringify(frameRecord(frameAt(golden, 918)))).toBe('{"columns":8,"margin":32,"gutter":24,"rowGap":24,"sectionGap":56,"baseline":8}');
   });
 

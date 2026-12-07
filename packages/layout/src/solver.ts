@@ -1,17 +1,20 @@
 /**
- * Single-width solve API (docs/layout/COST.md, "API"). A solver validates and measures the page once;
- * `at(w)` is then a pure function of the page and w.
+ * The solve API (docs/layout/COST.md, "API"). A solver validates and measures the page once; `at(w)` is a pure
+ * function of the page and w, `layout()` the whole layout/2, and the edit methods change the page and return
+ * the new layout, re-solving only what the edit can affect (edit.ts).
  */
-import { presetFor, type LaneName } from './data';
+import { presetFor, type LaneName, type PresetData } from './data';
+import { applySplice } from './edit';
 import { LayoutError } from './errors';
 import { textStyle } from './fit';
-import { frameAt, frameRecord, type WidthFrame } from './frame';
+import { frameAt, type WidthFrame } from './frame';
+import { buildFrames, buildGroups, layoutOf, type Instance } from './instances';
+import { buildKeyTable, solveKey, type KeyState, type KeyTable } from './keyed';
 import { prepareBlocks, type Prepared } from './prepare';
-import { evaluateRow, type RowChoice } from './row';
-import { buildLayout } from './piecewise';
+import { RowTable, evaluateRow, type RowChoice } from './row';
 import { searchRows, type RowPlan } from './search';
-import type { Box, Layout, LayoutPage, Piece, Row } from './types.generated';
-import { requireValidPage } from './validate';
+import type { Block, Box, Layout, LayoutPage, Row } from './types.generated';
+import { requireValidPage, requireValidSplice } from './validate';
 
 export interface SolvedRow {
   lane: LaneName;
@@ -28,19 +31,46 @@ export interface WidthSolution {
   cost: number;
 }
 
+/** How to turn the previous layout's rows into the new ones: rows.splice(index, deleteCount, ...rows). */
+export interface LayoutDiff {
+  index: number;
+  deleteCount: number;
+  rows: Row[];
+}
+
+export interface EditResult {
+  layout: Layout;
+  /** Splices that turn the previous layout's rows into the new ones, applied in order. */
+  diff: LayoutDiff[];
+}
+
 export interface Solver {
-  page: LayoutPage;
+  /** The current page (a new object after each edit; the input is never changed). */
+  readonly page: LayoutPage;
   at(w: number): WidthSolution;
   /** One row on a given lane and spans for blocks start..end-1, or undefined when infeasible. */
   rowAt(w: number, start: number, end: number, placement: { lane: LaneName; spans: readonly number[] }): RowChoice | undefined;
   /** The whole layout, 320 to 2560 px, in canonical form; equals at(w) at every width (COST.md section 5). */
   layout(): Layout;
+  /** Replaces deleteCount blocks at index with `blocks`; the result equals solve() of the edited page. */
+  splice(index: number, deleteCount: number, blocks: readonly unknown[]): EditResult;
+  insert(index: number, block: unknown): EditResult;
+  delete(index: number): EditResult;
+  update(index: number, block: unknown): EditResult;
+  /**
+   * Moves the block at `from` so that it ends up at index `to`: a delete and an insert, so each re-solves
+   * only near its own place however far apart they are.
+   */
+  move(from: number, to: number): EditResult;
 }
 
-function nonEmpty<T>(items: readonly T[], what: string): [T, ...T[]] {
-  const [first, ...rest] = items;
-  if (first === undefined) throw new LayoutError('layout.infeasible', `${what} is empty`);
-  return [first, ...rest];
+/** The kept search of every key and the instance groups built from it. */
+interface Solved {
+  keys: KeyTable;
+  states: KeyState[];
+  groups: Instance[][];
+  frames: Layout['frames'];
+  layout: Layout;
 }
 
 function boxesOf(plan: RowPlan, frame: WidthFrame, items: readonly Prepared[]): Row['boxes'] {
@@ -52,61 +82,84 @@ function boxesOf(plan: RowPlan, frame: WidthFrame, items: readonly Prepared[]): 
     col += span;
     return box;
   });
-  return nonEmpty(boxes, `row at block index ${plan.start}`);
+  const [first, ...rest] = boxes;
+  if (!first) throw new LayoutError('layout.infeasible', `row at block index ${plan.start} is empty`);
+  return [first, ...rest];
+}
+
+function solveAll(preset: PresetData, items: readonly Prepared[]): Solved {
+  const keys = buildKeyTable(preset);
+  const states = keys.frames.map((frame) => solveKey(new RowTable(frame, items), items.length));
+  const groups = buildGroups({ items, keys, states }, 0, items.length);
+  const frames = buildFrames(keys);
+  return { keys, states, groups, frames, layout: layoutOf(frames, groups) };
+}
+
+function countRows(groups: readonly (readonly Instance[])[], from: number, to: number): number {
+  let count = 0;
+  for (let i = from; i < to; i++) count += groups[i]?.length ?? 0;
+  return count;
 }
 
 export function createSolver(input: unknown): Solver {
-  const page = requireValidPage(input);
+  let page = requireValidPage(input);
   const preset = presetFor(page.heuristic);
-  const items = prepareBlocks(page.blocks);
-  const rowsAt = (frame: WidthFrame): SolvedRow[] => searchRows(frame, items).map((plan) => ({
-    lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost,
-  }));
+  let items = prepareBlocks(page.blocks);
+  let solved: Solved | undefined;
+  const full = (): Solved => {
+    solved ??= solveAll(preset, items);
+    return solved;
+  };
+
+  const splice = (index: number, deleteCount: number, blocks: readonly unknown[]): EditResult => {
+    const nextPage = requireValidSplice(page, index, deleteCount, blocks);
+    const before = full();
+    const added = nextPage.blocks.slice(index, nextPage.blocks.length - page.blocks.length + deleteCount + index);
+    const nextItems = [...items.slice(0, index), ...prepareBlocks(added), ...items.slice(index + deleteCount)];
+    const edit = { p: index, d: deleteCount, m: added.length, items: nextItems };
+    const { states, groups, a, b } = applySplice(before.keys, before.states, before.groups, edit);
+    const layout = layoutOf(before.frames, groups);
+    const diff: LayoutDiff[] = [{
+      index: countRows(before.groups, 0, a),
+      deleteCount: countRows(before.groups, a, b - edit.m + edit.d),
+      rows: groups.slice(a, b).flat().map((instance) => instance.row),
+    }];
+    page = nextPage;
+    items = nextItems;
+    solved = { ...before, states, groups, layout };
+    return { layout, diff };
+  };
+
   return {
-    page,
+    get page() { return page; },
     at(w) {
       const frame = frameAt(preset, w);
-      const rows = rowsAt(frame);
+      const rows = searchRows(frame, items).map((plan): SolvedRow => ({
+        lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost,
+      }));
       return { w, frame, rows, cost: rows.reduce((sum, row) => sum + row.cost, 0) };
     },
-    layout() {
-      return buildLayout({ frameAt: (w) => frameAt(preset, w), rowsAt });
-    },
+    layout: () => full().layout,
     rowAt(w, start, end, placement) {
       return evaluateRow({ frame: frameAt(preset, w), items, start, end }, placement.lane, placement.spans);
+    },
+    splice,
+    insert: (index, block) => splice(index, 0, [block]),
+    delete: (index) => splice(index, 1, []),
+    update: (index, block) => splice(index, 1, [block]),
+    move(from, to) {
+      const n = page.blocks.length;
+      const block: Block | undefined = page.blocks[from];
+      if (!block || !Number.isInteger(from) || !Number.isInteger(to) || to < 0 || to >= n) {
+        throw new LayoutError('layout.invalid-edit', `cannot move block ${from} to ${to} in a page of ${n}`);
+      }
+      const removed = splice(from, 1, []);
+      const inserted = splice(to, 0, [block]);
+      return { layout: inserted.layout, diff: [...removed.diff, ...inserted.diff] };
     },
   };
 }
 
 export function solveAt(page: unknown, w: number): WidthSolution {
   return createSolver(page).at(w);
-}
-
-/** A layout/1 document with one piece covering w alone (other widths report coverage.width). */
-export function layoutAt(page: unknown, w: number): Layout {
-  const solution = solveAt(page, w);
-  const rows: Row[] = solution.rows.map((row) => ({ lane: row.lane, height: [[w, row.height]], boxes: row.boxes }));
-  return { format: 'layout/1', pieces: [{ from: w, to: w, frame: frameRecord(solution.frame), rows }] };
-}
-
-function canonicalBox(box: Box): Box {
-  const out: Box = { block: box.block, col: box.col, span: box.span };
-  if (box.fontSize !== undefined) out.fontSize = box.fontSize;
-  return out;
-}
-
-function canonicalPiece(piece: Piece): Piece {
-  const { columns, margin, gutter, rowGap, sectionGap, baseline } = piece.frame;
-  return {
-    from: piece.from, to: piece.to, frame: { columns, margin, gutter, rowGap, sectionGap, baseline },
-    rows: piece.rows.map((row): Row => {
-      const [first, ...rest] = row.boxes;
-      return { lane: row.lane, height: row.height, boxes: [canonicalBox(first), ...rest.map(canonicalBox)] };
-    }),
-  };
-}
-
-/** JSON with keys in SPEC 5.2 order and no whitespace. */
-export function serializeLayout(layout: Layout): string {
-  return JSON.stringify({ format: layout.format, pieces: layout.pieces.map(canonicalPiece) });
 }

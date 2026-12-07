@@ -2,7 +2,7 @@
 import { LIMITS, UNITS_PER_EM, pair } from './data';
 import { LayoutError, type PageIssue } from './errors';
 import { wordAdvance } from './text';
-import type { LayoutPage } from './types.generated';
+import type { Block, LayoutPage } from './types.generated';
 
 type Record_ = Record<string, unknown>;
 
@@ -134,4 +134,26 @@ export function requireValidPage(input: unknown): LayoutPage {
   }
   // Safe: validatePage has just checked every field the LayoutPage type describes.
   return input as LayoutPage;
+}
+
+/**
+ * The page after replacing deleteCount blocks at index with `blocks`, or a LayoutError: layout.invalid-edit
+ * for a range outside the page, layout.invalid-page when the new blocks or the result break SPEC 2. Only the
+ * new blocks are validated in full; the rest of the page was valid already.
+ */
+export function requireValidSplice(page: LayoutPage, index: number, deleteCount: number, blocks: readonly unknown[]): LayoutPage {
+  const n = page.blocks.length;
+  if (!Number.isInteger(index) || !Number.isInteger(deleteCount) || index < 0 || deleteCount < 0 || index + deleteCount > n) {
+    throw new LayoutError('layout.invalid-edit', `cannot replace ${deleteCount} blocks at index ${index} of a page of ${n}`);
+  }
+  const added = requireValidPage({ format: page.format, heuristic: page.heuristic, blocks }).blocks;
+  const kept = new Set<string>();
+  page.blocks.forEach((block, i) => { if (i < index || i >= index + deleteCount) kept.add(block.id); });
+  const issues = added.filter((block) => kept.has(block.id))
+    .map((block) => issue('block.id-unique', `block id "${block.id}" is used more than once`, block.id));
+  const total = n - deleteCount + added.length;
+  if (total > LIMITS.maxBlocks) issues.push(issue('page.blocks', `at most ${LIMITS.maxBlocks} blocks are allowed, got ${total}`));
+  if (issues.length > 0) throw new LayoutError('layout.invalid-page', `invalid edit: ${issues.map((i) => i.message).join('; ')}`, issues);
+  const next: Block[] = [...page.blocks.slice(0, index), ...added, ...page.blocks.slice(index + deleteCount)];
+  return { ...page, blocks: next };
 }

@@ -1,6 +1,6 @@
 /**
- * solve(page): the per-width optimum at every width from 320 to 2560, as canonical pieces. The reference is
- * createSolver(page).at(w); the piecewise layout must agree with it exactly, and pass the independent
+ * solve(page): the per-width optimum at every width from 320 to 2560, as canonical row instances. The
+ * reference is createSolver(page).at(w); the layout must agree with it exactly, and pass the independent
  * verifier at every width.
  */
 import { readFileSync } from 'node:fs';
@@ -20,8 +20,8 @@ function expected(solver: Solver, w: number): string {
 }
 
 function actual(layout: Layout, w: number): string {
-  const { piece, rows } = evaluateLayout(layout, w);
-  return JSON.stringify({ frame: piece.frame, rows });
+  const { frame, rows } = evaluateLayout(layout, w);
+  return JSON.stringify({ frame, rows });
 }
 
 function mismatches(solver: Solver, layout: Layout, widths: Iterable<number>): number[] {
@@ -30,15 +30,15 @@ function mismatches(solver: Solver, layout: Layout, widths: Iterable<number>): n
   return wrong;
 }
 
-/** Every 17th width, plus each piece's ends and each height step, with their neighbours. */
+/** Every 17th width, plus each frame's and instance's ends and each height step, with their neighbours. */
 function denseWidths(layout: Layout): Set<number> {
   const widths = new Set(ALL_WIDTHS.filter((w) => w % 17 === 0));
   const near = (w: number) => [w - 1, w, w + 1].filter((x) => x >= 320 && x <= 2560).forEach((x) => widths.add(x));
-  for (const piece of layout.pieces) {
-    near(piece.from);
-    near(piece.to);
-    for (const row of piece.rows) for (const [w] of row.height) near(w);
+  for (const range of [...layout.frames, ...layout.rows]) {
+    near(range.from);
+    near(range.to);
   }
+  for (const row of layout.rows) for (const [w] of row.height) near(w);
   return widths;
 }
 
@@ -59,7 +59,7 @@ describe('solve: exactness against the per-width optimum', () => {
 
   [HEURISTICS[0], HEURISTICS[5]].forEach((heuristic, i) => {
     if (!heuristic) return;
-    it(`${nameOf(heuristic)}: a 300-block page agrees with at(w) at every piece edge, height step and every 17th width`, () => {
+    it(`${nameOf(heuristic)}: a 300-block page agrees with at(w) at every instance edge, height step and every 17th width`, () => {
       const solver = createSolver(randomPage(31 + i, 300, 150, heuristic));
       const layout = solver.layout();
       const widths = denseWidths(layout);
@@ -106,30 +106,33 @@ describe('solve: canonical form', () => {
     expect(serializeLayout(solve(structuredClone(page)))).toBe(text);
   });
 
-  it('never splits a piece where only heights change, and never repeats a height step', () => {
-    const structure = (p: Layout['pieces'][number]) => JSON.stringify([p.frame, p.rows.map((r) => [r.lane, r.boxes])]);
-    layout.pieces.forEach((piece, i) => {
-      const next = layout.pieces[i + 1];
-      if (next) {
-        expect(next.from).toBe(piece.to + 1);
-        expect(structure(next)).not.toBe(structure(piece));
-      }
-      for (const row of piece.rows) {
-        expect(row.height[0]?.[0]).toBe(piece.from);
-        row.height.forEach(([w, h], k) => {
-          const before = row.height[k - 1];
-          if (before) expect(w > before[0] && h !== before[1]).toBe(true);
-          expect(w).toBeLessThanOrEqual(piece.to);
-        });
-      }
-    });
-    expect(layout.pieces[0]?.from).toBe(320);
-    expect(layout.pieces.at(-1)?.to).toBe(2560);
+  it('has one frame per tier, covering 320 to 2560 without gaps', () => {
+    expect(layout.frames.map((f) => [f.from, f.to, f.frame.columns])).toEqual([[320, 559, 4], [560, 1023, 8], [1024, 2560, 12]]);
   });
 
-  it('lays out an empty page as one empty piece per tier', () => {
+  it('keeps instances in block order, never joins what could be one instance, and never repeats a height step', () => {
+    const position = new Map(page.blocks.map((block, i) => [block.id, i]));
+    const first = (row: Layout['rows'][number]) => position.get(row.boxes[0].block) ?? -1;
+    const structure = (row: Layout['rows'][number]) => JSON.stringify([row.lane, row.boxes]);
+    layout.rows.forEach((row, i) => {
+      const next = layout.rows[i + 1];
+      if (next) {
+        expect(first(next) > first(row) || (first(next) === first(row) && next.from > row.to)).toBe(true);
+        if (first(next) === first(row) && next.from === row.to + 1) expect(structure(next)).not.toBe(structure(row));
+      }
+      expect(row.height[0]?.[0]).toBe(row.from);
+      row.height.forEach(([w, h], k) => {
+        const before = row.height[k - 1];
+        if (before) expect(w > before[0] && h !== before[1]).toBe(true);
+        expect(w).toBeLessThanOrEqual(row.to);
+      });
+    });
+  });
+
+  it('lays out an empty page as one frame per tier and no rows', () => {
     const empty = solve({ format: 'layout-page/1', heuristic: { kind: 'golden' }, blocks: [] });
-    expect(empty.pieces.map((p) => [p.from, p.to, p.rows.length])).toEqual([[320, 559, 0], [560, 1023, 0], [1024, 2560, 0]]);
+    expect(empty.frames.map((f) => [f.from, f.to])).toEqual([[320, 559], [560, 1023], [1024, 2560]]);
+    expect(empty.rows).toEqual([]);
   });
 
   it('rejects an invalid page with a coded error', () => {

@@ -3,6 +3,7 @@
 export type LayoutErrorCode =
   | 'layout.invalid-page'
   | 'layout.invalid-width'
+  | 'layout.invalid-edit'
   | 'layout.data'
   | 'layout.infeasible';
 

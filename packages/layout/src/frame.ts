@@ -54,7 +54,7 @@ export function laneOf(frame: WidthFrame, name: LaneName): Lane {
   return frame.tier.lanes[name];
 }
 
-/** The layout/1 frame object, keys in canonical order (SPEC 5.2). */
+/** The layout frame object, keys in canonical order (SPEC 5.2). */
 export function frameRecord(frame: WidthFrame): Frame {
   const { tier } = frame;
   return {

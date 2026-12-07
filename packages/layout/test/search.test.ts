@@ -79,10 +79,10 @@ describe('solveAt: cost and determinism', () => {
     expect(serializeLayout(layoutAt(copy, 918))).toBe(first);
   });
 
-  it('writes a single-width layout/1 document in canonical form', () => {
+  it('writes a single-width layout/2 document in canonical form', () => {
     const text = serializeLayout(layoutAt(page([image('a', [16, 9]), { id: 't', kind: 'text', text: 'Hello' }]), 400));
-    expect(text).toMatch(/^\{"format":"layout\/1","pieces":\[\{"from":400,"to":400,"frame":\{"columns":4,/);
-    expect(text).toContain('"rows":[{"lane":"text","height":[[400,');
+    expect(text).toMatch(/^\{"format":"layout\/2","frames":\[\{"from":400,"to":400,"frame":\{"columns":4,/);
+    expect(text).toContain('"rows":[{"from":400,"to":400,"lane":"text","height":[[400,');
     expect(text).not.toMatch(/\s/);
   });
 });

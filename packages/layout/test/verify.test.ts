@@ -1,6 +1,6 @@
 /**
  * The solver's single-width output, checked by the independent verifier. A layoutAt(page, w) document
- * covers w alone, so every other width reports coverage.width by design; nothing else may be reported.
+ * covers w alone, so every other width reports missing frames and blocks by design; nothing may be reported at w.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ const FIXTURE = join(REPO, 'packages/layout-verify/test/fixtures/page.json');
 
 function violationsAt(page: LayoutPage, w: number): Violation[] {
   const report = verify(page, layoutAt(page, w), { maxViolations: 100_000 });
-  return report.violations.filter((v) => v.code !== 'coverage.width' || (v.from <= w && w <= v.to));
+  return report.violations.filter((v) => v.from <= w && w <= v.to);
 }
 
 function describeFailures(violations: Violation[]): string {
@@ -52,7 +52,7 @@ describe('solver output passes layout-verify at its width', () => {
     const tsx = join(REPO, 'node_modules/.bin/tsx');
     const run = spawnSync(tsx, ['packages/layout-verify/src/cli.ts', join(dir, 'page.json'), join(dir, 'layout.json'), '--json', '--max', '100000'], { cwd: REPO, encoding: 'utf8' });
     const report = JSON.parse(run.stdout) as { counts: Record<string, number>; violations: Violation[] };
-    expect(Object.keys(report.counts)).toEqual(['coverage.width']);
+    expect(Object.keys(report.counts).sort()).toEqual(['coverage.blocks', 'coverage.width']);
     expect(report.violations.every((v) => v.to < 918 || v.from > 918)).toBe(true);
   });
 });

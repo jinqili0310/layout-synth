@@ -27,11 +27,16 @@ describe('performance', () => {
       const started = performance.now();
       const layout = solver.layout();
       const elapsed = performance.now() - started;
-      console.log(`${heuristic.kind === 'golden' ? 'golden' : heuristic.ratio} 320-2560: ${elapsed.toFixed(0)} ms, ${layout.pieces.length} pieces, ${(serializeLayout(layout).length / 1e6).toFixed(1)} MB`);
+      const bytes = serializeLayout(layout).length;
+      console.log(`${heuristic.kind === 'golden' ? 'golden' : heuristic.ratio} 320-2560: ${elapsed.toFixed(0)} ms, ${layout.rows.length} instances, ${(bytes / 1e6).toFixed(2)} MB`);
       expect(elapsed).toBeLessThan(20_000);
+      expect(bytes).toBeLessThan(10e6);
     }
     const page = randomPage(1, 1000, 200, { kind: 'golden' });
-    const report = verify(page, createSolver(page).layout(), { maxViolations: 100 });
+    const layout = createSolver(page).layout();
+    const started = performance.now();
+    const report = verify(page, layout, { maxViolations: 100 });
+    console.log(`verifier on the golden 1,000-block layout: ${(performance.now() - started).toFixed(0)} ms`);
     expect(report.violations).toEqual([]);
   }, 180_000);
 });

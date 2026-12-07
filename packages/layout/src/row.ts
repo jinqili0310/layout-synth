@@ -174,32 +174,42 @@ const SLOTS = 13;
  * Row evaluation at one width for the search: each block's fit in each (column, span) is computed once, and
  * static costs come from per-tier tables, so a placement that cannot beat the bound costs one comparison.
  * Results equal evaluateRow's (search.test.ts checks the search against an exhaustive search over it).
+ * Only blocks from `origin` on may be asked for; an incremental re-solve starts the table near its edit
+ * and the cache doubles as the search moves forward, so it never pays for the whole page. The cache is
+ * always a dense preallocated array: writing far past the end of an empty one makes it a slow sparse one.
  */
 export class RowTable {
   readonly frame: WidthFrame;
   readonly items: readonly Prepared[];
   private readonly lanes: readonly LanePlan[];
-  private readonly fits: (BoxFit | null | undefined)[];
-  /** texts[i] = number of text blocks before index i. */
-  private readonly texts: Int32Array;
+  private readonly origin: number;
+  private fits: (BoxFit | null | undefined)[];
 
-  constructor(frame: WidthFrame, items: readonly Prepared[]) {
+  constructor(frame: WidthFrame, items: readonly Prepared[], origin = 0) {
     this.frame = frame;
     this.items = items;
     this.lanes = lanePlans(frame);
-    this.fits = new Array<BoxFit | null | undefined>(items.length * SLOTS * SLOTS);
-    this.texts = new Int32Array(items.length + 1);
-    items.forEach((item, i) => { this.texts[i + 1] = (this.texts[i] ?? 0) + (item.kind === 'text' ? 1 : 0); });
+    this.origin = origin;
+    const blocks = items.length - origin;
+    this.fits = new Array<BoxFit | null | undefined>((origin === 0 ? blocks : Math.min(blocks, 16)) * SLOTS * SLOTS);
   }
 
   private fitAt(i: number, col: number, span: number): BoxFit | null {
-    const key = (i * SLOTS + col) * SLOTS + span;
+    const key = ((i - this.origin) * SLOTS + col) * SLOTS + span;
+    if (key >= this.fits.length) this.grow(i);
     const known = this.fits[key];
     if (known !== undefined) return known;
     const item = this.items[i];
     const fit = (item && fitBox(item, boxWidth(this.frame, col, span), this.frame)) ?? null;
     this.fits[key] = fit;
     return fit;
+  }
+
+  private grow(i: number): void {
+    const blocks = Math.min(this.items.length - this.origin, Math.max(2 * (i - this.origin + 1), 2 * this.fits.length / (SLOTS * SLOTS)));
+    const fits = new Array<BoxFit | null | undefined>(blocks * SLOTS * SLOTS);
+    this.fits.forEach((fit, key) => { fits[key] = fit; });
+    this.fits = fits;
   }
 
   private evaluate(start: number, end: number, plan: LanePlan, spans: readonly number[], fixed: number, bound: number): RowChoice | undefined {
@@ -226,7 +236,9 @@ export class RowTable {
   best(start: number, end: number, bound = Number.POSITIVE_INFINITY): RowChoice | undefined {
     const count = end - start;
     if (count < 1 || count > MAX_ROW_BOXES) return undefined;
-    const pair = textPairCost((this.texts[end] ?? 0) - (this.texts[start] ?? 0));
+    let texts = 0;
+    for (let i = start; i < end; i++) if (this.items[i]?.kind === 'text') texts++;
+    const pair = textPairCost(texts);
     let best: RowChoice | undefined;
     let limit = bound;
     for (const plan of this.lanes) {
@@ -251,5 +263,6 @@ export function headingRow(frame: WidthFrame, item: PreparedText): RowChoice {
   const { size, lineHeight } = textStyle(item, frame);
   const { lines, overflow } = linesAt(item, size, width);
   if (overflow) throw new LayoutError('layout.infeasible', `heading "${item.id}" has a word wider than the full lane at width ${frame.w}`);
-  return { lane: 'full', spans: [last - first + 1], height: lines * lineHeight, cost: 0 };
+  const spans = compositions(last - first + 1, 1)[0] ?? [last - first + 1];
+  return { lane: 'full', spans, height: lines * lineHeight, cost: 0 };
 }

@@ -62,20 +62,23 @@ export interface ImageBlock {
 }
 
 /**
- * Output of the layout synthesizer: pieces over integer viewport widths. Geometry is derived from these values by the formulas in docs/layout/SPEC.md section 5.
+ * Output of the layout synthesizer: frames and row instances over integer viewport widths. Geometry is derived from these values by the formulas in docs/layout/SPEC.md section 5.
  */
 export interface Layout {
-  format: "layout/1";
+  format: "layout/2";
   /**
    * @minItems 1
    */
-  pieces: [Piece, ...Piece[]];
+  frames: [FrameRange, ...FrameRange[]];
+  rows: Row[];
 }
-export interface Piece {
+/**
+ * The tier values that hold at every width from `from` to `to`.
+ */
+export interface FrameRange {
   from: number;
   to: number;
   frame: Frame;
-  rows: Row[];
 }
 export interface Frame {
   columns: 4 | 8 | 12;
@@ -85,10 +88,15 @@ export interface Frame {
   sectionGap: number;
   baseline: number;
 }
+/**
+ * A row instance: one row that exists unchanged at every width from `from` to `to`.
+ */
 export interface Row {
+  from: number;
+  to: number;
   lane: "text" | "wide" | "full";
   /**
-   * Step function of the viewport width: [[w, h], ...]. The first w equals the piece's from; w strictly increases and stays within the piece; h applies from its w until the next step.
+   * Step function of the viewport width: [[w, h], ...]. The first w equals the instance's from; w strictly increases and stays within the instance; h applies from its w until the next step.
    *
    * @minItems 1
    */
