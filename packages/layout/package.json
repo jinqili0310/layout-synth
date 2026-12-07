@@ -1,0 +1,23 @@
+{
+  "name": "@storefront/layout",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Layout synthesizer: a minimum-cost row-break search for boxes (docs/layout/SPEC.md). Session 1 is the scaffold: types generated from the JSON Schemas and an empty solve.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gen:types": "tsx scripts/gen-types.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "json-schema-to-typescript": "16.0.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

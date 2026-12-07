@@ -1,0 +1,15 @@
+{
+  "format": "layout-devices/1",
+  "note": "aspect is viewport width:height. Height at width w is floor(w * aspect[1] / aspect[0]). The image height cap at w is the minimum height over every device whose widths range contains w (inclusive). The ranges together cover 320..2560.",
+  "devices": [
+    { "id": "phone-portrait-16-9", "label": "phone, portrait, 9:16", "aspect": [9, 16], "widths": [320, 600] },
+    { "id": "phone-portrait-19-5-9", "label": "phone, portrait, 9:19.5", "aspect": [6, 13], "widths": [320, 600] },
+    { "id": "phone-landscape-16-9", "label": "phone, landscape, 16:9", "aspect": [16, 9], "widths": [568, 932] },
+    { "id": "phone-landscape-19-5-9", "label": "phone, landscape, 19.5:9", "aspect": [13, 6], "widths": [568, 932] },
+    { "id": "tablet-portrait-4-3", "label": "tablet, portrait, 3:4", "aspect": [3, 4], "widths": [600, 1024] },
+    { "id": "tablet-landscape-4-3", "label": "tablet, landscape, 4:3", "aspect": [4, 3], "widths": [1024, 1366] },
+    { "id": "laptop-16-10", "label": "laptop or monitor, 16:10", "aspect": [8, 5], "widths": [1280, 1920] },
+    { "id": "monitor-16-9", "label": "laptop or monitor, 16:9", "aspect": [16, 9], "widths": [1280, 2560] },
+    { "id": "monitor-21-9", "label": "ultrawide monitor, 21:9 (2560x1080)", "aspect": [64, 27], "widths": [2560, 2560] }
+  ]
+}

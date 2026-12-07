@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://storefront-demo.local/layout/page-1.schema.json",
+  "title": "LayoutPage",
+  "description": "Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids) are in SPEC.md section 2.4.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "heuristic", "blocks"],
+  "properties": {
+    "format": { "const": "layout-page/1" },
+    "heuristic": { "$ref": "#/definitions/Heuristic" },
+    "blocks": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/definitions/Block" } }
+  },
+  "definitions": {
+    "Heuristic": {
+      "title": "Heuristic",
+      "oneOf": [
+        {
+          "title": "GoldenHeuristic",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "golden" } }
+        },
+        {
+          "title": "ModularHeuristic",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "ratio"],
+          "properties": {
+            "kind": { "const": "modular" },
+            "ratio": { "enum": ["minor-third", "major-third", "perfect-fourth", "augmented-fourth", "perfect-fifth"] }
+          }
+        }
+      ]
+    },
+    "BlockId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+    "Words": {
+      "description": "Words of supported characters separated by single spaces (U+0020). Supported: U+0021-U+007E, U+00A1-U+00FF except U+00AD.",
+      "type": "string",
+      "pattern": "^[\\u0021-\\u007E\\u00A1-\\u00AC\\u00AE-\\u00FF]+( [\\u0021-\\u007E\\u00A1-\\u00AC\\u00AE-\\u00FF]+)*$"
+    },
+    "MinWidth": { "type": "integer", "minimum": 0, "maximum": 224 },
+    "MaxWidth": { "type": "integer", "minimum": 720, "maximum": 100000 },
+    "Block": {
+      "title": "Block",
+      "oneOf": [
+        { "$ref": "#/definitions/TextBlock" },
+        { "$ref": "#/definitions/HeadingBlock" },
+        { "$ref": "#/definitions/ImageBlock" }
+      ]
+    },
+    "TextBlock": {
+      "title": "TextBlock",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "text"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "text" },
+        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 5000 }] },
+        "minWidth": { "$ref": "#/definitions/MinWidth" },
+        "maxWidth": { "$ref": "#/definitions/MaxWidth" }
+      }
+    },
+    "HeadingBlock": {
+      "title": "HeadingBlock",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "level", "text"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "heading" },
+        "level": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] }
+      }
+    },
+    "ImageBlock": {
+      "title": "ImageBlock",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "src", "aspect"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "image" },
+        "src": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "alt": { "type": "string", "maxLength": 500 },
+        "aspect": {
+          "description": "Intrinsic aspect ratio [width, height] of the image, in lowest or any terms.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1, "maximum": 10000 }
+        },
+        "cropTolerance": { "description": "Percent; default 15.", "type": "integer", "minimum": 10, "maximum": 50 },
+        "minWidth": { "$ref": "#/definitions/MinWidth" },
+        "maxWidth": { "$ref": "#/definitions/MaxWidth" }
+      }
+    }
+  }
+}

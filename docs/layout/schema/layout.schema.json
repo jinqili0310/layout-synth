@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://storefront-demo.local/layout/layout-1.schema.json",
+  "title": "Layout",
+  "description": "Output of the layout synthesizer: pieces over integer viewport widths. Geometry is derived from these values by the formulas in docs/layout/SPEC.md section 5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "pieces"],
+  "properties": {
+    "format": { "const": "layout/1" },
+    "pieces": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Piece" } }
+  },
+  "definitions": {
+    "Piece": {
+      "title": "Piece",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "frame", "rows"],
+      "properties": {
+        "from": { "type": "integer" },
+        "to": { "type": "integer" },
+        "frame": { "$ref": "#/definitions/Frame" },
+        "rows": { "type": "array", "items": { "$ref": "#/definitions/Row" } }
+      }
+    },
+    "Frame": {
+      "title": "Frame",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "margin", "gutter", "rowGap", "sectionGap", "baseline"],
+      "properties": {
+        "columns": { "enum": [4, 8, 12] },
+        "margin": { "type": "integer", "minimum": 0 },
+        "gutter": { "type": "integer", "minimum": 0 },
+        "rowGap": { "type": "integer", "minimum": 0 },
+        "sectionGap": { "type": "integer", "minimum": 0 },
+        "baseline": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "Row": {
+      "title": "Row",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lane", "height", "boxes"],
+      "properties": {
+        "lane": { "enum": ["text", "wide", "full"] },
+        "height": {
+          "description": "Step function of the viewport width: [[w, h], ...]. The first w equals the piece's from; w strictly increases and stays within the piece; h applies from its w until the next step.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "boxes": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Box" } }
+      }
+    },
+    "Box": {
+      "title": "Box",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["block", "col", "span"],
+      "properties": {
+        "block": { "type": "string" },
+        "col": { "type": "integer" },
+        "span": { "type": "integer" },
+        "fontSize": { "description": "Required for text and heading boxes, absent for images.", "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

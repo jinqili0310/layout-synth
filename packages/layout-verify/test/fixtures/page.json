@@ -1,0 +1,13 @@
+{
+  "format": "layout-page/1",
+  "heuristic": { "kind": "golden" },
+  "blocks": [
+    { "id": "h", "kind": "heading", "level": 1, "text": "Layout" },
+    { "id": "t1", "kind": "text", "text": "Hello world" },
+    { "id": "tA", "kind": "text", "text": "Neat" },
+    { "id": "tB", "kind": "text", "text": "Tidy" },
+    { "id": "i1", "kind": "image", "src": "wide.jpg", "aspect": [2, 1], "cropTolerance": 50 },
+    { "id": "i2", "kind": "image", "src": "left.jpg", "aspect": [2, 1], "cropTolerance": 50 },
+    { "id": "i3", "kind": "image", "src": "right.jpg", "aspect": [2, 1], "cropTolerance": 50 }
+  ]
+}

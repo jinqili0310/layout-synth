@@ -1,0 +1,27 @@
+{
+  "name": "@storefront/layout-verify",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent verifier for layouts produced by the layout synthesizer. Reads only JSON and docs/layout/SPEC.md; imports nothing from @storefront/layout.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": "./src/cli.ts",
+  "scripts": {
+    "check:independence": "tsx scripts/check-independence.ts",
+    "typecheck": "tsx scripts/check-independence.ts && tsc -p tsconfig.json --noEmit",
+    "test": "tsx scripts/check-independence.ts && vitest run",
+    "verify": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

@@ -1,0 +1,125 @@
+/**
+ * The normative data of docs/layout/data, read as JSON and reshaped into the verifier's own types.
+ * Nothing here is shared with the solver except the JSON files themselves.
+ */
+import presetsJson from '../../../docs/layout/data/presets.json';
+import devicesJson from '../../../docs/layout/data/devices.json';
+import limitsJson from '../../../docs/layout/data/limits.json';
+import fontJson from '../../../docs/layout/data/font-metrics.json';
+
+export type LaneName = 'text' | 'wide' | 'full';
+export const LANE_NAMES: readonly LaneName[] = ['text', 'wide', 'full'];
+
+export interface ColumnRange {
+  first: number;
+  last: number;
+}
+
+export interface Tier {
+  columns: number;
+  minWidth: number;
+  maxWidth: number;
+  margin: number;
+  gutter: number;
+  rowGap: number;
+  sectionGap: number;
+  textSize: number;
+  textLineHeight: number;
+  headingSizes: number[];
+  headingLineHeights: number[];
+  lanes: Record<LaneName, ColumnRange>;
+}
+
+export interface Preset {
+  baseline: number;
+  maxContentWidth: number;
+  typeScale: number[];
+  spacingScale: number[];
+  tiers: Tier[];
+}
+
+export class DataError extends Error {
+  readonly code = 'layout-verify.data';
+}
+
+export const MIN_WIDTH = limitsJson.widths[0] ?? 320;
+export const MAX_WIDTH = limitsJson.widths[1] ?? 2560;
+export const LIMITS = limitsJson;
+
+function range(pair: number[], where: string): ColumnRange {
+  const [first, last] = pair;
+  if (pair.length !== 2 || first === undefined || last === undefined) throw new DataError(`${where}: expected a pair`);
+  return { first, last };
+}
+
+function readPresets(): Map<string, Preset> {
+  const out = new Map<string, Preset>();
+  for (const [key, raw] of Object.entries(presetsJson.presets)) {
+    const tiers = raw.tiers.map((t) => ({
+      ...t,
+      lanes: {
+        text: range(t.lanes.text, `${key} lanes.text`),
+        wide: range(t.lanes.wide, `${key} lanes.wide`),
+        full: range(t.lanes.full, `${key} lanes.full`),
+      },
+    }));
+    out.set(key, { baseline: raw.baseline, maxContentWidth: raw.maxContentWidth, typeScale: raw.typeScale, spacingScale: raw.spacingScale, tiers });
+  }
+  return out;
+}
+
+export const PRESETS = readPresets();
+
+export function presetFor(key: string): Preset {
+  const preset = PRESETS.get(key);
+  if (!preset) throw new DataError(`unknown preset ${key}`);
+  return preset;
+}
+
+/** The tier whose width range contains w (SPEC 3.1). */
+export function tierAt(preset: Preset, w: number): Tier {
+  const tier = preset.tiers.find((t) => t.minWidth <= w && w <= t.maxWidth);
+  if (!tier) throw new DataError(`no tier contains width ${w}`);
+  return tier;
+}
+
+export function tierWithColumns(preset: Preset, columns: number): Tier | undefined {
+  return preset.tiers.find((t) => t.columns === columns);
+}
+
+export const UNITS_PER_EM = fontJson.unitsPerEm;
+
+/** Advance in font units per code point 0..255; -1 where the font data has no entry. */
+export const ADVANCES: Int32Array = (() => {
+  const table = new Int32Array(256).fill(-1);
+  for (const [cp, adv] of Object.entries(fontJson.advances)) {
+    const index = Number(cp);
+    if (Number.isInteger(index) && index >= 0 && index < 256) table[index] = adv;
+  }
+  return table;
+})();
+
+export const SPACE_ADVANCE = ADVANCES[32] ?? 0;
+
+/** Image height cap at each width (SPEC 7), indexed by w - MIN_WIDTH. */
+export const IMAGE_CAP: Int32Array = (() => {
+  const caps = new Int32Array(MAX_WIDTH - MIN_WIDTH + 1).fill(-1);
+  for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) {
+    let cap = -1;
+    for (const device of devicesJson.devices) {
+      const [aw, ah] = device.aspect;
+      const [lo, hi] = device.widths;
+      if (aw === undefined || ah === undefined || lo === undefined || hi === undefined) throw new DataError(`device ${device.id}: bad pair`);
+      if (w < lo || w > hi) continue;
+      const height = Math.floor((w * ah) / aw);
+      if (cap < 0 || height < cap) cap = height;
+    }
+    if (cap < 0) throw new DataError(`no device covers width ${w}`);
+    caps[w - MIN_WIDTH] = cap;
+  }
+  return caps;
+})();
+
+export function imageCapAt(w: number): number {
+  return IMAGE_CAP[w - MIN_WIDTH] ?? -1;
+}

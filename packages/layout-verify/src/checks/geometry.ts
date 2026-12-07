@@ -1,0 +1,118 @@
+/**
+ * Per-width rules (SPEC 5.1 and 6.5): column edges, row heights, and the size rules of every box at one
+ * width: align.baseline, clip.text, clip.word, dead.slack, clip.crop, clip.width and cap.image.
+ */
+import type { Tier } from '../data';
+import { LIMITS } from '../data';
+import { breakLines, measureText, type LineBreak, type MeasuredText } from '../text';
+import type { Block, Box, Row, ViolationCode } from '../types';
+
+export type Emit = (code: ViolationCode, block: string | undefined, details: string) => void;
+
+export interface Grid {
+  left: Int32Array;
+  right: Int32Array;
+}
+
+export function createGrid(): Grid {
+  return { left: new Int32Array(12), right: new Int32Array(12) };
+}
+
+/** Column edges at width w (SPEC 3.2), written into grid. */
+export function fillGrid(grid: Grid, w: number, tier: Tier, maxContentWidth: number): void {
+  const n = tier.columns;
+  const g = tier.gutter;
+  const content = Math.min(w - 2 * tier.margin, maxContentWidth);
+  const x0 = Math.floor((w - content) / 2);
+  const shared = content - (n - 1) * g;
+  for (let i = 0; i < n; i++) {
+    grid.left[i] = x0 + i * g + Math.floor((i * shared) / n);
+    grid.right[i] = x0 + i * g + Math.floor(((i + 1) * shared) / n);
+  }
+}
+
+interface BoxState {
+  box: Box;
+  block: Block | undefined;
+  text: MeasuredText | undefined;
+  lineHeight: number;
+  lastWidth: number;
+  last: LineBreak;
+}
+
+export interface RowState {
+  row: Row;
+  ok: boolean;
+  boxes: BoxState[];
+  cursor: number;
+}
+
+export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, Block>): RowState {
+  const boxes = row.boxes.map((box): BoxState => {
+    const block = blocks.get(box.block);
+    const text = block && block.kind !== 'image' ? measureText(block.text) : undefined;
+    const lineHeight = block?.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
+    return { box, block, text, lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
+  });
+  return { row, ok, boxes, cursor: 0 };
+}
+
+/** Row height at w from the row's step function (SPEC 5). Widths are visited in increasing order. */
+export function heightAt(state: RowState, w: number): number {
+  const steps = state.row.height;
+  if ((steps[state.cursor]?.[0] ?? 0) > w) state.cursor = 0;
+  while ((steps[state.cursor + 1]?.[0] ?? Number.POSITIVE_INFINITY) <= w) state.cursor++;
+  return steps[state.cursor]?.[1] ?? 0;
+}
+
+function checkText(state: BoxState, width: number, height: number, emit: Emit): void {
+  if (!state.text) return;
+  if (state.lastWidth !== width) {
+    state.last = breakLines(state.text, state.box.fontSize ?? 0, width);
+    state.lastWidth = width;
+  }
+  const { lines, overflow } = state.last;
+  const id = state.box.block;
+  if (overflow) emit('clip.word', id, `a word is wider than the measure of a ${width} px box`);
+  const needed = lines * state.lineHeight;
+  if (needed > height) emit('clip.text', id, `${lines} lines of ${state.lineHeight} px need ${needed} px, the box is ${height} px`);
+  else if (height - needed > state.lineHeight) emit('dead.slack', id, `${height - needed} px below the last line, more than one line of ${state.lineHeight} px`);
+}
+
+function checkImage(block: Block, width: number, height: number, cap: number, emit: Emit): void {
+  if (block.kind !== 'image') return;
+  const an = block.aspect[0] ?? 0;
+  const ad = block.aspect[1] ?? 0;
+  const t = block.cropTolerance ?? LIMITS.image.cropToleranceDefault;
+  const scaled = 100 * ad * width;
+  if ((100 - t) * an * height > scaled || scaled > (100 + t) * an * height) {
+    emit('clip.crop', block.id, `box ${width}x${height} is outside ${t}% of aspect ${an}:${ad}`);
+  }
+  if (height > cap) emit('cap.image', block.id, `height ${height} is above the device cap ${cap}`);
+}
+
+function checkWidth(block: Block, width: number, emit: Emit): void {
+  if (block.kind === 'heading') return;
+  if (width < (block.minWidth ?? 0)) emit('clip.width', block.id, `width ${width} is below minWidth ${block.minWidth}`);
+  if (block.maxWidth !== undefined && width > block.maxWidth) emit('clip.width', block.id, `width ${width} is above maxWidth ${block.maxWidth}`);
+}
+
+export interface WidthContext {
+  w: number;
+  grid: Grid;
+  baseline: number;
+  cap: number;
+}
+
+export function checkRowAt(state: RowState, ctx: WidthContext, emit: Emit): void {
+  const height = heightAt(state, ctx.w);
+  if (height % ctx.baseline !== 0) emit('align.baseline', state.row.boxes[0]?.block, `row height ${height} is not a multiple of ${ctx.baseline}`);
+  for (const box of state.boxes) {
+    if (!box.block) continue;
+    const left = ctx.grid.left[box.box.col] ?? 0;
+    const width = (ctx.grid.right[box.box.col + box.box.span - 1] ?? 0) - left;
+    checkText(box, width, height, emit);
+    checkImage(box.block, width, height, ctx.cap, emit);
+    checkWidth(box.block, width, emit);
+  }
+}
