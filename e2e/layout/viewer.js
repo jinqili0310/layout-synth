@@ -95,7 +95,8 @@
     head.append(el('div', 'meta', `${scene.width} px · ${tier}${presetKey(scene.page)}${rows}${scene.note ? ` · ${scene.note}` : ''}`));
     const report = scene.report;
     if (report) {
-      const lines = report.ok ? ['verifier: ok, no violations at any width from 320 to 2560 px']
+      const okText = scene.okText || 'verifier: ok, no violations at any width from 320 to 2560 px';
+      const lines = report.ok ? [okText]
         : report.violations.slice(0, 4).map((v) => `${v.code}  ${v.block || '-'}  ${v.from}-${v.to}  ${v.details}`);
       head.append(el('div', `verdict ${report.ok ? 'ok' : 'bad'}`, lines.join('\n')));
     }
