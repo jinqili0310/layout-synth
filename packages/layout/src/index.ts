@@ -1,7 +1,7 @@
 export { LayoutError, type LayoutErrorCode, type PageIssue } from './errors';
 export { LANE_ORDER, PRESET_KEYS, presetFor, presetKey, type LaneName, type PresetData, type TierData } from './data';
 export { boxWidth, frameAt, frameRecord, type WidthFrame } from './frame';
-export { charsPerLine, countLines, measureText, wordAdvance, type LineCount, type MeasuredText } from './text';
+export { breakLines, charsPerLine, countLines, measureText, wordAdvance, type LineCount, type MeasuredText } from './text';
 export { solve } from './solve';
 export { evaluateLayout, type ChosenRow } from './instances';
 export { MAX_ROW_BOXES, MEASURE_RANGE, WEIGHTS } from './cost';

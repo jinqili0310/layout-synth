@@ -1,0 +1,18 @@
+/** Messages between the editor and its solver worker. Replies come back in the order requests were sent. */
+import type { Block, LayoutPage, Layout, LayoutDiff } from '@storefront/layout';
+import type { Report } from '@storefront/layout-verify';
+
+export type PageEditRequest =
+  | { kind: 'move'; from: number; to: number }
+  | { kind: 'splice'; index: number; deleteCount: number; blocks: Block[] };
+
+export type WorkerRequest =
+  | { id: number; type: 'load'; page: LayoutPage }
+  | { id: number; type: 'edit'; edit: PageEditRequest }
+  | { id: number; type: 'verify' };
+
+export type WorkerReply =
+  | { id: number; type: 'loaded'; layout: Layout; ms: number }
+  | { id: number; type: 'edited'; diff: LayoutDiff[]; ms: number }
+  | { id: number; type: 'verified'; report: Report; ms: number }
+  | { id: number; type: 'failed'; message: string };

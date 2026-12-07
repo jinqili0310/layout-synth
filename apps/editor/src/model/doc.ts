@@ -1,0 +1,71 @@
+/**
+ * The editor's document: what the user typed, before it becomes a layout page. Text is kept as typed (the page
+ * gets the normalised form, page.ts), so a block can be empty or hold a character the font cannot draw while
+ * the user is still typing.
+ */
+import type { Heuristic } from '@storefront/layout';
+
+export interface DocText {
+  id: string;
+  kind: 'text';
+  text: string;
+  minWidth?: number;
+  maxWidth?: number;
+}
+
+export interface DocHeading {
+  id: string;
+  kind: 'heading';
+  level: 1 | 2 | 3;
+  text: string;
+}
+
+export interface DocImage {
+  id: string;
+  kind: 'image';
+  src: string;
+  alt?: string;
+  aspect: [number, number];
+  cropTolerance?: number;
+  minWidth?: number;
+  maxWidth?: number;
+}
+
+export type DocBlock = DocText | DocHeading | DocImage;
+
+export interface EditorDoc {
+  id: string;
+  title: string;
+  heuristic: Heuristic;
+  blocks: DocBlock[];
+}
+
+export type NewBlockKind = 'text' | 'h1' | 'h2' | 'h3';
+
+export const HEURISTIC_CHOICES: readonly { key: string; label: string; heuristic: Heuristic }[] = [
+  { key: 'golden', label: 'Golden ratio (1.618)', heuristic: { kind: 'golden' } },
+  { key: 'minor-third', label: 'Modular: minor third (1.2)', heuristic: { kind: 'modular', ratio: 'minor-third' } },
+  { key: 'major-third', label: 'Modular: major third (1.25)', heuristic: { kind: 'modular', ratio: 'major-third' } },
+  { key: 'perfect-fourth', label: 'Modular: perfect fourth (1.333)', heuristic: { kind: 'modular', ratio: 'perfect-fourth' } },
+  { key: 'augmented-fourth', label: 'Modular: augmented fourth (1.414)', heuristic: { kind: 'modular', ratio: 'augmented-fourth' } },
+  { key: 'perfect-fifth', label: 'Modular: perfect fifth (1.5)', heuristic: { kind: 'modular', ratio: 'perfect-fifth' } },
+];
+
+export function heuristicKey(heuristic: Heuristic): string {
+  return heuristic.kind === 'golden' ? 'golden' : heuristic.ratio;
+}
+
+export function heuristicFromKey(key: string): Heuristic {
+  return HEURISTIC_CHOICES.find((choice) => choice.key === key)?.heuristic ?? { kind: 'golden' };
+}
+
+/** A text or heading block with empty text, ready for typing. */
+export function emptyBlock(id: string, kind: NewBlockKind): DocBlock {
+  if (kind === 'text') return { id, kind: 'text', text: '' };
+  const level = kind === 'h1' ? 1 : kind === 'h2' ? 2 : 3;
+  return { id, kind: 'heading', level, text: '' };
+}
+
+export function emptyDoc(id: string, title: string): EditorDoc {
+  return { id, title, heuristic: { kind: 'golden' }, blocks: [] };
+}

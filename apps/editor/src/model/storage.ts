@@ -1,0 +1,119 @@
+/**
+ * Pages in localStorage: an index of pages and one key per page. Every write reports whether it was stored, so
+ * the UI can say "not saved" instead of losing work silently when the browser's quota is full.
+ */
+import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc } from './doc';
+
+/** The part of the Web Storage API the store uses (localStorage, or a fake in tests). */
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export interface PageSummary {
+  id: string;
+  title: string;
+  blocks: number;
+}
+
+export interface PageIndex {
+  current: string | undefined;
+  pages: PageSummary[];
+}
+
+export type SaveResult = { ok: true; bytes: number } | { ok: false; reason: 'quota' | 'error'; bytes: number; message: string };
+
+const INDEX_KEY = 'layout-editor:index';
+const pageKey = (id: string): string => `layout-editor:page:${id}`;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isQuotaError(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === 'QuotaExceededError' || error.code === 22);
+}
+
+function parse(text: string | null): unknown {
+  if (text === null) return undefined;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function isBlock(value: unknown): value is DocBlock {
+  if (!isRecord(value) || typeof value.id !== 'string') return false;
+  if (value.kind === 'text') return typeof value.text === 'string';
+  if (value.kind === 'heading') return typeof value.text === 'string' && (value.level === 1 || value.level === 2 || value.level === 3);
+  return value.kind === 'image' && typeof value.src === 'string' && Array.isArray(value.aspect) && value.aspect.length === 2;
+}
+
+/** A stored page that still has the document's shape (a corrupt or foreign value reads as absent). */
+export function readDoc(value: unknown): EditorDoc | undefined {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.title !== 'string') return undefined;
+  if (!isRecord(value.heuristic) || !Array.isArray(value.blocks) || !value.blocks.every(isBlock)) return undefined;
+  const key = value.heuristic.kind === 'golden' ? 'golden' : String(value.heuristic.ratio);
+  const choice = HEURISTIC_CHOICES.find((c) => c.key === key);
+  if (!choice) return undefined;
+  return { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: value.blocks };
+}
+
+function readIndex(value: unknown): PageIndex {
+  if (!isRecord(value) || !Array.isArray(value.pages)) return { current: undefined, pages: [] };
+  const pages = value.pages.filter((p): p is PageSummary => isRecord(p) && typeof p.id === 'string' && typeof p.title === 'string' && typeof p.blocks === 'number');
+  return { current: typeof value.current === 'string' ? value.current : undefined, pages };
+}
+
+export class PageStore {
+  constructor(private readonly storage: KeyValueStorage) {}
+
+  index(): PageIndex {
+    return readIndex(parse(this.storage.getItem(INDEX_KEY)));
+  }
+
+  load(id: string): EditorDoc | undefined {
+    return readDoc(parse(this.storage.getItem(pageKey(id))));
+  }
+
+  /** Stores the page, then the index; the index is only updated when the page itself was stored. */
+  save(doc: EditorDoc): SaveResult {
+    const text = JSON.stringify(doc);
+    const stored = this.write(pageKey(doc.id), text);
+    if (!stored.ok) return stored;
+    const index = this.index();
+    const summary: PageSummary = { id: doc.id, title: doc.title, blocks: doc.blocks.length };
+    const pages = index.pages.some((p) => p.id === doc.id) ? index.pages.map((p) => (p.id === doc.id ? summary : p)) : [...index.pages, summary];
+    const indexed = this.write(INDEX_KEY, JSON.stringify({ current: doc.id, pages }));
+    return indexed.ok ? stored : indexed;
+  }
+
+  setCurrent(id: string): void {
+    this.write(INDEX_KEY, JSON.stringify({ ...this.index(), current: id }));
+  }
+
+  remove(id: string): PageIndex {
+    this.storage.removeItem(pageKey(id));
+    const index = this.index();
+    const pages = index.pages.filter((p) => p.id !== id);
+    const next = { current: index.current === id ? pages[0]?.id : index.current, pages };
+    this.write(INDEX_KEY, JSON.stringify(next));
+    return next;
+  }
+
+  private write(key: string, text: string): SaveResult {
+    const bytes = text.length * 2;
+    try {
+      this.storage.setItem(key, text);
+      return { ok: true, bytes };
+    } catch (error) {
+      if (isQuotaError(error)) {
+        return { ok: false, reason: 'quota', bytes, message: `Not saved: the browser's storage for this site is full (this page needs ${(bytes / 1048576).toFixed(1)} MB). Delete other pages or shorten this one.` };
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      return { ok: false, reason: 'error', bytes, message: `Not saved: ${message}` };
+    }
+  }
+}

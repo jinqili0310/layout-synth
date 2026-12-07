@@ -1,6 +1,6 @@
 import { breakLines as verifierBreakLines, measureText as verifierMeasure } from '@storefront/layout-verify';
 import { describe, expect, it } from 'vitest';
-import { charsPerLine, countLines, measureText } from '../src/index';
+import { breakLines, charsPerLine, countLines, measureText, wordAdvance } from '../src/index';
 import { randomWords, seededRandom } from './random-page';
 
 describe('countLines (SPEC 4.3)', () => {
@@ -24,6 +24,28 @@ describe('countLines (SPEC 4.3)', () => {
       const width = 40 + Math.floor(next() * 1400);
       const ours = countLines(measureText(text), size, width);
       expect(ours).toEqual(verifierBreakLines(verifierMeasure(text), size, width));
+    }
+  });
+});
+
+describe('breakLines', () => {
+  it('gives the lines countLines counts, each within the measure and none able to take the next word', () => {
+    const next = seededRandom(11);
+    const space = wordAdvance(' ');
+    for (let k = 0; k < 300; k++) {
+      const text = randomWords(next, 1 + Math.floor(next() * 120));
+      const size = [16, 26, 42][Math.floor(next() * 3)] ?? 16;
+      const width = 200 + Math.floor(next() * 900);
+      const measured = measureText(text);
+      const starts = breakLines(measured, size, width);
+      expect(starts.length).toBe(countLines(measured, size, width).lines);
+      const words = text.split(' ');
+      starts.forEach((start, i) => {
+        const end = starts[i + 1] ?? words.length;
+        const units = wordAdvance(words.slice(start, end).join(' '));
+        if (end - start > 1) expect(units * size).toBeLessThanOrEqual((width - 1) * 2048);
+        if (end < words.length) expect((units + space + wordAdvance(words[end] ?? '')) * size).toBeGreaterThan((width - 1) * 2048);
+      });
     }
   });
 });

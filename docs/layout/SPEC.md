@@ -201,6 +201,15 @@ Because the model's measure is one pixel narrower than the box, a browser that b
 opportunities puts at least as many words on each line, so it never needs more lines than the model and text
 never runs out of its box. Session 5 confirms this against a real browser.
 
+Session 5 result (`e2e/editor-text-parity.cjs`): with the browser breaking lines itself, no box needed more
+lines than the model, but about 3% of boxes fit in fewer lines (a blank line at the bottom of the box), and
+Chrome placed glyphs up to 0.02 px past the box edge because its line breaker rounds widths to 1/64 px. Right
+padding below 1 px either kept the blank lines or let Firefox overflow. The editor therefore emits the lines
+computed by 4.3 (`breakLines` in `@storefront/layout`), one block element per line with `white-space: nowrap`,
+so line breaks equal the model by construction. On 14,183 boxes (171,993 lines, every tier, 13 widths) the
+measured browser width of each line minus its model width was at most +0.015 px in Chromium, 0 in WebKit and
++0.323 px in Firefox (macOS), inside the 1 px the model reserves; no line was wider than its box.
+
 ## 5. Layout output
 
 A layout (`layout.schema.json`, `"format": "layout/2"`) has two lists: **frames**, the tier values over
@@ -430,3 +439,5 @@ more exist.
   Implemented: the edit API is in `COST.md` section 6.
 - **Editor (session 5).** Section 4.4 lists the CSS the renderer needs. Fonts load from
   `docs/layout/data/fonts/`.
+  Implemented: `apps/editor` (see its README) runs the solver in a Web Worker and applies edit diffs; text
+  parity is recorded in 4.4.

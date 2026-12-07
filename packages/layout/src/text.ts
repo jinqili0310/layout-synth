@@ -58,6 +58,28 @@ export function countLines(text: MeasuredText, size: number, width: number): Lin
   return { lines, overflow: text.widest * size > limit };
 }
 
+/**
+ * The lines `countLines` counts: the index of the first word of each line. A renderer can draw these lines as they
+ * are (SPEC 4.4) instead of letting the browser break the text.
+ */
+export function breakLines(text: MeasuredText, size: number, width: number): number[] {
+  const limit = (width - 1) * UNITS_PER_EM;
+  const { words } = text;
+  const starts = [0];
+  let current = words[0] ?? 0;
+  for (let i = 1; i < words.length; i++) {
+    const word = words[i] ?? 0;
+    const extended = current + SPACE_ADVANCE + word;
+    if (extended * size <= limit) {
+      current = extended;
+    } else {
+      starts.push(i);
+      current = word;
+    }
+  }
+  return starts;
+}
+
 /** Average characters per line a box holds, from the text's own mean glyph width (for the measure cost). */
 export function charsPerLine(text: MeasuredText, size: number, width: number): number {
   if (text.units === 0) return 0;

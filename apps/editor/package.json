@@ -1,0 +1,30 @@
+{
+  "name": "editor",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Notion-style page editor laid out by the layout synthesizer (docs/layout/SPEC.md). Pages are kept in localStorage.",
+  "scripts": {
+    "dev": "vite --port 3002 --strictPort",
+    "build": "vite build",
+    "start": "vite preview --port 3002 --strictPort",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "e2e": "node ../../e2e/editor-smoke.cjs && node ../../e2e/editor-text-parity.cjs"
+  },
+  "dependencies": {
+    "@storefront/layout": "workspace:*",
+    "@storefront/layout-verify": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

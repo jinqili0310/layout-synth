@@ -1,0 +1,82 @@
+/*
+ * The laid-out page. Every position and size comes from the solver (geometry.ts); this file only draws the boxes
+ * with the font settings SPEC 4.4 requires, so the browser breaks text the way the model measured it.
+ */
+@font-face {
+  font-family: 'Inter Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/inter-latin-400-normal.woff') format('woff');
+}
+
+.lp-page {
+  position: relative;
+  background: #fff;
+  color: #1d1d1f;
+  font-family: 'Inter Layout';
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-feature-settings: "kern" 0, "liga" 0, "calt" 0;
+  font-optical-sizing: none;
+  letter-spacing: 0;
+  word-spacing: 0;
+  hyphens: manual;
+  text-rendering: auto;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+
+.lp-box {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+/*
+ * Text is drawn as the model's lines (SPEC 4.4), one per .lp-line, never wrapped by the browser: each line is at
+ * most W - 1 px in the model, so the browser's own rounding stays inside the box (e2e/editor-text-parity.cjs).
+ */
+.lp-text {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  white-space: nowrap;
+  text-align: left;
+  text-indent: 0;
+}
+
+.lp-line { display: block; }
+
+.lp-heading { font-weight: 400; color: #111; }
+
+.lp-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 4px;
+  background: #eef0f3;
+}
+
+.lp-image-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: repeating-linear-gradient(45deg, #f1f2f4, #f1f2f4 8px, #e6e8eb 8px, #e6e8eb 16px);
+  color: #6b7280;
+  font-size: 13px;
+}
+
+/* Debug outlines (toolbar toggle). */
+.lp-outlines .lp-box { outline: 1px dashed rgba(37, 99, 235, 0.45); outline-offset: -1px; }
+.lp-selected-wrap > .lp-box { outline: 2px solid #2563eb; outline-offset: 2px; }

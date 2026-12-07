@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Layout synthesizer: a minimum-cost row-break search for boxes (docs/layout/SPEC.md, docs/layout/COST.md).",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fuzz": "./scripts/fuzz/pages.ts"
   },
   "scripts": {
     "gen:types": "tsx scripts/gen-types.ts",

@@ -1,0 +1,79 @@
+/**
+ * Content to look at: a hand-written mixed page, and seeded random pages from the session 4 fuzz generator
+ * (`@storefront/layout/fuzz`), so big pages can be tried without typing. Images are drawn as small inline SVGs,
+ * so samples need no network.
+ */
+import type { Block, Heuristic } from '@storefront/layout';
+import { HEURISTICS, randomBlock, randomMix, seededRandom, type BlockMix } from '@storefront/layout/fuzz';
+import type { DocBlock, EditorDoc } from './doc';
+
+function hueOf(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h % 360;
+}
+
+/** A landscape-style picture with the given aspect, as a data URL well under SPEC's 2048-character src limit. */
+export function placeholderImage(seed: string, [an, ad]: readonly [number, number]): string {
+  const w = 480;
+  const h = Math.max(1, Math.round((w * ad) / an));
+  const a = hueOf(seed);
+  const b = (a + 40) % 360;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>`
+    + `<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='hsl(${a},70%,82%)'/><stop offset='1' stop-color='hsl(${b},60%,62%)'/></linearGradient></defs>`
+    + `<rect width='${w}' height='${h}' fill='url(#g)'/>`
+    + `<circle cx='${Math.round(w * 0.72)}' cy='${Math.round(h * 0.32)}' r='${Math.round(Math.min(w, h) * 0.12)}' fill='hsl(${(a + 180) % 360},80%,92%)'/>`
+    + `<path d='M0 ${Math.round(h * 0.78)} Q${Math.round(w * 0.3)} ${Math.round(h * 0.5)} ${Math.round(w * 0.55)} ${Math.round(h * 0.72)} T${w} ${Math.round(h * 0.62)} V${h} H0Z' fill='hsl(${b},35%,38%)' opacity='.75'/>`
+    + '</svg>';
+  return `data:image/svg+xml,${svg.replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E')}`;
+}
+
+function toDocBlock(block: Block): DocBlock {
+  if (block.kind === 'heading') return { id: block.id, kind: 'heading', level: block.level === 1 ? 1 : block.level === 2 ? 2 : 3, text: block.text };
+  if (block.kind === 'image') return { ...block, src: placeholderImage(block.id, block.aspect) };
+  return block;
+}
+
+export interface RandomOptions {
+  seed: number;
+  blocks: number;
+  /** Defaults to a mix drawn by the generator. */
+  mix?: BlockMix;
+  /** Defaults to a heuristic drawn by the generator. */
+  heuristic?: Heuristic;
+}
+
+export function randomDoc(id: string, options: RandomOptions): EditorDoc {
+  const next = seededRandom(options.seed);
+  const mix = options.mix ?? randomMix(next);
+  const drawn = HEURISTICS[Math.floor(next() * HEURISTICS.length)] ?? { kind: 'golden' };
+  const blocks = Array.from({ length: options.blocks }, (_, i) => toDocBlock(randomBlock(next, `r${options.seed}b${i}`, mix)));
+  return { id, title: `Random page ${options.seed} (${options.blocks} blocks)`, heuristic: options.heuristic ?? drawn, blocks };
+}
+
+function picture(id: string, alt: string, aspect: [number, number], cropTolerance?: number): DocBlock {
+  const block: DocBlock = { id, kind: 'image', src: placeholderImage(`${id}${alt}`, aspect), alt, aspect };
+  return cropTolerance === undefined ? block : { ...block, cropTolerance };
+}
+
+function sampleBlocks(): DocBlock[] {
+  return [
+    { id: 's0', kind: 'heading', level: 1, text: 'A neat page without writing CSS' },
+    { id: 's1', kind: 'text', text: 'Every block on this page is placed by the layout synthesizer. It picks the row breaks and the sizes by a minimum-cost search, the way a typesetter breaks a paragraph into lines, but for boxes.' },
+    picture('s2', 'Hills at dusk', [16, 9]),
+    { id: 's3', kind: 'text', text: 'Rows always fill their lane, every gap comes from one spacing scale, and every font size from one type scale. Drag the width slider to see the same page at every width from a small phone to a wide monitor.' },
+    { id: 's4', kind: 'heading', level: 2, text: 'Pictures and words side by side' },
+    picture('s5', 'A square picture', [1, 1]),
+    { id: 's6', kind: 'text', text: 'On a wide screen a short paragraph can sit next to a picture. On a phone each block takes the whole width, because there is not enough room for two.' },
+    picture('s7', 'A portrait picture', [4, 5], 30),
+    { id: 's8', kind: 'text', text: 'A portrait picture is cropped a little so that it is never taller than a phone held sideways. The crop tolerance says how much may be cut away.' },
+    { id: 's9', kind: 'heading', level: 3, text: 'Try it' },
+    { id: 's10', kind: 'text', text: 'Type in the block list on the left. Press Enter for a new block, Alt and an arrow key to move a block, or drag a block by its handle.' },
+    picture('s11', 'A panorama', [3, 1]),
+    { id: 's12', kind: 'text', text: 'Pick another heuristic at the top: the golden ratio gives large headings and generous spacing, a minor third gives a quieter page.' },
+  ];
+}
+
+export function sampleDoc(id: string): EditorDoc {
+  return { id, title: 'Sample page', heuristic: { kind: 'golden' }, blocks: sampleBlocks() };
+}

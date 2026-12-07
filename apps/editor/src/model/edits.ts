@@ -1,0 +1,39 @@
+/** Document edits as pure functions; each returns a new document, or the reason the edit is refused. */
+import type { Heuristic } from '@storefront/layout';
+import type { DocBlock, EditorDoc } from './doc';
+import { LIMITS } from './limits';
+
+export type EditOutcome = { ok: true; doc: EditorDoc } | { ok: false; message: string };
+
+export function insertBlocks(doc: EditorDoc, index: number, blocks: readonly DocBlock[]): EditOutcome {
+  if (doc.blocks.length + blocks.length > LIMITS.maxBlocks) {
+    return { ok: false, message: `A page can have at most ${LIMITS.maxBlocks} blocks; this one has ${doc.blocks.length}.` };
+  }
+  const at = Math.max(0, Math.min(index, doc.blocks.length));
+  return { ok: true, doc: { ...doc, blocks: [...doc.blocks.slice(0, at), ...blocks, ...doc.blocks.slice(at)] } };
+}
+
+export function replaceBlock(doc: EditorDoc, block: DocBlock): EditorDoc {
+  return { ...doc, blocks: doc.blocks.map((b) => (b.id === block.id ? block : b)) };
+}
+
+export function removeBlock(doc: EditorDoc, id: string): EditorDoc {
+  return { ...doc, blocks: doc.blocks.filter((b) => b.id !== id) };
+}
+
+/** Moves the block at `from` so that it ends up at index `to`. */
+export function moveBlock(doc: EditorDoc, from: number, to: number): EditorDoc {
+  const block = doc.blocks[from];
+  if (!block || from === to || to < 0 || to >= doc.blocks.length) return doc;
+  const rest = doc.blocks.filter((_, i) => i !== from);
+  return { ...doc, blocks: [...rest.slice(0, to), block, ...rest.slice(to)] };
+}
+
+export function setHeuristic(doc: EditorDoc, heuristic: Heuristic): EditorDoc {
+  return { ...doc, heuristic };
+}
+
+/** Drops keys whose value is undefined, which the page schema would reject as unknown fields. */
+export function withoutUndefined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}
