@@ -1,26 +1,27 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://storefront-demo.local/layout/layout-1.schema.json",
+  "$id": "https://storefront-demo.local/layout/layout-2.schema.json",
   "title": "Layout",
-  "description": "Output of the layout synthesizer: pieces over integer viewport widths. Geometry is derived from these values by the formulas in docs/layout/SPEC.md section 5.",
+  "description": "Output of the layout synthesizer: frames and row instances over integer viewport widths. Geometry is derived from these values by the formulas in docs/layout/SPEC.md section 5.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["format", "pieces"],
+  "required": ["format", "frames", "rows"],
   "properties": {
-    "format": { "const": "layout/1" },
-    "pieces": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/Piece" } }
+    "format": { "const": "layout/2" },
+    "frames": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/FrameRange" } },
+    "rows": { "type": "array", "items": { "$ref": "#/definitions/Row" } }
   },
   "definitions": {
-    "Piece": {
-      "title": "Piece",
+    "FrameRange": {
+      "title": "FrameRange",
+      "description": "The tier values that hold at every width from `from` to `to`.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["from", "to", "frame", "rows"],
+      "required": ["from", "to", "frame"],
       "properties": {
         "from": { "type": "integer" },
         "to": { "type": "integer" },
-        "frame": { "$ref": "#/definitions/Frame" },
-        "rows": { "type": "array", "items": { "$ref": "#/definitions/Row" } }
+        "frame": { "$ref": "#/definitions/Frame" }
       }
     },
     "Frame": {
@@ -39,13 +40,16 @@
     },
     "Row": {
       "title": "Row",
+      "description": "A row instance: one row that exists unchanged at every width from `from` to `to`.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["lane", "height", "boxes"],
+      "required": ["from", "to", "lane", "height", "boxes"],
       "properties": {
+        "from": { "type": "integer" },
+        "to": { "type": "integer" },
         "lane": { "enum": ["text", "wide", "full"] },
         "height": {
-          "description": "Step function of the viewport width: [[w, h], ...]. The first w equals the piece's from; w strictly increases and stays within the piece; h applies from its w until the next step.",
+          "description": "Step function of the viewport width: [[w, h], ...]. The first w equals the instance's from; w strictly increases and stays within the instance; h applies from its w until the next step.",
           "type": "array",
           "minItems": 1,
           "items": {

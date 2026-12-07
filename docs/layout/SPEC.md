@@ -1,6 +1,7 @@
 # Layout synthesizer: specification
 
-Status: version 1, written in session 1 of 5. This is the contract that the solver (`packages/layout`), the
+Status: version 2 (session 4 of 5 replaced the output format of section 5, `layout/1`, with `layout/2`; see
+section 10). Version 1 was written in session 1. This is the contract that the solver (`packages/layout`), the
 verifier (`packages/layout-verify`) and the editor (`apps/editor`) are built against. Two people implementing
 it independently must produce identical numbers; where this text and a data file disagree, the data file wins
 and this text has a bug.
@@ -202,41 +203,55 @@ never runs out of its box. Session 5 confirms this against a real browser.
 
 ## 5. Layout output
 
-A layout (`layout.schema.json`, `"format": "layout/1"`) is a list of **pieces**. A piece is an integer width
-interval `[from, to]` in which the structure is constant: the frame, the rows, each row's lane, each box's
-block, column and span, and each box's font size. Only row heights vary inside a piece.
+A layout (`layout.schema.json`, `"format": "layout/2"`) has two lists: **frames**, the tier values over
+ranges of widths, and **rows**, a list of **row instances**. A row instance is one row (its lane and boxes,
+fixed) together with the integer width interval `[from, to]` in which that row exists, and its height as a
+step function over that interval. The rows at a width `w` are the instances whose interval contains `w`,
+taken in array order; that is the top-to-bottom order.
 
 ```json
 {
-  "format": "layout/1",
-  "pieces": [
-    {
-      "from": 320, "to": 559,
-      "frame": { "columns": 4, "margin": 16, "gutter": 16, "rowGap": 24, "sectionGap": 56, "baseline": 8 },
-      "rows": [
-        { "lane": "full", "height": [[320, 32]], "boxes": [{ "block": "h", "col": 0, "span": 4, "fontSize": 26 }] },
-        { "lane": "text", "height": [[320, 200], [400, 240]], "boxes": [{ "block": "i", "col": 0, "span": 4 }] }
-      ]
-    }
+  "format": "layout/2",
+  "frames": [
+    { "from": 320, "to": 559, "frame": { "columns": 4, "margin": 16, "gutter": 16, "rowGap": 24, "sectionGap": 56, "baseline": 8 } },
+    { "from": 560, "to": 1023, "frame": { "columns": 8, "margin": 32, "gutter": 24, "rowGap": 24, "sectionGap": 56, "baseline": 8 } }
+  ],
+  "rows": [
+    { "from": 320, "to": 559, "lane": "full", "height": [[320, 32]], "boxes": [{ "block": "h", "col": 0, "span": 4, "fontSize": 26 }] },
+    { "from": 560, "to": 1023, "lane": "full", "height": [[560, 56]], "boxes": [{ "block": "h", "col": 0, "span": 8, "fontSize": 42 }] },
+    { "from": 320, "to": 1023, "lane": "text", "height": [[320, 200], [400, 240]], "boxes": [{ "block": "i", "col": 0, "span": 4 }] }
   ]
 }
 ```
 
-- `frame` repeats the tier values (section 3) so the verifier can check that the solver used the right ones.
-- `rows` are in top-to-bottom order; `boxes` in left-to-right order (strictly increasing `col`).
-- `col` is the absolute column index of the box's first column; `span` the number of columns.
+(The last instance is only an illustration of the shape: a real one cannot cross a tier boundary, because its
+columns would leave the grid or its lane on one side.)
+
+- `frames[].frame` repeats the tier values (section 3) so the verifier can check that the solver used the
+  right ones.
+- `boxes` are in left-to-right order (strictly increasing `col`). `col` is the absolute column index of the
+  box's first column; `span` the number of columns.
 - `fontSize` is present on text and heading boxes and absent on image boxes.
 - `height` is a step function: `[[w0, h0], [w1, h1], ...]` with `w0 = from`, `w0 < w1 < ... <= to`. The row
   height at `w` is `hk` for the last `k` with `wk <= w`.
+- The **first block** of an instance is its first box's `block`, and its **position** is that block's index in
+  the page's `blocks`.
+
+Why this shape: the size of a layout grows with the number of distinct rows across widths, not with the number
+of structure changes times the number of rows (version 1 repeated every row of the page in every piece; a
+1,000-block page needed about 90 MB). Rows name their blocks by id, never by index, and `y` is derived, not
+stored, so an edit (session 4) changes only the instances of rows that actually change; inserting a block does
+not renumber anything after it.
 
 ### 5.1 Geometry
 
-At width `w` in piece `P`, with the frame of section 3:
+At width `w`, with the frame of the `frames` entry covering `w` (section 3) and `rows(w)` the instances
+covering `w` in array order, numbered `r = 0, 1, ...`:
 
 ```
 box x      = L(col)
 box width  = W = R(col + span - 1) - L(col)
-row height = H_r(w)                          from the row's step function
+row height = H_r(w)                          from the instance's step function
 row top    y_0 = 0
            y_r = y_(r-1) + H_(r-1)(w) + gap_r     gap_r = sectionGap if row r's first box is a heading, else rowGap
 box y      = y_r of its row;  box height = H_r(w)
@@ -248,11 +263,20 @@ the page's own top and bottom padding are the renderer's.
 ### 5.2 Canonical form
 
 So that equal layouts are equal byte for byte (an insert followed by a delete must return the identical
-layout): pieces are sorted by `from`; two adjacent pieces never have identical `frame` and `rows` apart from
-heights that could be joined (that is, adjacent pieces must differ in frame, row count, a lane, or a box's
-`block`, `col`, `span` or `fontSize`); two consecutive steps of a step function never have the same height;
-and the JSON is written with keys in the order shown above, no insignificant whitespace and integers only.
-The verifier checks the first three rules (`layout.format`); the solver's serialiser guarantees the last.
+layout):
+
+1. `frames` are sorted by `from`, and two adjacent entries never have identical `frame` values (so a solver
+   writes exactly one entry per tier).
+2. `rows` are sorted by the position of their first block, then by `from`: of two consecutive instances `A`
+   and `B`, either `A`'s position is smaller, or the positions are equal and `A.to < B.from`.
+3. Two instances with the same first block, where `A.to + 1 = B.from`, never have identical `lane` and
+   `boxes` (`block`, `col`, `span`, `fontSize`): they would be one instance. Each instance is therefore a
+   maximal interval in which its row exists unchanged.
+4. Two consecutive steps of a step function never have the same height.
+5. The JSON is written with keys in the order shown above, no insignificant whitespace and integers only.
+
+Given the rows at every width, rules 1 to 4 determine the instances uniquely. The verifier checks rules 1 to 4
+(`layout.format`); the solver's serialiser guarantees rule 5.
 
 ## 6. Invariants
 
@@ -267,26 +291,26 @@ rules hold by construction of the format; they are listed so that it is clear no
 | `input.schema` | The page does not match `page.schema.json`. |
 | `input.limit` | The page breaks a rule of section 2.4. |
 | `layout.schema` | The layout does not match `layout.schema.json`. |
-| `layout.format` | A step function does not start at `from`, is not strictly increasing, leaves the piece, or repeats a height; boxes are not in increasing `col`; `fontSize` is missing on a text or heading box or present on an image box; pieces are not sorted by `from`, or two adjacent pieces could be joined (5.2). |
+| `layout.format` | A step function does not start at its instance's `from`, is not strictly increasing, leaves the instance, or repeats a height; boxes are not in increasing `col`; `fontSize` is missing on a text or heading box or present on an image box; `frames` are not sorted by `from` or two adjacent entries have identical `frame` values; `rows` are not in the order of 5.2 rule 2 (an instance whose first block is not in the page is left out of this rule), or two instances should be one (rule 3). |
 
 ### 6.2 Coverage
 
 | Code | Violation |
 | --- | --- |
-| `coverage.width` | A width in `[320, 2560]` is covered by no piece or by more than one, or a piece reaches outside `[320, 2560]` or has `from > to`. Widths covered twice are evaluated with the first piece in array order. |
-| `coverage.blocks` | In a piece, the sequence of box `block`s (rows top to bottom, boxes left to right) is not exactly the page's block ids in order: a block is missing, repeated, unknown or out of order. Reported for the first mismatching block. |
+| `coverage.width` | A width in `[320, 2560]` is covered by no `frames` entry or by more than one, or a `frames` entry or a row instance reaches outside `[320, 2560]` or has `from > to`. Widths covered twice are evaluated with the first `frames` entry in array order. |
+| `coverage.blocks` | At a width, the sequence of box `block`s of the rows at that width (rows top to bottom, boxes left to right) is not exactly the page's block ids in order: a block is missing (no instance covers it at that width), repeated (two instances do), unknown or out of order. Reported for the first mismatching block. |
 
 ### 6.3 Frame and snapping
 
 | Code | Violation |
 | --- | --- |
-| `frame` | At `w`, the piece's `frame` differs from the tier at `w` (section 3.1) in any field. The structural and geometric rules below are not evaluated at such widths. |
+| `frame` | At `w`, the `frame` of the `frames` entry covering `w` differs from the tier at `w` (section 3.1) in any field. The structural and geometric rules below are not evaluated at such widths. |
 | `snap.font` | A box's `fontSize` is not the size section 3.4 assigns its block (which is always a `typeScale` member). |
 
 Gaps and margins are scale members by construction once `frame` holds: positions use only `margin`, `gutter`,
 `rowGap` and `sectionGap` from the frame.
 
-### 6.4 Structure (per piece)
+### 6.4 Structure (per row instance)
 
 | Code | Violation |
 | --- | --- |
@@ -341,8 +365,8 @@ The ranges together cover every width from 320 to 2560. The tightest caps are la
 
 **Claim.** For every valid page and every preset there is a layout that passes every rule of section 6.
 
-**Construction `L*`.** One piece per tier (`[320, 559]`, `[560, 1023]`, `[1024, 2560]`), with the tier as
-`frame`. Each block gets a row of its own: a heading in the `full` lane, a text or image block in the `text`
+**Construction `L*`.** One `frames` entry per tier (`[320, 559]`, `[560, 1023]`, `[1024, 2560]`), with the
+tier as `frame`. In each tier, each block gets a row instance of its own covering the tier: a heading in the `full` lane, a text or image block in the `text`
 lane, one box spanning the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
 `lines * lineHeight`; an image box gets `H = ceilTo(100 * ad * W / (an * (100 + t)), b)`. Steps are merged
 where consecutive heights are equal.
@@ -398,9 +422,11 @@ more exist.
   function of the page. `split` in `presets.json` is the preferred two-way span ratio. Image row heights are
   free within the crop band, the cap and the baseline grid; text row heights within one line of slack.
   Implemented: cost terms, weights, tie-break order and the single-width API are in `COST.md`.
-- **Pieces (session 3).** Pieces must not cross tier boundaries (the frame changes there). Row heights are step
-  functions, so a piece needs no new break when only a height changes. Implemented: `solve` and its exactness
-  argument are in `COST.md` section 5.
-- **Incremental (session 4).** Canonical form (5.2) makes insert-then-delete comparable byte for byte.
+- **Pieces (session 3).** Row heights are step functions, so a row needs no new break when only a height
+  changes. Implemented: `solve` and its exactness argument are in `COST.md` section 5.
+- **Incremental (session 4).** Canonical form (5.2) makes insert-then-delete comparable byte for byte. Session 4
+  replaced format `layout/1` (page-wide pieces, each listing every row) with `layout/2` (row instances), whose
+  size follows the number of distinct rows and in which an edit touches only the instances of changed rows.
+  Implemented: the edit API is in `COST.md` section 6.
 - **Editor (session 5).** Section 4.4 lists the CSS the renderer needs. Fonts load from
   `docs/layout/data/fonts/`.
