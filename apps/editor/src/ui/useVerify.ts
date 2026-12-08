@@ -2,7 +2,7 @@
 import type { LayoutPage } from '@layout-synth/layout';
 import { useEffect, useRef, useState } from 'react';
 import type { LiveLayout } from './useLayout';
-import type { VerifyState } from './ViewBar';
+import type { VerifyState } from './ToolsMenu';
 
 export function useVerify(live: LiveLayout, page: LayoutPage): { verify: VerifyState; runVerify(): void } {
   const [verify, setVerify] = useState<VerifyState>({ status: 'idle' });

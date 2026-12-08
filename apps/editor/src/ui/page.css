@@ -79,4 +79,3 @@
 
 /* Debug outlines (toolbar toggle). */
 .lp-outlines .lp-box { outline: 1px dashed rgba(37, 99, 235, 0.45); outline-offset: -1px; }
-.lp-selected-wrap > .lp-box { outline: 2px solid #2563eb; outline-offset: 2px; }

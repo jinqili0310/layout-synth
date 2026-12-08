@@ -1,0 +1,85 @@
+/** The editing layers of the canvas: the text editor inside the page, and the selection chrome over it. */
+import type { ReactNode } from 'react';
+import type { DocBlock, EditorDoc } from '../model/doc';
+import type { PlacedBox, Placement } from '../model/geometry';
+import type { Insertion } from '../model/insertion';
+import { kindLabel } from '../model/labels';
+import { PAGE_PADDING } from '../export/types';
+import { InlineEditor, type InlineEditorProps } from './InlineEditor';
+import { InsertLine, screenRect, SelectionChrome } from './SelectionChrome';
+import type { Editing } from './useEditing';
+
+export interface LayersInput {
+  placement: Placement | undefined;
+  scale: number;
+  doc: EditorDoc;
+  editing: Editing;
+  onSettings(): void;
+  onPlus(insertion: Insertion): void;
+  onSlash(id: string): void;
+}
+
+type EditorBox = InlineEditorProps['box'];
+
+/** Where to type into a block the solver has not placed yet: under the block before it. */
+function fallbackBox(placement: Placement, doc: EditorDoc, id: string, byId: ReadonlyMap<string, PlacedBox>): EditorBox {
+  const index = doc.blocks.findIndex((b) => b.id === id);
+  const line = placement.frame.tier.textLineHeight;
+  for (let i = index - 1; i >= 0; i--) {
+    const prev = byId.get(doc.blocks[i]?.id ?? '');
+    if (prev) return { x: prev.x, y: prev.y + prev.height + placement.frame.tier.rowGap, width: prev.width, height: line, fontSize: 16, lineHeight: line };
+  }
+  const left = placement.frame.left[0] ?? 0;
+  const right = placement.frame.right[placement.frame.right.length - 1] ?? placement.w;
+  return { x: left, y: 0, width: right - left, height: line, fontSize: 16, lineHeight: line };
+}
+
+function editorLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>): ReactNode {
+  const { placement, doc, editing } = input;
+  const block = doc.blocks.find((b) => b.id === editing.editingId);
+  if (!placement || !block || block.kind === 'image') return null;
+  const box = byId.get(block.id) ?? fallbackBox(placement, doc, block.id, byId);
+  const { edits } = editing;
+  return (
+    <InlineEditor
+      key={block.id}
+      block={block}
+      box={box}
+      onText={(text) => edits.change({ ...block, text })}
+      onEnter={() => edits.insertAfter(block.id, 'text')}
+      onRemove={() => edits.remove(block.id, true)}
+      onSlash={() => input.onSlash(block.id)}
+      onMove={(delta) => edits.move(block.id, delta)}
+      onDone={() => editing.edit(undefined)}
+    />
+  );
+}
+
+function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, selected: DocBlock | undefined): ReactNode {
+  const { scale, editing } = input;
+  const box = selected && byId.get(selected.id);
+  const anchor = editing.insertion ?? (selected ? { id: selected.id, where: 'after' as const } : undefined);
+  const anchorBox = anchor && byId.get(anchor.id);
+  return (
+    <>
+      {selected && box && (
+        <SelectionChrome
+          rect={screenRect(box, scale, PAGE_PADDING)}
+          id={selected.id}
+          label={kindLabel(selected)}
+          onSettings={input.onSettings}
+          onDuplicate={() => editing.edits.duplicate(selected.id)}
+          onDelete={() => editing.edits.remove(selected.id)}
+          onMove={(delta) => editing.edits.move(selected.id, delta)}
+          onPlus={(where) => input.onPlus({ id: selected.id, where })}
+        />
+      )}
+      {anchor && anchorBox && <InsertLine rect={screenRect(anchorBox, scale, PAGE_PADDING)} where={anchor.where} testId="insert-line" />}
+    </>
+  );
+}
+
+export function canvasLayers(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>): { pageLayer: ReactNode; screenLayer: ReactNode } {
+  const selected = input.doc.blocks.find((b) => b.id === input.editing.selectedId);
+  return { pageLayer: editorLayer(input, byId), screenLayer: chromeLayer(input, byId, selected) };
+}

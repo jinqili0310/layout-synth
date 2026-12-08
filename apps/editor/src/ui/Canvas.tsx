@@ -1,27 +1,44 @@
 /**
- * The page at the chosen width. A page wider than the panel is scaled down to fit (positions are still the
- * solver's, in page pixels), and only the boxes near the visible part are drawn, so 1,000-block pages scroll.
+ * The page at the chosen width on a grey workspace, scaled to fit (times the zoom); positions are still the
+ * solver's, in page pixels. Only the boxes near the visible part are drawn, so 1,000-block pages scroll. The
+ * editing layers come from CanvasLayers.tsx: one inside the scaled page (the text editor), one over it at
+ * screen size (selection chrome).
  */
 import type { Block } from '@layout-synth/layout';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { boxesInView, type Placement } from '../model/geometry';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
+import type { Placeholder } from '../model/page';
+import { PAGE_PADDING } from '../export/types';
 import { PageBoxes } from './PageBoxes';
+import { InsertLine, screenRect } from './SelectionChrome';
+import { useCanvasDrop, type DropActions } from './useCanvasDrop';
 
-/** The page's own top and bottom padding (SPEC 5.1 leaves it to the renderer). */
-export const PAGE_PADDING = 40;
+export { PAGE_PADDING };
+/** Space around the page on the workspace, each side. */
+export const GUTTER = 32;
 const OVERSCAN = 600;
+const EMPTY_HEIGHT = 360;
 
 export interface CanvasProps {
   placement: Placement | undefined;
   blocks: ReadonlyMap<string, Block>;
+  placeholders: ReadonlyMap<string, Placeholder>;
+  editingId: string | undefined;
+  scale: number;
   /** Draw every box, not just those near the view (the parity check uses this). */
   drawAll: boolean;
   outlines: boolean;
   foldHeight: number | undefined;
-  selected: string | undefined;
+  /** Scroll this block into view whenever `n` changes. */
+  reveal: { id: string; n: number } | undefined;
+  empty: ReactNode;
+  pageLayer: ReactNode;
+  screenLayer: ReactNode;
+  drop: Pick<DropActions, 'slotOf' | 'move' | 'add'>;
   onSelect(id: string): void;
+  onEdit(id: string): void;
+  onBackground(): void;
   onPanelWidth(width: number): void;
-  children?: ReactNode;
 }
 
 function usePanel(onPanelWidth: (width: number) => void) {
@@ -51,36 +68,62 @@ function usePanel(onPanelWidth: (width: number) => void) {
   return { ref, view };
 }
 
-export function Canvas({ placement, blocks, drawAll, outlines, foldHeight, selected, onSelect, onPanelWidth, children }: CanvasProps) {
-  const { ref, view } = usePanel(onPanelWidth);
+function useReveal(panel: RefObject<HTMLDivElement | null>, boxes: readonly PlacedBox[], scale: number, reveal: CanvasProps['reveal']) {
+  useEffect(() => {
+    const el = panel.current;
+    const box = reveal && boxes.find((b) => b.id === reveal.id);
+    if (!el || !box) return;
+    const top = GUTTER + (box.y + PAGE_PADDING) * scale;
+    const bottom = top + box.height * scale;
+    if (top < el.scrollTop + 40 || bottom > el.scrollTop + el.clientHeight - 40) el.scrollTo({ top: Math.max(0, top - 80) });
+    // Only a new reveal request scrolls; later layout changes do not.
+  }, [reveal?.n]);
+}
+
+export function Canvas(props: CanvasProps) {
+  const { placement, scale, drawAll } = props;
+  const { ref, view } = usePanel(props.onPanelWidth);
+  const stage = useRef<HTMLDivElement>(null);
   const w = placement?.w ?? 0;
-  const scale = view.width > 0 && w > view.width ? view.width / w : 1;
-  const pageHeight = (placement?.height ?? 0) + 2 * PAGE_PADDING;
+  const pageHeight = Math.max((placement?.height ?? 0) + 2 * PAGE_PADDING, placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
+  const boxes = useMemo(() => placement?.boxes ?? [], [placement]);
   const visible = useMemo(() => {
-    if (!placement) return [];
-    if (drawAll) return placement.boxes;
-    const top = view.top / scale - PAGE_PADDING - OVERSCAN;
-    const bottom = (view.top + view.height) / scale - PAGE_PADDING + OVERSCAN;
-    return boxesInView(placement.boxes, top, bottom);
-  }, [placement, drawAll, view.top, view.height, scale]);
+    if (drawAll) return boxes;
+    const top = (view.top - GUTTER) / scale - PAGE_PADDING - OVERSCAN;
+    const bottom = (view.top - GUTTER + view.height) / scale - PAGE_PADDING + OVERSCAN;
+    return boxesInView(boxes, top, bottom);
+  }, [boxes, drawAll, view.top, view.height, scale]);
+  useReveal(ref, boxes, scale, props.reveal);
+  const toPage = useCallback((clientX: number, clientY: number) => {
+    const rect = stage.current?.getBoundingClientRect();
+    return { x: (clientX - (rect?.left ?? 0)) / scale, y: (clientY - (rect?.top ?? 0)) / scale - PAGE_PADDING };
+  }, [scale]);
+  const drop = useCanvasDrop({ ...props.drop, boxes, toPage });
+  const dropBox = drop.target && boxes.find((b) => b.id === drop.target?.id);
+  const onBackground = (e: MouseEvent<HTMLElement>): void => {
+    if (!(e.target instanceof Element) || !e.target.closest('.lp-hit, .chrome, .lp-editor')) props.onBackground();
+  };
 
   return (
-    <div className="canvas-panel" ref={ref} data-testid="canvas">
-      {children}
+    <div className="canvas-panel" ref={ref} data-testid="canvas" data-gutter={GUTTER} onMouseDown={onBackground}>
       {placement && (
-        <div className="canvas-stage" style={{ width: w * scale, height: pageHeight * scale }}>
+        <div ref={stage} className="canvas-stage" data-testid="canvas-stage" style={{ width: w * scale, height: pageHeight * scale }} onDragOver={drop.onDragOver} onDragLeave={drop.onDragLeave} onDrop={drop.onDrop}>
           <div
-            className={outlines ? 'lp-page lp-outlines' : 'lp-page'}
+            className={props.outlines ? 'lp-page lp-outlines' : 'lp-page'}
             data-testid="page"
             data-width={w}
             data-scale={scale}
             style={{ width: w, height: pageHeight, transform: `scale(${scale})` }}
           >
             <div className="lp-content" style={{ top: PAGE_PADDING }}>
-              <PageBoxes boxes={visible} blocks={blocks} selected={selected} onSelect={onSelect} />
+              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} onSelect={props.onSelect} onEdit={props.onEdit} />
+              {props.pageLayer}
             </div>
-            {foldHeight !== undefined && <div className="lp-fold" style={{ top: foldHeight }}><span>{`fold at ${foldHeight}px`}</span></div>}
+            {boxes.length === 0 && props.empty}
+            {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
+          {props.screenLayer}
+          {dropBox && drop.target && <InsertLine rect={screenRect(dropBox, scale, PAGE_PADDING)} where={drop.target.where} testId="drop-line" />}
         </div>
       )}
     </div>

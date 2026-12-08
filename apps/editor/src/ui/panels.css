@@ -1,0 +1,51 @@
+/* The left sidebar (pages, outline) and the right panel (Add, Block, Style). */
+.sidebar { grid-area: side; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-right: 1px solid var(--line); background: var(--bg); }
+.site-name { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; font-weight: 600; font-size: 14px; }
+.brand-mark { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(135deg, var(--accent), #ea580c); }
+.side-section { padding: 6px 8px; }
+.side-section.outline { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.side-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.side-empty { margin: 4px 8px; color: var(--faint); font-size: 12px; }
+.page-list, .outline-list { list-style: none; margin: 0; padding: 0; }
+.page-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; text-align: left; color: var(--ink-2); }
+.page-item:hover { background: var(--bg-2); }
+.page-item.on { background: var(--bg-2); color: var(--ink); font-weight: 500; }
+.outline-item { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 16px; border-radius: 6px; color: var(--ink-2); cursor: pointer; user-select: none; }
+.outline-item:hover { background: var(--bg-2); }
+.outline-item.on { background: var(--blue-soft); color: var(--blue); }
+.outline-item.drop-before { box-shadow: inset 0 2px 0 var(--blue); }
+.outline-item.drop-after { box-shadow: inset 0 -2px 0 var(--blue); }
+.outline-warn { color: #b54708; display: inline-flex; }
+
+.rightpanel { grid-area: panel; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--bg); overflow: hidden; }
+.tabs { display: flex; gap: 4px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }
+.tab { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+.tab:hover { color: var(--ink); }
+.tab.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+.tab-scroll { flex: 1 1 auto; overflow-y: auto; }
+.tab-body { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.empty-state { padding: 24px 8px; text-align: center; }
+.next-hint { padding: 10px 12px; border-radius: var(--radius); background: var(--blue-soft); line-height: 1.45; }
+.next-hint .muted { margin-top: 2px; font-size: 12px; }
+.search { width: 100%; }
+.palette-group { display: flex; flex-direction: column; gap: 6px; }
+.palette-title { margin: 4px 0 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.palette-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.palette-item {
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: #fff; cursor: grab; text-align: left; color: var(--ink-2);
+}
+.palette-item:hover { border-color: #c7d2fe; background: var(--blue-soft); color: var(--ink); }
+.palette-glyph { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 5px; background: var(--bg-2); font-size: 11px; font-weight: 600; color: var(--muted); }
+.block-title { font-weight: 600; font-size: 14px; }
+.field-label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.field-label .input { color: var(--ink); font-weight: 400; font-size: 13px; }
+.text-area { height: auto; min-height: 84px; padding: 6px 8px; resize: vertical; line-height: 1.45; }
+.fieldset { margin: 0; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.fieldset legend { padding: 0 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.field-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.field-row.small { font-size: 12px; color: var(--muted); }
+.field-row.actions { padding-top: 4px; border-top: 1px solid var(--line-2); }
+.image-fields { display: flex; flex-direction: column; gap: 8px; }
+.image-fields .grow { min-width: 0; }
+.crop { display: inline-flex; align-items: center; gap: 6px; }

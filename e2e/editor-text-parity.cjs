@@ -16,7 +16,7 @@
 const playwright = require('playwright');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { startEditor, expect, settled } = require('./editor-server.cjs');
+const { startEditor, expect, settled, tools } = require('./editor-server.cjs');
 
 const METRICS = JSON.parse(readFileSync(join(__dirname, '..', 'docs', 'layout', 'data', 'font-metrics.json'), 'utf8'));
 const U = METRICS.unitsPerEm;
@@ -102,6 +102,7 @@ async function runBrowser(name, url) {
     await settled(page);
     expect(await fontReady(page), `${name}: the bundled Inter font did not load`);
     for (const [p, size] of PAGES.entries()) {
+      await tools(page);
       await page.getByLabel('Random page size').selectOption(String(size));
       await page.getByTestId('random-page').click();
       await page.waitForFunction((n) => (document.querySelector('[data-testid=status]')?.textContent ?? '').includes(`${n} of ${n} blocks laid out`), size, { timeout: 60_000 });

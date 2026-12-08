@@ -1,103 +1,165 @@
-/** The editor: pages and view controls on top, the block list on the left, the laid-out page on the right. */
-import type { Block } from '@layout-synth/layout';
-import { useCallback, useMemo } from 'react';
+/**
+ * The builder: pages and the page outline on the left, the page itself in the middle (edited in place), the
+ * block palette and the selected block's settings on the right. The solver decides every position and size.
+ */
+import { useCallback, useMemo, useState } from 'react';
 import { newId } from '../ids';
 import { heuristicFromKey, heuristicKey } from '../model/doc';
 import { setHeuristic } from '../model/edits';
-import { placeLayout } from '../model/geometry';
-import { MAX_WIDTH, MIN_WIDTH } from '../model/limits';
+import { insertionHint, insertionIndex, type Insertion } from '../model/insertion';
+import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
 import { randomDoc, sampleDoc } from '../model/samples';
-import { BlockList } from './BlockList';
-import { Canvas } from './Canvas';
-import { PageBar } from './PageBar';
-import { StatusLine } from './StatusLine';
+import { AddTab } from './AddTab';
+import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
-import { useBlockActions } from './useBlockActions';
-import { useDocuments } from './useDocuments';
+import { Canvas } from './Canvas';
+import { canvasLayers } from './CanvasLayers';
+import { HintBar } from './HintBar';
+import { Preview } from './Preview';
+import { RightPanel, StyleTab, type PanelTab } from './RightPanel';
+import { Sidebar } from './Sidebar';
+import { Toolbar } from './Toolbar';
+import { ToolsMenu } from './ToolsMenu';
+import { TopBar } from './TopBar';
+import { useCanvasView } from './useCanvasView';
+import { useDocuments, type Documents } from './useDocuments';
+import { useEditing, type Editing } from './useEditing';
+import { useExport } from './useExport';
 import { useLayout } from './useLayout';
-import { useView } from './useView';
+import { useShortcuts } from './useShortcuts';
 import { useVerify } from './useVerify';
-import { ViewBar } from './ViewBar';
+import { useView } from './useView';
 
 const storage = browserStorage();
+
+interface Panels {
+  left: boolean;
+  right: boolean;
+  tab: PanelTab;
+  focusSearch: number;
+  reveal: { id: string; n: number } | undefined;
+}
+
+function usePanels() {
+  const [panels, setPanels] = useState<Panels>({ left: true, right: true, tab: 'add', focusSearch: 0, reveal: undefined });
+  return {
+    panels,
+    setLeft: (left: boolean) => setPanels((p) => ({ ...p, left })),
+    setRight: (right: boolean) => setPanels((p) => ({ ...p, right })),
+    showTab: (tab: PanelTab, focusSearch = false) => setPanels((p) => ({ ...p, right: true, tab, focusSearch: focusSearch ? p.focusSearch + 1 : p.focusSearch })),
+    reveal: (id: string) => setPanels((p) => ({ ...p, reveal: { id, n: (p.reveal?.n ?? 0) + 1 } })),
+  };
+}
+
+type PanelControls = ReturnType<typeof usePanels>;
+
+function useBuilderShortcuts(docs: Documents, editing: Editing) {
+  const { selectedId, editingId, edits, select } = editing;
+  const keys = useMemo(() => ({
+    undo: docs.undo,
+    redo: docs.redo,
+    deleteSelected: () => selectedId && !editingId && edits.remove(selectedId),
+    escape: () => select(undefined),
+  }), [docs.undo, docs.redo, selectedId, editingId, edits, select]);
+  useShortcuts(keys);
+}
+
+/** "/" in an empty block: the block goes away and the palette opens where it was. */
+function slashHandler(docs: Documents, editing: Editing, ui: PanelControls) {
+  return (id: string): void => {
+    const i = docs.doc.blocks.findIndex((b) => b.id === id);
+    const prev = docs.doc.blocks[i - 1];
+    const next = docs.doc.blocks[i + 1];
+    editing.edits.remove(id);
+    const at: Insertion | undefined = prev ? { id: prev.id, where: 'after' } : next ? { id: next.id, where: 'before' } : undefined;
+    editing.setInsertion(at);
+    ui.showTab('add', true);
+  };
+}
 
 export function App() {
   const docs = useDocuments(storage);
   const { doc, change } = docs;
   const derived = useMemo(() => derivePage(doc), [doc]);
-  const live = useLayout(derived.page);
-  const editing = useBlockActions(change);
+  const live = useLayout(derived.drawn);
+  const editing = useEditing(doc, change);
   const view = useView();
-  const { verify, runVerify } = useVerify(live, derived.page);
-
-  const solved = live.state.page;
-  const blocks = useMemo(() => new Map<string, Block>((solved?.blocks ?? []).map((b) => [b.id, b])), [solved]);
-  const placement = useMemo(() => {
-    const layout = live.state.layout;
-    if (!layout || !solved) return undefined;
-    return placeLayout(layout, blocks, solved.heuristic, view.width);
-  }, [live.state.layout, solved, blocks, view.width]);
-
-  const onPanelWidth = useCallback((panel: number) => view.setPanelWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.floor(panel)))), [view]);
+  const cv = useCanvasView(view, live);
+  const ui = usePanels();
+  const { verify, runVerify } = useVerify(live, derived.drawn);
+  const exporter = useExport(doc, derived, live);
+  useBuilderShortcuts(docs, editing);
+  const select = useCallback((id: string | undefined) => {
+    editing.select(id);
+    if (id) ui.reveal(id);
+  }, [editing, ui]);
+  const layers = canvasLayers({
+    placement: cv.placement, scale: cv.scale, doc, editing,
+    onSettings: () => ui.showTab('block'),
+    onPlus: (at) => { editing.setInsertion(at); ui.showTab('add'); },
+    onSlash: slashHandler(docs, editing, ui),
+  }, cv.byId);
+  const selected = doc.blocks.find((b) => b.id === editing.selectedId);
+  const addBlock = (kind: AddKind, slot?: number): void => {
+    editing.edits.add(kind, slot);
+    if (kind === 'image') ui.showTab('block');
+  };
+  const { panels } = ui;
 
   return (
-    <div className="app">
-      <header className="top">
-        <PageBar
-          pages={docs.pages}
-          currentId={doc.id}
-          title={doc.title}
-          save={docs.save}
-          onOpen={docs.open}
-          onNew={() => docs.create()}
-          onRename={(title) => change((d) => ({ ...d, title }))}
-          onDelete={() => docs.remove(doc.id)}
+    <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
+      <TopBar title={doc.title} save={docs.save} leftPanel={panels.left} onLeftPanel={ui.setLeft} onRename={(title) => change((d) => ({ ...d, title }), 'title')}>
+        <ToolsMenu
+          title={doc.title} deviceId={view.deviceId} outlines={view.outlines} verify={verify}
           onSample={() => docs.create({ ...sampleDoc(newId('p')) })}
           onRandom={(n, seed) => docs.create(randomDoc(newId('p'), { seed, blocks: n }))}
+          onDevice={(id) => { view.setFit(false); view.setDevice(id); }}
+          onOutlines={view.setOutlines} onVerify={runVerify} onDelete={() => docs.remove(doc.id)}
         />
-        <ViewBar
-          heuristicKey={heuristicKey(doc.heuristic)}
-          width={view.width}
-          fit={view.fit}
-          deviceId={view.deviceId}
-          outlines={view.outlines}
-          verify={verify}
-          onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))}
-          onWidth={view.setWidth}
-          onFit={view.setFit}
-          onDevice={view.setDevice}
-          onOutlines={view.setOutlines}
-          onVerify={runVerify}
-        />
-      </header>
+      </TopBar>
       {docs.save.status === 'failed' && <div className="banner" role="alert" data-testid="save-error">{docs.save.message}</div>}
-      <main className="body">
-        <aside className="side">
-          {editing.notice && <div className="banner" role="alert">{editing.notice}</div>}
-          <BlockList
-            blocks={doc.blocks}
-            problems={derived.problems}
-            focusId={editing.focusId}
-            selectedId={editing.selectedId}
-            actions={editing.actions}
-            moveTo={editing.moveTo}
-            append={editing.append}
-          />
-        </aside>
+      {panels.left && (
+        <Sidebar
+          pages={docs.pages} currentId={doc.id} title={doc.title} blocks={doc.blocks} problems={derived.problems} selectedId={editing.selectedId}
+          onOpen={docs.open} onNew={() => docs.create()} onSelect={select} onMove={editing.edits.moveToSlot}
+        />
+      )}
+      <Toolbar
+        width={view.width} fit={view.fit} scale={cv.scale} zoom={view.zoom} points={cv.points}
+        canUndo={docs.canUndo} canRedo={docs.canRedo} rightPanel={panels.right}
+        onWidth={view.setWidth} onFit={view.setFit} onZoom={view.setZoom} onUndo={docs.undo} onRedo={docs.redo}
+        onRightPanel={ui.setRight} onPreview={exporter.openPreview} onDownload={exporter.download}
+      />
+      <main className="workspace">
+        {(editing.notice ?? exporter.error) && <div className="banner" role="alert">{editing.notice ?? exporter.error}</div>}
         <Canvas
-          placement={placement}
-          blocks={blocks}
-          drawAll={view.drawAll}
-          outlines={view.outlines}
-          foldHeight={view.foldHeight}
-          selected={editing.selectedId}
-          onSelect={editing.select}
-          onPanelWidth={onPanelWidth}
-        >
-          <StatusLine state={live.state} placement={placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
-        </Canvas>
+          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale}
+          drawAll={view.drawAll} outlines={view.outlines} foldHeight={view.foldHeight} reveal={panels.reveal}
+          empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
+          pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
+          drop={{ slotOf: (at) => insertionIndex(doc, at, undefined), move: editing.edits.moveToSlot, add: addBlock }}
+          onSelect={editing.select} onEdit={editing.edit} onBackground={() => editing.select(undefined)} onPanelWidth={cv.onPanelWidth}
+        />
+        <HintBar state={live.state} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
       </main>
+      {panels.right && (
+        <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
+          {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId))} focusSearch={panels.focusSearch} onAdd={(kind) => addBlock(kind)} />}
+          {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} edits={editing.edits} />}
+          {panels.tab === 'style' && <StyleTab heuristicKey={heuristicKey(doc.heuristic)} onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} />}
+        </RightPanel>
+      )}
+      {exporter.preview !== undefined && <Preview html={exporter.preview} onExit={exporter.closePreview} />}
+    </div>
+  );
+}
+
+function EmptyPage({ onAdd }: { onAdd(): void }) {
+  return (
+    <div className="lp-empty">
+      <p>This page is empty.</p>
+      <button type="button" className="btn primary" onClick={onAdd}>Start writing</button>
     </div>
   );
 }
