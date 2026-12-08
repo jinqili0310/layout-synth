@@ -42,7 +42,7 @@ export function cleanHints(block: DocBlock): DocBlock {
 }
 
 function signature(page: LayoutPage, w: number): string {
-  return solveAt(page, w).rows.map((row) => `${row.lane}:${row.boxes.map((b) => `${b.block}/${b.col}/${b.span}`).join(',')}`).join('|');
+  return solveAt(page, w).rows.map((row) => `${row.lane}${row.split ?? ''}:${row.boxes.map((b) => `${b.block}/${b.col}/${b.span}`).join(',')}`).join('|');
 }
 
 /**

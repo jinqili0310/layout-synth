@@ -19,9 +19,9 @@ function hinted(id: string, hint: { beside?: boolean; span?: number }): Block[] 
   return BLOCKS.map((block) => (block.id === id && block.kind !== 'heading' ? { ...block, ...hint } : block));
 }
 
-/** The rows at w as "lane:block/span,..." strings. */
+/** The rows at w as "lane:block/span,..." strings, "lane~split:..." for a ratio row (SPEC 3.6). */
 function rows(input: LayoutPage, w: number): string[] {
-  return solveAt(input, w).rows.map((row) => `${row.lane}:${row.boxes.map((box) => `${box.block}/${box.span}`).join(',')}`);
+  return solveAt(input, w).rows.map((row) => `${row.lane}${row.split ? `~${row.split}` : ''}:${row.boxes.map((box) => `${box.block}/${box.span}`).join(',')}`);
 }
 
 const startsRow = (input: LayoutPage, w: number, id: string) => rows(input, w).some((row) => row.split(':')[1]?.startsWith(`${id}/`));
@@ -42,8 +42,8 @@ describe('beside', () => {
 describe('span', () => {
   it('moves a box toward its preferred share of the width', () => {
     const plain = rows(page(), 1440);
-    expect(plain).toContain('full:b/3,n/5,c/4');
-    expect(rows(page(hinted('n', { span: 8 })), 1440)).toContain('full:b/4,n/8');
+    expect(plain).toContain('wide~1:b/5,n/3');
+    expect(rows(page(hinted('n', { span: 8 })), 1440)).toContain('full~-1:b/5,n/7');
     expect(rows(page(hinted('a', { span: 12 })), 1440)).toContain('full:a/12');
   });
 });

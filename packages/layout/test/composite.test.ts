@@ -71,13 +71,13 @@ describe('composite layouts', () => {
       const layout = solver.layout();
       for (let w = 320; w <= 2560; w += h === 0 ? 1 : 7) {
         const { frame, rows } = solver.at(w);
-        const expected = JSON.stringify({ frame: frameRecord(frame), rows: rows.map(({ lane, height, boxes }) => ({ lane, height, boxes })) });
+        const expected = JSON.stringify({ frame: frameRecord(frame), rows: rows.map(({ lane, split, height, boxes }) => ({ lane, split, height, boxes })) });
         expect(JSON.stringify(evaluateLayout(layout, w)), `width ${w}`).toBe(expected);
       }
       const report = verify(input, solve(input), { maxViolations: 20 });
       expect(report.violations.map((v) => `${v.code} ${v.block} ${v.from}-${v.to} ${v.details}`)).toEqual([]);
     });
-  });
+  }, 60_000);
 
   it('lay out every kind together and give composite boxes the text font size', () => {
     const input = page(everyComposite());

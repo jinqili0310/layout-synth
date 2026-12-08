@@ -25,6 +25,8 @@ export const WEIGHTS = {
   beside: 3000,
   /** Per column a box's span is away from its block's preferred span (SPEC 2.6), at 8 and 12 columns. */
   span: 600,
+  /** Per pair of adjacent boxes of a row on columns, at 8 and 12 columns: ratio rows (SPEC 3.6) pay none. */
+  ratio: 300,
 } as const;
 
 /**

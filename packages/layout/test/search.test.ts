@@ -94,7 +94,7 @@ function spansOf(total: number, parts: number): number[][] {
   return out;
 }
 
-/** The cheapest layout by trying every partition into rows of 1-4 boxes, every lane and every span split. */
+/** The cheapest layout by trying every partition into rows of 1-4 boxes, every lane, every span split and every ratio row. */
 function bruteForce(solver: ReturnType<typeof createSolver>, w: number, count: number): number {
   const { lanes } = solver.at(w).frame.tier;
   const rowCost = (start: number, end: number): number => {
@@ -103,6 +103,7 @@ function bruteForce(solver: ReturnType<typeof createSolver>, w: number, count: n
       const columns = lanes[lane].last - lanes[lane].first + 1;
       if (end - start > columns) continue;
       for (const spans of spansOf(columns, end - start)) best = Math.min(best, solver.rowAt(w, start, end, { lane, spans })?.cost ?? best);
+      for (const split of [1, -1, 2, -2]) best = Math.min(best, solver.rowAt(w, start, end, { lane, spans: [], split })?.cost ?? best);
     }
     return best;
   };

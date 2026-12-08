@@ -1,5 +1,5 @@
 /** Blocks prepared once per page: measured text, image terms and width bounds, with per-width line caches. */
-import { compositeNeed, compositeParts, isComposite, type CompositeKind, type Part } from './composite';
+import { compositeNeed, compositeParts, firstBaseline, isComposite, type CompositeKind, type Part } from './composite';
 import { LIMITS, MAX_WIDTH, UNITS_PER_EM } from './data';
 import { countLines, measureText, type LineCount, type MeasuredText } from './text';
 import type { Block } from './types.generated';
@@ -12,6 +12,8 @@ interface Bounds {
   beside: boolean;
   /** Hint (SPEC 2.6): preferred span in twelfths of the content width. */
   span: number | undefined;
+  /** First baseline offset in half lines (SPEC 2.5), -1 when the box has none. */
+  beta: number;
 }
 
 export interface PreparedText extends Bounds {
@@ -44,9 +46,9 @@ export interface PreparedComposite extends Bounds {
 
 export type Prepared = PreparedText | PreparedImage | PreparedComposite;
 
-function hintsOf(block: Block): Pick<Bounds, 'beside' | 'span'> {
-  if (block.kind === 'heading') return { beside: false, span: undefined };
-  return { beside: block.beside ?? false, span: block.span };
+function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | 'beta'> {
+  if (block.kind === 'heading') return { beside: false, span: undefined, beta };
+  return { beside: block.beside ?? false, span: block.span, beta };
 }
 
 function prepareComposite(block: Block & { kind: CompositeKind }): PreparedComposite {
@@ -55,20 +57,20 @@ function prepareComposite(block: Block & { kind: CompositeKind }): PreparedCompo
   for (const part of parts) {
     if (part.kind === 'lines' && (!longest || part.text.chars > longest.text.chars)) longest = part;
   }
-  return { kind: 'composite', block: block.kind, id: block.id, ...hintsOf(block), minWidth: 0, maxWidth: Number.POSITIVE_INFINITY, parts, longest, need: new Map(), longestLines: new Map() };
+  return { kind: 'composite', block: block.kind, id: block.id, ...hintsOf(block, firstBaseline(parts)), minWidth: 0, maxWidth: Number.POSITIVE_INFINITY, parts, longest, need: new Map(), longestLines: new Map() };
 }
 
 function prepareBlock(block: Block): Prepared {
   if (isComposite(block)) return prepareComposite(block);
   if (block.kind === 'image') {
     return {
-      kind: 'image', id: block.id, ...hintsOf(block), minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
+      kind: 'image', id: block.id, ...hintsOf(block, -1), minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
       an: block.aspect[0], ad: block.aspect[1], tolerance: block.cropTolerance ?? LIMITS.image.cropToleranceDefault,
     };
   }
   const bounds = block.kind === 'text' ? { minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY } : { minWidth: 0, maxWidth: Number.POSITIVE_INFINITY };
   const level = block.kind === 'heading' ? block.level : 0;
-  return { kind: block.kind, id: block.id, level, ...hintsOf(block), ...bounds, text: measureText(block.text), lines: new Map() };
+  return { kind: block.kind, id: block.id, level, ...hintsOf(block, 0), ...bounds, text: measureText(block.text), lines: new Map() };
 }
 
 export function prepareBlocks(blocks: readonly Block[]): Prepared[] {

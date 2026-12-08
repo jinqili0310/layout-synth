@@ -19,6 +19,8 @@ import { requireValidPage, requireValidSplice } from './validate';
 
 export interface SolvedRow {
   lane: LaneName;
+  /** Present on a ratio row (SPEC 3.6). */
+  split?: number;
   height: number;
   boxes: Row['boxes'];
   cost: number;
@@ -50,7 +52,7 @@ export interface Solver {
   readonly page: LayoutPage;
   at(w: number): WidthSolution;
   /** One row on a given lane and spans for blocks start..end-1, or undefined when infeasible. */
-  rowAt(w: number, start: number, end: number, placement: { lane: LaneName; spans: readonly number[] }): RowChoice | undefined;
+  rowAt(w: number, start: number, end: number, placement: { lane: LaneName; spans: readonly number[]; split?: number }): RowChoice | undefined;
   /** The whole layout, 320 to 2560 px, in canonical form; equals at(w) at every width (COST.md section 5). */
   layout(): Layout;
   /** Replaces deleteCount blocks at index with `blocks`; the result equals solve() of the edited page. */
@@ -136,14 +138,16 @@ export function createSolver(input: unknown): Solver {
     get page() { return page; },
     at(w) {
       const frame = frameAt(preset, w, profile);
-      const rows = searchRows(frame, items).map((plan): SolvedRow => ({
-        lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost,
-      }));
+      const rows = searchRows(frame, items).map((plan): SolvedRow => {
+        const row: SolvedRow = { lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost };
+        if (plan.choice.split !== 0) row.split = plan.choice.split;
+        return row;
+      });
       return { w, frame, rows, cost: rows.reduce((sum, row) => sum + row.cost, 0) };
     },
     layout: () => full().layout,
     rowAt(w, start, end, placement) {
-      return evaluateRow({ frame: frameAt(preset, w, profile), items, start, end }, placement.lane, placement.spans);
+      return evaluateRow({ frame: frameAt(preset, w, profile), items, start, end }, placement.lane, placement.spans, Number.POSITIVE_INFINITY, placement.split ?? 0);
     },
     splice,
     insert: (index, block) => splice(index, 0, [block]),

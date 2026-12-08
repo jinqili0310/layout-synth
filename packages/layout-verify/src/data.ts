@@ -35,8 +35,13 @@ export interface Preset {
   maxContentWidth: number;
   typeScale: number[];
   spacingScale: number[];
+  /** P0..P4 of SPEC 3: the ratio's powers in millionths, P0 = 10^6. */
+  powers: number[];
   tiers: Tier[];
 }
+
+/** P0 (SPEC 3). */
+export const MILLION = 1000000;
 
 export class DataError extends Error {
   readonly code = 'layout-verify.data';
@@ -63,7 +68,9 @@ function readPresets(): Map<string, Preset> {
         full: range(t.lanes.full, `${key} lanes.full`),
       },
     }));
-    out.set(key, { baseline: raw.baseline, maxContentWidth: raw.maxContentWidth, typeScale: raw.typeScale, spacingScale: raw.spacingScale, tiers });
+    if (raw.ratioPowers.length !== 4) throw new DataError(`${key} ratioPowers: expected four entries`);
+    const powers = [MILLION, ...raw.ratioPowers];
+    out.set(key, { baseline: raw.baseline, maxContentWidth: raw.maxContentWidth, typeScale: raw.typeScale, spacingScale: raw.spacingScale, powers, tiers });
   }
   return out;
 }

@@ -51,9 +51,9 @@ export function compositeParts(block: CompositeBlock): Part[] {
     case 'buttons': return [chips('buttons', block.labels, 1)];
     case 'menu': return [chips('menu', [block.brand, ...block.links], 0), space('pad', 1)];
     case 'card': return [space('icon', 2), lines('title', block.title, 2), lines('text', block.text, 2), space('rule', 1)];
-    case 'number': return [space('rule', 1), display('value', block.value, 0), lines('label', block.label, 0)];
+    case 'number': return [lines('label', block.label, 0), display('value', block.value, 0)];
     case 'price': return [
-      space('pad', 1), lines('plan', block.plan, 2), display('amount', block.amount, 2), ...optional('period', block.period, 2),
+      lines('plan', block.plan, 2), display('amount', block.amount, 2), ...optional('period', block.period, 2),
       ...block.features.map((f, i) => lines(`feature-${i}`, f, 2)), space('pad', 1),
     ];
     case 'chart': return [lines('title', block.title, 0), { kind: 'plot', role: 'plot' }, space('labels', 1)];
@@ -63,6 +63,22 @@ export function compositeParts(block: CompositeBlock): Part[] {
     case 'footer': return [space('pad', 1), lines('text', block.text, 2), chips('links', block.links, 0), space('pad', 1)];
     case 'banner': return [space('banner', 2)];
   }
+}
+
+/**
+ * The first baseline offset `beta` in half lines (SPEC 2.5 "First baseline"), or -1 when the parts draw no
+ * text before a display or plot part, or none at all.
+ */
+export function firstBaseline(parts: readonly Part[]): number {
+  let beta = 0;
+  for (const part of parts) {
+    if (part.kind === 'space') beta += 2 * part.lines;
+    else if (part.kind === 'lines') return beta;
+    else if (part.kind === 'chips') {
+      if (part.labels.length > 0) return beta + part.pad;
+    } else return -1;
+  }
+  return -1;
 }
 
 const [PLOT_MIN, PLOT_MAX] = pair(LIMITS.composite.plotLines, 'limits composite.plotLines');

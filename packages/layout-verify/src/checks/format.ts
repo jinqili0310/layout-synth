@@ -47,7 +47,7 @@ function sameFrame(a: Frame, b: Frame): boolean {
 
 /** True when two row instances hold the same row (lane and boxes), whatever their widths and heights. */
 export function sameRow(a: Row, b: Row): boolean {
-  return a.lane === b.lane && a.boxes.length === b.boxes.length && a.boxes.every((box, i) => {
+  return a.lane === b.lane && a.split === b.split && a.boxes.length === b.boxes.length && a.boxes.every((box, i) => {
     const other = b.boxes[i];
     return other !== undefined && box.block === other.block && box.col === other.col
       && box.span === other.span && box.fontSize === other.fontSize;

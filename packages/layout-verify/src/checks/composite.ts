@@ -68,8 +68,8 @@ function partsOf(block: CompositeBlock): PartFn[] {
     case 'buttons': return [chipPart(block.labels, 1)];
     case 'menu': return [chipPart([block.brand, ...block.links], 0), blank(1)];
     case 'card': return [blank(2), textPart(block.title, 2), textPart(block.text, 2), blank(1)];
-    case 'number': return [blank(1), displayPart(block.value, 0), textPart(block.label, 0)];
-    case 'price': return [blank(1), textPart(block.plan, 2), displayPart(block.amount, 2), ...maybe(block.period, 2),
+    case 'number': return [textPart(block.label, 0), displayPart(block.value, 0)];
+    case 'price': return [textPart(block.plan, 2), displayPart(block.amount, 2), ...maybe(block.period, 2),
       ...block.features.map((feature) => textPart(feature, 2)), blank(1)];
     case 'chart': return [textPart(block.title, 0), plot, blank(1)];
     case 'rating': return [textPart(block.question, 0), blank(2)];
@@ -93,6 +93,24 @@ export function compositeNeed(block: CompositeBlock): PartFn {
     }
     return { lines, overflow };
   };
+}
+
+/**
+ * How far down a composite box its first line of text starts, in half lines (SPEC 2.5 "First baseline"), or
+ * undefined for kinds that draw no text. Read off the parts table: the padding lines above the first text
+ * part, twice, plus a chip's padding when the first text sits in chips.
+ */
+export function compositeBaseline(block: CompositeBlock): number | undefined {
+  switch (block.kind) {
+    case 'divider':
+    case 'banner':
+      return undefined;
+    case 'buttons': return 1;
+    case 'steps': return block.title === undefined ? 1 : 0;
+    case 'card': return 2 * 2;
+    case 'footer': return 2 * 1;
+    default: return 0;
+  }
 }
 
 export function isComposite(block: { kind: string }): block is CompositeBlock {

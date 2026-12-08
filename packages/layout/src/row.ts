@@ -3,52 +3,26 @@
  * the lane's columns into spans, each with its best baseline-snapped height. Rows that break any
  * SPEC 6 invariant are never produced.
  */
-import { LANE_ORDER, type LaneName } from './data';
-import { MAX_ROW_BOXES, WEIGHTS, besideCost, cropPermille, harmonyCost, laneCost, spanCost, textPairCost, type CostProfile } from './cost';
+import type { LaneName } from './data';
+import { MAX_ROW_BOXES, WEIGHTS, besideCost, cropPermille, spanCost, textPairCost } from './cost';
 import { fitBox, textStyle, type BoxFit } from './fit';
 import { boxWidth, type WidthFrame } from './frame';
 import { LayoutError } from './errors';
+import { compositions, lanePlans, pairSpans, placementCost, type Composition, type LanePlan } from './plans';
 import { linesAt, type Prepared, type PreparedText } from './prepare';
+import { nominalSpans, ratioTier, siblingRatio, splitWidths } from './ratio';
 
 export interface RowChoice {
   lane: LaneName;
+  /** Spans; a ratio row's are nominal (SPEC 3.6). */
   spans: readonly number[];
+  /** 0 on columns, else the ratio row's split. */
+  split: number;
   height: number;
   cost: number;
 }
 
-const COMPOSITIONS = new Map<number, readonly (readonly number[])[]>();
-
-function compose(total: number, parts: number): number[][] {
-  if (parts === 1) return [[total]];
-  const out: number[][] = [];
-  for (let first = 1; first <= total - parts + 1; first++) {
-    for (const rest of compose(total - first, parts - 1)) out.push([first, ...rest]);
-  }
-  return out;
-}
-
-/** Every way to write `total` columns as `parts` positive spans, in lexicographic order. */
-export function compositions(total: number, parts: number): readonly (readonly number[])[] {
-  const key = total * 16 + parts;
-  const cached = COMPOSITIONS.get(key);
-  if (cached) return cached;
-  const made = compose(total, parts);
-  COMPOSITIONS.set(key, made);
-  return made;
-}
-
-/** Lanes in tie-break order, skipping a lane whose columns repeat an earlier one (all three, at 4 columns). */
-export function distinctLanes(frame: WidthFrame): LaneName[] {
-  const seen = new Set<string>();
-  return LANE_ORDER.filter((name) => {
-    const { first, last } = frame.tier.lanes[name];
-    const key = `${first}-${last}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
+export { compositions, distinctLanes } from './plans';
 
 function heightCost(fits: readonly BoxFit[], height: number): number {
   let cost = 0;
@@ -80,11 +54,37 @@ function chooseHeight(fits: readonly BoxFit[], lo: number, hi: number, b: number
   return best;
 }
 
-function staticCost(items: readonly Prepared[], start: number, end: number, lane: LaneName, spans: readonly number[], frame: WidthFrame): number {
+function pairCost(items: readonly Prepared[], start: number, end: number, frame: WidthFrame): number {
   let texts = 0;
   for (let i = start; i < end; i++) if (items[i]?.kind === 'text') texts++;
-  const { profile, tier } = frame;
-  return profile.row + laneCost(profile, lane) + textPairCost(texts) + harmonyCost(spans, frame.preset.split) + besideCost(items[start]?.beside ?? false, tier.columns);
+  return textPairCost(texts) + besideCost(items[start]?.beside ?? false, frame.tier.columns);
+}
+
+/** Whether the boxes that have a first baseline share it (SPEC 2.5, `align.firstBaseline`). */
+function sameBaseline(items: readonly Prepared[], start: number, end: number): boolean {
+  let beta = -1;
+  for (let i = start; i < end; i++) {
+    const own = items[i]?.beta ?? -1;
+    if (own < 0) continue;
+    if (beta >= 0 && own !== beta) return false;
+    beta = own;
+  }
+  return true;
+}
+
+/** Each box's width, or undefined when adjacent widths break `ratio.siblings` (SPEC 6.5). */
+function boxWidths(frame: WidthFrame, plan: Pick<LanePlan, 'lane' | 'first'>, place: Pick<Composition, 'spans' | 'split'>): number[] | undefined {
+  const widths: number[] = place.split !== 0 ? splitWidths(frame, plan.lane, place.split) : [];
+  if (place.split === 0) {
+    let col = plan.first;
+    for (const span of place.spans) {
+      widths.push(boxWidth(frame, col, span));
+      col += span;
+    }
+  }
+  if (!ratioTier(frame.tier.columns)) return widths;
+  for (let j = 1; j < widths.length; j++) if (!siblingRatio(widths[j - 1] ?? 0, widths[j] ?? 0, frame.preset.ratioPowers)) return undefined;
+  return widths;
 }
 
 /** The span hint's cost for item `item` on `span` columns at this frame's tier. */
@@ -100,84 +100,42 @@ export interface RowRequest {
 }
 
 /** Snaps the row's height interval to the baseline and picks its height; undefined when infeasible or not under `bound`. */
-function finishRow(fits: readonly BoxFit[], lo: number, hi: number, cost: number, b: number, lane: LaneName, spans: readonly number[], bound: number): RowChoice | undefined {
+function finishRow(fits: readonly BoxFit[], lo: number, hi: number, cost: number, b: number, place: Pick<RowChoice, 'lane' | 'spans' | 'split'>, bound: number): RowChoice | undefined {
   const snappedLo = lo + ((b - (lo % b)) % b);
   const snappedHi = hi - (hi % b);
   if (snappedLo > snappedHi) return undefined;
   const chosen = chooseHeight(fits, snappedLo, snappedHi, b);
   const total = cost + chosen.cost;
-  return total < bound ? { lane, spans, height: chosen.height, cost: total } : undefined;
+  return total < bound ? { lane: place.lane, spans: place.spans, split: place.split, height: chosen.height, cost: total } : undefined;
 }
 
 /**
- * The row with blocks start..end-1 on fixed lane and spans, if feasible and cheaper than `bound`. This is the
- * plain path (for rowAt and tests); the search uses RowTable, which gives the same result faster.
+ * The row with blocks start..end-1 on fixed lane and spans (or ratio row `split`, whose spans are nominal), if feasible and cheaper than
+ * `bound`. This is the plain path (for rowAt and tests); the search uses RowTable, which gives the same result faster.
  */
-export function evaluateRow(req: RowRequest, lane: LaneName, spans: readonly number[], bound = Number.POSITIVE_INFINITY): RowChoice | undefined {
+export function evaluateRow(req: RowRequest, lane: LaneName, given: readonly number[], bound = Number.POSITIVE_INFINITY, split = 0): RowChoice | undefined {
   const { frame, items, start, end } = req;
-  let cost = staticCost(items, start, end, lane, spans, frame);
-  let col = frame.tier.lanes[lane].first;
+  if (split !== 0 && (end - start !== 2 || !ratioTier(frame.tier.columns))) return undefined;
+  const { first, last } = frame.tier.lanes[lane];
+  const spans = split === 0 ? given : pairSpans(nominalSpans(last - first + 1, split, frame.preset.ratioPowers));
+  if (!sameBaseline(items, start, end)) return undefined;
+  const widths = boxWidths(frame, { lane, first: frame.tier.lanes[lane].first }, { spans, split });
+  if (!widths) return undefined;
+  let cost = placementCost(frame.profile, lane, spans, split, frame) + pairCost(items, start, end, frame);
   let lo = 1;
   let hi = Number.POSITIVE_INFINITY;
   const fits: BoxFit[] = [];
   for (let i = start; i < end && cost < bound; i++) {
     const item = items[i];
-    const span = spans[i - start] ?? 0;
-    const fit = item ? fitBox(item, boxWidth(frame, col, span), frame) : undefined;
+    const fit = item ? fitBox(item, widths[i - start] ?? 0, frame) : undefined;
     if (!fit || !item) return undefined;
     fits.push(fit);
-    cost += fit.fixed + hintCost(item, span, frame);
+    cost += fit.fixed + hintCost(item, spans[i - start] ?? 0, frame);
     lo = Math.max(lo, fit.lo);
     hi = Math.min(hi, fit.hi);
-    col += span;
   }
   if (cost >= bound) return undefined;
-  return finishRow(fits, lo, hi, cost, frame.preset.baseline, lane, spans, bound);
-}
-
-interface Composition {
-  spans: readonly number[];
-  /** Row, lane and harmony cost: constant within a tier. */
-  fixed: number;
-}
-
-interface LanePlan {
-  lane: LaneName;
-  first: number;
-  columns: number;
-  /** Compositions of the lane into k spans (index k), in tie-break order, and the least `fixed` among them. */
-  byCount: readonly (readonly Composition[])[];
-  leastFixed: readonly number[];
-}
-
-const LANE_PLANS = new WeakMap<CostProfile, WeakMap<WidthFrame['tier'], readonly LanePlan[]>>();
-
-/**
- * Per cost profile and tier (each tier belongs to one preset, so its split is fixed): every candidate
- * placement and its static cost.
- */
-function lanePlans(frame: WidthFrame): readonly LanePlan[] {
-  const { profile } = frame;
-  const byTier = LANE_PLANS.get(profile) ?? new WeakMap<WidthFrame['tier'], readonly LanePlan[]>();
-  LANE_PLANS.set(profile, byTier);
-  const cached = byTier.get(frame.tier);
-  if (cached) return cached;
-  const plans = distinctLanes(frame).map((lane): LanePlan => {
-    const { first, last } = frame.tier.lanes[lane];
-    const columns = last - first + 1;
-    const byCount: Composition[][] = [[]];
-    const leastFixed = [Number.POSITIVE_INFINITY];
-    for (let k = 1; k <= MAX_ROW_BOXES; k++) {
-      const list = k > columns ? [] : compositions(columns, k).map((spans) => ({
-        spans, fixed: profile.row + laneCost(profile, lane) + harmonyCost(spans, frame.preset.split),
-      }));
-      byCount.push(list);
-      leastFixed.push(list.reduce((least, c) => Math.min(least, c.fixed), Number.POSITIVE_INFINITY));
-    }
-    return { lane, first, columns, byCount, leastFixed };
-  });
-  byTier.set(frame.tier, plans);
-  return plans;
+  return finishRow(fits, lo, hi, cost, frame.preset.baseline, { lane, spans, split }, bound);
 }
 
 const SLOTS = 13;
@@ -196,6 +154,8 @@ export class RowTable {
   private readonly lanes: readonly LanePlan[];
   private readonly origin: number;
   private fits: (BoxFit | null | undefined)[];
+  private readonly splitFits = new Map<number, BoxFit | null>();
+  private readonly widths = new Map<Composition, readonly number[] | null>();
 
   constructor(frame: WidthFrame, items: readonly Prepared[], origin = 0) {
     this.frame = frame;
@@ -224,7 +184,30 @@ export class RowTable {
     this.fits = fits;
   }
 
-  private evaluate(start: number, end: number, plan: LanePlan, spans: readonly number[], fixed: number, bound: number): RowChoice | undefined {
+  /** A ratio row box's fit at a pixel width, cached by (block, width). */
+  private splitFitAt(i: number, width: number): BoxFit | null {
+    const key = (i - this.origin) * 4096 + width;
+    const known = this.splitFits.get(key);
+    if (known !== undefined) return known;
+    const item = this.items[i];
+    const fit = (item && fitBox(item, width, this.frame)) ?? null;
+    this.splitFits.set(key, fit);
+    return fit;
+  }
+
+  /** The placement's box widths at this frame, or null when they break `ratio.siblings`; cached. */
+  private widthsOf(plan: LanePlan, place: Composition): readonly number[] | null {
+    const known = this.widths.get(place);
+    if (known !== undefined) return known;
+    const widths = boxWidths(this.frame, plan, place) ?? null;
+    this.widths.set(place, widths);
+    return widths;
+  }
+
+  private evaluate(start: number, end: number, plan: LanePlan, place: Composition, fixed: number, bound: number): RowChoice | undefined {
+    const widths = this.widthsOf(plan, place);
+    if (!widths) return undefined;
+    const { spans, split } = place;
     let cost = fixed;
     let col = plan.first;
     let lo = 1;
@@ -232,7 +215,7 @@ export class RowTable {
     const fits: BoxFit[] = [];
     for (let i = start; i < end; i++) {
       const span = spans[i - start] ?? 0;
-      const fit = this.fitAt(i, col, span);
+      const fit = split === 0 ? this.fitAt(i, col, span) : this.splitFitAt(i, widths[i - start] ?? 0);
       const item = this.items[i];
       if (!fit || !item) return undefined;
       cost += fit.fixed + hintCost(item, span, this.frame);
@@ -242,23 +225,21 @@ export class RowTable {
       if (fit.hi < hi) hi = fit.hi;
       col += span;
     }
-    return finishRow(fits, lo, hi, cost, this.frame.preset.baseline, plan.lane, spans, bound);
+    return finishRow(fits, lo, hi, cost, this.frame.preset.baseline, { lane: plan.lane, spans, split }, bound);
   }
 
   /** The cheapest feasible row for blocks start..end-1 that costs less than `bound`; ties keep the first in tie-break order. */
   best(start: number, end: number, bound = Number.POSITIVE_INFINITY): RowChoice | undefined {
     const count = end - start;
-    if (count < 1 || count > MAX_ROW_BOXES) return undefined;
-    let texts = 0;
-    for (let i = start; i < end; i++) if (this.items[i]?.kind === 'text') texts++;
-    const pair = textPairCost(texts) + besideCost(this.items[start]?.beside ?? false, this.frame.tier.columns);
+    if (count < 1 || count > MAX_ROW_BOXES || !sameBaseline(this.items, start, end)) return undefined;
+    const pair = pairCost(this.items, start, end, this.frame);
     let best: RowChoice | undefined;
     let limit = bound;
     for (const plan of this.lanes) {
       if (count > plan.columns || (plan.leastFixed[count] ?? 0) + pair >= limit) continue;
-      for (const { spans, fixed } of plan.byCount[count] ?? []) {
-        if (fixed + pair >= limit) continue;
-        const found = this.evaluate(start, end, plan, spans, fixed + pair, limit);
+      for (const place of plan.byCount[count] ?? []) {
+        if (place.fixed + pair >= limit) continue;
+        const found = this.evaluate(start, end, plan, place, place.fixed + pair, limit);
         if (found) {
           best = found;
           limit = found.cost;
@@ -277,5 +258,5 @@ export function headingRow(frame: WidthFrame, item: PreparedText): RowChoice {
   const { lines, overflow } = linesAt(item, size, width);
   if (overflow) throw new LayoutError('layout.infeasible', `heading "${item.id}" has a word wider than the full lane at width ${frame.w}`);
   const spans = compositions(last - first + 1, 1)[0] ?? [last - first + 1];
-  return { lane: 'full', spans, height: lines * lineHeight, cost: 0 };
+  return { lane: 'full', spans, split: 0, height: lines * lineHeight, cost: 0 };
 }

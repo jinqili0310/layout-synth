@@ -64,15 +64,15 @@ async function main() {
       const hint = await page.getByTestId('add-tab').innerText();
       expect(/beside/.test(hint), `Add tab hint: ${hint.slice(0, 80)}`);
       await shoot(page, 'plus-beside.png');
-      await page.getByTestId('add-card').click();
+      await page.getByTestId('add-quote').click();
       await laidOut(page, 13);
       const added = await page.locator('[data-testid=outline-item].on').getAttribute('data-block-id');
       await panelTab(page, 'block');
-      expect(await page.getByTestId('hint-beside').isChecked(), 'the new card has no beside hint');
+      expect(await page.getByTestId('hint-beside').isChecked(), 'the new quote has no beside hint');
       const [a, b] = [await topOf(page, 'w6'), await topOf(page, added)];
-      expect(a === b, `the card is at y ${b}, the big number at y ${a}`);
+      expect(a === b, `the quote is at y ${b}, the big number at y ${a}`);
       expect(await stepDone(page, 'add') && await stepDone(page, 'beside'), 'add and beside are not ticked');
-      return `card ${added} added beside w6, both at y ${a}`;
+      return `quote ${added} added beside w6, both at y ${a}`;
     });
 
     await step('dragging the side of a block sets its preferred width', async () => {

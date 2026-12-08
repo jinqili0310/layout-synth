@@ -53,7 +53,7 @@ function readBack(page: LayoutPage, layout: ReturnType<typeof solve>, step: numb
   const mismatches: number[] = [];
   let checked = 0;
   for (let w = 320; w <= 2560; w += step) {
-    const fresh = solver.at(w).rows.map(({ lane, height, boxes }) => ({ lane, height, boxes }));
+    const fresh = solver.at(w).rows.map(({ lane, split, height, boxes }) => ({ lane, split, height, boxes }));
     if (!sameRows(evaluateLayout(layout, w).rows, fresh)) mismatches.push(w);
     checked += 1;
   }

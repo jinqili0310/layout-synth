@@ -86,6 +86,8 @@ export interface Row {
   from: number;
   to: number;
   lane: LaneName;
+  /** A ratio row (SPEC 3.6): its two boxes meet at the guide for r^|split|. */
+  split?: number;
   height: number[][];
   boxes: Box[];
 }
@@ -106,7 +108,7 @@ export const VIOLATION_CODES = [
   'input.schema', 'input.limit', 'layout.schema', 'layout.format',
   'coverage.width', 'coverage.blocks', 'frame', 'heading.row', 'fill.lane', 'overlap',
   'align.column', 'align.baseline', 'clip.text', 'clip.word', 'clip.crop', 'clip.width',
-  'dead.slack', 'snap.font', 'cap.image',
+  'dead.slack', 'snap.font', 'cap.image', 'ratio.split', 'align.firstBaseline', 'ratio.siblings',
 ] as const;
 
 export type ViolationCode = (typeof VIOLATION_CODES)[number];

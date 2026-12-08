@@ -35,9 +35,14 @@ export interface TierData {
   lanes: Readonly<Record<LaneName, Lane>>;
 }
 
+/** P0 of SPEC 3: ratios are compared as integers in millionths. */
+export const RATIO_ONE = 1_000_000;
+
 export interface PresetData {
   key: string;
   split: Ratio;
+  /** P0..P4 (SPEC 3): roundHalfUp(10^6 r^k), with P0 = 10^6. */
+  ratioPowers: readonly number[];
   baseline: number;
   maxContentWidth: number;
   tiers: readonly TierData[];
@@ -63,6 +68,11 @@ function lane(value: readonly number[], where: string): Lane {
   return { first, last };
 }
 
+function ratioPowers(value: readonly number[], key: string): readonly number[] {
+  if (value.length !== 4 || !value.every((p) => Number.isInteger(p) && p > RATIO_ONE)) fail(`${key} ratioPowers is not four integers above 10^6`);
+  return [RATIO_ONE, ...value];
+}
+
 type RawTier = (typeof presetsJson.presets)['golden']['tiers'][number];
 
 function readTier(raw: RawTier, where: string): TierData {
@@ -77,6 +87,7 @@ const PRESETS: ReadonlyMap<string, PresetData> = new Map(
   Object.entries(presetsJson.presets).map(([key, raw]) => [key, {
     key,
     split: pair(raw.split, `${key} split`),
+    ratioPowers: ratioPowers(raw.ratioPowers, key),
     baseline: raw.baseline,
     maxContentWidth: raw.maxContentWidth,
     tiers: raw.tiers.map((tier, i) => readTier(tier, `${key} tier ${i}`)),

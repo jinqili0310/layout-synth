@@ -3,7 +3,7 @@
  * the row heights and gaps. The renderer draws exactly these numbers; nothing about the content layout is left
  * to CSS.
  */
-import { evaluateLayout, frameAt, presetFor, type Block, type Heuristic, type Layout, type WidthFrame } from '@layout-synth/layout';
+import { evaluateLayout, frameAt, placeRow, presetFor, type Block, type Heuristic, type Layout, type WidthFrame } from '@layout-synth/layout';
 
 export interface PlacedBox {
   id: string;
@@ -40,16 +40,16 @@ export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, 
   rows.forEach((row, r) => {
     const first = blocks.get(row.boxes[0].block);
     if (r > 0) y += first?.kind === 'heading' ? frame.tier.sectionGap : frame.tier.rowGap;
-    for (const box of row.boxes) {
+    const spots = placeRow(frame, row);
+    row.boxes.forEach((box, i) => {
       const block = blocks.get(box.block);
-      const x = frame.left[box.col] ?? 0;
-      const right = frame.right[box.col + box.span - 1] ?? x;
-      const placed: PlacedBox = { id: box.block, kind: block?.kind ?? 'text', x, y, width: right - x, height: row.height };
+      const { x, width } = spots[i] ?? { x: 0, width: 0 };
+      const placed: PlacedBox = { id: box.block, kind: block?.kind ?? 'text', x, y, width, height: row.height };
       const lineHeight = lineHeightOf(block, frame);
       if (box.fontSize !== undefined) placed.fontSize = box.fontSize;
       if (lineHeight !== undefined) placed.lineHeight = lineHeight;
       boxes.push(placed);
-    }
+    });
     y += row.height;
   });
   return { w, frame, boxes, height: y, rows: rows.length };

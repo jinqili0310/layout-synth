@@ -9,6 +9,7 @@ import { textStyle } from './fit';
 import { frameRecord, type WidthFrame } from './frame';
 import { pathRows, spansOf, type KeyState, type KeyTable, type PathRow } from './keyed';
 import type { Prepared } from './prepare';
+import { splitField } from './ratio';
 import type { Box, Frame, FrameRange, Layout, Row } from './types.generated';
 
 /** A row instance under construction; `row` is the output object and is never changed once built. */
@@ -18,6 +19,7 @@ export interface Instance {
   count: number;
   lane: LaneName;
   spans: number;
+  split: number;
 }
 
 export interface InstanceSource {
@@ -53,7 +55,7 @@ function sameBoxes(a: readonly Box[], b: readonly Box[]): boolean {
 
 /** Whether the path row, at the run's frame, is the same row as the instance (SPEC 5.2 rule 3). */
 function continues(last: Instance, path: PathRow, frame: WidthFrame, items: readonly Prepared[]): boolean {
-  if (last.count !== path.count || last.lane !== path.lane || last.spans !== path.spans) return false;
+  if (last.count !== path.count || last.lane !== path.lane || last.spans !== path.spans || last.split !== path.split) return false;
   return last.tier === frame.tier || sameBoxes(last.row.boxes, boxesOf(path, frame, items));
 }
 
@@ -73,8 +75,11 @@ export function buildGroups(source: InstanceSource, a: number, b: number): Insta
         if (steps[steps.length - 1]?.[1] !== path.height) steps.push([run.from, path.height]);
         continue;
       }
-      const row: Row = { from: run.from, to: run.to, lane: path.lane, height: [[run.from, path.height]], boxes: boxesOf(path, frame, source.items) };
-      group.push({ row, tier: frame.tier, count: path.count, lane: path.lane, spans: path.spans });
+      const split = splitField(path.split);
+      const height: Row['height'] = [[run.from, path.height]];
+      const boxes = boxesOf(path, frame, source.items);
+      const row: Row = split === undefined ? { from: run.from, to: run.to, lane: path.lane, height, boxes } : { from: run.from, to: run.to, lane: path.lane, split, height, boxes };
+      group.push({ row, tier: frame.tier, count: path.count, lane: path.lane, spans: path.spans, split: path.split });
     }
   }
   return groups;
@@ -112,6 +117,7 @@ export function layoutOf(frames: Layout['frames'], groups: readonly (readonly In
 /** The structure and height of a row at one width. */
 export interface ChosenRow {
   lane: Row['lane'];
+  split?: Row['split'];
   height: number;
   boxes: Row['boxes'];
 }
@@ -125,7 +131,7 @@ export function evaluateLayout(layout: Layout, w: number): { frame: Frame; rows:
     if (row.from > w || w > row.to) continue;
     let height = Number.NaN;
     for (const [from, h] of row.height) if (from <= w) height = h;
-    rows.push({ lane: row.lane, height, boxes: row.boxes });
+    rows.push(row.split === undefined ? { lane: row.lane, height, boxes: row.boxes } : { lane: row.lane, split: row.split, height, boxes: row.boxes });
   }
   return { frame: range.frame, rows };
 }

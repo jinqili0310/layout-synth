@@ -118,6 +118,7 @@ export const VARIANTS: Variant[] = [
     expect: { code: 'overlap', block: 'i3', from: 1024 },
     apply: edit((f) => {
       Object.assign(boxAt(f.layout, 2, 4, 0), { col: 0, span: 7 });
+      Object.assign(boxAt(f.layout, 2, 4, 1), { col: 5, span: 7 });
       rowAt(f.layout, 2, 4).height = [[1024, 280]];
     }),
   },
@@ -170,5 +171,23 @@ export const VARIANTS: Variant[] = [
       row.height = [[560, 320]];
       Object.assign(boxAt(f.layout, 1, 3, 0), { col: 0, span: 8 });
     }),
+  },
+  {
+    name: 'a split on a row of a 4-column tier',
+    expect: { code: 'ratio.split', block: 'tA', from: 320 },
+    apply: edit((f) => { rowAt(f.layout, 0, 2).split = -1; }),
+  },
+  {
+    name: 'a text box beside buttons, whose label sits half a line lower',
+    expect: { code: 'align.firstBaseline', block: 'tB', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks = f.page.blocks.map((b) => (b.id === 'tB' ? { id: 'tB', kind: 'buttons', labels: ['Go'] } : b));
+      for (let tier = 0; tier < 3; tier++) rowAt(f.layout, tier, 2).height = [[rowAt(f.layout, tier, 2).from, 48]];
+    }),
+  },
+  {
+    name: 'a 2 + 4 column row at 8 columns, whose widths are not a power of the ratio',
+    expect: { code: 'ratio.siblings', block: 'tB', from: 560 },
+    apply: edit((f) => { delete rowAt(f.layout, 1, 2).split; }),
   },
 ];

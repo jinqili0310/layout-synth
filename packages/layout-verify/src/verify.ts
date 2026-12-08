@@ -80,10 +80,10 @@ function advance(sweep: Sweep, w: number, order: string[]): void {
   sweep.coverage = checkOrder(sweep.active.map((i) => i.row), order);
 }
 
-function tierState(instance: Instance, index: number, tier: Tier, blocks: Map<string, Block>): TierState {
+function tierState(instance: Instance, index: number, tier: Tier, blocks: Map<string, Block>, powers: readonly number[]): TierState {
   const existing = instance.tiers[index];
   if (existing) return existing;
-  const facts = rowFacts(instance.row, tier, blocks);
+  const facts = rowFacts(instance.row, tier, blocks, powers);
   const created = { facts, state: rowState(instance.row, facts.ok, tier, blocks) };
   instance.tiers[index] = created;
   return created;
@@ -107,10 +107,10 @@ function checkWidth(w: number, sweep: Sweep, ctx: Context): void {
   const index = preset.tiers.indexOf(tier);
   const grid = createGrid();
   fillGrid(grid, w, tier, preset.maxContentWidth);
-  const width = { w, grid, baseline: preset.baseline, cap: imageCapAt(w) };
+  const width = { w, tier, powers: preset.powers, grid, baseline: preset.baseline, cap: imageCapAt(w) };
   const emit = (code: Violation['code'], block: string | undefined, details: string) => collector.add(code, block, w, details);
   for (const instance of sweep.active) {
-    const { facts, state } = tierState(instance, index, tier, ctx.blocks);
+    const { facts, state } = tierState(instance, index, tier, ctx.blocks, preset.powers);
     emitAll(collector, facts.structure, w);
     if (facts.ok) checkRowAt(state, width, emit);
   }

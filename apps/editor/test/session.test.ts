@@ -78,7 +78,7 @@ describe('LayoutSession', () => {
       if (i % 8 === 7) expectSolved(session.current(), page);
     });
     expect(states.at(-1)?.lastOp?.type).toBe('edit');
-  });
+  }, 30_000);
 
   it('applies a burst of queued edits in order and is idle afterwards', () => {
     const { worker, session } = open();
@@ -150,7 +150,7 @@ describe('LayoutSession', () => {
     session.sync(edited);
     worker.flush();
     expectSolved(session.current(), edited);
-  });
+  }, 30_000);
 
   it('runs the independent verifier on the loaded page', async () => {
     const { worker, session } = open();

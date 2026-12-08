@@ -278,13 +278,14 @@ Since stage 2 of the builder a page also mixes the composite kinds of SPEC 2.5 (
 each page draws a composite share of 0, 0.1, 0.25 or 0.5, and every composite kind's fields are drawn across
 the limits SPEC 2.5 allows.
 
-The full run, seed 1, 100 pages, is in `FUZZ-REPORT.md`: 65,541 blocks (7,579 headings, 21,175 images,
-11,537 composites; 8 to 1,000 per page; 31 pages with 950 or more, 14 with exactly 1,000; 15 pages without
-headings; all six presets), 224,100 widths checked, **zero violations**, **zero failures** in 300
-edit-and-undo checks and 100 edit-against-full-solve checks. Full solve: median 1.26 s, p95 4.2 s, slowest
-9.5 s (two longer wall-clock times in the report span system sleeps); verifier: median 0.28 s, slowest 0.67 s;
-single edit: median 11.9 ms, p95 34 ms, slowest 455 ms (700 edits). The largest layout is 3.84 MB. The run
-takes about 6 minutes of work.
+The full run, seed 1, 100 pages, is in `FUZZ-REPORT.md`: 65,541 blocks (6,285 headings, 21,671 images,
+13,523 composites; 8 to 1,000 per page; 31 pages with 950 or more, 14 with exactly 1,000; 30 pages without
+headings; all six presets), 224,100 widths checked, **zero violations** (including `ratio.split`,
+`ratio.siblings` and `align.firstBaseline`), **zero failures** in 300 edit-and-undo checks and 100
+edit-against-full-solve checks. Full solve: median 3.06 s, p95 7.5 s, slowest 9.9 s; verifier: median 0.35 s,
+slowest 0.58 s; single edit: median 26.8 ms, p95 62 ms, slowest 228 ms (700 edits). The ratio rows of 3.6
+roughly double the solve time (each two-box row at 8 or more columns is also tried at four splits); the run
+shared the machine with the e2e suites. The largest layout is 2.34 MB. The run takes about 12 minutes.
 
 ## 8. Known limits
 
@@ -292,9 +293,9 @@ takes about 6 minutes of work.
 - At 4 columns there is one distinct lane, so narrow screens are close to one block per row.
 - Portrait images need a large crop tolerance (SPEC 2.4) and usually take the text lane alone.
 - At `w = 918` (golden, augmented fourth) an image alone in the text lane has 1 px of room under the cap.
-- A full solve of a 1,000-block page takes 3 to 4 s, so an editor should solve once when it opens a page
+- A full solve of a 1,000-block page takes 4 to 10 s, so an editor should solve once when it opens a page
   (off the main thread) and use edits afterwards.
 - An edit's cost depends on how far its effect travels before the search meets the old state again. In a long
   section without headings this is usually a few blocks, but it is not bounded by anything except the page;
-  the slowest of the fuzz run's 700 edits took 270 ms.
+  the slowest of the fuzz run's 700 edits took 228 ms.
 - The kept edit state is about 21 MB for a 1,000-block page.

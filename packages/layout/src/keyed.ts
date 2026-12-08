@@ -68,7 +68,8 @@ export function spansOf(id: number): readonly number[] {
 
 /**
  * The search's state for one key over a page of n blocks. Index i describes the best row ending before
- * block i: meta = k | lane << 3 (k blocks; 0 when no row can end there), its height and spans, and whether
+ * block i: meta = k | lane << 3 | (split + 2) << 5 (k blocks, 0 when no row can end there; split as in SPEC 3.6),
+ * its height and spans, and whether
  * it is on the chosen path from n down to 0.
  */
 export interface KeyState {
@@ -92,11 +93,15 @@ export function rowCount(state: KeyState, i: number): number {
 }
 
 export function laneAt(state: KeyState, i: number): LaneName {
-  return LANE_ORDER[(state.meta[i] ?? 0) >> 3] ?? 'text';
+  return LANE_ORDER[((state.meta[i] ?? 0) >> 3) & 3] ?? 'text';
+}
+
+export function splitAt(state: KeyState, i: number): number {
+  return ((state.meta[i] ?? 0) >> 5) - 2;
 }
 
 function record(state: KeyState, i: number, k: number, row: RowChoice): void {
-  state.meta[i] = k | (LANE_ORDER.indexOf(row.lane) << 3);
+  state.meta[i] = k | (LANE_ORDER.indexOf(row.lane) << 3) | ((row.split + 2) << 5);
   state.height[i] = row.height;
   state.spans[i] = spansId(row.spans);
 }
@@ -153,6 +158,7 @@ export interface PathRow {
   count: number;
   lane: LaneName;
   spans: number;
+  split: number;
   height: number;
 }
 
@@ -165,7 +171,7 @@ export function pathRows(state: KeyState, a: number, b: number): PathRow[] {
     const count = rowCount(state, e);
     const start = e - count;
     if (start < a || start >= b) continue;
-    rows.push({ start, count, lane: laneAt(state, e), spans: state.spans[e] ?? 0, height: state.height[e] ?? 0 });
+    rows.push({ start, count, lane: laneAt(state, e), spans: state.spans[e] ?? 0, split: splitAt(state, e), height: state.height[e] ?? 0 });
   }
   return rows;
 }

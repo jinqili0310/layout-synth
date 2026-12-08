@@ -1,12 +1,13 @@
 /**
  * Per-width rules (SPEC 5.1 and 6.5): column edges, row heights, and the size rules of every box at one
- * width: align.baseline, clip.text, clip.word, dead.slack, clip.crop, clip.width and cap.image.
+ * width: align.baseline, clip.text, clip.word, dead.slack, clip.crop, clip.width, cap.image and ratio.siblings.
  */
 import type { Tier } from '../data';
 import { LIMITS } from '../data';
 import { breakLines, measureText } from '../text';
 import type { Block, Box, Row, ViolationCode } from '../types';
 import { compositeNeed, isComposite, type PartNeed } from './composite';
+import { RATIO_COLUMNS, boxEdges, isPower } from './ratio';
 
 export type Emit = (code: ViolationCode, block: string | undefined, details: string) => void;
 
@@ -110,6 +111,8 @@ function checkWidth(block: Block, width: number, emit: Emit): void {
 
 export interface WidthContext {
   w: number;
+  tier: Tier;
+  powers: readonly number[];
   grid: Grid;
   baseline: number;
   cap: number;
@@ -118,12 +121,22 @@ export interface WidthContext {
 export function checkRowAt(state: RowState, ctx: WidthContext, emit: Emit): void {
   const height = heightAt(state, ctx.w);
   if (height % ctx.baseline !== 0) emit('align.baseline', state.row.boxes[0]?.block, `row height ${height} is not a multiple of ${ctx.baseline}`);
-  for (const box of state.boxes) {
-    if (!box.block) continue;
-    const left = ctx.grid.left[box.box.col] ?? 0;
-    const width = (ctx.grid.right[box.box.col + box.box.span - 1] ?? 0) - left;
+  const edges = boxEdges(state.row, ctx.tier, ctx.grid.left, ctx.grid.right, ctx.powers);
+  const widths = edges.map(([left, right]) => right - left);
+  if (ctx.tier.columns >= RATIO_COLUMNS) checkSiblings(state.row, widths, ctx.powers, emit);
+  state.boxes.forEach((box, i) => {
+    if (!box.block) return;
+    const width = widths[i] ?? 0;
     checkText(box, width, height, emit);
     checkImage(box.block, width, height, ctx.cap, emit);
     checkWidth(box.block, width, emit);
+  });
+}
+
+function checkSiblings(row: Row, widths: number[], powers: readonly number[], emit: Emit): void {
+  for (let i = 1; i < widths.length; i++) {
+    const a = widths[i - 1] ?? 0;
+    const b = widths[i] ?? 0;
+    if (!isPower(a, b, powers)) emit('ratio.siblings', row.boxes[i]?.block, `widths ${a} and ${b} are not in a ratio r^k within 2%`);
   }
 }
