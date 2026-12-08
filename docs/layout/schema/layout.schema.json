@@ -48,6 +48,7 @@
         "from": { "type": "integer" },
         "to": { "type": "integer" },
         "lane": { "enum": ["text", "wide", "full"] },
+        "split": { "description": "Present on a ratio row (SPEC 3.6): its two boxes divide the lane at the guide for r^|split|, the wider box first when split > 0.", "enum": [1, -1, 2, -2] },
         "height": {
           "description": "Step function of the viewport width: [[w, h], ...]. The first w equals the instance's from; w strictly increases and stays within the instance; h applies from its w until the next step.",
           "type": "array",

@@ -342,6 +342,10 @@ export interface Row {
   to: number;
   lane: "text" | "wide" | "full";
   /**
+   * Present on a ratio row (SPEC 3.6): its two boxes divide the lane at the guide for r^|split|, the wider box first when split > 0.
+   */
+  split?: 1 | -1 | 2 | -2;
+  /**
    * Step function of the viewport width: [[w, h], ...]. The first w equals the instance's from; w strictly increases and stays within the instance; h applies from its w until the next step.
    *
    * @minItems 1
@@ -392,7 +396,10 @@ export interface VerifierReport {
       | "clip.width"
       | "dead.slack"
       | "snap.font"
-      | "cap.image";
+      | "cap.image"
+      | "ratio.split"
+      | "align.firstBaseline"
+      | "ratio.siblings";
     block?: string;
     from: number;
     to: number;

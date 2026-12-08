@@ -8,6 +8,12 @@
         6,
         5
       ],
+      "ratioPowers": [
+        1200000,
+        1440000,
+        1728000,
+        2073600
+      ],
       "baseline": 4,
       "maxContentWidth": 1280,
       "typeScale": [
@@ -149,6 +155,12 @@
         5,
         4
       ],
+      "ratioPowers": [
+        1250000,
+        1562500,
+        1953125,
+        2441406
+      ],
       "baseline": 4,
       "maxContentWidth": 1280,
       "typeScale": [
@@ -288,6 +300,12 @@
         4,
         3
       ],
+      "ratioPowers": [
+        1333333,
+        1777778,
+        2370370,
+        3160494
+      ],
       "baseline": 4,
       "maxContentWidth": 1280,
       "typeScale": [
@@ -425,6 +443,12 @@
         7,
         5
       ],
+      "ratioPowers": [
+        1414214,
+        2000000,
+        2828427,
+        4000000
+      ],
       "baseline": 8,
       "maxContentWidth": 1440,
       "typeScale": [
@@ -559,6 +583,12 @@
         3,
         2
       ],
+      "ratioPowers": [
+        1500000,
+        2250000,
+        3375000,
+        5062500
+      ],
       "baseline": 8,
       "maxContentWidth": 1440,
       "typeScale": [
@@ -691,6 +721,12 @@
       "split": [
         8,
         5
+      ],
+      "ratioPowers": [
+        1618034,
+        2618034,
+        4236068,
+        6854102
       ],
       "baseline": 8,
       "maxContentWidth": 1440,

@@ -122,8 +122,8 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 | `buttons` | `labels`: 1 to 3 labels | `chips(labels, 1)` |
 | `menu` | `brand`: label; `links`: 0 to 6 labels | `chips([brand, ...links], 0)`, `space(1)` |
 | `card` | `title`: words, at most 100; `text`: words, at most 500 | `space(2)`, `lines(title, 2)`, `lines(text, 2)`, `space(1)` |
-| `number` | `value`: display word; `label`: words, at most 200 | `space(1)`, `display(value, 0)`, `lines(label, 0)` |
-| `price` | `plan`: words, at most 60; `amount`: display word; optional `period`: words, at most 30; `features`: 0 to 8 words of at most 120 | `space(1)`, `lines(plan, 2)`, `display(amount, 2)`, `lines(period, 2)?`, `lines(feature, 2)` for each feature, `space(1)` |
+| `number` | `value`: display word; `label`: words, at most 200 | `lines(label, 0)`, `display(value, 0)` |
+| `price` | `plan`: words, at most 60; `amount`: display word; optional `period`: words, at most 30; `features`: 0 to 8 words of at most 120 | `lines(plan, 2)`, `display(amount, 2)`, `lines(period, 2)?`, `lines(feature, 2)` for each feature, `space(1)` |
 | `chart` | `title`: words, at most 100; `bars`: 1 to 12 of `{label, value}`, `label` a label, `value` an integer in `[0, 10^9]` | `lines(title, 0)`, `plot`, `space(1)` |
 | `rating` | `question`: words, at most 200 | `lines(question, 0)`, `space(2)` |
 | `steps` | optional `title`: words, at most 100; `steps`: 2 to 6 labels | `lines(title, 0)?`, `chips(steps, 1)`, `space(6)` |
@@ -134,6 +134,24 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
 icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines
 computed above, as in 4.4.
+
+**First baseline.** Every box that draws text has a *first baseline*: where the first line of text sits,
+measured from the box's top. All text in a row is set at `textSize` on `textLineHeight` `L` (3.4; headings are
+alone in their rows), so a first baseline is fixed by how far down the box its first line starts, in half
+lines. That offset `beta` (an integer number of half lines) is:
+
+- a text box: 0;
+- a composite box: walk its parts from the top, adding `2k` for each `space(k)` and skipping a `chips` part with
+  no labels; at the first `lines` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
+  is centred in its `(p + 1) * L` line). No kind's first text-bearing part is a `display` or a `plot`. Kinds
+  without text (`divider`, `banner`) have no first baseline;
+- an image box: none.
+
+So `beta` is 0 for `list`, `quote`, `qa`, `menu`, `number`, `price`, `chart`, `rating`, `form` and `steps` with
+a title; 1 for `buttons` and `steps` without a title; 2 for `footer`; 4 for `card`. Two boxes of a row that
+both have a first baseline must have equal `beta` (6.4, `align.firstBaseline`): siblings read along one line.
+This is why `number` puts its label above its value (a `2s` display line cannot share a baseline with body
+text) and draws its accent rule inside the label's line, and why `price` has no padding band on top.
 
 ### 2.6 Hints
 
@@ -150,7 +168,8 @@ invariants (6) do not mention them, and the verifier only checks that their valu
 Hints count only in tiers of 8 or more columns; on phones blocks stack as the other costs decide. A span hint
 of `s` twelfths prefers `max(1, floor((2 s n + 12) / 24))` columns in a tier of `n` columns (`s n / 12`
 rounded half up). Since a row fills its lane (3.3, `fill.lane`), a lone box can only take a lane's width: a span
-hint is met inside rows of several boxes, or by choosing a wider lane.
+hint is met inside rows of several boxes, or by choosing a wider lane. In a ratio row (3.6) the hint is
+compared with the box's nominal `span`.
 
 ## 3. Frame
 
@@ -161,7 +180,10 @@ The frame is everything that depends only on the preset and `w`. All values come
 - `maxContentWidth` `Cmax`.
 - `typeScale`: five font sizes; `typeScale[0]` = 16 is body text.
 - `spacingScale`: the allowed gaps and margins, every member a multiple of `b`.
+- `ratio` `r`: the heuristic's ratio (informative; the integers below are normative).
 - `split`: the preferred two-way span ratio (for the cost function, session 2). Not checked by the verifier.
+- `ratioPowers`: `[P1, P2, P3, P4]`, `Pk = roundHalfUp(10^6 * r^k)`: the powers of the ratio as exact
+  integers, for ratio rows (3.6) and sibling ratios (6.5, `ratio.siblings`). Write `P0 = 10^6`.
 - `tiers`: three entries, one per column count, each with `columns` `n`, the width range `[minWidth, maxWidth]`
   it applies to, `margin`, `gutter`, `rowGap`, `sectionGap`, `textSize`, `textLineHeight`, `headingSizes`
   (index `level - 1`), `headingLineHeights` (same index) and `lanes`.
@@ -218,9 +240,44 @@ With `r` the preset ratio and `roundHalfUp(x) = floor(x + 1/2)`:
 - Heading cap per tier: 36, 48, 72 px. `headingSizes[l-1] = typeScale[k]` for the largest `k <= 4 - l`,
   `k >= 1`, with `typeScale[k] <=` cap; `typeScale[1]` if none.
 - `textLineHeight = ceilTo(3 * 16 / 2, b)`; `headingLineHeights[i] = ceilTo(6 * headingSizes[i] / 5, b)`.
+- `ratioPowers[k-1] = roundHalfUp(10^6 * r^k)`, `k = 1..4`, with `r` exact (`(1 + sqrt 5) / 2`, `sqrt 2`, ...).
 
 Margins round up, not down, because the image height cap on landscape phones (section 8) needs the
 8-column text lane to be at most about 424 px wide.
+
+### 3.6 Ratio rows and sibling ratios
+
+In a tier of 8 or more columns the heuristic governs how a row's width is shared: any two adjacent boxes of a
+row have widths in the ratio `r^k` for some `k` in `0..4`, within 2% (6.5, `ratio.siblings`). Equal spans give
+1:1 (`r^0`); a 2:1 split of 12 columns does not. Columns alone rarely give `r^k` (`W(s) = s * (c + g) - g`, and
+`c / g` changes with `w`), so a two-box row may instead be a **ratio row**: it divides its lane at a *ratio
+guide* rather than at a column edge.
+
+A ratio row has `split = k` with `k` in `{1, -1, 2, -2}`, exactly two boxes, and is allowed only in tiers of 8
+or more columns. Its lane is columns `first..last`, `nl = last - first + 1` of them, and with
+`Q = P0 + P|k|` (3, `ratioPowers`):
+
+```
+U      = R(last) - L(first) - g                  the lane's width less the one gutter between the boxes
+a      = floor((2 * U * P0 + Q) / (2 * Q))       the narrow box: U / (1 + r^|k|) rounded half up
+k > 0:   W0 = U - a,  W1 = a                     the wide box first
+k < 0:   W0 = a,      W1 = U - a                 the narrow box first
+box 0:   x = L(first),           width W0
+box 1:   x = L(first) + W0 + g,  width W1        so its right edge is R(last)
+```
+
+`W0 : W1` is `r^|k|` (or its inverse) up to the rounding of `a`. The inner edges `L(first) + W0` and
+`L(first) + W0 + g` are the lane's **guides** for `k`; they depend only on the lane, `k` and the frame, so every
+ratio row with the same lane and `k` shares them, as rows on columns share column edges.
+
+So that a ratio row is a width-independent description (5), its boxes also carry **nominal** columns: with
+`s = max(1, min(nl - 1, floor((2 * nl * P0 + Q) / (2 * Q))))` (the narrow share of the lane's columns rounded
+half up), box 0 has `col = first` and `span = nl - s` when `k > 0`, `s` when `k < 0`; box 1 has
+`col = first + span0` and `span = nl - span0`. Nominal spans make `overlap`, `fill.lane` and the span hint
+(2.6) work unchanged; geometry (5.1) uses the guide.
+
+In tiers of 4 columns no ratio is governed: lanes are 4 columns of a phone screen and rows there are chosen by
+fit alone.
 
 ## 4. Text measurement
 
@@ -304,7 +361,9 @@ columns would leave the grid or its lane on one side.)
   right ones.
 - `boxes` are in left-to-right order (strictly increasing `col`). `col` is the absolute column index of the
   box's first column; `span` the number of columns.
-- `fontSize` is present on text and heading boxes and absent on image boxes.
+- `fontSize` is present on text, heading and composite boxes and absent on image boxes.
+- `split` (optional, after `lane`) marks a ratio row (3.6): an integer in `{1, -1, 2, -2}`. Rows on columns
+  omit it.
 - `height` is a step function: `[[w0, h0], [w1, h1], ...]` with `w0 = from`, `w0 < w1 < ... <= to`. The row
   height at `w` is `hk` for the last `k` with `wk <= w`.
 - The **first block** of an instance is its first box's `block`, and its **position** is that block's index in
@@ -322,7 +381,7 @@ At width `w`, with the frame of the `frames` entry covering `w` (section 3) and 
 covering `w` in array order, numbered `r = 0, 1, ...`:
 
 ```
-box x      = L(col)
+box x      = L(col)                          (a ratio row: x and W from its guide, 3.6)
 box width  = W = R(col + span - 1) - L(col)
 row height = H_r(w)                          from the instance's step function
 row top    y_0 = 0
@@ -342,8 +401,8 @@ layout):
    writes exactly one entry per tier).
 2. `rows` are sorted by the position of their first block, then by `from`: of two consecutive instances `A`
    and `B`, either `A`'s position is smaller, or the positions are equal and `A.to < B.from`.
-3. Two instances with the same first block, where `A.to + 1 = B.from`, never have identical `lane` and
-   `boxes` (`block`, `col`, `span`, `fontSize`): they would be one instance. Each instance is therefore a
+3. Two instances with the same first block, where `A.to + 1 = B.from`, never have identical `lane`, `split`
+   and `boxes` (`block`, `col`, `span`, `fontSize`): they would be one instance. Each instance is therefore a
    maximal interval in which its row exists unchanged.
 4. Two consecutive steps of a step function never have the same height.
 5. The JSON is written with keys in the order shown above, no insignificant whitespace and integers only.
@@ -391,9 +450,12 @@ Gaps and margins are scale members by construction once `frame` holds: positions
 | `overlap` | Two boxes of a row share a column. (Rows cannot overlap each other: heights are at least 1 and gaps at least 0.) |
 | `fill.lane` | The union of the row's box columns is not exactly the lane's columns: a box lies outside the lane or a lane column is uncovered. |
 | `heading.row` | A heading box is not the only box of its row, or its row's lane is not `full`. |
+| `ratio.split` | A row has `split` but does not have exactly two boxes, is in a tier of fewer than 8 columns, or its boxes' `col` and `span` are not the nominal columns of 3.6. |
+| `align.firstBaseline` | Two boxes of a row both have a first baseline (2.5) and their offsets `beta` differ. Reported for the second box. |
 
 Because boxes sit on column edges and adjacent spans are one gutter apart, a row that passes `fill.lane` and
-`overlap` covers its lane exactly with spans and gutters.
+`overlap` covers its lane exactly with spans and gutters. A ratio row (3.6) covers it the same way by
+construction: its outer edges are the lane's, and its boxes are one gutter apart at the guide.
 
 ### 6.5 Size and position (per width)
 
@@ -408,6 +470,7 @@ Because boxes sit on column edges and adjacent spans are one gutter apart, a row
 | `clip.crop` | An image box's aspect `W / H` is outside `[A * (1 - t), A * (1 + t)]` with `A = an / ad`, `t` = tolerance / 100. Exactly: it passes when `(100 - t) * an * H <= 100 * ad * W <= (100 + t) * an * H`. |
 | `clip.width` | A text or image box has `W < minWidth` or `W > maxWidth`. |
 | `cap.image` | An image box has `H > cap(w)` (section 7). |
+| `ratio.siblings` | In a tier of 8 or more columns, two adjacent boxes of a row, of widths `hi >= lo`, have no `k` in `0..4` with `50 * abs(P0 * hi - Pk * lo) <= Pk * lo` (3, `ratioPowers`): their ratio is not a power of `r` within 2% (3.6). |
 
 An image is drawn with `object-fit: cover` centred in its box, so it always covers its box; `clip.crop`
 bounds how much of it is cut away. Text may be taller than any viewport; only images are capped.
@@ -447,7 +510,8 @@ where consecutive heights are equal.
 **Proof, rule by rule.**
 
 - `coverage.*`, `frame`, `snap.font`, `heading.row`, `fill.lane`, `overlap`, `align.column`, `layout.format`:
-  by construction.
+  by construction. `ratio.split`, `align.firstBaseline` and `ratio.siblings` concern rows of two or more boxes
+  and hold trivially for one box per row.
 - `align.baseline`: every `lineHeight` in `presets.json` is a multiple of `b`, and image heights are rounded up
   to a multiple of `b`.
 - `clip.text`, `dead.slack`: `H = lines * lineHeight` exactly (`H = need` for a composite box; `need` is a
@@ -512,3 +576,32 @@ more exist.
 - **Builder blocks.** Composite blocks (2.5) give the builder lists, quotes, cards, charts, forms and the rest
   with the same exact height model as text: each is a stack of measured lines, label flows and fixed bands, so
   the solver and the verifier compute the same `need` independently and section 8 still holds.
+
+## 11. Which relationships each heuristic governs
+
+The design proof (`e2e/design-proof.cjs`) measures every box in the browser and rates its relationships. A
+relationship is **governed** when a rule above makes it hold for every heuristic, with the heuristic's own
+numbers; it is then a check that passes or fails. Everything else is **not governed**: it is measured and shown
+(grey, with the reason below) but no heuristic sets it, so it cannot fail. The list is the same for all six
+presets; only the numbers change (`r`, the scales and `ratioPowers`).
+
+| Relationship | Governed by | Rule |
+| --- | --- | --- |
+| Heading and body sizes `h1 : h2 : h3 : body` | `typeScale`: each step a power of `r` (3.4, 3.5) | `snap.font` |
+| Gutters, row gaps, section gaps, margins | `spacingScale` members (3.5) | `frame` |
+| Row tops and heights on the baseline grid | `b` (3) | `align.baseline` |
+| Box edges on column edges or ratio guides; edges shared across rows | 3.2, 3.6 | `align.column`, `fill.lane`, `ratio.split` |
+| Sibling widths `A : B = r^k` (8 and 12 columns) | 3.6 | `ratio.siblings` |
+| A box's share of its row, `W / (sum of the row's W)` | follows from sibling ratios: `r^(k_i) / sum r^(k_j)`, so `1/(1 + r^k)` and `r^k/(1 + r^k)` for two boxes | `ratio.siblings` |
+| Siblings share top and height | 5.1 | by construction |
+| Siblings share a first baseline | 2.5 | `align.firstBaseline` |
+| A box's children fit inside it, text lines on its line grid | 2.5, 4 | `clip.text`, `clip.word`, `dead.slack` |
+
+| Not governed | Why |
+| --- | --- |
+| Content width : page width, and the margins' share of the page | Viewport-derived: `C = min(w - 2m, Cmax)` (3.2). The page is whatever the visitor's window is. |
+| A lane's share of the content width (row width : content width) | Lanes are fixed column ranges (3.3) chosen for feasibility: the text lane must stay between 228 px (`clip.word`) and about 416 px on landscape phones (`cap.image`, 8), which pins it near half the content. |
+| Row and section heights: their share of the section or page, and each one against the previous | Heights follow content: a text box is `lines * L` tall with at most one line of slack (`dead.slack`), an image is held to its aspect (`clip.crop`). A height ratio of `r^k` between neighbours would need many lines of empty space or a cropped image, both violations. |
+| A text run's share of its box (lines, labels, values) | Set by the words: line breaks (4.3) decide how wide and tall a run is. |
+| Decorations inside a composite box (rules, icons, numerals, bullets, checks, stars, bars, axes, step numbers, field labels) | Fixed marks the renderer draws inside a part (2.5: "how a renderer draws the parts ... is free"); their sizes are em- or line-based, not heuristic ratios. |
+| Sibling widths at 4 columns | 3.6: phone lanes are 4 columns and rows there are chosen by fit alone. |

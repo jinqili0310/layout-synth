@@ -16,7 +16,9 @@ the page and the width, which sessions 3 and 4 rely on.
 A row is a run of 1 to 4 consecutive non-heading blocks (`MAX_ROW_BOXES`), a lane, and a composition of the
 lane's columns into one span per block (left to right, in page order). Its boxes sit on consecutive columns
 from the lane's first column, so the row fills its lane by construction (`fill.lane`, `overlap`,
-`align.column`). A heading always has a row of its own: the `full` lane, one box, height
+`align.column`). At 8 and 12 columns a row of two boxes may instead be a *ratio row* (SPEC 3.6): `split = k`
+in `{1, -1, 2, -2}`, its boxes divided at the lane's guide for `r^|k|`, with nominal spans for the span hint.
+A heading always has a row of its own: the `full` lane, one box, height
 `lines * lineHeight`, cost 0.
 
 ### 1.1 Feasibility
@@ -30,8 +32,12 @@ For a box of width `W` (SPEC 5.1) each block allows an interval of row heights:
 | composite | `need` to `need + textLineHeight`, `need` the sum of its parts (SPEC 2.5) | a part overflows |
 
 The row's interval is the intersection, narrowed to multiples of the baseline `b`:
-`[ceilTo(lo, b), floorTo(hi, b)]`. If it is empty the row does not exist. A feasible row therefore passes
-`align.baseline`, `clip.text`, `clip.word`, `dead.slack`, `clip.crop`, `clip.width` and `cap.image`.
+`[ceilTo(lo, b), floorTo(hi, b)]`. If it is empty the row does not exist. Two more rules remove a row
+whatever its height: at 8 and 12 columns, adjacent box widths that are not a power of `r` within 2%
+(`ratio.siblings`; equal spans pass unless a 1 px rounding difference exceeds 2% of a box under 50 px), and
+boxes whose first baselines differ (`align.firstBaseline`, SPEC 2.5). A feasible row therefore passes
+`align.baseline`, `clip.text`, `clip.word`, `dead.slack`, `clip.crop`, `clip.width`, `cap.image`,
+`ratio.siblings` and `align.firstBaseline`.
 
 ### 1.2 Height
 
@@ -48,7 +54,8 @@ cheaper to win, so ties go to the shorter row.
 | row | 1000 | per row | Rows are not split needlessly; pairing must earn its keep. |
 | lane | 150 | per step beyond `text` (wide 150, full 300) | Content stays in the reading lane unless a wider lane pays for itself. |
 | text pair | 2500 | per text box beyond the first in a row | Paragraphs read best stacked; side by side only when the measure is far off. |
-| harmony | 1 | for each pair of adjacent spans `a, b`: `min(floor(1000 \|a - b\| / min), floor(1000 \|max q - min p\| / (min q)))` with `p:q` the preset's `split` | Spans prefer 1:1 or the heuristic's ratio (golden 8:5, perfect fourth 4:3, ...). |
+| harmony | 1 | for each pair of adjacent spans `a, b` of a row on columns: `min(floor(1000 \|a - b\| / min), floor(1000 \|max q - min p\| / (min q)))` with `p:q` the preset's `split`; 0 for a ratio row | Spans prefer 1:1 or the heuristic's ratio (golden 8:5, perfect fourth 4:3, ...). |
+| ratio | 300 | per pair of adjacent boxes in a row on columns, at 8 or 12 columns; 0 for a ratio row | Rows that share their width visibly use the heuristic's ratio (`r^k : 1`) when the content allows; 1:1 stays legal. |
 | measure | 2 | `d^2`, `d` = characters per line outside `[45, 75]` (`MEASURE_RANGE`), for text of 2 or more lines | Comfortable line length. Characters per line = `floor((W - 1) * 2048 * chars / (size * units))`. |
 | image comfort | 1/4 | `floor(s^2 / 4)`, `s` = shortfall of `W` below `max(160, floor(contentWidth / 4))` | Images are not squeezed into slivers. |
 | slack | 4 | per px of `H - need` in each text box | Text boxes end close to their last line. |
@@ -97,12 +104,13 @@ one, in this order:
 1. `k` ascending (the shorter last row wins; applied recursively from the end of the run).
 2. Lanes `text`, `wide`, `full`; a lane whose columns repeat an earlier lane is skipped (at 4 columns all
    three lanes are the same columns, so only `text` is used).
-3. Compositions in lexicographic order of spans (`[1,5]` before `[2,4]`).
+3. Compositions in lexicographic order of spans (`[1,5]` before `[2,4]`), then, for two boxes at 8 or 12
+   columns, ratio rows with `split` 1, -1, 2, -2.
 4. Heights ascending (1.2).
 
 **Evaluation.** `RowTable` (`row.ts`) evaluates rows for the search at one width: each block's fit in each
-(column, span) is computed once per width, and the row, lane and harmony costs of every composition come from
-a per-tier table, so a placement whose static cost already reaches the bound is skipped with one comparison
+(column, span) is computed once per width (and in each ratio row's two widths), and the row, lane, harmony
+and ratio costs of every composition come from a per-tier table, so a placement whose static cost already reaches the bound is skipped with one comparison
 (as is a whole lane when its cheapest composition does). It visits candidates in the same order with the same
 bounds as the plain `evaluateRow` behind `rowAt`, so it returns the same rows; session 3 checked its output
 against session 2's at 4,217 (page, width) pairs, identical byte for byte, and the exhaustive-search test runs
@@ -184,7 +192,8 @@ prefixed by the tier. Widths with equal keys have equal rows, so each distinct k
 (`buildKeyTable`, `keyed.ts`). The tier is in the key so that a run of widths never crosses a tier.
 
 **Why equal keys give equal rows.** The search reads the frame only through the tier, box widths
-`R(c + s - 1) - L(c)` (in which `x0` cancels), the comfort width (image comfort cost) and the cap. The cap
+`R(c + s - 1) - L(c)` (in which `x0` cancels; a ratio row's widths are functions of its lane's width and the
+tier's gutter), the comfort width (image comfort cost) and the cap. The cap
 enters only as an upper bound on an image's height that is then snapped down to the baseline, and
 `floorTo(min(a, cap), b) = min(floorTo(a, b), floorTo(cap, b))`; when `lo > cap` the row is infeasible
 whichever way it is detected. So two widths with equal keys have equal fits, costs and rows. Below the
@@ -203,7 +212,7 @@ height, lane and spans, and which nodes are on the chosen path) is kept for edit
 
 **Instances.** For each block index, `buildGroups` (`instances.ts`) walks the width runs in order and collects
 the chosen rows that start at that block. A row extends the previous instance of the group when it is adjacent
-in width and has the same block count, lane and spans, and either the same tier or equal boxes; it adds a height
+in width and has the same block count, lane, split and spans, and either the same tier or equal boxes; it adds a height
 step only when its height changes. The layout's `rows` are the groups concatenated in block order, which is the
 SPEC 5.2 order, and `frames` are the tiers' width ranges.
 

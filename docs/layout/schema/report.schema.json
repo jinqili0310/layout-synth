@@ -23,7 +23,7 @@
               "input.schema", "input.limit", "layout.schema", "layout.format",
               "coverage.width", "coverage.blocks", "frame", "heading.row", "fill.lane", "overlap",
               "align.column", "align.baseline", "clip.text", "clip.word", "clip.crop", "clip.width",
-              "dead.slack", "snap.font", "cap.image"
+              "dead.slack", "snap.font", "cap.image", "ratio.split", "align.firstBaseline", "ratio.siblings"
             ]
           },
           "block": { "type": "string" },

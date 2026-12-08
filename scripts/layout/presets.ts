@@ -92,6 +92,7 @@ export function buildPresets() {
       label: def.label,
       ratio: Number(def.ratio.toFixed(6)),
       split: def.split,
+      ratioPowers: [1, 2, 3, 4].map((k) => roundHalfUp(1e6 * def.ratio ** k)),
       baseline,
       maxContentWidth: def.ratio < 1.4 ? 1280 : 1440,
       typeScale,
