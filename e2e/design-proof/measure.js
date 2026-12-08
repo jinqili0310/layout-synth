@@ -102,11 +102,9 @@
     return out;
   }
 
-  /** Every check of one box, including its edges sitting on column edges or ratio guides (SPEC 5.1, 3.6). */
+  /** Every check of one box; its edges are checked with its row (rowEdges). */
   function boxChecks(box, block, design) {
-    const { lefts, rights } = design.grid;
-    const onGrid = lefts.includes(box.x) && rights.includes(box.x + box.w);
-    const checks = [{ text: `edges on columns or guides ${onGrid ? '✓' : `✗ x ${box.x}..${box.x + box.w}`}`, ok: onGrid }];
+    const checks = [];
     if (!block) return [...checks, { text: 'block missing from the saved page', ok: false }];
     if (box.kind === 'image') checks.push(...imageChecks(box, block, design));
     else checks.push(...typeChecks(box, block, design));
@@ -146,5 +144,38 @@
     return k === 0 ? '1:1' : `${s}${SUP[k] || ''}`;
   }
 
-  dp.helpers = { fmt, docBlocks, measureBox, boxChecks, rowsOf, laneOf, step, powerOf, powerName };
+  /** SPEC 3.6: a two-box row on one lane at 8+ columns whose inner edges are that lane's guide for its measured k. */
+  function ratioEdges(boxes, design) {
+    if (design.tier.columns < 8 || boxes.length !== 2) return undefined;
+    const [a, b] = boxes;
+    const lanes = Object.entries(design.grid.lanes).filter(([, l]) => l.left === a.x && l.right === b.x + b.w).map(([n]) => n);
+    const { k } = powerOf(a.w, b.w, design);
+    const signed = a.w > b.w ? k : -k;
+    const guide = design.grid.guides.find((g) => lanes.includes(g.lane) && g.k === signed);
+    if (!guide || guide.right !== a.x + a.w || guide.left !== b.x) return undefined;
+    return { text: `edges: ${guide.lane} lane, ${signed > 0 ? '' : '1/'}${powerName(k, design)} guide ${guide.right} | ${guide.left} ✓`, ok: true };
+  }
+
+  /**
+   * SPEC 3.3, 3.6: a row's edges against its own expected edges only. A column row has every left on a column's L
+   * and every right on a column's R; a ratio row has its lane's outer edges and the guide of that lane and k inside.
+   */
+  function rowEdges(boxes, design) {
+    const { L, R } = design.grid;
+    const spans = boxes.map((b) => [b.x, b.x + b.w]);
+    if (spans.every(([l, r]) => L.includes(l) && R.includes(r))) return { text: 'edges on columns L | R ✓', ok: true };
+    const ratio = ratioEdges(boxes, design);
+    if (ratio) return ratio;
+    return { text: `✗ edges ${spans.map(([l, r]) => `${l}..${r}`).join(', ')} not on columns or this row's lane guide`, ok: false };
+  }
+
+  /** SPEC 3.2: the measured outer edges of the drawn boxes; the left margin is x₀ and both margins match (±1). */
+  function margins(boxes, design) {
+    const left = Math.min(...boxes.map((b) => b.x));
+    const right = design.w - Math.max(...boxes.map((b) => b.x + b.w));
+    const ok = left === design.grid.x0 && Math.abs(left - right) <= 1;
+    return { text: `margins ${left} | ${right} measured, x₀ = ⌊(w − C)/2⌋ = ${design.grid.x0}, |Δ| ≤ 1 ${ok ? '✓' : '✗'}`, ok };
+  }
+
+  dp.helpers = { fmt, docBlocks, measureBox, boxChecks, rowsOf, laneOf, step, powerOf, powerName, rowEdges, margins };
 })();

@@ -94,7 +94,7 @@ function grid(w, tier, values, maxContentWidth, powers) {
   const R = [...Array(n).keys()].map((i) => x0 + i * g + Math.floor(((i + 1) * A) / n));
   const lanes = Object.fromEntries(Object.entries(tier.lanes).map(([name, [a, z]]) => [name, { left: L[a], right: R[z], first: a, last: z }]));
   const guides = ratioGuides(n, g, L, R, tier.lanes, powers);
-  return { contentWidth: C, x0, L, R, lanes, guides, lefts: [...L, ...guides.map((x) => x.left)], rights: [...R, ...guides.map((x) => x.right)] };
+  return { contentWidth: C, x0, L, R, lanes, guides };
 }
 
 /** Everything the page at width `w` with preset `key` should measure as. */

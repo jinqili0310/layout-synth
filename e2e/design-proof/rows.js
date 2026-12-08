@@ -64,7 +64,7 @@
     const full = design.grid.lanes.full;
     if (lane) Object.assign(lane, { fullLeft: full.left, fullRight: full.right });
     row.lane = lane ? lane.name : undefined;
-    return [fillCheck(row, lane, design), ...gutterChecks(row, design), ...verticalChecks(row, prev, design), ...headingCheck(row, lane), ...siblingNotes(row, design)];
+    return [fillCheck(row, lane, design), dp.helpers.rowEdges(row.boxes, design), ...gutterChecks(row, design), ...verticalChecks(row, prev, design), ...headingCheck(row, lane), ...siblingNotes(row, design)];
   }
 
   /** A soft note when a box's W/H is within 2% of the ratio or its inverse ("≈ φ"). */

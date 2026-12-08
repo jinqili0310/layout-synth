@@ -19,6 +19,7 @@ const { designAt, presetDifferences, PRESET_KEYS } = require('./design-proof/mod
 const { setWidth, openPage, useHeuristic, setPanels, measureAndDraw, extent } = require('./design-proof/browser.cjs');
 const { recordSweep, recordInsertDelete } = require('./design-proof/record.cjs');
 const { relationShots } = require('./design-proof/relations.cjs');
+const { selfTest } = require('./design-proof/selftest.cjs');
 
 const OUT = join(__dirname, '..', 'docs', 'layout', 'e2e-screenshots', 'design-proof');
 const WIDTHS = [390, 820, 1023, 1315, 1920];
@@ -110,6 +111,11 @@ async function main() {
       const overviews = extra.relations.filter((r) => r.focus === 'overview');
       const sum = (k) => overviews.reduce((s, r) => s + r[k], 0);
       return `${extra.relations.length} shots, ${sum('rules')} governed relationships hold, ${sum('greys')} not governed (grey)`;
+    });
+    await step('negative proof: margins and row edges turn red when the measured boxes are perturbed', async () => {
+      extra.selfTest = await selfTest(browser, editor.url);
+      const red = extra.selfTest.filter((c) => !c.want);
+      return `${extra.selfTest.length - red.length} unperturbed rules hold, ${red.length} perturbations red (${red.filter((c) => c.poolPasses).length} the old edge rule accepted)`;
     });
     await step('sweep 320 → 2560 px: arrangement changes only at ruler ticks, every width passes', async () => {
       extra.sweep = await recordSweep(browser, editor.url, OUT, LABELS.golden);

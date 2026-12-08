@@ -17,7 +17,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -27,7 +27,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -37,7 +37,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -47,7 +47,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -67,7 +67,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 96,
+   "passed": 93,
    "failed": []
   },
   {
@@ -77,7 +77,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 97,
    "failed": []
   },
   {
@@ -87,7 +87,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -97,7 +97,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -117,7 +117,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 94,
    "failed": []
   },
   {
@@ -127,7 +127,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 99,
+   "passed": 98,
    "failed": []
   },
   {
@@ -137,7 +137,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 96,
    "failed": []
   },
   {
@@ -147,7 +147,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 96,
    "failed": []
   },
   {
@@ -167,7 +167,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 96,
+   "passed": 93,
    "failed": []
   },
   {
@@ -177,7 +177,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 97,
    "failed": []
   },
   {
@@ -187,7 +187,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -197,7 +197,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 96,
    "failed": []
   },
   {
@@ -217,7 +217,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -227,7 +227,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -237,7 +237,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -247,7 +247,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 97,
    "failed": []
   },
   {
@@ -267,7 +267,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -277,7 +277,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -287,7 +287,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 95,
    "failed": []
   },
   {
@@ -297,7 +297,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 97,
    "failed": []
   },
   {
@@ -317,7 +317,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 85,
+   "passed": 83,
    "failed": []
   },
   {
@@ -337,7 +337,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 85,
+   "passed": 83,
    "failed": []
   },
   {
@@ -357,7 +357,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 85,
+   "passed": 83,
    "failed": []
   },
   {
@@ -377,7 +377,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 85,
+   "passed": 83,
    "failed": []
   },
   {
@@ -397,7 +397,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 85,
+   "passed": 83,
    "failed": []
   },
   {
@@ -417,7 +417,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 85,
+   "passed": 83,
    "failed": []
   }
  ],
@@ -428,7 +428,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "overview",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -445,7 +445,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s2",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -462,7 +462,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s4",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -479,7 +479,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s6",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -496,7 +496,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -513,7 +513,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s2",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -530,7 +530,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s4",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -547,7 +547,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s6",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -564,7 +564,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -581,7 +581,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s2",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -598,7 +598,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s4",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -615,7 +615,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s6",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -632,7 +632,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -649,7 +649,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s2",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -666,7 +666,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s4",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -683,7 +683,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s6",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -700,7 +700,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -717,7 +717,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s2",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -734,7 +734,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s4",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -751,7 +751,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s6",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -768,7 +768,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "overview",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -785,7 +785,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s2",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -802,7 +802,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s4",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -819,7 +819,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s6",
-   "rules": 66,
+   "rules": 67,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -836,7 +836,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "overview",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -854,7 +854,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "w3",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -872,7 +872,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "w8",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -890,7 +890,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -908,7 +908,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "w3",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -926,7 +926,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "w8",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -944,7 +944,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -962,7 +962,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "w3",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -980,7 +980,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "w8",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -998,7 +998,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1016,7 +1016,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "w3",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1034,7 +1034,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "w8",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1052,7 +1052,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1070,7 +1070,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "w3",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1088,7 +1088,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "w8",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1106,7 +1106,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "overview",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1124,7 +1124,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "w3",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1142,7 +1142,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "w8",
-   "rules": 70,
+   "rules": 71,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1155,6 +1155,119 @@
    "unaligned": []
   }
  ],
+ "selfTest": [
+  {
+   "name": "measured margins hold",
+   "want": true,
+   "got": "margins 56 | 56 measured, x₀ = ⌊(w − C)/2⌋ = 56, |Δ| ≤ 1 ✓",
+   "ok": true
+  },
+  {
+   "name": "row 0 (w0) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "row 1 (w1) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "row 2 (w2, w3) edges hold",
+   "want": true,
+   "got": "edges: wide lane, φ¹ guide 731 | 763 ✓",
+   "ok": true
+  },
+  {
+   "name": "row 3 (w4) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "row 4 (w5, w6) edges hold",
+   "want": true,
+   "got": "edges: wide lane, φ¹ guide 731 | 763 ✓",
+   "ok": true
+  },
+  {
+   "name": "row 5 (w7) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "row 6 (w8) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "row 7 (w9) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "row 8 (w10) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "row 9 (w11) edges hold",
+   "want": true,
+   "got": "edges on columns L | R ✓",
+   "ok": true
+  },
+  {
+   "name": "content shifted 1 px",
+   "want": false,
+   "got": "margins 57 | 55 measured, x₀ = ⌊(w − C)/2⌋ = 56, |Δ| ≤ 1 ✗",
+   "ok": true
+  },
+  {
+   "name": "content shifted 3 px",
+   "want": false,
+   "got": "margins 59 | 53 measured, x₀ = ⌊(w − C)/2⌋ = 56, |Δ| ≤ 1 ✗",
+   "ok": true
+  },
+  {
+   "name": "content shifted -2 px",
+   "want": false,
+   "got": "margins 54 | 58 measured, x₀ = ⌊(w − C)/2⌋ = 56, |Δ| ≤ 1 ✗",
+   "ok": true
+  },
+  {
+   "name": "right margin 2 px narrower",
+   "want": false,
+   "got": "margins 56 | 54 measured, x₀ = ⌊(w − C)/2⌋ = 56, |Δ| ≤ 1 ✗",
+   "ok": true
+  },
+  {
+   "name": "w2:w3 first box ends on the wide k=-1 guide, second starts on k=1",
+   "want": false,
+   "got": "✗ edges 261..551, 763..1053 not on columns or this row's lane guide",
+   "ok": true,
+   "poolPasses": true
+  },
+  {
+   "name": "w2:w3 split on the text lane's k=1 guide",
+   "want": false,
+   "got": "✗ edges 261..706, 738..1053 not on columns or this row's lane guide",
+   "ok": true,
+   "poolPasses": true
+  },
+  {
+   "name": "column row w0 ends on the text k=1 guide 706",
+   "want": false,
+   "got": "✗ edges 364..706 not on columns or this row's lane guide",
+   "ok": true,
+   "poolPasses": true
+  }
+ ],
  "sweep": {
   "file": "sweep-320-2560.webm",
   "widths": 281,
@@ -1165,7 +1278,7 @@
  "edit": {
   "file": "insert-delete.webm",
   "before": "ddb76fe3ecfe98a1",
-  "inserted": "88b5dc037a7f3f52",
+  "inserted": "b7d6ff08d085f46d",
   "after": "ddb76fe3ecfe98a1",
   "boxesBefore": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34",
   "boxesAfter": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34"

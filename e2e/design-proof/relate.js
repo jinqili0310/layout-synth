@@ -1,7 +1,8 @@
 /*
  * Design proof, part 5 (runs in the editor tab): relationships between measured boxes, split as SPEC 11 does.
  * Governed relationships are rules that pass or fail (red): sibling widths r^k within ±2% at 8+ columns, a box's
- * share of its row, tops, heights, first baselines, gutters, centred margins, edges on columns or ratio guides,
+ * share of its row, tops, heights, first baselines, gutters, measured margins, each row's edges on its own columns or
+ * its lane's ratio guide,
  * children inside their box on its line grid, heading steps on the type scale. The others are measured and shown
  * grey with the reason SPEC 11 gives (`grey: key` into REASONS); they cannot fail.
  */
@@ -98,13 +99,12 @@
     });
   }
 
-  function pageRelations(design, height) {
-    const { contentWidth: C, x0 } = design.grid;
-    const right = design.w - x0 - C;
+  function pageRelations(design, height, boxes) {
+    const C = design.grid.contentWidth;
     return {
       depth: 0, x: 0, y: 0, w: design.w, h: height,
       checks: [
-        rule(`margins ${x0} | ${right}, x₀ = ⌊(w − C)/2⌋`, x0 === Math.floor((design.w - C) / 2)),
+        dp.helpers.margins(boxes, design),
         grey(`content/page W ${C}/${design.w}`, C / design.w, 'viewport', design),
       ],
     };
@@ -128,11 +128,13 @@
       const left = row.boxes[0].x;
       const width = row.boxes[row.boxes.length - 1].x + row.boxes[row.boxes.length - 1].w - left;
       const checks = [grey(`row/content W ${width}/${C}`, width / C, 'lane', design), grey(`row/section H ${row.h}/${sec.h}`, row.h / sec.h, 'heights', design)];
+      const own = dp.helpers.rowEdges(row.boxes, design);
       if (i) {
         const shared = [...edges(row)].filter((x) => edges(rows[i - 1]).has(x)).sort((p, q) => p - q);
         checks.push(grey(`H ${row.h} : prev ${rows[i - 1].h}`, row.h / rows[i - 1].h, 'heights', design));
-        const { lefts, rights } = design.grid;
-        checks.push(rule(`edges shared with row ${i - 1}: ${shared.length ? shared.join(', ') : 'none'}; all on columns or guides`, [...edges(row)].every((x) => lefts.includes(x) || rights.includes(x))));
+        checks.push({ ...own, text: `edges shared with row ${i - 1}: ${shared.length ? shared.join(', ') : 'none'}; ${own.text}` });
+      } else {
+        checks.push(own);
       }
       return { index: row.index, depth: 2, x: left, y: row.y, w: width, h: row.h, section: sec.index, checks };
     });
@@ -243,7 +245,7 @@
     const rows = rowRelations(m.rows, secs, design);
     const siblings = m.rows.flatMap((row) => row.boxes.slice(1).map((b, i) => sibling(row.boxes[i], b, row, design, ctx)));
     const boxes = m.rows.flatMap((row) => row.boxes.map((b) => boxRelations(b, row, siblings, ctx, design)));
-    const rel = { page: pageRelations(design, height), sections: secs, rows, siblings, boxes, hierarchy: hierarchy(m.boxes, byId, design) };
+    const rel = { page: pageRelations(design, height, m.boxes), sections: secs, rows, siblings, boxes, hierarchy: hierarchy(m.boxes, byId, design) };
     const all = [rel.page, ...secs, ...rows, ...siblings, ...boxes, ...boxes.map((b) => b.children).filter(Boolean), ...boxes.flatMap((b) => (b.children ? b.children.groups : [])), rel.hierarchy].flatMap((x) => x.checks);
     const greys = all.filter((c) => c.grey);
     rel.counts = {
