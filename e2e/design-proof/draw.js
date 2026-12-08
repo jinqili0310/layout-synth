@@ -49,9 +49,13 @@
     });
   }
 
+  /** A box fails when one of its own checks fails or its row's edges (rowEdges) do. */
   function boxLabel(plane, box, design, k) {
-    const fail = box.checks.some((c) => !c.ok);
-    el(plane, `left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px;border:${2 * k}px solid ${fail ? RED : GREEN}`);
+    const edgesFail = box.edges !== undefined && !box.edges.ok;
+    const fail = edgesFail || box.checks.some((c) => !c.ok);
+    const outline = el(plane, `left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px;border:${2 * k}px solid ${fail ? RED : GREEN}`);
+    outline.dataset.dpBox = box.id;
+    outline.dataset.dpFail = String(fail);
     const label = el(plane, `left:${box.x}px;top:${box.y}px;max-width:${Math.max(box.w, 150 * k)}px;padding:${2 * k}px ${4 * k}px;background:rgba(255,255,255,.9);font:${10.5 * k}px/1.35 Inter,system-ui;color:#111`);
     const head = document.createElement('div');
     head.style.fontWeight = '600';
@@ -61,6 +65,7 @@
     if (key) line(label, key);
     const bad = box.checks.filter((c) => !c.ok && c !== key);
     bad.forEach((c) => line(label, c));
+    if (edgesFail) line(label, box.edges);
     const soft = box.checks.find((c) => c.soft === true || /≈/.test(c.text));
     if (soft && soft !== key) line(label, soft);
   }

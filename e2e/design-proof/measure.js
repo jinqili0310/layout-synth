@@ -169,12 +169,21 @@
     return { text: `✗ edges ${spans.map(([l, r]) => `${l}..${r}`).join(', ')} not on columns or this row's lane guide`, ok: false };
   }
 
-  /** SPEC 3.2: the measured outer edges of the drawn boxes; the left margin is x₀ and both margins match (±1). */
-  function margins(boxes, design) {
+  /**
+   * SPEC 3.2, 3.3: the measured outer edges of the drawn boxes against the widest lane the rows fill (the model's
+   * L and R; space beside a narrower lane is margin). With a full-lane row that is x₀ and w − x₀ − C, exactly.
+   */
+  function margins(rows, design) {
+    const boxes = rows.flat();
     const left = Math.min(...boxes.map((b) => b.x));
     const right = design.w - Math.max(...boxes.map((b) => b.x + b.w));
-    const ok = left === design.grid.x0 && Math.abs(left - right) <= 1;
-    return { text: `margins ${left} | ${right} measured, x₀ = ⌊(w − C)/2⌋ = ${design.grid.x0}, |Δ| ≤ 1 ${ok ? '✓' : '✗'}`, ok };
+    const used = rows.map((r) => laneOf({ boxes: r }, design)).filter(Boolean);
+    if (!used.length) return { text: `✗ margins ${left} | ${right} measured: no row fills a lane`, ok: false };
+    const lane = used.reduce((p, q) => (q.right - q.left > p.right - p.left ? q : p));
+    const want = [lane.left, design.w - lane.right];
+    const ok = left === want[0] && right === want[1];
+    const basis = lane.left === design.grid.x0 ? `x₀ = ${want[0]}, w − x₀ − C = ${want[1]}` : `widest lane used (${lane.name}) ${want[0]} | ${want[1]}`;
+    return { text: `margins ${left} | ${right} measured; ${basis} ${ok ? '✓' : '✗'}`, ok };
   }
 
   dp.helpers = { fmt, docBlocks, measureBox, boxChecks, rowsOf, laneOf, step, powerOf, powerName, rowEdges, margins };

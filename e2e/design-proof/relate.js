@@ -99,12 +99,12 @@
     });
   }
 
-  function pageRelations(design, height, boxes) {
+  function pageRelations(design, height, rows) {
     const C = design.grid.contentWidth;
     return {
       depth: 0, x: 0, y: 0, w: design.w, h: height,
       checks: [
-        dp.helpers.margins(boxes, design),
+        dp.helpers.margins(rows.map((r) => r.boxes), design),
         grey(`content/page W ${C}/${design.w}`, C / design.w, 'viewport', design),
       ],
     };
@@ -245,7 +245,7 @@
     const rows = rowRelations(m.rows, secs, design);
     const siblings = m.rows.flatMap((row) => row.boxes.slice(1).map((b, i) => sibling(row.boxes[i], b, row, design, ctx)));
     const boxes = m.rows.flatMap((row) => row.boxes.map((b) => boxRelations(b, row, siblings, ctx, design)));
-    const rel = { page: pageRelations(design, height, m.boxes), sections: secs, rows, siblings, boxes, hierarchy: hierarchy(m.boxes, byId, design) };
+    const rel = { page: pageRelations(design, height, m.rows), sections: secs, rows, siblings, boxes, hierarchy: hierarchy(m.boxes, byId, design) };
     const all = [rel.page, ...secs, ...rows, ...siblings, ...boxes, ...boxes.map((b) => b.children).filter(Boolean), ...boxes.flatMap((b) => (b.children ? b.children.groups : [])), rel.hierarchy].flatMap((x) => x.checks);
     const greys = all.filter((c) => c.grey);
     rel.counts = {
