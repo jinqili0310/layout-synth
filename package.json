@@ -15,7 +15,7 @@
     "layout:e2e": "node e2e/layout-01-verifier.cjs && node e2e/layout-02-search.cjs && node e2e/layout-03-piecewise.cjs && node e2e/layout-04-incremental.cjs",
     "layout:fuzz": "tsx packages/layout/scripts/fuzz/cli.ts",
     "editor:dev": "yarn workspace editor dev",
-    "editor:e2e": "node e2e/editor-smoke.cjs && node e2e/editor-view.cjs && node e2e/editor-images.cjs && node e2e/editor-text-parity.cjs && node e2e/builder-01.cjs && node e2e/builder-02.cjs && node e2e/builder-03.cjs"
+    "editor:e2e": "node e2e/editor-smoke.cjs && node e2e/editor-view.cjs && node e2e/editor-images.cjs && node e2e/editor-text-parity.cjs && node e2e/builder-01.cjs && node e2e/builder-02.cjs && node e2e/builder-03.cjs && node e2e/design-proof.cjs"
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.0",

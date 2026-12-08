@@ -1,0 +1,111 @@
+/**
+ * The design a page should follow, recomputed from the heuristic's ratio and the viewport width with the formulas
+ * of SPEC 3.1 to 3.5 and 7, without the solver: tier, grid, lanes, type and spacing scales, line heights and the
+ * image height cap. design-proof.cjs compares what the browser draws against this, and this against presets.json.
+ */
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+const DATA = join(__dirname, '..', '..', 'docs', 'layout', 'data');
+const PHI = (1 + Math.sqrt(5)) / 2;
+
+/** The ratio of each preset key (SPEC 2.1), its symbol for the annotations, and the preferred two-way split (COST). */
+const RATIOS = {
+  golden: { r: PHI, symbol: 'φ', split: [8, 5] },
+  'minor-third': { r: 6 / 5, symbol: '6:5', split: [6, 5] },
+  'major-third': { r: 5 / 4, symbol: '5:4', split: [5, 4] },
+  'perfect-fourth': { r: 4 / 3, symbol: '4:3', split: [4, 3] },
+  'augmented-fourth': { r: Math.SQRT2, symbol: '√2', split: [7, 5] },
+  'perfect-fifth': { r: 3 / 2, symbol: '3:2', split: [3, 2] },
+};
+
+/** SPEC 3.1 and 3.3: column count, width range, the per-tier targets of 3.5, and the lanes. */
+const TIERS = [
+  { columns: 4, from: 320, to: 559, margin: 16, gutter: 16, cap: 36, lanes: { text: [0, 3], wide: [0, 3], full: [0, 3] } },
+  { columns: 8, from: 560, to: 1023, margin: 32, gutter: 24, cap: 48, lanes: { text: [2, 5], wide: [1, 6], full: [0, 7] } },
+  { columns: 12, from: 1024, to: 2560, margin: 48, gutter: 32, cap: 72, lanes: { text: [3, 8], wide: [2, 9], full: [0, 11] } },
+];
+
+const roundHalfUp = (x) => Math.floor(x + 0.5);
+const ceilTo = (x, b) => Math.ceil(x / b) * b;
+
+/** SPEC 3.5: baseline, maximum content width, type scale and spacing scale of a ratio. */
+function scales(r) {
+  const b = r < 1.4 ? 4 : 8;
+  const typeScale = [0, 1, 2, 3, 4].map((k) => roundHalfUp(16 * r ** k));
+  const spacing = [];
+  for (let k = 0; spacing.length === 0 || spacing[spacing.length - 1] < 128; k++) {
+    const v = b * Math.max(1, roundHalfUp((8 * r ** k) / b));
+    if (!spacing.includes(v)) spacing.push(v);
+  }
+  return { b, maxContentWidth: r < 1.4 ? 1280 : 1440, typeScale, spacing };
+}
+
+/** SPEC 3.5: the values of one tier. */
+function tierValues(tier, s) {
+  const atLeast = (x) => s.spacing.find((v) => v >= x);
+  const atMost = (x) => s.spacing.filter((v) => v <= x).pop();
+  const headingSizes = [1, 2, 3].map((l) => {
+    const ks = [1, 2, 3, 4].filter((k) => k <= 4 - l && s.typeScale[k] <= tier.cap);
+    return s.typeScale[ks.length ? Math.max(...ks) : 1];
+  });
+  return {
+    columns: tier.columns, minWidth: tier.from, maxWidth: tier.to, margin: atLeast(tier.margin), gutter: atMost(tier.gutter),
+    rowGap: atMost(24), sectionGap: atLeast(48), textSize: 16, textLineHeight: ceilTo(24, s.b),
+    headingSizes, headingLineHeights: headingSizes.map((h) => ceilTo((6 * h) / 5, s.b)), lanes: tier.lanes,
+  };
+}
+
+function devices() {
+  return JSON.parse(readFileSync(join(DATA, 'devices.json'), 'utf8')).devices;
+}
+
+/** SPEC 7: the image height cap at `w`. */
+function imageCap(w) {
+  const heights = devices().filter((d) => d.widths[0] <= w && w <= d.widths[1]).map((d) => Math.floor((w * d.aspect[1]) / d.aspect[0]));
+  return Math.min(...heights);
+}
+
+/** SPEC 3.2 and 3.3: column edges and lane extents at `w`. */
+function grid(w, tier, values, maxContentWidth) {
+  const n = tier.columns;
+  const g = values.gutter;
+  const C = Math.min(w - 2 * values.margin, maxContentWidth);
+  const x0 = Math.floor((w - C) / 2);
+  const A = C - (n - 1) * g;
+  const L = [...Array(n).keys()].map((i) => x0 + i * g + Math.floor((i * A) / n));
+  const R = [...Array(n).keys()].map((i) => x0 + i * g + Math.floor(((i + 1) * A) / n));
+  const lanes = Object.fromEntries(Object.entries(tier.lanes).map(([name, [a, z]]) => [name, { left: L[a], right: R[z], first: a, last: z }]));
+  return { contentWidth: C, x0, L, R, lanes };
+}
+
+/** Everything the page at width `w` with preset `key` should measure as. */
+function designAt(key, w) {
+  const { r, symbol, split } = RATIOS[key];
+  const s = scales(r);
+  const tier = TIERS.find((t) => t.from <= w && w <= t.to);
+  const values = tierValues(tier, s);
+  return { key, ratio: r, symbol, split, w, ...s, tier: values, grid: grid(w, tier, values, s.maxContentWidth), imageCap: imageCap(w) };
+}
+
+/** Differences between the recomputed design and docs/layout/data/presets.json, as readable lines. */
+function presetDifferences() {
+  const { presets } = JSON.parse(readFileSync(join(DATA, 'presets.json'), 'utf8'));
+  const out = [];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const key of Object.keys(RATIOS)) {
+    const p = presets[key];
+    const s = scales(RATIOS[key].r);
+    const mine = { baseline: s.b, maxContentWidth: s.maxContentWidth, typeScale: s.typeScale, spacingScale: s.spacing, split: RATIOS[key].split };
+    if (Math.abs(p.ratio - RATIOS[key].r) > 5e-7) out.push(`${key}.ratio: SPEC ${RATIOS[key].r}, data ${p.ratio}`);
+    for (const [field, value] of Object.entries(mine)) if (!same(value, p[field])) out.push(`${key}.${field}: SPEC ${JSON.stringify(value)}, data ${JSON.stringify(p[field])}`);
+    TIERS.forEach((tier, i) => {
+      for (const [field, value] of Object.entries(tierValues(tier, s))) {
+        if (!same(value, p.tiers[i][field])) out.push(`${key}.tiers[${i}].${field}: SPEC ${JSON.stringify(value)}, data ${JSON.stringify(p.tiers[i][field])}`);
+      }
+    });
+  }
+  return out;
+}
+
+module.exports = { designAt, presetDifferences, PRESET_KEYS: Object.keys(RATIOS) };

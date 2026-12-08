@@ -67,6 +67,7 @@ yarn editor:e2e                   # Playwright: smoke, view controls, pictures a
 node e2e/builder-01.cjs           # builder shell: ruler ticks, Download, +, tab, palette, outline, Preview
 node e2e/builder-02.cjs           # composite blocks: every palette kind, chart numbers, text fit, Download
 node e2e/builder-03.cjs           # beside and resize hints, Try another layout, section colours, First steps
+node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input
 BROWSERS=chromium,webkit,firefox node e2e/editor-text-parity.cjs

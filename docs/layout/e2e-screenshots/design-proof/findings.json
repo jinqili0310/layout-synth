@@ -1,0 +1,981 @@
+{
+ "shots": [
+  {
+   "file": "sample-golden-390.png",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 99,
+   "failed": []
+  },
+  {
+   "file": "sample-golden-820.png",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 820,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 92,
+   "failed": []
+  },
+  {
+   "file": "sample-golden-1023.png",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 1023,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-golden-1315.png",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-golden-1920.png",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 1920,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 98,
+   "failed": []
+  },
+  {
+   "file": "sample-minor-third-390.png",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 99,
+   "failed": []
+  },
+  {
+   "file": "sample-minor-third-820.png",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 820,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 92,
+   "failed": []
+  },
+  {
+   "file": "sample-minor-third-1023.png",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 1023,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 98,
+   "failed": []
+  },
+  {
+   "file": "sample-minor-third-1315.png",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-minor-third-1920.png",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 1920,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-major-third-390.png",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 100,
+   "failed": []
+  },
+  {
+   "file": "sample-major-third-820.png",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 820,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 92,
+   "failed": []
+  },
+  {
+   "file": "sample-major-third-1023.png",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 1023,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 99,
+   "failed": []
+  },
+  {
+   "file": "sample-major-third-1315.png",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 98,
+   "failed": []
+  },
+  {
+   "file": "sample-major-third-1920.png",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 1920,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 98,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fourth-390.png",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 99,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fourth-820.png",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 820,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 92,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fourth-1023.png",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 1023,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 98,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fourth-1315.png",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fourth-1920.png",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 1920,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-augmented-fourth-390.png",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 99,
+   "failed": []
+  },
+  {
+   "file": "sample-augmented-fourth-820.png",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 820,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 92,
+   "failed": []
+  },
+  {
+   "file": "sample-augmented-fourth-1023.png",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 1023,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-augmented-fourth-1315.png",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-augmented-fourth-1920.png",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 1920,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 98,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fifth-390.png",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 99,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fifth-820.png",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 820,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 92,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fifth-1023.png",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 1023,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fifth-1315.png",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 97,
+   "failed": []
+  },
+  {
+   "file": "sample-perfect-fifth-1920.png",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 1920,
+   "verifier": "0 violations at every width",
+   "blocks": "13/13",
+   "passed": 98,
+   "failed": []
+  },
+  {
+   "file": "website-golden-390.png",
+   "page": "website",
+   "heuristic": "golden",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 86,
+   "failed": []
+  },
+  {
+   "file": "website-golden-1315.png",
+   "page": "website",
+   "heuristic": "golden",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 84,
+   "failed": []
+  },
+  {
+   "file": "website-minor-third-390.png",
+   "page": "website",
+   "heuristic": "minor-third",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 86,
+   "failed": []
+  },
+  {
+   "file": "website-minor-third-1315.png",
+   "page": "website",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 84,
+   "failed": []
+  },
+  {
+   "file": "website-major-third-390.png",
+   "page": "website",
+   "heuristic": "major-third",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 86,
+   "failed": []
+  },
+  {
+   "file": "website-major-third-1315.png",
+   "page": "website",
+   "heuristic": "major-third",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 84,
+   "failed": []
+  },
+  {
+   "file": "website-perfect-fourth-390.png",
+   "page": "website",
+   "heuristic": "perfect-fourth",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 86,
+   "failed": []
+  },
+  {
+   "file": "website-perfect-fourth-1315.png",
+   "page": "website",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 84,
+   "failed": []
+  },
+  {
+   "file": "website-augmented-fourth-390.png",
+   "page": "website",
+   "heuristic": "augmented-fourth",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 86,
+   "failed": []
+  },
+  {
+   "file": "website-augmented-fourth-1315.png",
+   "page": "website",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 84,
+   "failed": []
+  },
+  {
+   "file": "website-perfect-fifth-390.png",
+   "page": "website",
+   "heuristic": "perfect-fifth",
+   "width": 390,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 86,
+   "failed": []
+  },
+  {
+   "file": "website-perfect-fifth-1315.png",
+   "page": "website",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "verifier": "0 violations at every width",
+   "blocks": "12/12",
+   "passed": 84,
+   "failed": []
+  }
+ ],
+ "relations": [
+  {
+   "file": "rel-sample-golden-overview.jpg",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-golden-s2.jpg",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 1315,
+   "focus": "s2",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-golden-s4.jpg",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 1315,
+   "focus": "s4",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-golden-s6.jpg",
+   "page": "sample",
+   "heuristic": "golden",
+   "width": 1315,
+   "focus": "s6",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-minor-third-overview.jpg",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 47,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-minor-third-s2.jpg",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "focus": "s2",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 47,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-minor-third-s4.jpg",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "focus": "s4",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 47,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-minor-third-s6.jpg",
+   "page": "sample",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "focus": "s6",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 47,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-major-third-overview.jpg",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 33,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-major-third-s2.jpg",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 1315,
+   "focus": "s2",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 33,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-major-third-s4.jpg",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 1315,
+   "focus": "s4",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 33,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-major-third-s6.jpg",
+   "page": "sample",
+   "heuristic": "major-third",
+   "width": 1315,
+   "focus": "s6",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 33,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fourth-overview.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 34,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fourth-s2.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "focus": "s2",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 34,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fourth-s4.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "focus": "s4",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 34,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fourth-s6.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "focus": "s6",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 34,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-augmented-fourth-overview.jpg",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-augmented-fourth-s2.jpg",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "focus": "s2",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-augmented-fourth-s4.jpg",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "focus": "s4",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-augmented-fourth-s6.jpg",
+   "page": "sample",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "focus": "s6",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fifth-overview.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fifth-s2.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "focus": "s2",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fifth-s4.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "focus": "s4",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-sample-perfect-fifth-s6.jpg",
+   "page": "sample",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "focus": "s6",
+   "rules": 60,
+   "ruleFails": [],
+   "ratios": 82,
+   "ratioMatches": 36,
+   "unaligned": []
+  },
+  {
+   "file": "rel-website-golden-overview.jpg",
+   "page": "website",
+   "heuristic": "golden",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 38,
+   "unaligned": [
+    "w5:w6 first baselines 594 ≠ 635 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-golden-w3.jpg",
+   "page": "website",
+   "heuristic": "golden",
+   "width": 1315,
+   "focus": "w3",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 38,
+   "unaligned": [
+    "w5:w6 first baselines 594 ≠ 635 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-golden-w8.jpg",
+   "page": "website",
+   "heuristic": "golden",
+   "width": 1315,
+   "focus": "w8",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 38,
+   "unaligned": [
+    "w5:w6 first baselines 594 ≠ 635 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-minor-third-overview.jpg",
+   "page": "website",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 48,
+   "unaligned": [
+    "w5:w6 first baselines 534 ≠ 575 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-minor-third-w3.jpg",
+   "page": "website",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "focus": "w3",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 48,
+   "unaligned": [
+    "w5:w6 first baselines 534 ≠ 575 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-minor-third-w8.jpg",
+   "page": "website",
+   "heuristic": "minor-third",
+   "width": 1315,
+   "focus": "w8",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 48,
+   "unaligned": [
+    "w5:w6 first baselines 534 ≠ 575 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-major-third-overview.jpg",
+   "page": "website",
+   "heuristic": "major-third",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 40,
+   "unaligned": [
+    "w5:w6 first baselines 538 ≠ 579 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-major-third-w3.jpg",
+   "page": "website",
+   "heuristic": "major-third",
+   "width": 1315,
+   "focus": "w3",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 40,
+   "unaligned": [
+    "w5:w6 first baselines 538 ≠ 579 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-major-third-w8.jpg",
+   "page": "website",
+   "heuristic": "major-third",
+   "width": 1315,
+   "focus": "w8",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 40,
+   "unaligned": [
+    "w5:w6 first baselines 538 ≠ 579 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-perfect-fourth-overview.jpg",
+   "page": "website",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 44,
+   "unaligned": [
+    "w5:w6 first baselines 558 ≠ 599 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-perfect-fourth-w3.jpg",
+   "page": "website",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "focus": "w3",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 44,
+   "unaligned": [
+    "w5:w6 first baselines 558 ≠ 599 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-perfect-fourth-w8.jpg",
+   "page": "website",
+   "heuristic": "perfect-fourth",
+   "width": 1315,
+   "focus": "w8",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 44,
+   "unaligned": [
+    "w5:w6 first baselines 558 ≠ 599 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-augmented-fourth-overview.jpg",
+   "page": "website",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 48,
+   "unaligned": [
+    "w5:w6 first baselines 554 ≠ 595 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-augmented-fourth-w3.jpg",
+   "page": "website",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "focus": "w3",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 48,
+   "unaligned": [
+    "w5:w6 first baselines 554 ≠ 595 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-augmented-fourth-w8.jpg",
+   "page": "website",
+   "heuristic": "augmented-fourth",
+   "width": 1315,
+   "focus": "w8",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 48,
+   "unaligned": [
+    "w5:w6 first baselines 554 ≠ 595 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-perfect-fifth-overview.jpg",
+   "page": "website",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "focus": "overview",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 46,
+   "unaligned": [
+    "w5:w6 first baselines 586 ≠ 627 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-perfect-fifth-w3.jpg",
+   "page": "website",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "focus": "w3",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 46,
+   "unaligned": [
+    "w5:w6 first baselines 586 ≠ 627 (Δ 41) ✗"
+   ]
+  },
+  {
+   "file": "rel-website-perfect-fifth-w8.jpg",
+   "page": "website",
+   "heuristic": "perfect-fifth",
+   "width": 1315,
+   "focus": "w8",
+   "rules": 68,
+   "ruleFails": [],
+   "ratios": 134,
+   "ratioMatches": 46,
+   "unaligned": [
+    "w5:w6 first baselines 586 ≠ 627 (Δ 41) ✗"
+   ]
+  }
+ ],
+ "sweep": {
+  "file": "sweep-320-2560.webm",
+  "widths": 281,
+  "changes": 70,
+  "ticks": 180,
+  "failures": []
+ },
+ "edit": {
+  "file": "insert-delete.webm",
+  "before": "744dd89fa649da3a",
+  "inserted": "5f42c740c57ad6f1",
+  "after": "744dd89fa649da3a",
+  "boxesBefore": "dea867a3bb4d4420-cb42a308b67b0f3b-fc18e1f110ace2d9-ad730b49b777b52c",
+  "boxesAfter": "dea867a3bb4d4420-cb42a308b67b0f3b-fc18e1f110ace2d9-ad730b49b777b52c"
+ }
+}
