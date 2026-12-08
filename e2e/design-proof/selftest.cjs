@@ -11,26 +11,74 @@ const { setWidth, openPage, useHeuristic, setPanels, inject } = require('./brows
 
 const WIDTH = 1315;
 
-/** Runs in the tab: the cases, each { name, want, got, ok, poolPasses }. */
+/**
+ * Runs in the tab: margins() with its right-hand comparison mutated (|right − want| ≤ tol; Infinity drops it).
+ * Only a guard: the verdicts come from the real margins(); tol 0 must agree with it on every case.
+ */
+function marginMutant(rows, d, tol) {
+  const { laneOf } = window.__dp.helpers;
+  const boxes = rows.flat();
+  const left = Math.min(...boxes.map((b) => b.x));
+  const right = d.w - Math.max(...boxes.map((b) => b.x + b.w));
+  const used = rows.map((r) => laneOf({ boxes: r }, d)).filter(Boolean);
+  if (!used.length) return false;
+  const lane = used.reduce((p, q) => (q.right - q.left > p.right - p.left ? q : p));
+  return left === lane.left && Math.abs(right - (d.w - lane.right)) <= tol;
+}
+
+/** Runs in the tab: adds one margin case with the mutant verdicts beside the real one. */
+function addMargin(d, add, name, list, want, kind) {
+  const check = window.__dp.helpers.margins(list, d);
+  const guard = { exact: marginMutant(list, d, 0), tol1: marginMutant(list, d, 1), noRight: marginMutant(list, d, Infinity) };
+  add(name, check, want, undefined, { kind, held: check.ok, guard });
+}
+
+/**
+ * Runs in the tab: right-only failures. One row keeps filling the widest lane, so the left edge and the lane still
+ * match; the last box of another row ends 1 px past the lane's right edge. Narrowing it instead cannot move the
+ * right margin (the intact row still reaches the lane edge), so margins hold and that row's edges turn red.
+ */
+function rightOnlyCases(d, list, label, add) {
+  const { laneOf, rowEdges } = window.__dp.helpers;
+  const lanes = list.map((r) => laneOf({ boxes: r }, d));
+  const widest = lanes.filter(Boolean).reduce((p, q) => (q.right - q.left > p.right - p.left ? q : p));
+  const onWidest = (l) => l && l.left === widest.left && l.right === widest.right;
+  const keep = lanes.findIndex(onWidest);
+  const same = lanes.findIndex((l, i) => i !== keep && onWidest(l));
+  const other = same >= 0 ? same : lanes.findIndex((l, i) => i !== keep);
+  const last = list[other][list[other].length - 1];
+  const withLast = (w) => list.map((r, i) => (i === other ? [...r.slice(0, -1), { ...last, w }] : r));
+  const kept = list[keep].map((b) => b.id).join(':');
+  const past = widest.right + 1 - last.x;
+  addMargin(d, add, `${label}: ${last.id} ends 1 px past the ${widest.name} lane (${last.x + last.w} → ${widest.right + 1}); ${kept} still fills it`, withLast(past), false, 'right-only');
+  if (same < 0) return;
+  const narrowed = withLast(last.w - 1);
+  addMargin(d, add, `${label}: ${last.id} 1 px narrower; ${kept} still fills the ${widest.name} lane, so margins hold`, narrowed, true, 'right-unreachable');
+  add(`${label}: ${last.id} 1 px narrower: its row's edges`, rowEdges(narrowed[other], d), false);
+}
+
 /** Runs in the tab: the margin cases, including pages with no full-lane row (SPEC 3.3: beside a lane is margin). */
 function marginCases(d, rows, add) {
-  const { margins, laneOf } = window.__dp.helpers;
+  const { laneOf } = window.__dp.helpers;
   const shift = (list, dx) => list.map((r) => r.map((b) => ({ ...b, x: b.x + dx })));
-  const widen = (list, dw) => {
+  const moveFarEdge = (list, dw) => {
     const far = Math.max(...list.flat().map((b) => b.x + b.w));
     return list.map((r) => r.map((b) => (b.x + b.w === far ? { ...b, w: b.w + dw } : b)));
   };
-  add('measured margins hold', margins(rows, d), true);
-  for (const dx of [1, 3, -2]) add(`content shifted ${dx} px`, margins(shift(rows, dx), d), false);
-  add('right margin 1 px narrower', margins(widen(rows, 1), d), false);
-  add('right margin 1 px wider', margins(widen(rows, -1), d), false);
+  const margin = (name, list, want, kind) => addMargin(d, add, name, list, want, kind);
+  margin('measured margins hold', rows, true, 'hold');
+  for (const dx of [1, 3, -2]) margin(`content shifted ${dx} px`, shift(rows, dx), false, 'shift');
+  margin('every box on the far edge 1 px wider (its lane no longer matches)', moveFarEdge(rows, 1), false, 'lane-lost');
+  margin('every box on the far edge 1 px narrower (its lane no longer matches)', moveFarEdge(rows, -1), false, 'lane-lost');
+  rightOnlyCases(d, rows, 'whole page', add);
   const lane = (r) => (laneOf({ boxes: r }, d) || { name: '' }).name;
   const subsets = [['no full-lane row', rows.filter((r) => lane(r) && !lane(r).includes('full'))], ['text-lane rows only', rows.filter((r) => lane(r).includes('text'))]];
   for (const [name, list] of subsets) {
     if (!list.length) throw new Error(`self-test page has no rows for "${name}"`);
-    add(`${name} (${list.length} rows): margins hold`, margins(list, d), true);
-    add(`${name}: shifted 1 px`, margins(shift(list, 1), d), false);
-    add(`${name}: right margin 1 px narrower`, margins(widen(list, 1), d), false);
+    margin(`${name} (${list.length} rows): margins hold`, list, true, 'hold');
+    margin(`${name}: shifted 1 px`, shift(list, 1), false, 'shift');
+    margin(`${name}: far edge 1 px wider (its lane no longer matches)`, moveFarEdge(list, 1), false, 'lane-lost');
+    rightOnlyCases(d, list, name, add);
   }
 }
 
@@ -43,7 +91,7 @@ function cases(d) {
   const rights = [...d.grid.R, ...d.grid.guides.map((g) => g.right)];
   const pool = (row) => row.every((b) => lefts.includes(b.x) && rights.includes(b.x + b.w));
   const out = [];
-  const add = (name, check, want, row) => out.push({ name, want, got: check.text, ok: check.ok === want, poolPasses: row ? pool(row) : undefined });
+  const add = (name, check, want, row, extra) => out.push({ name, want, got: check.text, ok: check.ok === want, poolPasses: row ? pool(row) : undefined, ...extra });
   rows.forEach((r, i) => add(`row ${i} (${r.map((b) => b.id).join(', ')}) edges hold`, rowEdges(r, d), true));
   marginCases(d, rows, add);
   const split = rows.find((r) => r.length === 2 && / guide /.test(rowEdges(r, d).text));
@@ -93,6 +141,18 @@ function drawEntry(r) {
   return { name: `box ${r.id} shifted 3 px in the DOM is drawn red`, want: false, got, ok };
 }
 
+/**
+ * The mutation guard over the margin cases: the tol-0 mutant agrees with margins() everywhere, and each right-only
+ * case is red under margins() but holds under both a ±1 px right tolerance and no right comparison at all.
+ */
+function guardProblems(out) {
+  const margin = out.filter((c) => c.guard);
+  const drift = margin.filter((c) => c.guard.exact !== c.held).map((c) => `${c.name}: the tol-0 mutant disagrees with margins()`);
+  const right = margin.filter((c) => c.kind === 'right-only');
+  const blind = right.filter((c) => c.held || !c.guard.tol1 || !c.guard.noRight).map((c) => `${c.name}: not a right-only failure (${c.got})`);
+  return [...drift, ...blind, ...(right.length ? [] : ['no right-only margin case'])];
+}
+
 /** Opens the website page, runs the cases and fails if any rule does not hold or does not turn red. */
 async function selfTest(browser, url) {
   const { context, page, errors } = await openTab(browser, `${url}/?all=1`, { width: 2000, height: 1000 });
@@ -103,12 +163,15 @@ async function selfTest(browser, url) {
     await setWidth(page, WIDTH);
     await inject(page);
     await page.evaluate(() => document.fonts.ready);
-    await page.addScriptTag({ content: `(() => { ${marginCases}\n${cases}\n${drawCase}\nwindow.__dpSelf = { cases, drawCase }; })();` });
+    const fns = [marginMutant, addMargin, rightOnlyCases, marginCases, cases, drawCase].join('\n');
+    await page.addScriptTag({ content: `(() => { ${fns}\nwindow.__dpSelf = { cases, drawCase }; })();` });
     const design = designAt('golden', WIDTH);
     const out = await page.evaluate((d) => window.__dpSelf.cases(d), design);
     out.push(drawEntry(await page.evaluate((d) => window.__dpSelf.drawCase(d), design)));
     const bad = out.filter((c) => !c.ok || c.poolPasses === false);
     expect(bad.length === 0, bad.map((c) => `${c.name}: want ${c.want ? 'hold' : 'red'}, got ${c.got}${c.poolPasses === false ? ' (old rule also failed it)' : ''}`).join('\n'));
+    const guard = guardProblems(out);
+    expect(guard.length === 0, guard.join('\n'));
     expect(errors.length === 0, errors.join('\n'));
     return out;
   } finally {

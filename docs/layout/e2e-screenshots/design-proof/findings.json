@@ -1220,72 +1220,233 @@
    "name": "measured margins hold",
    "want": true,
    "got": "margins 56 | 56 measured; x₀ = 56, w − x₀ − C = 56 ✓",
-   "ok": true
+   "ok": true,
+   "kind": "hold",
+   "held": true,
+   "guard": {
+    "exact": true,
+    "tol1": true,
+    "noRight": true
+   }
   },
   {
    "name": "content shifted 1 px",
    "want": false,
    "got": "✗ margins 57 | 55 measured: no row fills a lane",
-   "ok": true
+   "ok": true,
+   "kind": "shift",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
   },
   {
    "name": "content shifted 3 px",
    "want": false,
    "got": "✗ margins 59 | 53 measured: no row fills a lane",
-   "ok": true
+   "ok": true,
+   "kind": "shift",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
   },
   {
    "name": "content shifted -2 px",
    "want": false,
    "got": "✗ margins 54 | 58 measured: no row fills a lane",
-   "ok": true
+   "ok": true,
+   "kind": "shift",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
   },
   {
-   "name": "right margin 1 px narrower",
+   "name": "every box on the far edge 1 px wider (its lane no longer matches)",
    "want": false,
    "got": "margins 56 | 55 measured; widest lane used (wide) 261 | 262 ✗",
-   "ok": true
+   "ok": true,
+   "kind": "lane-lost",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
   },
   {
-   "name": "right margin 1 px wider",
+   "name": "every box on the far edge 1 px narrower (its lane no longer matches)",
    "want": false,
    "got": "margins 56 | 57 measured; widest lane used (wide) 261 | 262 ✗",
-   "ok": true
+   "ok": true,
+   "kind": "lane-lost",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
+  },
+  {
+   "name": "whole page: w0 ends 1 px past the full lane (950 → 1260); w1 still fills it",
+   "want": false,
+   "got": "margins 56 | 55 measured; x₀ = 56, w − x₀ − C = 56 ✗",
+   "ok": true,
+   "kind": "right-only",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": true,
+    "noRight": true
+   }
   },
   {
    "name": "no full-lane row (9 rows): margins hold",
    "want": true,
    "got": "margins 261 | 262 measured; widest lane used (wide) 261 | 262 ✓",
-   "ok": true
+   "ok": true,
+   "kind": "hold",
+   "held": true,
+   "guard": {
+    "exact": true,
+    "tol1": true,
+    "noRight": true
+   }
   },
   {
    "name": "no full-lane row: shifted 1 px",
    "want": false,
    "got": "✗ margins 262 | 261 measured: no row fills a lane",
-   "ok": true
+   "ok": true,
+   "kind": "shift",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
   },
   {
-   "name": "no full-lane row: right margin 1 px narrower",
+   "name": "no full-lane row: far edge 1 px wider (its lane no longer matches)",
    "want": false,
    "got": "margins 261 | 261 measured; widest lane used (text) 364 | 365 ✗",
+   "ok": true,
+   "kind": "lane-lost",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
+  },
+  {
+   "name": "no full-lane row: w6 ends 1 px past the wide lane (1053 → 1054); w2:w3 still fills it",
+   "want": false,
+   "got": "margins 261 | 261 measured; widest lane used (wide) 261 | 262 ✗",
+   "ok": true,
+   "kind": "right-only",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": true,
+    "noRight": true
+   }
+  },
+  {
+   "name": "no full-lane row: w6 1 px narrower; w2:w3 still fills the wide lane, so margins hold",
+   "want": true,
+   "got": "margins 261 | 262 measured; widest lane used (wide) 261 | 262 ✓",
+   "ok": true,
+   "kind": "right-unreachable",
+   "held": true,
+   "guard": {
+    "exact": true,
+    "tol1": true,
+    "noRight": true
+   }
+  },
+  {
+   "name": "no full-lane row: w6 1 px narrower: its row's edges",
+   "want": false,
+   "got": "✗ edges 261..731, 763..1052 not on columns or this row's lane guide",
    "ok": true
   },
   {
    "name": "text-lane rows only (7 rows): margins hold",
    "want": true,
    "got": "margins 364 | 365 measured; widest lane used (text) 364 | 365 ✓",
-   "ok": true
+   "ok": true,
+   "kind": "hold",
+   "held": true,
+   "guard": {
+    "exact": true,
+    "tol1": true,
+    "noRight": true
+   }
   },
   {
    "name": "text-lane rows only: shifted 1 px",
    "want": false,
    "got": "✗ margins 365 | 364 measured: no row fills a lane",
-   "ok": true
+   "ok": true,
+   "kind": "shift",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
   },
   {
-   "name": "text-lane rows only: right margin 1 px narrower",
+   "name": "text-lane rows only: far edge 1 px wider (its lane no longer matches)",
    "want": false,
    "got": "✗ margins 364 | 364 measured: no row fills a lane",
+   "ok": true,
+   "kind": "lane-lost",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": false,
+    "noRight": false
+   }
+  },
+  {
+   "name": "text-lane rows only: w4 ends 1 px past the text lane (950 → 951); w0 still fills it",
+   "want": false,
+   "got": "margins 364 | 364 measured; widest lane used (text) 364 | 365 ✗",
+   "ok": true,
+   "kind": "right-only",
+   "held": false,
+   "guard": {
+    "exact": false,
+    "tol1": true,
+    "noRight": true
+   }
+  },
+  {
+   "name": "text-lane rows only: w4 1 px narrower; w0 still fills the text lane, so margins hold",
+   "want": true,
+   "got": "margins 364 | 365 measured; widest lane used (text) 364 | 365 ✓",
+   "ok": true,
+   "kind": "right-unreachable",
+   "held": true,
+   "guard": {
+    "exact": true,
+    "tol1": true,
+    "noRight": true
+   }
+  },
+  {
+   "name": "text-lane rows only: w4 1 px narrower: its row's edges",
+   "want": false,
+   "got": "✗ edges 364..949 not on columns or this row's lane guide",
    "ok": true
   },
   {
@@ -1326,7 +1487,7 @@
  "edit": {
   "file": "insert-delete.webm",
   "before": "ddb76fe3ecfe98a1",
-  "inserted": "c8a32eee3a304da1",
+  "inserted": "a2140dd713ce1307",
   "after": "ddb76fe3ecfe98a1",
   "boxesBefore": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34",
   "boxesAfter": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34"
