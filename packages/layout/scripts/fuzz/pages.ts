@@ -1,12 +1,14 @@
 /**
- * Seeded random pages over the whole input space SPEC 2.4 allows: any block count up to the limit, all three
- * kinds, heading levels 1 to 3, text from one word to the character limit (with words up to the width limit),
+ * Seeded random pages over the whole input space SPEC 2.4 allows: any block count up to the limit, every
+ * kind (composites come from composites.ts), heading levels 1 to 3, text from one word to the character limit
+ * (with words up to the width limit),
  * images across the allowed aspect range and crop tolerances (including portrait images that only just crop
  * to square), optional min and max widths, both heuristics and every ratio, and pages from no headings to
  * many. Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
 import { validatePage, wordAdvance, type Block, type Heuristic, type LayoutPage } from '../../src/index';
+import { randomComposite } from './composites';
 
 export type Random = () => number;
 
@@ -103,10 +105,15 @@ function image(next: Random, id: string, boundShare: number): Block {
   return { id, kind: 'image', src: `https://img.example/${id}.jpg`, aspect: [an, ad], ...tolerance, ...bounds(next, boundShare) };
 }
 
-/** Block mix of a page: the probability that a block is a heading (0: one long section) or an image, and has bounds. */
+/**
+ * Block mix of a page: the probability that a block is a heading (0: one long section), an image or a
+ * composite (SPEC 2.5), and that a text or image has bounds.
+ */
 export interface BlockMix {
   headings: number;
   images: number;
+  /** 0 when absent. */
+  composites?: number;
   bounds: number;
 }
 
@@ -121,6 +128,7 @@ export function randomBlock(next: Random, id: string, mix: BlockMix): Block {
     return { id, kind: 'heading', level: int(next, 1, 3), text: words(next, int(next, 1, 14), LIMITS.heading.maxChars, LIMITS.heading.maxWordEm) };
   }
   if (roll < mix.headings + mix.images) return image(next, id, mix.bounds);
+  if (roll < mix.headings + mix.images + (mix.composites ?? 0)) return randomComposite(next, id);
   return { id, kind: 'text', text: words(next, textLength(next), LIMITS.text.maxChars, LIMITS.text.maxWordEm), ...bounds(next, mix.bounds) };
 }
 
@@ -129,6 +137,7 @@ export function randomMix(next: Random): BlockMix {
     headings: pick(next, [0, 0.01, 0.05, 0.1, 0.3]),
     images: pick(next, [0.05, 0.25, 0.4, 0.6]),
     bounds: pick(next, [0, 0.1, 0.3]),
+    composites: pick(next, [0, 0.1, 0.25, 0.5]),
   };
 }
 

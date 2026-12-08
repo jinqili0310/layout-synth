@@ -12,6 +12,7 @@ export interface ToolsMenuProps {
   outlines: boolean;
   verify: VerifyState;
   onSample(): void;
+  onWebsite(): void;
   onRandom(blocks: number, seed: number): void;
   onDevice(id: string | undefined): void;
   onOutlines(on: boolean): void;
@@ -75,6 +76,7 @@ export function ToolsMenu(props: ToolsMenuProps) {
         <div className="menu" role="dialog" aria-label="Tools" data-testid="tools-menu">
           <div className="menu-title">Pages</div>
           <button type="button" className="btn" data-testid="sample-page" onClick={props.onSample}>Sample page</button>
+          <button type="button" className="btn" data-testid="website-page" onClick={props.onWebsite}>Website sample</button>
           <RandomPage onRandom={props.onRandom} />
           <div className="menu-title">View</div>
           <select className="input" aria-label="Device" data-testid="device" value={props.deviceId ?? ''} onChange={(e) => props.onDevice(e.target.value || undefined)}>

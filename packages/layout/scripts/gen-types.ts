@@ -24,7 +24,7 @@ export async function generateTypes(): Promise<string> {
   for (const name of SCHEMAS) {
     const schema = readSchema(name);
     const title = typeof schema.title === 'string' ? schema.title : name;
-    parts.push(await compile(schema, title, { bannerComment: '', additionalProperties: false, cwd: fileURLToPath(SCHEMA_DIR) }));
+    parts.push(await compile(schema, title, { bannerComment: '', additionalProperties: false, maxItems: 1, cwd: fileURLToPath(SCHEMA_DIR) }));
   }
   return `${BANNER}\n\n${parts.join('\n').trim()}\n`;
 }

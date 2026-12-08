@@ -5,6 +5,7 @@
  */
 import type { Block, Heuristic } from '@layout-synth/layout';
 import { HEURISTICS, randomBlock, randomMix, seededRandom, type BlockMix } from '@layout-synth/layout/fuzz';
+import type { DocComposite } from './compositeDoc';
 import type { DocBlock, EditorDoc } from './doc';
 
 function hueOf(seed: string): number {
@@ -31,6 +32,7 @@ export function placeholderImage(seed: string, [an, ad]: readonly [number, numbe
 function toDocBlock(block: Block): DocBlock {
   if (block.kind === 'heading') return { id: block.id, kind: 'heading', level: block.level === 1 ? 1 : block.level === 2 ? 2 : 3, text: block.text };
   if (block.kind === 'image') return { ...block, src: placeholderImage(block.id, block.aspect) };
+  if (block.kind !== 'text') return block as DocComposite;
   return block;
 }
 
@@ -76,4 +78,31 @@ function sampleBlocks(): DocBlock[] {
 
 export function sampleDoc(id: string): EditorDoc {
   return { id, title: 'Sample page', heuristic: { kind: 'golden' }, blocks: sampleBlocks() };
+}
+
+function websiteBlocks(): DocBlock[] {
+  const parts: DocComposite[] = [
+    { id: 'w0', kind: 'menu', brand: 'Corner Bakery', links: ['Home', 'Menu', 'Prices', 'Contact'] },
+    { id: 'w3', kind: 'list', style: 'numbered', items: ['Order before noon', 'We bake it overnight', 'Pick it up at eight'] },
+    { id: 'w4', kind: 'chart', title: 'Visitors this week', bars: [['Mon', 120], ['Tue', 180], ['Wed', 150], ['Thu', 210], ['Fri', 260], ['Sat', 320], ['Sun', 240]].map(([label, value]) => ({ label: String(label), value: Number(value) })) },
+    { id: 'w5', kind: 'rating', question: 'How was it?' },
+    { id: 'w6', kind: 'number', value: '120', label: 'Loaves baked every morning' },
+    { id: 'w7', kind: 'card', title: 'Sourdough', text: 'Three days of slow rising for a crust that crackles.' },
+    { id: 'w8', kind: 'price', plan: 'Bread club', amount: '$12', period: 'per week', features: ['Two loaves a week', 'Free delivery'] },
+    { id: 'w9', kind: 'steps', steps: ['About you', 'What you need', 'Check and send'] },
+    { id: 'w10', kind: 'form', title: 'Get in touch', fields: ['Name', 'Email', 'Message'], submit: 'Send' },
+    { id: 'w11', kind: 'footer', text: '(c) 2026 Corner Bakery. Baked fresh daily.', links: ['Privacy', 'Terms', 'Contact'] },
+  ];
+  const [menu, ...rest] = parts;
+  return [
+    ...(menu ? [menu] : []),
+    { id: 'w1', kind: 'heading', level: 1, text: 'Fresh bread, every morning' },
+    { id: 'w2', kind: 'text', text: 'A small bakery on the corner. Order online, and your bread is waiting when you wake up.' },
+    ...rest,
+  ];
+}
+
+/** A small website with the composite blocks (menu bar, list, chart, rating, number, card, price, forms, footer). */
+export function websiteDoc(id: string): EditorDoc {
+  return { id, title: 'Website sample', heuristic: { kind: 'golden' }, blocks: websiteBlocks() };
 }

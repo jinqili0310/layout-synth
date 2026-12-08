@@ -28,7 +28,7 @@ export interface Placement {
 
 function lineHeightOf(block: Block | undefined, frame: WidthFrame): number | undefined {
   if (!block || block.kind === 'image') return undefined;
-  if (block.kind === 'text') return frame.tier.textLineHeight;
+  if (block.kind !== 'heading') return frame.tier.textLineHeight;
   return frame.tier.headingLineHeights[block.level - 1] ?? frame.tier.textLineHeight;
 }
 

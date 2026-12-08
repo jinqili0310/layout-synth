@@ -9,7 +9,7 @@ import { setHeuristic } from '../model/edits';
 import { insertionHint, insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
-import { randomDoc, sampleDoc } from '../model/samples';
+import { randomDoc, sampleDoc, websiteDoc } from '../model/samples';
 import { AddTab } from './AddTab';
 import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
@@ -32,6 +32,7 @@ import { useVerify } from './useVerify';
 import { useView } from './useView';
 
 const storage = browserStorage();
+const TYPED_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['text', 'h1', 'h2', 'h3']);
 
 interface Panels {
   left: boolean;
@@ -103,7 +104,7 @@ export function App() {
   const selected = doc.blocks.find((b) => b.id === editing.selectedId);
   const addBlock = (kind: AddKind, slot?: number): void => {
     editing.edits.add(kind, slot);
-    if (kind === 'image') ui.showTab('block');
+    if (!TYPED_KINDS.has(kind) && kind !== 'divider') ui.showTab('block');
   };
   const { panels } = ui;
 
@@ -113,6 +114,7 @@ export function App() {
         <ToolsMenu
           title={doc.title} deviceId={view.deviceId} outlines={view.outlines} verify={verify}
           onSample={() => docs.create({ ...sampleDoc(newId('p')) })}
+          onWebsite={() => docs.create(websiteDoc(newId('p')))}
           onRandom={(n, seed) => docs.create(randomDoc(newId('p'), { seed, blocks: n }))}
           onDevice={(id) => { view.setFit(false); view.setDevice(id); }}
           onOutlines={view.setOutlines} onVerify={runVerify} onDelete={() => docs.remove(doc.id)}

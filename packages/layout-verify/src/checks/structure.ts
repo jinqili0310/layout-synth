@@ -36,11 +36,11 @@ export function checkOrder(rows: readonly Row[], order: string[]): Finding[] {
   return [];
 }
 
-/** Font size SPEC 3.4 assigns a block, or undefined for images. */
+/** Font size SPEC 3.4 assigns a block (text and composite blocks take textSize), or undefined for images. */
 export function expectedFontSize(block: Block, tier: Tier): number | undefined {
-  if (block.kind === 'text') return tier.textSize;
+  if (block.kind === 'image') return undefined;
   if (block.kind === 'heading') return tier.headingSizes[block.level - 1];
-  return undefined;
+  return tier.textSize;
 }
 
 function checkColumns(row: Row, n: number, out: Finding[]): boolean {

@@ -1,0 +1,112 @@
+/** Input rules of the composite blocks (SPEC 2.4 and 2.5): each kind's fields, counts, lengths and widths. */
+import { LIMITS, UNITS_PER_EM, pair } from './data';
+import { measureText, wordAdvance } from './text';
+
+type Record_ = Record<string, unknown>;
+
+type FieldRule =
+  | { type: 'words'; chars: number; optional?: boolean }
+  | { type: 'label' }
+  | { type: 'display' }
+  | { type: 'words[]'; count: readonly number[]; chars: number }
+  | { type: 'label[]'; count: readonly number[] }
+  | { type: 'style' }
+  | { type: 'bars'; count: readonly number[] };
+
+const C = LIMITS.composite;
+const K = C.kinds;
+const words = (chars: number, optional = false): FieldRule => ({ type: 'words', chars, optional });
+const labels = (count: readonly number[]): FieldRule => ({ type: 'label[]', count });
+
+export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, FieldRule>>>> = {
+  list: { style: { type: 'style' }, items: { type: 'words[]', count: K.list.items, chars: K.list.itemChars } },
+  quote: { text: words(K.quote.textChars), cite: words(K.quote.citeChars, true) },
+  qa: { question: words(K.qa.questionChars), answer: words(K.qa.answerChars) },
+  divider: {},
+  buttons: { labels: labels(K.buttons.labels) },
+  menu: { brand: { type: 'label' }, links: labels(K.menu.links) },
+  card: { title: words(K.card.titleChars), text: words(K.card.textChars) },
+  number: { value: { type: 'display' }, label: words(K.number.labelChars) },
+  price: {
+    plan: words(K.price.planChars), amount: { type: 'display' }, period: words(K.price.periodChars, true),
+    features: { type: 'words[]', count: K.price.features, chars: K.price.featureChars },
+  },
+  chart: { title: words(K.chart.titleChars), bars: { type: 'bars', count: K.chart.bars } },
+  rating: { question: words(K.rating.questionChars) },
+  steps: { title: words(K.steps.titleChars, true), steps: labels(K.steps.steps) },
+  form: { title: words(K.form.titleChars), fields: labels(K.form.fields), submit: { type: 'label' } },
+  footer: { text: words(K.footer.textChars), links: labels(K.footer.links) },
+  banner: { items: labels(K.banner.items) },
+};
+
+const WORDS = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+( [\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+)*$/;
+const WORD = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+$/;
+const [WORD_EM_N, WORD_EM_D] = pair(C.maxWordEm, 'limits composite.maxWordEm');
+const [LABEL_EM_N, LABEL_EM_D] = pair(C.labelEm, 'limits composite.labelEm');
+const [DISPLAY_EM_N, DISPLAY_EM_D] = pair(C.displayEm, 'limits composite.displayEm');
+
+type Issue = [string, string];
+
+function wordsIssue(name: string, value: unknown, chars: number): Issue | undefined {
+  if (typeof value !== 'string' || !WORDS.test(value)) return ['text.words', `${name} must be words of supported characters separated by single spaces`];
+  if (value.length > chars) return ['text.length', `${name} has ${value.length} characters, the limit is ${chars}`];
+  const wide = value.split(' ').find((word) => wordAdvance(word) * WORD_EM_D > WORD_EM_N * UNITS_PER_EM);
+  return wide === undefined ? undefined : ['text.word-width', `word "${wide.slice(0, 40)}" in ${name} is wider than ${WORD_EM_N}/${WORD_EM_D} em`];
+}
+
+function labelIssue(name: string, value: unknown): Issue | undefined {
+  if (typeof value !== 'string' || !WORDS.test(value) || value.length > C.labelChars) return ['composite.label', `${name} must be words of at most ${C.labelChars} characters`];
+  if (measureText(value).units * LABEL_EM_D > LABEL_EM_N * UNITS_PER_EM) return ['composite.label-width', `${name} "${value}" is wider than ${LABEL_EM_N}/${LABEL_EM_D} em`];
+  return undefined;
+}
+
+function displayIssue(name: string, value: unknown): Issue | undefined {
+  if (typeof value !== 'string' || !WORD.test(value) || value.length > C.displayChars) return ['composite.display', `${name} must be one word of at most ${C.displayChars} characters`];
+  if (wordAdvance(value) * DISPLAY_EM_D > DISPLAY_EM_N * UNITS_PER_EM) return ['composite.display-width', `${name} "${value}" is wider than ${DISPLAY_EM_N}/${DISPLAY_EM_D} em`];
+  return undefined;
+}
+
+function isRecord(value: unknown): value is Record_ {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function arrayIssue(name: string, value: unknown, count: readonly number[], check: (entry: unknown, i: number) => Issue | undefined): Issue | undefined {
+  const [lo, hi] = pair(count, `limits ${name} count`);
+  if (!Array.isArray(value) || value.length < lo || value.length > hi) return ['composite.count', `${name} must be a list of ${lo} to ${hi} entries`];
+  for (const [i, entry] of value.entries()) {
+    const found = check(entry, i);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function barIssue(value: unknown, i: number): Issue | undefined {
+  if (!isRecord(value)) return ['composite.bar', `bar ${i} must be an object`];
+  const bar = value;
+  if (Object.keys(bar).some((k) => k !== 'label' && k !== 'value')) return ['block.shape', `bar ${i} has an unknown field`];
+  const v = bar.value;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > C.barValueMax) return ['composite.bar', `bar ${i} value must be an integer in 0..${C.barValueMax}`];
+  return labelIssue(`bar ${i} label`, bar.label);
+}
+
+function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | undefined {
+  switch (rule.type) {
+    case 'words': return rule.optional && value === undefined ? undefined : wordsIssue(name, value, rule.chars);
+    case 'label': return labelIssue(name, value);
+    case 'display': return displayIssue(name, value);
+    case 'style': return value === 'bulleted' || value === 'numbered' ? undefined : ['composite.style', 'style must be "bulleted" or "numbered"'];
+    case 'words[]': return arrayIssue(name, value, rule.count, (v, i) => wordsIssue(`${name} ${i}`, v, rule.chars));
+    case 'label[]': return arrayIssue(name, value, rule.count, (v, i) => labelIssue(`${name} ${i}`, v));
+    case 'bars': return arrayIssue(name, value, rule.count, barIssue);
+  }
+}
+
+/** The first rule a composite block breaks, or undefined; its kind is a key of COMPOSITE_RULES. */
+export function compositeIssue(block: Record_, kind: string): Issue | undefined {
+  const rules = COMPOSITE_RULES[kind] ?? {};
+  for (const [name, rule] of Object.entries(rules)) {
+    const found = fieldIssue(name, rule, block[name]);
+    if (found) return found;
+  }
+  return undefined;
+}

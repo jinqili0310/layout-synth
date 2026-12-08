@@ -13,5 +13,31 @@
     "cropToleranceDefault": 15,
     "minCroppedAspect": [1, 1]
   },
-  "boxWidth": { "minWidthAtMost": 224, "maxWidthAtLeast": 720 }
+  "boxWidth": { "minWidthAtMost": 224, "maxWidthAtLeast": 720 },
+  "composite": {
+    "maxWordEm": [8, 1],
+    "labelEm": [9, 1],
+    "labelChars": 40,
+    "displayEm": [9, 2],
+    "displayChars": 12,
+    "plotLines": [4, 12],
+    "plotWidthLines": 3,
+    "barValueMax": 1000000000,
+    "kinds": {
+      "list": { "items": [1, 12], "itemChars": 300 },
+      "quote": { "textChars": 1000, "citeChars": 100 },
+      "qa": { "questionChars": 200, "answerChars": 2000 },
+      "buttons": { "labels": [1, 3] },
+      "menu": { "links": [0, 6] },
+      "card": { "titleChars": 100, "textChars": 500 },
+      "number": { "labelChars": 200 },
+      "price": { "planChars": 60, "periodChars": 30, "features": [0, 8], "featureChars": 120 },
+      "chart": { "titleChars": 100, "bars": [1, 12] },
+      "rating": { "questionChars": 200 },
+      "steps": { "titleChars": 100, "steps": [2, 6] },
+      "form": { "titleChars": 100, "fields": [1, 8] },
+      "footer": { "textChars": 500, "links": [0, 6] },
+      "banner": { "items": [1, 8] }
+    }
+  }
 }

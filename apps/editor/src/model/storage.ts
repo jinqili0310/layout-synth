@@ -2,6 +2,7 @@
  * Pages in localStorage: an index of pages and one key per page. Every write reports whether it was stored, so
  * the UI can say "not saved" instead of losing work silently when the browser's quota is full.
  */
+import { isDocComposite } from './compositeDoc';
 import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc } from './doc';
 
 /** The part of the Web Storage API the store uses (localStorage, or a fake in tests). */
@@ -48,7 +49,8 @@ function isBlock(value: unknown): value is DocBlock {
   if (!isRecord(value) || typeof value.id !== 'string') return false;
   if (value.kind === 'text') return typeof value.text === 'string';
   if (value.kind === 'heading') return typeof value.text === 'string' && (value.level === 1 || value.level === 2 || value.level === 3);
-  return value.kind === 'image' && typeof value.src === 'string' && Array.isArray(value.aspect) && value.aspect.length === 2;
+  if (value.kind !== 'image') return isDocComposite(value);
+  return typeof value.src === 'string' && Array.isArray(value.aspect) && value.aspect.length === 2;
 }
 
 /** A stored page that still has the document's shape (a corrupt or foreign value reads as absent). */

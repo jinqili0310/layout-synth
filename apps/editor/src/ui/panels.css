@@ -49,3 +49,6 @@
 .image-fields { display: flex; flex-direction: column; gap: 8px; }
 .image-fields .grow { min-width: 0; }
 .crop { display: inline-flex; align-items: center; gap: 6px; }
+.bars { display: grid; gap: 6px; margin-bottom: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 30px; gap: 6px; align-items: center; }
+.bar-row .input { width: 100%; min-width: 0; box-sizing: border-box; }

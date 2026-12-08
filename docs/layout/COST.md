@@ -27,6 +27,7 @@ For a box of width `W` (SPEC 5.1) each block allows an interval of row heights:
 | --- | --- | --- |
 | text | `need` to `need + lineHeight`, `need = lines * lineHeight` (SPEC 4) | a word overflows the measure; `W` outside `[minWidth, maxWidth]` |
 | image | `ceil(100 ad W / ((100 + t) an))` to `min(floor(100 ad W / ((100 - t) an)), cap(w))` | the interval is empty; `W` outside `[minWidth, maxWidth]` |
+| composite | `need` to `need + textLineHeight`, `need` the sum of its parts (SPEC 2.5) | a part overflows |
 
 The row's interval is the intersection, narrowed to multiples of the baseline `b`:
 `[ceilTo(lo, b), floorTo(hi, b)]`. If it is empty the row does not exist. A feasible row therefore passes
@@ -52,6 +53,10 @@ cheaper to win, so ties go to the shorter row.
 | image comfort | 1/4 | `floor(s^2 / 4)`, `s` = shortfall of `W` below `max(160, floor(contentWidth / 4))` | Images are not squeezed into slivers. |
 | slack | 4 | per px of `H - need` in each text box | Text boxes end close to their last line. |
 | crop | 2 | per per-mille of image area cut: `floor(1000 \|an H - ad W\| / max(an H, ad W))` | Images keep as much of themselves as possible. |
+
+Composite blocks (SPEC 2.5) pay the image comfort cost (they are not squeezed into slivers either), the
+measure cost of their longest `lines` part (most characters; its measure is `W - inset * size`), and slack
+like text. They do not count as text boxes for text pair, so a card or a price can sit beside a paragraph.
 
 Weights are hand-tuned against the hand-checked cases in `packages/layout/test/search.test.ts` (for
 example, at 1440 px a lone paragraph runs 87 characters a line in the text lane, which costs 288; text pair
@@ -244,11 +249,17 @@ and the device table's image cap. Each page then gets three edits each followed 
 byte with the original) and one update compared with a full solve. The script exits 1 on any violation or
 failure. `test/fuzz.test.ts` runs a small version.
 
-The full run, seed 1, 100 pages, is in `FUZZ-REPORT.md`: 65,541 blocks (8 to 1,000 per page; 31 pages with
-950 or more, 14 with exactly 1,000; 14 pages without headings; all six presets), 224,100 widths checked, **zero
-violations**, **zero failures** in 300 edit-and-undo checks and 100 edit-against-full-solve checks. Full solve:
-median 0.96 s, slowest 4.3 s; verifier: median 0.34 s, slowest 0.70 s; single edit: median 10.6 ms, p95 28 ms,
-slowest 270 ms (700 edits). The largest layout is 3.4 MB. The run takes about 5 minutes.
+Since stage 2 of the builder a page also mixes the composite kinds of SPEC 2.5 (`scripts/fuzz/composites.ts`):
+each page draws a composite share of 0, 0.1, 0.25 or 0.5, and every composite kind's fields are drawn across
+the limits SPEC 2.5 allows.
+
+The full run, seed 1, 100 pages, is in `FUZZ-REPORT.md`: 65,541 blocks (7,579 headings, 21,175 images,
+11,537 composites; 8 to 1,000 per page; 31 pages with 950 or more, 14 with exactly 1,000; 15 pages without
+headings; all six presets), 224,100 widths checked, **zero violations**, **zero failures** in 300
+edit-and-undo checks and 100 edit-against-full-solve checks. Full solve: median 1.26 s, p95 4.2 s, slowest
+9.5 s (two longer wall-clock times in the report span system sleeps); verifier: median 0.28 s, slowest 0.67 s;
+single edit: median 11.9 ms, p95 34 ms, slowest 455 ms (700 edits). The largest layout is 3.84 MB. The run
+takes about 6 minutes of work.
 
 ## 8. Known limits
 

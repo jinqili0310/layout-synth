@@ -25,7 +25,7 @@ function boxProblem(box: Box, previous: Box | undefined, blocks: Map<string, Blo
   if (previous && box.col <= previous.col) return `box ${box.block} at column ${box.col} does not follow column ${previous.col}`;
   const kind = blocks.get(box.block)?.kind;
   if (kind === 'image' && box.fontSize !== undefined) return `image box ${box.block} has a fontSize`;
-  if ((kind === 'text' || kind === 'heading') && box.fontSize === undefined) return `${kind} box ${box.block} has no fontSize`;
+  if (kind !== undefined && kind !== 'image' && box.fontSize === undefined) return `${kind} box ${box.block} has no fontSize`;
   return undefined;
 }
 

@@ -2,10 +2,12 @@
  * The boxes of a placement, drawn at exactly the solver's positions and sizes. Text is drawn as the model's own
  * lines; e2e/editor-text-parity.cjs checks that the browser's width of every line fits its box.
  */
-import { breakLines, measureText, type Block, type MeasuredText } from '@layout-synth/layout';
+import { breakLines, measureText, type Block, type CompositeBlock, type MeasuredText } from '@layout-synth/layout';
 import { memo, useEffect, useState } from 'react';
 import { resolveImage } from '../io/localImages';
+import { compositeMarks } from '../model/compositeMarks';
 import type { PlacedBox } from '../model/geometry';
+import { markStyle } from '../model/markHelpers';
 import { PLACEHOLDER_SRC, type Placeholder } from '../model/page';
 
 const MEASURED_CACHE = 4000;
@@ -78,6 +80,28 @@ function ImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: 'imag
   );
 }
 
+/** A composite block (SPEC 2.5) drawn as its marks; it is edited in the Block tab, not on the canvas. */
+function CompositeBox({ box, block, mark }: { box: PlacedBox; block: CompositeBlock; mark: string }) {
+  const fontSize = box.fontSize ?? 16;
+  const lineHeight = box.lineHeight ?? fontSize;
+  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height);
+  return (
+    <div
+      className={`lp-box lp-composite lp-kind-${block.kind}${mark}`}
+      data-block={box.id}
+      data-kind={block.kind}
+      data-line-height={lineHeight}
+      style={{ left: box.x, top: box.y, width: box.width, height: box.height, fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px` }}
+    >
+      {marks.map((m, i) => (
+        <span key={i} className={`lc ${m.cls}`} style={markStyle(m)} title={m.tip}>
+          {m.cls.includes('lc-banner-track') ? <span className="lc-banner-run">{m.text}</span> : m.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export interface PageBoxesProps {
   boxes: readonly PlacedBox[];
   blocks: ReadonlyMap<string, Block>;
@@ -98,9 +122,12 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         const block = blocks.get(box.id);
         if (!block) return null;
         const mark = markOf(placeholders.get(box.id), box.id === editingId);
-        const node = block.kind === 'image' ? <ImageBox box={box} block={block} /> : <TextBox box={box} block={block} mark={mark} />;
+        const typed = block.kind === 'text' || block.kind === 'heading';
+        const node = block.kind === 'image' ? <ImageBox box={box} block={block} />
+          : typed ? <TextBox box={box} block={block} mark={mark} />
+          : <CompositeBox box={box} block={block} mark={mark} />;
         return (
-          <div key={box.id} className="lp-hit" onMouseDown={() => onSelect(box.id)} onClick={() => block.kind !== 'image' && onEdit(box.id)}>
+          <div key={box.id} className="lp-hit" onMouseDown={() => onSelect(box.id)} onClick={() => typed && onEdit(box.id)}>
             {node}
           </div>
         );

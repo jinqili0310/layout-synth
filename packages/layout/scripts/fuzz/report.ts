@@ -40,7 +40,7 @@ function summary(results: readonly PageResult[], info: RunInfo): string[] {
   return [
     `| Pages | ${results.length} |`,
     `| Blocks | ${sum(blocks)} in all; ${Math.min(...blocks)} to ${Math.max(...blocks)} per page; ${blocks.filter((b) => b >= 950).length} pages with 950 or more, ${blocks.filter((b) => b === info.maxBlocks).length} with exactly ${info.maxBlocks} |`,
-    `| Kinds | ${sum(results.map((r) => r.headings))} headings, ${sum(results.map((r) => r.images))} images; ${results.filter((r) => r.headings === 0).length} pages without headings |`,
+    `| Kinds | ${sum(results.map((r) => r.headings))} headings, ${sum(results.map((r) => r.images))} images, ${sum(results.map((r) => r.composites))} composites; ${results.filter((r) => r.headings === 0).length} pages without headings |`,
     `| Heuristics | ${[...new Set(results.map((r) => r.heuristic))].sort().join(', ')} |`,
     `| Widths checked | ${WIDTHS} per page (320 to 2560 px, every integer, with the device table's image cap), ${WIDTHS * results.length} in all |`,
     `| Row instances | ${sum(results.map((r) => r.instances))} in all; largest layout ${(Math.max(...results.map((r) => r.bytes)) / 1e6).toFixed(2)} MB |`,
@@ -54,7 +54,7 @@ function summary(results: readonly PageResult[], info: RunInfo): string[] {
 function pageLines(results: readonly PageResult[]): string[] {
   return results.map((r) => {
     const bad = sum(Object.values(r.violations)) + r.identityFailures.length + r.fullSolveFailures.length;
-    return `| ${r.index} | ${r.blocks} | ${r.headings} | ${r.images} | ${r.heuristic} | ${r.instances} | ${(r.bytes / 1e3).toFixed(0)} | ${ms(r.solveMs)} | ${ms(r.verifyMs)} | ${ms(quantile(r.editMs, 0.5))} | ${bad} |`;
+    return `| ${r.index} | ${r.blocks} | ${r.headings} | ${r.images} | ${r.composites} | ${r.heuristic} | ${r.instances} | ${(r.bytes / 1e3).toFixed(0)} | ${ms(r.solveMs)} | ${ms(r.verifyMs)} | ${ms(quantile(r.editMs, 0.5))} | ${bad} |`;
   });
 }
 
@@ -76,7 +76,7 @@ export function formatReport(results: readonly PageResult[], info: RunInfo): str
     timingRow('Verify (2,241 widths)', results.map((r) => r.verifyMs)),
     timingRow('Single edit', results.flatMap((r) => r.editMs)), '',
     '## Pages', '',
-    '| Page | Blocks | Headings | Images | Heuristic | Instances | KB | Solve | Verify | Edit (median) | Failures |',
-    '|---|---|---|---|---|---|---|---|---|---|---|', ...pageLines(results), '',
+    '| Page | Blocks | Headings | Images | Composites | Heuristic | Instances | KB | Solve | Verify | Edit (median) | Failures |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|', ...pageLines(results), '',
   ].join('\n');
 }

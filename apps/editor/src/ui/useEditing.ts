@@ -4,7 +4,8 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { newId } from '../ids';
-import { emptyBlock, type DocBlock, type EditorDoc } from '../model/doc';
+import { defaultComposite } from '../model/compositeDoc';
+import { emptyBlock, isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import { insertBlocks, moveBlock, removeBlock, replaceBlock, type EditOutcome } from '../model/edits';
 import { insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
@@ -35,10 +36,13 @@ export interface Editing {
 
 export function newBlock(kind: AddKind): DocBlock {
   const id = newId('b');
-  return kind === 'image' ? { id, kind: 'image', src: '', aspect: [16, 9] } : emptyBlock(id, kind);
+  if (kind === 'image') return { id, kind: 'image', src: '', aspect: [16, 9] };
+  if (kind === 'text' || kind === 'h1' || kind === 'h2' || kind === 'h3') return emptyBlock(id, kind);
+  if (kind === 'bulleted' || kind === 'numbered') return defaultComposite(id, 'list', kind);
+  return defaultComposite(id, kind);
 }
 
-const isTyped = (block: DocBlock | undefined): boolean => block !== undefined && block.kind !== 'image';
+const isTyped = isTypedBlock;
 
 function useInsert(change: Change, onDone: (block: DocBlock) => void, setNotice: (n: string | undefined) => void) {
   return useCallback((slot: (doc: EditorDoc) => number, block: DocBlock) => {

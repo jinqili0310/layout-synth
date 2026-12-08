@@ -4,6 +4,9 @@
  * the user is still typing.
  */
 import type { Heuristic } from '@layout-synth/layout';
+import type { DocComposite } from './compositeDoc';
+
+export type { DocComposite } from './compositeDoc';
 
 export interface DocText {
   id: string;
@@ -31,7 +34,12 @@ export interface DocImage {
   maxWidth?: number;
 }
 
-export type DocBlock = DocText | DocHeading | DocImage;
+export type DocBlock = DocText | DocHeading | DocImage | DocComposite;
+
+/** Blocks typed into on the canvas; the others are changed in the Block tab. */
+export function isTypedBlock(block: DocBlock | undefined): block is DocText | DocHeading {
+  return block !== undefined && (block.kind === 'text' || block.kind === 'heading');
+}
 
 export interface EditorDoc {
   id: string;

@@ -1,7 +1,8 @@
 /** Input limits of SPEC 2.4 that a JSON Schema cannot express (and the numeric ones, again, from limits.json). */
 import { LIMITS, MAX_WIDTH, MIN_WIDTH, UNITS_PER_EM } from '../data';
 import { wordAdvance } from '../text';
-import type { Block, ImageBlock, Page, Violation } from '../types';
+import type { Block, CompositeBlock, ImageBlock, Page, Violation } from '../types';
+import { isComposite } from './composite';
 
 type Ratio = number[];
 
@@ -41,15 +42,58 @@ function imageProblem(block: ImageBlock): string | undefined {
 }
 
 function widthProblem(block: Block): string | undefined {
-  if (block.kind === 'heading') return undefined;
+  if (block.kind !== 'text' && block.kind !== 'image') return undefined;
   const { minWidthAtMost, maxWidthAtLeast } = LIMITS.boxWidth;
   if ((block.minWidth ?? 0) > minWidthAtMost) return `minWidth ${block.minWidth} is above ${minWidthAtMost}`;
   if (block.maxWidth !== undefined && block.maxWidth < maxWidthAtLeast) return `maxWidth ${block.maxWidth} is below ${maxWidthAtLeast}`;
   return undefined;
 }
 
+/** Words, labels and display words of a composite block (SPEC 2.4; counts and lengths are in the schema). */
+function compositeProblem(block: CompositeBlock): string | undefined {
+  const { composite } = LIMITS;
+  const [ln, ld] = terms(composite.labelEm);
+  const [dn, dd] = terms(composite.displayEm);
+  for (const [field, value] of Object.entries(block)) {
+    if (field === 'id' || field === 'kind' || field === 'style') continue;
+    for (const [kind, text] of compositeTexts(tagOf(block.kind, field), value)) {
+      const adv = wordAdvance(text);
+      if (kind === 'words') {
+        const problem = wordProblem(text, composite.maxWordEm);
+        if (problem !== undefined) return `${field}: ${problem}`;
+      } else if (adv < 0) return `${field} "${text}" has a character the font data does not cover`;
+      else if (kind === 'label' && adv * ld > ln * UNITS_PER_EM) return `${field} "${text}" is wider than ${ln}/${ld} em`;
+      else if (kind === 'display' && adv * dd > dn * UNITS_PER_EM) return `${field} "${text}" is wider than ${dn}/${dd} em`;
+    }
+  }
+  return undefined;
+}
+
+type TextRule = 'words' | 'label' | 'display';
+
+const LABEL_FIELDS = new Set(['labels', 'brand', 'links', 'steps', 'fields', 'submit']);
+const DISPLAY_FIELDS = new Set(['value', 'amount']);
+
+/** The rule a composite field's strings follow (SPEC 2.5 kinds table). */
+function tagOf(kind: string, field: string): TextRule {
+  if (DISPLAY_FIELDS.has(field)) return 'display';
+  return LABEL_FIELDS.has(field) || (kind === 'banner' && field === 'items') ? 'label' : 'words';
+}
+
+/** Each string a composite field holds, with its rule; bar labels are labels. */
+function compositeTexts(tag: TextRule, value: unknown): [TextRule, string][] {
+  if (typeof value === 'string') return [[tag, value]];
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry): [TextRule, string][] => {
+    if (typeof entry === 'string') return [[tag, entry]];
+    if (typeof entry === 'object' && entry !== null && 'label' in entry && typeof entry.label === 'string') return [['label', entry.label]];
+    return [];
+  });
+}
+
 function blockProblem(block: Block): string | undefined {
   if (block.kind === 'image') return imageProblem(block) ?? widthProblem(block);
+  if (isComposite(block)) return compositeProblem(block);
   const rule = block.kind === 'text' ? LIMITS.text : LIMITS.heading;
   if (block.text.length > rule.maxChars) return `text is longer than ${rule.maxChars} characters`;
   const [minLevel, maxLevel] = terms(LIMITS.heading.levels);

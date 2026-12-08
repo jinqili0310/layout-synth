@@ -33,11 +33,12 @@ describe('placeLayout', () => {
     expect(placement.rows).toBe(rowTops.length);
   });
 
-  it('gives every text box the line height of its tier', () => {
+  it('gives every text and composite box the line height of its tier', () => {
     const placement = placed(page, 375);
     const frame = frameAt(presetFor(page.heuristic), 375);
-    const text = placement.boxes.find((b) => b.kind === 'text');
-    expect(text?.lineHeight).toBe(frame.tier.textLineHeight);
+    const texts = placement.boxes.filter((b) => b.kind !== 'image' && b.kind !== 'heading');
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.every((b) => b.lineHeight === frame.tier.textLineHeight)).toBe(true);
     expect(placement.boxes.filter((b) => b.kind === 'image').every((b) => b.fontSize === undefined)).toBe(true);
   });
 });

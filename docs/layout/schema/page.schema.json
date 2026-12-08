@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://layout-synth.local/layout/page-1.schema.json",
   "title": "LayoutPage",
-  "description": "Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids) are in SPEC.md section 2.4.",
+  "description": "Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids, label widths) are in SPEC.md section 2.4.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "heuristic", "blocks"],
@@ -47,7 +47,22 @@
       "oneOf": [
         { "$ref": "#/definitions/TextBlock" },
         { "$ref": "#/definitions/HeadingBlock" },
-        { "$ref": "#/definitions/ImageBlock" }
+        { "$ref": "#/definitions/ImageBlock" },
+        { "$ref": "#/definitions/ListBlock" },
+        { "$ref": "#/definitions/QuoteBlock" },
+        { "$ref": "#/definitions/QaBlock" },
+        { "$ref": "#/definitions/DividerBlock" },
+        { "$ref": "#/definitions/ButtonsBlock" },
+        { "$ref": "#/definitions/MenuBlock" },
+        { "$ref": "#/definitions/CardBlock" },
+        { "$ref": "#/definitions/NumberBlock" },
+        { "$ref": "#/definitions/PriceBlock" },
+        { "$ref": "#/definitions/ChartBlock" },
+        { "$ref": "#/definitions/RatingBlock" },
+        { "$ref": "#/definitions/StepsBlock" },
+        { "$ref": "#/definitions/FormBlock" },
+        { "$ref": "#/definitions/FooterBlock" },
+        { "$ref": "#/definitions/BannerBlock" }
       ]
     },
     "TextBlock": {
@@ -95,6 +110,226 @@
         "cropTolerance": { "description": "Percent; default 15.", "type": "integer", "minimum": 10, "maximum": 50 },
         "minWidth": { "$ref": "#/definitions/MinWidth" },
         "maxWidth": { "$ref": "#/definitions/MaxWidth" }
+      }
+    },
+    "Label": {
+      "description": "Words of at most 9 em in all (SPEC 2.4).",
+      "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 40 }]
+    },
+    "DisplayWord": {
+      "description": "One word of at most 4.5 em (SPEC 2.4).",
+      "type": "string",
+      "maxLength": 12,
+      "pattern": "^[\\u0021-\\u007E\\u00A1-\\u00AC\\u00AE-\\u00FF]+$"
+    },
+    "Bar": {
+      "title": "Bar",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "value"],
+      "properties": {
+        "label": { "$ref": "#/definitions/Label" },
+        "value": { "type": "integer", "minimum": 0, "maximum": 1000000000 }
+      }
+    },
+    "ListBlock": {
+      "title": "ListBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "style", "items"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "list" },
+        "style": { "enum": ["bulleted", "numbered"] },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 300 }] }
+        }
+      }
+    },
+    "QuoteBlock": {
+      "title": "QuoteBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "text"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "quote" },
+        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 1000 }] },
+        "cite": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] }
+      }
+    },
+    "QaBlock": {
+      "title": "QaBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "question", "answer"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "qa" },
+        "question": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] },
+        "answer": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 2000 }] }
+      }
+    },
+    "DividerBlock": {
+      "title": "DividerBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind"],
+      "properties": { "id": { "$ref": "#/definitions/BlockId" }, "kind": { "const": "divider" } }
+    },
+    "ButtonsBlock": {
+      "title": "ButtonsBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "labels"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "buttons" },
+        "labels": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/definitions/Label" } }
+      }
+    },
+    "MenuBlock": {
+      "title": "MenuBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "brand", "links"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "menu" },
+        "brand": { "$ref": "#/definitions/Label" },
+        "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } }
+      }
+    },
+    "CardBlock": {
+      "title": "CardBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "title", "text"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "card" },
+        "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
+        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 500 }] }
+      }
+    },
+    "NumberBlock": {
+      "title": "NumberBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "value", "label"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "number" },
+        "value": { "$ref": "#/definitions/DisplayWord" },
+        "label": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] }
+      }
+    },
+    "PriceBlock": {
+      "title": "PriceBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "plan", "amount", "features"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "price" },
+        "plan": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 60 }] },
+        "amount": { "$ref": "#/definitions/DisplayWord" },
+        "period": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 30 }] },
+        "features": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "items": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 120 }] }
+        }
+      }
+    },
+    "ChartBlock": {
+      "title": "ChartBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "title", "bars"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "chart" },
+        "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
+        "bars": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "$ref": "#/definitions/Bar" } }
+      }
+    },
+    "RatingBlock": {
+      "title": "RatingBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "question"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "rating" },
+        "question": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] }
+      }
+    },
+    "StepsBlock": {
+      "title": "StepsBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "steps"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "steps" },
+        "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
+        "steps": { "type": "array", "minItems": 2, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } }
+      }
+    },
+    "FormBlock": {
+      "title": "FormBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "title", "fields", "submit"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "form" },
+        "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
+        "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/definitions/Label" } },
+        "submit": { "$ref": "#/definitions/Label" }
+      }
+    },
+    "FooterBlock": {
+      "title": "FooterBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "text", "links"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "footer" },
+        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 500 }] },
+        "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } }
+      }
+    },
+    "BannerBlock": {
+      "title": "BannerBlock",
+      "description": "Composite block (SPEC 2.5).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "items"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "banner" },
+        "items": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/definitions/Label" } }
       }
     }
   }

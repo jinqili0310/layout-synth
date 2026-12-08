@@ -1,0 +1,142 @@
+/**
+ * Composite blocks (SPEC 2.5): each kind is a stack of parts measured with the text model of SPEC 4, so a
+ * box's height need is exact. The renderer uses `partLayout` to draw the same lines the model counts.
+ */
+import { LIMITS, UNITS_PER_EM, pair } from './data';
+import { breakLines, countLines, measureText, wordAdvance, type MeasuredText } from './text';
+import type { Block, TextBlock, HeadingBlock, ImageBlock } from './types.generated';
+
+export type CompositeBlock = Exclude<Block, TextBlock | HeadingBlock | ImageBlock>;
+export type CompositeKind = CompositeBlock['kind'];
+
+export const COMPOSITE_KINDS: readonly CompositeKind[] = [
+  'list', 'quote', 'qa', 'divider', 'buttons', 'menu', 'card', 'number', 'price', 'chart', 'rating', 'steps', 'form', 'footer', 'banner',
+];
+
+export function isComposite(block: Block): block is CompositeBlock {
+  return block.kind !== 'text' && block.kind !== 'heading' && block.kind !== 'image';
+}
+
+/** One part of a composite box; `role` names the field it draws, for renderers. */
+export type Part =
+  | { kind: 'lines'; role: string; text: MeasuredText; inset: number }
+  | { kind: 'chips'; role: string; labels: readonly string[]; units: Int32Array; pad: number }
+  | { kind: 'display'; role: string; advance: number; inset: number }
+  | { kind: 'space'; role: string; lines: number }
+  | { kind: 'plot'; role: string };
+
+const lines = (role: string, text: string, inset: number): Part => ({ kind: 'lines', role, text: measureText(text), inset });
+const space = (role: string, count: number): Part => ({ kind: 'space', role, lines: count });
+const display = (role: string, word: string, inset: number): Part => ({ kind: 'display', role, advance: wordAdvance(word), inset });
+
+function chips(role: string, labels: readonly string[], pad: number): Part {
+  const units = Int32Array.from(labels, (label) => {
+    const text = measureText(label);
+    return text.units + 2 * pad * UNITS_PER_EM;
+  });
+  return { kind: 'chips', role, labels, units, pad };
+}
+
+function optional(role: string, text: string | undefined, inset: number): Part[] {
+  return text === undefined ? [] : [lines(role, text, inset)];
+}
+
+/** The parts of SPEC 2.5's table, top to bottom. */
+export function compositeParts(block: CompositeBlock): Part[] {
+  switch (block.kind) {
+    case 'list': return block.items.map((item, i) => lines(`item-${i}`, item, 2));
+    case 'quote': return [lines('text', block.text, 2), ...optional('cite', block.cite, 2)];
+    case 'qa': return [lines('question', block.question, 0), lines('answer', block.answer, 0)];
+    case 'divider': return [space('rule', 1)];
+    case 'buttons': return [chips('buttons', block.labels, 1)];
+    case 'menu': return [chips('menu', [block.brand, ...block.links], 0), space('pad', 1)];
+    case 'card': return [space('icon', 2), lines('title', block.title, 2), lines('text', block.text, 2), space('rule', 1)];
+    case 'number': return [space('rule', 1), display('value', block.value, 0), lines('label', block.label, 0)];
+    case 'price': return [
+      space('pad', 1), lines('plan', block.plan, 2), display('amount', block.amount, 2), ...optional('period', block.period, 2),
+      ...block.features.map((f, i) => lines(`feature-${i}`, f, 2)), space('pad', 1),
+    ];
+    case 'chart': return [lines('title', block.title, 0), { kind: 'plot', role: 'plot' }, space('labels', 1)];
+    case 'rating': return [lines('question', block.question, 0), space('stars', 2)];
+    case 'steps': return [...optional('title', block.title, 0), chips('steps', block.steps, 1), space('fields', 6)];
+    case 'form': return [lines('title', block.title, 0), ...block.fields.map((_, i) => space(`field-${i}`, 3)), chips('submit', [block.submit], 1)];
+    case 'footer': return [space('pad', 1), lines('text', block.text, 2), chips('links', block.links, 0), space('pad', 1)];
+    case 'banner': return [space('banner', 2)];
+  }
+}
+
+const [PLOT_MIN, PLOT_MAX] = pair(LIMITS.composite.plotLines, 'limits composite.plotLines');
+
+/** Plot height in lines at box width `width` (SPEC 2.5 `plot`). */
+export function plotLines(width: number, lineHeight: number): number {
+  return Math.min(PLOT_MAX, Math.max(PLOT_MIN, Math.floor(width / (LIMITS.composite.plotWidthLines * lineHeight))));
+}
+
+/** Greedy first fit of units with `gap` between them (SPEC 4.3 with chips' unit and gap): line starts. */
+export function breakChips(units: Int32Array, size: number, width: number): { starts: number[]; overflow: boolean } {
+  const limit = (width - 1) * UNITS_PER_EM;
+  const starts = units.length > 0 ? [0] : [];
+  let current = units[0] ?? 0;
+  let overflow = current * size > limit;
+  for (let i = 1; i < units.length; i++) {
+    const unit = units[i] ?? 0;
+    if (unit * size > limit) overflow = true;
+    const extended = current + UNITS_PER_EM + unit;
+    if (extended * size <= limit) current = extended;
+    else {
+      starts.push(i);
+      current = unit;
+    }
+  }
+  return { starts, overflow };
+}
+
+/** Height of one part at box width `width`, or -1 when it overflows. */
+export function partHeight(part: Part, size: number, lineHeight: number, width: number): number {
+  switch (part.kind) {
+    case 'lines': {
+      const counted = countLines(part.text, size, width - part.inset * size);
+      return counted.overflow ? -1 : counted.lines * lineHeight;
+    }
+    case 'chips': {
+      const { starts, overflow } = breakChips(part.units, size, width);
+      return overflow ? -1 : starts.length * (part.pad + 1) * lineHeight;
+    }
+    case 'display': return 2 * part.advance * size > (width - part.inset * size - 1) * UNITS_PER_EM ? -1 : 2 * lineHeight;
+    case 'space': return part.lines * lineHeight;
+    case 'plot': return plotLines(width, lineHeight) * lineHeight;
+  }
+}
+
+/** The box's need (SPEC 2.5), or -1 when a part overflows. */
+export function compositeNeed(parts: readonly Part[], size: number, lineHeight: number, width: number): number {
+  let need = 0;
+  for (const part of parts) {
+    const height = partHeight(part, size, lineHeight, width);
+    if (height < 0) return -1;
+    need += height;
+  }
+  return need;
+}
+
+/** Where each part sits in its box and how its text breaks: what a renderer draws (SPEC 2.5 and 4.4). */
+export interface PartBox {
+  part: Part;
+  top: number;
+  height: number;
+  /** First word (lines) or first label (chips) of each line. */
+  starts: number[];
+}
+
+export function partLayout(parts: readonly Part[], size: number, lineHeight: number, width: number): PartBox[] {
+  let top = 0;
+  return parts.map((part) => {
+    const height = Math.max(0, partHeight(part, size, lineHeight, width));
+    let starts: number[] = [];
+    if (part.kind === 'lines') starts = breakLines(part.text, size, width - part.inset * size);
+    if (part.kind === 'chips') starts = breakChips(part.units, size, width).starts;
+    const box = { part, top, height, starts };
+    top += height;
+    return box;
+  });
+}

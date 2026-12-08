@@ -2,7 +2,9 @@
  * The script inside a downloaded page. It lays the page out at the window's width with the editor's own
  * placement and line breaking (geometry.ts, SPEC 4.3), so the file looks the same as the canvas at every width.
  */
-import { breakLines, measureText, type Block } from '@layout-synth/layout';
+import { breakLines, measureText, type Block, type CompositeBlock } from '@layout-synth/layout';
+import { compositeMarks } from '../model/compositeMarks';
+import { markStyle } from '../model/markHelpers';
 import { placeLayout, type PlacedBox } from '../model/geometry';
 import { PAGE_PADDING, type ExportedPage } from './types';
 
@@ -40,6 +42,22 @@ function imageNode(block: Block & { kind: 'image' }, images: Record<string, stri
   return img;
 }
 
+function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement): void {
+  const size = box.fontSize ?? 16;
+  const L = box.lineHeight ?? size;
+  node.classList.add('lp-composite', `lp-kind-${block.kind}`);
+  node.style.fontSize = `${size}px`;
+  node.style.lineHeight = `${L}px`;
+  for (const mark of compositeMarks(block, size, L, box.width, box.height)) {
+    const span = el('span', `lc ${mark.cls}`);
+    Object.assign(span.style, markStyle(mark));
+    if (mark.text !== undefined && mark.cls.includes('lc-banner-track')) span.appendChild(el('span', 'lc-banner-run')).textContent = mark.text;
+    else if (mark.text !== undefined) span.textContent = mark.text;
+    if (mark.tip !== undefined) span.title = mark.tip;
+    node.appendChild(span);
+  }
+}
+
 function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>): void {
   const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(document.documentElement.clientWidth)));
   const placement = placeLayout(data.layout, blocks, data.heuristic, w);
@@ -50,7 +68,9 @@ function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<strin
     const node = el('div', 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
     node.dataset.block = box.id;
     node.dataset.kind = block.kind;
-    node.appendChild(block.kind === 'image' ? imageNode(block, data.images) : textNode(box, block));
+    if (block.kind === 'image') node.appendChild(imageNode(block, data.images));
+    else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block));
+    else compositeNodes(box, block, node);
     content.appendChild(node);
   }
   root.style.width = `${w}px`;

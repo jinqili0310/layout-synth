@@ -8,6 +8,7 @@ import { validatePage, type Block, type Heuristic, type LayoutPage, type PageIss
 import type { DocBlock, EditorDoc } from './doc';
 import { withoutUndefined } from './edits';
 import { normalizeText, unsupportedCharacters } from './normalize';
+import { compositeCandidate, compositeTexts, defaultComposite, isEmptyComposite } from './compositeDoc';
 
 export type BlockStatus =
   | { ok: true; block: Block }
@@ -38,6 +39,11 @@ const RULE_HINTS: Readonly<Record<string, string>> = {
   'image.crop-tolerance': 'Crop tolerance must be a whole percent from 10 to 50.',
   'block.min-width': 'Minimum width must be a whole number from 0 to 224 px.',
   'block.max-width': 'Maximum width must be a whole number of at least 720 px.',
+  'composite.label': 'A label is too long.',
+  'composite.label-width': 'A label is too wide: labels may be at most 9 em wide.',
+  'composite.display': 'The big value must be one word of at most 12 characters.',
+  'composite.display-width': 'The big value is too wide.',
+  'composite.count': 'Too many or too few entries.',
 };
 
 function describe(issues: readonly PageIssue[]): string {
@@ -49,6 +55,11 @@ function describe(issues: readonly PageIssue[]): string {
 
 function candidate(block: DocBlock): Block | { empty: true } | { unsupported: string[] } {
   if (block.kind === 'image') return block.src === '' ? { empty: true } : withoutUndefined(block);
+  if (block.kind !== 'text' && block.kind !== 'heading') {
+    if (isEmptyComposite(block)) return { empty: true };
+    const unsupported = [...new Set(compositeTexts(block).flatMap((t) => unsupportedCharacters(normalizeText(t))))];
+    return unsupported.length > 0 ? { unsupported } : compositeCandidate(block);
+  }
   const text = normalizeText(block.text);
   if (text === '') return { empty: true };
   const unsupported = unsupportedCharacters(text);
@@ -56,9 +67,14 @@ function candidate(block: DocBlock): Block | { empty: true } | { unsupported: st
   return withoutUndefined({ ...block, text });
 }
 
+function emptyMessage(block: DocBlock): string {
+  if (block.kind === 'image') return 'Choose a picture to place this block.';
+  return block.kind === 'text' || block.kind === 'heading' ? 'Empty blocks are not laid out.' : 'Fill in this block to show it on the page.';
+}
+
 function computeStatus(block: DocBlock): BlockStatus {
   const next = candidate(block);
-  if ('empty' in next) return { ok: false, empty: true, message: block.kind === 'image' ? 'Choose a picture to place this block.' : 'Empty blocks are not laid out.' };
+  if ('empty' in next) return { ok: false, empty: true, message: emptyMessage(block) };
   if ('unsupported' in next) {
     const list = next.unsupported.map((c) => `"${c}" (U+${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')})`).join(', ');
     return { ok: false, empty: false, message: `The page font only has Latin-1 characters; remove ${list}.` };
@@ -92,6 +108,9 @@ const standInCache = new WeakMap<DocBlock, Block>();
 
 function makeStandIn(block: DocBlock, empty: boolean): Block {
   if (block.kind === 'image') return { id: block.id, kind: 'image', src: PLACEHOLDER_SRC, aspect: [16, 9] };
+  if (block.kind !== 'text' && block.kind !== 'heading') {
+    return empty ? compositeCandidate(defaultComposite(block.id, block.kind, block.kind === 'list' ? block.style : undefined)) : { id: block.id, kind: 'text', text: PROBLEM_TEXT };
+  }
   const text = empty ? placeholderText(block) : PROBLEM_TEXT;
   return block.kind === 'heading' ? { id: block.id, kind: 'heading', level: block.level, text } : { id: block.id, kind: 'text', text };
 }

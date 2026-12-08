@@ -10,3 +10,7 @@ export { createSolver, solveAt, type EditResult, type LayoutDiff, type SolvedRow
 export { layoutAt, serializeLayout } from './serialize';
 export { requireValidPage, validatePage } from './validate';
 export type * from './types.generated';
+export {
+  COMPOSITE_KINDS, breakChips, compositeNeed, compositeParts, isComposite, partLayout, plotLines,
+  type CompositeBlock, type CompositeKind, type Part, type PartBox,
+} from './composite';

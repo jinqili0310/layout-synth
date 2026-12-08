@@ -22,6 +22,7 @@ export interface PageResult {
   blocks: number;
   headings: number;
   images: number;
+  composites: number;
   heuristic: string;
   instances: number;
   bytes: number;
@@ -36,7 +37,7 @@ export interface PageResult {
 }
 
 const IDENTITY_CHECKS = 3;
-const MIX: BlockMix = { headings: 0.1, images: 0.4, bounds: 0.2 };
+const MIX: BlockMix = { headings: 0.1, images: 0.3, composites: 0.2, bounds: 0.2 };
 
 const kindCount = (page: LayoutPage, kind: Block['kind']) => page.blocks.filter((block) => block.kind === kind).length;
 
@@ -95,7 +96,8 @@ export function runPage(seed: number, index: number, maxBlocks: number): PageRes
   const original = serializeLayout(layout);
   const heuristic = page.heuristic.kind === 'golden' ? 'golden' : page.heuristic.ratio;
   const result: PageResult = {
-    index, blocks: page.blocks.length, headings: kindCount(page, 'heading'), images: kindCount(page, 'image'), heuristic,
+    index, blocks: page.blocks.length, headings: kindCount(page, 'heading'), images: kindCount(page, 'image'),
+    composites: page.blocks.length - kindCount(page, 'heading') - kindCount(page, 'image') - kindCount(page, 'text'), heuristic,
     instances: layout.rows.length, bytes: Buffer.byteLength(original), solveMs: solveTimes[0] ?? 0, verifyMs: verifyTimes[0] ?? 0,
     violations: { ...report.counts } as Record<string, number>, editMs: [], identityFailures: [], fullSolveFailures: [],
   };
