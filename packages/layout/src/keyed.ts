@@ -8,7 +8,7 @@
  * run shifted by the same integer, so comparisons, tie-breaks and choices are the same.
  */
 import { LANE_ORDER, MAX_WIDTH, MIN_WIDTH, type LaneName, type PresetData } from './data';
-import { MAX_ROW_BOXES } from './cost';
+import { MAX_ROW_BOXES, type CostProfile } from './cost';
 import { LayoutError } from './errors';
 import { frameAt, searchKey, type WidthFrame } from './frame';
 import type { Prepared } from './prepare';
@@ -27,12 +27,12 @@ export interface KeyTable {
   runs: WidthRun[];
 }
 
-export function buildKeyTable(preset: PresetData): KeyTable {
+export function buildKeyTable(preset: PresetData, profile: CostProfile): KeyTable {
   const index = new Map<string, number>();
   const frames: WidthFrame[] = [];
   const runs: WidthRun[] = [];
   for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) {
-    const frame = frameAt(preset, w);
+    const frame = frameAt(preset, w, profile);
     // The tier is part of the key so that a run never crosses a tier: boxes take their columns and font sizes from it.
     const text = `${preset.tiers.indexOf(frame.tier)}|${searchKey(frame)}`;
     let key = index.get(text);

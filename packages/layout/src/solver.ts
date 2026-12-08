@@ -3,6 +3,7 @@
  * function of the page and w, `layout()` the whole layout/2, and the edit methods change the page and return
  * the new layout, re-solving only what the edit can affect (edit.ts).
  */
+import { profileFor, type CostProfile } from './cost';
 import { presetFor, type LaneName, type PresetData } from './data';
 import { applySplice } from './edit';
 import { LayoutError } from './errors';
@@ -87,8 +88,8 @@ function boxesOf(plan: RowPlan, frame: WidthFrame, items: readonly Prepared[]): 
   return [first, ...rest];
 }
 
-function solveAll(preset: PresetData, items: readonly Prepared[]): Solved {
-  const keys = buildKeyTable(preset);
+function solveAll(preset: PresetData, profile: CostProfile, items: readonly Prepared[]): Solved {
+  const keys = buildKeyTable(preset, profile);
   const states = keys.frames.map((frame) => solveKey(new RowTable(frame, items), items.length));
   const groups = buildGroups({ items, keys, states }, 0, items.length);
   const frames = buildFrames(keys);
@@ -104,10 +105,11 @@ function countRows(groups: readonly (readonly Instance[])[], from: number, to: n
 export function createSolver(input: unknown): Solver {
   let page = requireValidPage(input);
   const preset = presetFor(page.heuristic);
+  const profile = profileFor(page.variant);
   let items = prepareBlocks(page.blocks);
   let solved: Solved | undefined;
   const full = (): Solved => {
-    solved ??= solveAll(preset, items);
+    solved ??= solveAll(preset, profile, items);
     return solved;
   };
 
@@ -133,7 +135,7 @@ export function createSolver(input: unknown): Solver {
   return {
     get page() { return page; },
     at(w) {
-      const frame = frameAt(preset, w);
+      const frame = frameAt(preset, w, profile);
       const rows = searchRows(frame, items).map((plan): SolvedRow => ({
         lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost,
       }));
@@ -141,7 +143,7 @@ export function createSolver(input: unknown): Solver {
     },
     layout: () => full().layout,
     rowAt(w, start, end, placement) {
-      return evaluateRow({ frame: frameAt(preset, w), items, start, end }, placement.lane, placement.spans);
+      return evaluateRow({ frame: frameAt(preset, w, profile), items, start, end }, placement.lane, placement.spans);
     },
     splice,
     insert: (index, block) => splice(index, 0, [block]),

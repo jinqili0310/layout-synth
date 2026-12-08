@@ -86,7 +86,10 @@ describe('LayoutSession', () => {
     session.sync(start);
     const pages = editedPages(2, start, 25);
     for (const page of pages) session.sync(page);
-    expect(session.current().pending).toBe(26);
+    // A random move can put a block back where it was; that page is no edit.
+    const edits = pages.filter((page, i) => JSON.stringify(page) !== JSON.stringify(pages[i - 1] ?? start)).length;
+    expect(edits).toBeGreaterThan(20);
+    expect(session.current().pending).toBe(1 + edits);
     worker.flush();
     const last = pages.at(-1);
     if (!last) throw new Error('no pages');

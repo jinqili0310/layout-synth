@@ -1,0 +1,78 @@
+/** Layout hints (SPEC 2.6): beside, span and variant are costs only; they move the optimum, never feasibility. */
+import { describe, expect, it } from 'vitest';
+import { LayoutError, createSolver, serializeLayout, solve, solveAt, validatePage, type Block, type LayoutPage } from '../src/index';
+
+const LONG = 'Small teams ship better software when every change is reviewed and tested before it reaches the people who depend on it every day.';
+const BLOCKS: Block[] = [
+  { id: 'h', kind: 'heading', level: 2, text: 'Why it works' },
+  { id: 'a', kind: 'text', text: LONG },
+  { id: 'b', kind: 'text', text: LONG },
+  { id: 'n', kind: 'number', value: '120', label: 'Teams on board' },
+  { id: 'c', kind: 'card', title: 'Fast', text: 'It ships every day.' },
+];
+
+function page(blocks: Block[] = BLOCKS, variant?: number): LayoutPage {
+  return { format: 'layout-page/1', heuristic: { kind: 'golden' }, ...(variant === undefined ? {} : { variant }), blocks };
+}
+
+function hinted(id: string, hint: { beside?: boolean; span?: number }): Block[] {
+  return BLOCKS.map((block) => (block.id === id && block.kind !== 'heading' ? { ...block, ...hint } : block));
+}
+
+/** The rows at w as "lane:block/span,..." strings. */
+function rows(input: LayoutPage, w: number): string[] {
+  return solveAt(input, w).rows.map((row) => `${row.lane}:${row.boxes.map((box) => `${box.block}/${box.span}`).join(',')}`);
+}
+
+const startsRow = (input: LayoutPage, w: number, id: string) => rows(input, w).some((row) => row.split(':')[1]?.startsWith(`${id}/`));
+
+describe('beside', () => {
+  it('pulls a block into the previous block\'s row at 8 and 12 columns', () => {
+    for (const w of [800, 1440]) {
+      expect(startsRow(page(), w, 'b')).toBe(true);
+      expect(startsRow(page(hinted('b', { beside: true })), w, 'b')).toBe(false);
+    }
+  });
+
+  it('is ignored on phones, where blocks stack', () => {
+    expect(rows(page(hinted('b', { beside: true })), 400)).toEqual(rows(page(), 400));
+  });
+});
+
+describe('span', () => {
+  it('moves a box toward its preferred share of the width', () => {
+    const plain = rows(page(), 1440);
+    expect(plain).toContain('full:b/3,n/5,c/4');
+    expect(rows(page(hinted('n', { span: 8 })), 1440)).toContain('full:b/4,n/8');
+    expect(rows(page(hinted('a', { span: 12 })), 1440)).toContain('full:a/12');
+  });
+});
+
+describe('variant', () => {
+  it('gives distinct layouts that are each valid and deterministic', () => {
+    const layouts = [0, 1, 2, 3].map((v) => serializeLayout(solve(page(BLOCKS, v))));
+    expect(new Set(layouts).size).toBeGreaterThan(2);
+    expect(serializeLayout(solve(page(BLOCKS, 2)))).toBe(layouts[2]);
+    expect(layouts[0]).toBe(serializeLayout(solve(page())));
+  });
+
+  it('is kept by edits, which still equal a full solve', () => {
+    const solver = createSolver(page(BLOCKS, 3));
+    const result = solver.insert(2, { id: 'x', kind: 'text', text: 'Added beside.', beside: true, span: 4 });
+    expect(solver.page.variant).toBe(3);
+    expect(serializeLayout(result.layout)).toBe(serializeLayout(solve(solver.page)));
+  });
+});
+
+describe('validation', () => {
+  const rules = (input: unknown) => validatePage(input).map((issue) => issue.rule);
+
+  it('rejects hints out of range or on headings', () => {
+    expect(rules(page(hinted('a', { span: 0 })))).toEqual(['block.span']);
+    expect(rules(page(hinted('a', { span: 13 })))).toEqual(['block.span']);
+    expect(rules({ ...page(), blocks: [{ ...BLOCKS[1], beside: 'yes' }] })).toEqual(['block.beside']);
+    expect(rules({ ...page(), blocks: [{ ...BLOCKS[0], beside: true }] })).toEqual(['block.shape']);
+    expect(rules(page(BLOCKS, 4))).toEqual(['page.variant']);
+    expect(() => createSolver(page(BLOCKS, -1))).toThrow(LayoutError);
+  });
+});

@@ -1,5 +1,5 @@
 /** The frame at one viewport width (SPEC 3): tier, content width, column edges, lanes and the image cap. */
-import { comfortWidth } from './cost';
+import { DEFAULT_PROFILE, comfortWidth, type CostProfile } from './cost';
 import { MAX_WIDTH, MIN_WIDTH, imageCap, type Lane, type LaneName, type PresetData, type TierData } from './data';
 import { LayoutError } from './errors';
 import type { Frame } from './types.generated';
@@ -14,6 +14,8 @@ export interface WidthFrame {
   right: Int32Array;
   /** Image height cap (SPEC 7). */
   cap: number;
+  /** The page variant's row and lane weights (SPEC 2.6). */
+  profile: CostProfile;
 }
 
 export function requireWidth(w: number): void {
@@ -28,7 +30,7 @@ function tierAt(preset: PresetData, w: number): TierData {
   return tier;
 }
 
-export function frameAt(preset: PresetData, w: number): WidthFrame {
+export function frameAt(preset: PresetData, w: number, profile: CostProfile = DEFAULT_PROFILE): WidthFrame {
   requireWidth(w);
   const tier = tierAt(preset, w);
   const n = tier.columns;
@@ -42,7 +44,7 @@ export function frameAt(preset: PresetData, w: number): WidthFrame {
     left[i] = x0 + i * g + Math.floor((i * shared) / n);
     right[i] = x0 + i * g + Math.floor(((i + 1) * shared) / n);
   }
-  return { w, preset, tier, contentWidth, left, right, cap: imageCap(w) };
+  return { w, preset, tier, contentWidth, left, right, cap: imageCap(w), profile };
 }
 
 /** Width of a box on columns col to col + span - 1 (SPEC 5.1). */

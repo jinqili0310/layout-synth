@@ -4,7 +4,7 @@
  * SPEC 6 invariant are never produced.
  */
 import { LANE_ORDER, type LaneName } from './data';
-import { MAX_ROW_BOXES, WEIGHTS, cropPermille, harmonyCost, laneCost, textPairCost } from './cost';
+import { MAX_ROW_BOXES, WEIGHTS, besideCost, cropPermille, harmonyCost, laneCost, spanCost, textPairCost, type CostProfile } from './cost';
 import { fitBox, textStyle, type BoxFit } from './fit';
 import { boxWidth, type WidthFrame } from './frame';
 import { LayoutError } from './errors';
@@ -83,7 +83,13 @@ function chooseHeight(fits: readonly BoxFit[], lo: number, hi: number, b: number
 function staticCost(items: readonly Prepared[], start: number, end: number, lane: LaneName, spans: readonly number[], frame: WidthFrame): number {
   let texts = 0;
   for (let i = start; i < end; i++) if (items[i]?.kind === 'text') texts++;
-  return WEIGHTS.row + laneCost(lane) + textPairCost(texts) + harmonyCost(spans, frame.preset.split);
+  const { profile, tier } = frame;
+  return profile.row + laneCost(profile, lane) + textPairCost(texts) + harmonyCost(spans, frame.preset.split) + besideCost(items[start]?.beside ?? false, tier.columns);
+}
+
+/** The span hint's cost for item `item` on `span` columns at this frame's tier. */
+function hintCost(item: Prepared, span: number, frame: WidthFrame): number {
+  return spanCost(item.span, span, frame.tier.columns);
 }
 
 export interface RowRequest {
@@ -118,9 +124,9 @@ export function evaluateRow(req: RowRequest, lane: LaneName, spans: readonly num
     const item = items[i];
     const span = spans[i - start] ?? 0;
     const fit = item ? fitBox(item, boxWidth(frame, col, span), frame) : undefined;
-    if (!fit) return undefined;
+    if (!fit || !item) return undefined;
     fits.push(fit);
-    cost += fit.fixed;
+    cost += fit.fixed + hintCost(item, span, frame);
     lo = Math.max(lo, fit.lo);
     hi = Math.min(hi, fit.hi);
     col += span;
@@ -144,11 +150,17 @@ interface LanePlan {
   leastFixed: readonly number[];
 }
 
-const LANE_PLANS = new WeakMap<WidthFrame['tier'], readonly LanePlan[]>();
+const LANE_PLANS = new WeakMap<CostProfile, WeakMap<WidthFrame['tier'], readonly LanePlan[]>>();
 
-/** Per tier (each tier belongs to one preset, so its split is fixed): every candidate placement and its static cost. */
+/**
+ * Per cost profile and tier (each tier belongs to one preset, so its split is fixed): every candidate
+ * placement and its static cost.
+ */
 function lanePlans(frame: WidthFrame): readonly LanePlan[] {
-  const cached = LANE_PLANS.get(frame.tier);
+  const { profile } = frame;
+  const byTier = LANE_PLANS.get(profile) ?? new WeakMap<WidthFrame['tier'], readonly LanePlan[]>();
+  LANE_PLANS.set(profile, byTier);
+  const cached = byTier.get(frame.tier);
   if (cached) return cached;
   const plans = distinctLanes(frame).map((lane): LanePlan => {
     const { first, last } = frame.tier.lanes[lane];
@@ -157,14 +169,14 @@ function lanePlans(frame: WidthFrame): readonly LanePlan[] {
     const leastFixed = [Number.POSITIVE_INFINITY];
     for (let k = 1; k <= MAX_ROW_BOXES; k++) {
       const list = k > columns ? [] : compositions(columns, k).map((spans) => ({
-        spans, fixed: WEIGHTS.row + laneCost(lane) + harmonyCost(spans, frame.preset.split),
+        spans, fixed: profile.row + laneCost(profile, lane) + harmonyCost(spans, frame.preset.split),
       }));
       byCount.push(list);
       leastFixed.push(list.reduce((least, c) => Math.min(least, c.fixed), Number.POSITIVE_INFINITY));
     }
     return { lane, first, columns, byCount, leastFixed };
   });
-  LANE_PLANS.set(frame.tier, plans);
+  byTier.set(frame.tier, plans);
   return plans;
 }
 
@@ -221,8 +233,9 @@ export class RowTable {
     for (let i = start; i < end; i++) {
       const span = spans[i - start] ?? 0;
       const fit = this.fitAt(i, col, span);
-      if (!fit) return undefined;
-      cost += fit.fixed;
+      const item = this.items[i];
+      if (!fit || !item) return undefined;
+      cost += fit.fixed + hintCost(item, span, this.frame);
       if (cost >= bound) return undefined;
       fits.push(fit);
       if (fit.lo > lo) lo = fit.lo;
@@ -238,7 +251,7 @@ export class RowTable {
     if (count < 1 || count > MAX_ROW_BOXES) return undefined;
     let texts = 0;
     for (let i = start; i < end; i++) if (this.items[i]?.kind === 'text') texts++;
-    const pair = textPairCost(texts);
+    const pair = textPairCost(texts) + besideCost(this.items[start]?.beside ?? false, this.frame.tier.columns);
     let best: RowChoice | undefined;
     let limit = bound;
     for (const plan of this.lanes) {

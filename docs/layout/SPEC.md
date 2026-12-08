@@ -35,7 +35,8 @@ documents how the numbers were chosen; the JSON it writes is what counts.
 
 ## 2. Page input
 
-A page (`page.schema.json`, `"format": "layout-page/1"`) is a heuristic and an ordered list of blocks.
+A page (`page.schema.json`, `"format": "layout-page/1"`) is a heuristic, an optional `variant` (2.6) and an
+ordered list of blocks.
 
 ### 2.1 Heuristic
 
@@ -133,6 +134,23 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
 icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines
 computed above, as in 4.4.
+
+### 2.6 Hints
+
+Hints say what the author would like; they are terms of the cost (`docs/layout/COST.md` 1.3), never
+constraints, so they change which feasible layout is cheapest and nothing else. Feasibility (8) and the
+invariants (6) do not mention them, and the verifier only checks that their values are in range.
+
+| Field | On | Value | Meaning |
+| --- | --- | --- | --- |
+| `beside` | every block except headings | `true` or `false` (default `false`) | The block would rather not start a row: it sits beside the block before it when that is not too costly. |
+| `span` | every block except headings | integer 1 to `hints.spanColumns` (12) | Preferred width, in twelfths of the content width. |
+| `variant` | the page | integer 0 to `hints.variants - 1` (0 to 3, default 0) | Which cost profile the page uses: the editor's "try another layout". |
+
+Hints count only in tiers of 8 or more columns; on phones blocks stack as the other costs decide. A span hint
+of `s` twelfths prefers `max(1, floor((2 s n + 12) / 24))` columns in a tier of `n` columns (`s n / 12`
+rounded half up). Since a row fills its lane (3.3, `fill.lane`), a lone box can only take a lane's width: a span
+hint is met inside rows of several boxes, or by choosing a wider lane.
 
 ## 3. Frame
 
