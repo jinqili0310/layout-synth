@@ -20,6 +20,10 @@ export const LIMITS = {
     cropToleranceDefault: limitsJson.image.cropToleranceDefault,
   },
   boxWidth: limitsJson.boxWidth,
+  composite: {
+    barValueMax: limitsJson.composite.barValueMax,
+    bars: pair(limitsJson.composite.kinds.chart.bars),
+  },
   /** SPEC 2.4 bounds `src` to 2048 characters (validate.ts); larger images are kept in IndexedDB. */
   srcMaxChars: 2048,
 } as const;

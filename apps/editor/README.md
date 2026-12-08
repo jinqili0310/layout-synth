@@ -26,7 +26,7 @@ The builder has three panes around the page.
   block goes (the blue line). Alt+ArrowUp/ArrowDown moves the block being edited.
 - **Right**: *Add* (the palette: click a name to add at the blue line, drag it onto the page, or search and
   press Enter), *Block* (the selected block's kind, text, picture address or file, crop, width limits and
-  actions), and *Style* (the heuristic: golden ratio or a modular scale). Input outside the SPEC limits is
+  actions; for the website blocks their fields, such as a chart's bars and numbers), and *Style* (the heuristic: golden ratio or a modular scale). Input outside the SPEC limits is
   refused with a message and the block is left out of the layout until fixed.
 - **Toolbar**: phone, tablet and desktop widths; the width ruler, whose ticks are where the layout changes
   (tall: a new frame tier, short: a row instance starts, from the layout/2 output); the width in px; zoom;
@@ -34,7 +34,12 @@ The builder has three panes around the page.
   **Preview** (the page alone, full window; Escape leaves it); **Download** (one self-contained HTML file with
   the layout/2 JSON, the blocks, the font, the pictures and a small script that places the boxes at the
   window's width, so the file reflows like the canvas without the solver).
-- **Tools** (top right): the sample page, random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
+- **Blocks**: text, title, heading, small heading and image, plus the composite blocks of SPEC 2.5:
+  bulleted and numbered list, quote, question and answer, divider, chart, menu bar, card, big number, price,
+  buttons, moving banner, footer, rating question, step-by-step form and form. A composite is drawn from the
+  solver's own part layout (`compositeMarks.ts`), the same on the canvas and in a download; click it to select
+  it and fill it in on the Block tab. The moving banner stands still when the system asks for reduced motion.
+- **Tools** (top right): the sample page, a website sample with the composite blocks, random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
   generator), the device presets from `docs/layout/data/devices.json`, outlines, **Verify** (runs the
   independent verifier, `@layout-synth/layout-verify`, on the current layout at every width) and delete page.
 
@@ -52,6 +57,7 @@ yarn workspace editor test        # unit tests (vitest)
 yarn workspace editor typecheck
 yarn editor:e2e                   # Playwright: smoke, view controls, pictures and limits, text parity, builder
 node e2e/builder-01.cjs           # builder shell: ruler ticks, Download, +, tab, palette, outline, Preview
+node e2e/builder-02.cjs           # composite blocks: every palette kind, chart numbers, text fit, Download
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input
 BROWSERS=chromium,webkit,firefox node e2e/editor-text-parity.cjs
@@ -64,4 +70,4 @@ five random pages at 13 widths, asserts that the drawn lines equal the model's a
 width fits its box. Results are in SPEC 4.4.
 
 The smoke, view and pictures checks save screenshots of their key steps to
-`docs/layout/e2e-screenshots/05/`, the builder checks to `docs/layout/e2e-screenshots/builder-01/`.
+`docs/layout/e2e-screenshots/05/`, the builder checks to `docs/layout/e2e-screenshots/builder-01/` and `builder-02/`.

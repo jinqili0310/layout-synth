@@ -1,6 +1,6 @@
 /** The editing layers of the canvas: the text editor inside the page, and the selection chrome over it. */
 import type { ReactNode } from 'react';
-import type { DocBlock, EditorDoc } from '../model/doc';
+import { isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import type { PlacedBox, Placement } from '../model/geometry';
 import type { Insertion } from '../model/insertion';
 import { kindLabel } from '../model/labels';
@@ -37,7 +37,7 @@ function fallbackBox(placement: Placement, doc: EditorDoc, id: string, byId: Rea
 function editorLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>): ReactNode {
   const { placement, doc, editing } = input;
   const block = doc.blocks.find((b) => b.id === editing.editingId);
-  if (!placement || !block || block.kind === 'image') return null;
+  if (!placement || !isTypedBlock(block)) return null;
   const box = byId.get(block.id) ?? fallbackBox(placement, doc, block.id, byId);
   const { edits } = editing;
   return (
