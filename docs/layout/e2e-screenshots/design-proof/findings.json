@@ -17,7 +17,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 92,
+   "passed": 97,
    "failed": []
   },
   {
@@ -47,7 +47,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 97,
    "failed": []
   },
   {
@@ -67,7 +67,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 92,
+   "passed": 96,
    "failed": []
   },
   {
@@ -117,7 +117,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 92,
+   "passed": 97,
    "failed": []
   },
   {
@@ -167,7 +167,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 92,
+   "passed": 96,
    "failed": []
   },
   {
@@ -197,7 +197,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 98,
    "failed": []
   },
   {
@@ -217,7 +217,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 92,
+   "passed": 97,
    "failed": []
   },
   {
@@ -267,7 +267,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 92,
+   "passed": 97,
    "failed": []
   },
   {
@@ -307,7 +307,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 86,
+   "passed": 87,
    "failed": []
   },
   {
@@ -317,7 +317,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 84,
+   "passed": 85,
    "failed": []
   },
   {
@@ -327,7 +327,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 86,
+   "passed": 87,
    "failed": []
   },
   {
@@ -337,7 +337,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 84,
+   "passed": 85,
    "failed": []
   },
   {
@@ -347,7 +347,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 86,
+   "passed": 88,
    "failed": []
   },
   {
@@ -357,7 +357,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 84,
+   "passed": 85,
    "failed": []
   },
   {
@@ -367,7 +367,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 86,
+   "passed": 87,
    "failed": []
   },
   {
@@ -377,7 +377,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 84,
+   "passed": 85,
    "failed": []
   },
   {
@@ -387,7 +387,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 86,
+   "passed": 87,
    "failed": []
   },
   {
@@ -397,7 +397,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 84,
+   "passed": 85,
    "failed": []
   },
   {
@@ -407,7 +407,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 86,
+   "passed": 88,
    "failed": []
   },
   {
@@ -417,7 +417,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 84,
+   "passed": 85,
    "failed": []
   }
  ],
@@ -428,10 +428,15 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "overview",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -440,10 +445,15 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s2",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -452,10 +462,15 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s4",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -464,10 +479,15 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s6",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -476,10 +496,15 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 47,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -488,10 +513,15 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s2",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 47,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -500,10 +530,15 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s4",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 47,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -512,10 +547,15 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s6",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 47,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -524,10 +564,15 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 33,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -536,10 +581,15 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s2",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 33,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -548,10 +598,15 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s4",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 33,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -560,10 +615,15 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s6",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 33,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -572,10 +632,15 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 34,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -584,10 +649,15 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s2",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 34,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -596,10 +666,15 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s4",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 34,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -608,10 +683,15 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s6",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 34,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -620,10 +700,15 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -632,10 +717,15 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s2",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -644,10 +734,15 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s4",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -656,10 +751,15 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s6",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -668,10 +768,15 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "overview",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -680,10 +785,15 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s2",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -692,10 +802,15 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s4",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -704,10 +819,15 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s6",
-   "rules": 60,
+   "rules": 66,
    "ruleFails": [],
-   "ratios": 82,
-   "ratioMatches": 36,
+   "greys": 74,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words"
+   ],
    "unaligned": []
   },
   {
@@ -716,13 +836,17 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "overview",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 38,
-   "unaligned": [
-    "w5:w6 first baselines 594 ≠ 635 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-golden-w3.jpg",
@@ -730,13 +854,17 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "w3",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 38,
-   "unaligned": [
-    "w5:w6 first baselines 594 ≠ 635 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-golden-w8.jpg",
@@ -744,13 +872,17 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "w8",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 38,
-   "unaligned": [
-    "w5:w6 first baselines 594 ≠ 635 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-minor-third-overview.jpg",
@@ -758,13 +890,17 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 48,
-   "unaligned": [
-    "w5:w6 first baselines 534 ≠ 575 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-minor-third-w3.jpg",
@@ -772,13 +908,17 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "w3",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 48,
-   "unaligned": [
-    "w5:w6 first baselines 534 ≠ 575 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-minor-third-w8.jpg",
@@ -786,13 +926,17 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "w8",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 48,
-   "unaligned": [
-    "w5:w6 first baselines 534 ≠ 575 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-major-third-overview.jpg",
@@ -800,13 +944,17 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 40,
-   "unaligned": [
-    "w5:w6 first baselines 538 ≠ 579 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-major-third-w3.jpg",
@@ -814,13 +962,17 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "w3",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 40,
-   "unaligned": [
-    "w5:w6 first baselines 538 ≠ 579 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-major-third-w8.jpg",
@@ -828,13 +980,17 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "w8",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 40,
-   "unaligned": [
-    "w5:w6 first baselines 538 ≠ 579 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-perfect-fourth-overview.jpg",
@@ -842,13 +998,17 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 44,
-   "unaligned": [
-    "w5:w6 first baselines 558 ≠ 599 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-perfect-fourth-w3.jpg",
@@ -856,13 +1016,17 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "w3",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 44,
-   "unaligned": [
-    "w5:w6 first baselines 558 ≠ 599 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-perfect-fourth-w8.jpg",
@@ -870,13 +1034,17 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "w8",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 44,
-   "unaligned": [
-    "w5:w6 first baselines 558 ≠ 599 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-augmented-fourth-overview.jpg",
@@ -884,13 +1052,17 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 48,
-   "unaligned": [
-    "w5:w6 first baselines 554 ≠ 595 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-augmented-fourth-w3.jpg",
@@ -898,13 +1070,17 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "w3",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 48,
-   "unaligned": [
-    "w5:w6 first baselines 554 ≠ 595 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-augmented-fourth-w8.jpg",
@@ -912,13 +1088,17 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "w8",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 48,
-   "unaligned": [
-    "w5:w6 first baselines 554 ≠ 595 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-perfect-fifth-overview.jpg",
@@ -926,13 +1106,17 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "overview",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 46,
-   "unaligned": [
-    "w5:w6 first baselines 586 ≠ 627 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-perfect-fifth-w3.jpg",
@@ -940,13 +1124,17 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "w3",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 46,
-   "unaligned": [
-    "w5:w6 first baselines 586 ≠ 627 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   },
   {
    "file": "rel-website-perfect-fifth-w8.jpg",
@@ -954,28 +1142,32 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "w8",
-   "rules": 68,
+   "rules": 70,
    "ruleFails": [],
-   "ratios": 134,
-   "ratioMatches": 46,
-   "unaligned": [
-    "w5:w6 first baselines 586 ≠ 627 (Δ 41) ✗"
-   ]
+   "greys": 129,
+   "reasons": [
+    "viewport",
+    "heights",
+    "lane",
+    "words",
+    "marks"
+   ],
+   "unaligned": []
   }
  ],
  "sweep": {
   "file": "sweep-320-2560.webm",
   "widths": 281,
-  "changes": 70,
-  "ticks": 180,
+  "changes": 47,
+  "ticks": 85,
   "failures": []
  },
  "edit": {
   "file": "insert-delete.webm",
-  "before": "744dd89fa649da3a",
-  "inserted": "5f42c740c57ad6f1",
-  "after": "744dd89fa649da3a",
-  "boxesBefore": "dea867a3bb4d4420-cb42a308b67b0f3b-fc18e1f110ace2d9-ad730b49b777b52c",
-  "boxesAfter": "dea867a3bb4d4420-cb42a308b67b0f3b-fc18e1f110ace2d9-ad730b49b777b52c"
+  "before": "ddb76fe3ecfe98a1",
+  "inserted": "88b5dc037a7f3f52",
+  "after": "ddb76fe3ecfe98a1",
+  "boxesBefore": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34",
+  "boxesAfter": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34"
  }
 }

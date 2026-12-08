@@ -103,13 +103,13 @@ async function main() {
       expect(bad.length === 0, bad.map((f) => `${f.file}: ${f.verifier}; ${f.failed.slice(0, 3).join('; ')}`).join('\n'));
       return `${findings.length} screenshots, ${checks} measured checks, 0 failed, verifier 0 violations for all`;
     });
-    await step('relationships at 1315 px: every rule holds; ratios that are no power of r are drawn red', async () => {
+    await step('relationships at 1315 px: every governed relationship holds; the rest are grey with a reason', async () => {
       extra.relations = await relationShots(browser, editor.url, OUT, LABELS);
       const fails = extra.relations.filter((r) => r.ruleFails.length > 0);
       expect(fails.length === 0, fails.map((r) => `${r.file}: ${r.ruleFails.slice(0, 3).join('; ')}`).join('\n'));
       const overviews = extra.relations.filter((r) => r.focus === 'overview');
       const sum = (k) => overviews.reduce((s, r) => s + r[k], 0);
-      return `${extra.relations.length} shots, ${sum('rules')} rules hold, ratios a power of r: ${sum('ratioMatches')} of ${sum('ratios')}`;
+      return `${extra.relations.length} shots, ${sum('rules')} governed relationships hold, ${sum('greys')} not governed (grey)`;
     });
     await step('sweep 320 → 2560 px: arrangement changes only at ruler ticks, every width passes', async () => {
       extra.sweep = await recordSweep(browser, editor.url, OUT, LABELS.golden);

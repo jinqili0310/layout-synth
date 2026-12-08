@@ -38,7 +38,24 @@ function scales(r) {
     const v = b * Math.max(1, roundHalfUp((8 * r ** k) / b));
     if (!spacing.includes(v)) spacing.push(v);
   }
-  return { b, maxContentWidth: r < 1.4 ? 1280 : 1440, typeScale, spacing };
+  const powers = [1, 2, 3, 4].map((k) => roundHalfUp(1e6 * r ** k));
+  return { b, maxContentWidth: r < 1.4 ? 1280 : 1440, typeScale, spacing, powers };
+}
+
+/** SPEC 3.6: the inner edges of a ratio row on each lane, for k in ±1, ±2 (8 or more columns only). */
+function ratioGuides(n, g, L, R, lanes, powers) {
+  if (n < 8) return [];
+  const out = [];
+  for (const [lane, [a, z]] of Object.entries(lanes)) {
+    const usable = R[z] - L[a] - g;
+    for (const k of [1, -1, 2, -2]) {
+      const q = 1e6 + powers[Math.abs(k) - 1];
+      const narrow = Math.floor((2 * usable * 1e6 + q) / (2 * q));
+      const w0 = k > 0 ? usable - narrow : narrow;
+      out.push({ lane, k, right: L[a] + w0, left: L[a] + w0 + g });
+    }
+  }
+  return out;
 }
 
 /** SPEC 3.5: the values of one tier. */
@@ -67,7 +84,7 @@ function imageCap(w) {
 }
 
 /** SPEC 3.2 and 3.3: column edges and lane extents at `w`. */
-function grid(w, tier, values, maxContentWidth) {
+function grid(w, tier, values, maxContentWidth, powers) {
   const n = tier.columns;
   const g = values.gutter;
   const C = Math.min(w - 2 * values.margin, maxContentWidth);
@@ -76,7 +93,8 @@ function grid(w, tier, values, maxContentWidth) {
   const L = [...Array(n).keys()].map((i) => x0 + i * g + Math.floor((i * A) / n));
   const R = [...Array(n).keys()].map((i) => x0 + i * g + Math.floor(((i + 1) * A) / n));
   const lanes = Object.fromEntries(Object.entries(tier.lanes).map(([name, [a, z]]) => [name, { left: L[a], right: R[z], first: a, last: z }]));
-  return { contentWidth: C, x0, L, R, lanes };
+  const guides = ratioGuides(n, g, L, R, tier.lanes, powers);
+  return { contentWidth: C, x0, L, R, lanes, guides, lefts: [...L, ...guides.map((x) => x.left)], rights: [...R, ...guides.map((x) => x.right)] };
 }
 
 /** Everything the page at width `w` with preset `key` should measure as. */
@@ -85,7 +103,7 @@ function designAt(key, w) {
   const s = scales(r);
   const tier = TIERS.find((t) => t.from <= w && w <= t.to);
   const values = tierValues(tier, s);
-  return { key, ratio: r, symbol, split, w, ...s, tier: values, grid: grid(w, tier, values, s.maxContentWidth), imageCap: imageCap(w) };
+  return { key, ratio: r, symbol, split, w, ...s, tier: values, grid: grid(w, tier, values, s.maxContentWidth, s.powers), imageCap: imageCap(w) };
 }
 
 /** Differences between the recomputed design and docs/layout/data/presets.json, as readable lines. */
@@ -96,7 +114,7 @@ function presetDifferences() {
   for (const key of Object.keys(RATIOS)) {
     const p = presets[key];
     const s = scales(RATIOS[key].r);
-    const mine = { baseline: s.b, maxContentWidth: s.maxContentWidth, typeScale: s.typeScale, spacingScale: s.spacing, split: RATIOS[key].split };
+    const mine = { baseline: s.b, maxContentWidth: s.maxContentWidth, typeScale: s.typeScale, spacingScale: s.spacing, split: RATIOS[key].split, ratioPowers: s.powers };
     if (Math.abs(p.ratio - RATIOS[key].r) > 5e-7) out.push(`${key}.ratio: SPEC ${RATIOS[key].r}, data ${p.ratio}`);
     for (const [field, value] of Object.entries(mine)) if (!same(value, p[field])) out.push(`${key}.${field}: SPEC ${JSON.stringify(value)}, data ${JSON.stringify(p[field])}`);
     TIERS.forEach((tier, i) => {

@@ -1,8 +1,8 @@
 /**
  * Relationship screenshots: for every heuristic, a full-page overview (nesting d0 page → d4 part, sibling chips,
  * per-row and per-section ratios) and one shot per chosen block, with lines to its siblings, parents and parts.
- * Every number is measured from the DOM; only rules (exact SPEC consequences) can fail the step, ratios that are
- * not a power of the heuristic's r are drawn red and counted.
+ * Every number is measured from the DOM. Governed relationships (SPEC 11) are rules and fail the step; the others
+ * are drawn grey with the reason SPEC 11 gives and counted.
  */
 const { join } = require('node:path');
 const { openTab, expect } = require('../editor-server.cjs');
@@ -36,7 +36,7 @@ async function relShot(page, out, design, info, focus, file) {
 function record(list, file, spec, key, focus, rel) {
   const c = rel.counts;
   const unaligned = rel.siblings.flatMap((s) => s.checks.filter((x) => !x.ok && /first baselines/.test(x.text)).map((x) => `${s.a}:${s.b} ${x.text}`));
-  list.push({ file, page: spec.name, heuristic: key, width: WIDTH, focus: focus || 'overview', rules: c.rules, ruleFails: c.ruleFails, ratios: c.ratios, ratioMatches: c.ratioMatches, unaligned });
+  list.push({ file, page: spec.name, heuristic: key, width: WIDTH, focus: focus || 'overview', rules: c.rules, ruleFails: c.ruleFails, greys: c.greys, reasons: c.reasons, unaligned });
 }
 
 async function heuristicRelations(page, out, spec, key, info, list) {

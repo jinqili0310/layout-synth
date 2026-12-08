@@ -1,15 +1,23 @@
 /*
- * Design proof, part 5 (runs in the editor tab): relationships between measured boxes. Rules (SPEC) are checks
- * that pass or fail: sibling tops, heights and baselines, gutters, centred margins, composite marks on the line
- * grid and inside their box, heading steps on the type scale. Ratios (widths of siblings, a child's share of its
- * parent, consecutive row and section heights) are rated against the nearest power of the heuristic's ratio
- * r^k within ±2%; SPEC does not require them, so a mismatch is drawn red (`rel: true`) and counted, never failed.
+ * Design proof, part 5 (runs in the editor tab): relationships between measured boxes, split as SPEC 11 does.
+ * Governed relationships are rules that pass or fail (red): sibling widths r^k within ±2% at 8+ columns, a box's
+ * share of its row, tops, heights, first baselines, gutters, centred margins, edges on columns or ratio guides,
+ * children inside their box on its line grid, heading steps on the type scale. The others are measured and shown
+ * grey with the reason SPEC 11 gives (`grey: key` into REASONS); they cannot fail.
  */
 (() => {
   const dp = (window.__dp = window.__dp || {});
   const { fmt } = dp.helpers;
   const SUP = ['', '', '²', '³', '⁴'];
   const TOL = 0.02;
+  const REASONS = {
+    viewport: 'content : page is viewport-derived, C = min(w − 2m, Cmax) (3.2)',
+    lane: "a lane's share of the content is fixed for feasibility (3.3)",
+    heights: 'row and section heights follow content: lines × L, image aspect (4, 6.5)',
+    words: "a text run's share of its box is set by its line breaks (4.3)",
+    marks: 'decorations are renderer-fixed marks, em- or line-based (2.5)',
+    phone: 'sibling ratios start at 8 columns; 4-column rows are chosen by fit (3.6)',
+  };
 
   function power(k, design) {
     const s = /[:/]/.test(design.symbol) ? `(${design.symbol})` : design.symbol;
@@ -30,9 +38,17 @@
 
   const rule = (text, ok) => ({ text: `${text} ${ok ? '✓' : '✗'}`, ok });
 
+  /** A measured relationship no heuristic sets (SPEC 11): shown with its nearest power, never failed. */
+  function grey(label, q, reason, design) {
+    const r = rate(label, q, design);
+    const text = r.ok ? r.text.replace(/ ✓$/, '') : `${label} = ${fmt(q)}`;
+    return { text: `${text} · not governed`, ok: true, grey: reason };
+  }
+
   /** The first line's baseline of a typed box, from a zero-size inline-block probe (its bottom sits on it). */
   function baseline(box, frame, scale) {
-    const line = box.el.querySelector('.lp-line, .lc-line, .lc-display');
+    const runs = [...box.el.querySelectorAll('.lp-line, .lc-line, .lc-chip, .lc-display')].filter((n) => n.textContent.trim());
+    const line = runs.sort((p, q) => p.getBoundingClientRect().top - q.getBoundingClientRect().top)[0];
     if (!line) return undefined;
     const probe = document.createElement('span');
     probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
@@ -42,41 +58,28 @@
     return y;
   }
 
-  /** Column index span [first, last] of a box. */
-  function span(box, design) {
-    return [design.grid.L.indexOf(box.x), design.grid.R.indexOf(box.x + box.w)];
-  }
-
-  /** COST harmony of two adjacent spans: 0 when 1:1 or the preset's p:q. */
-  function harmony(a, b, design) {
-    const [p, q] = design.split;
-    const lo = Math.min(a, b);
-    const hi = Math.max(a, b);
-    return Math.min(Math.floor((1000 * (hi - lo)) / lo), Math.floor((1000 * Math.abs(hi * q - lo * p)) / (lo * q)));
-  }
-
-  /** Equal first baselines are a relationship SPEC does not require (it only puts row tops on the grid), so a miss is red, not a failure. */
-  function lineUp(ba, bb) {
-    const ok = Math.abs(ba - bb) < 0.5;
-    return { text: ok ? `first baselines ${ba} = ${bb} ✓` : `first baselines ${ba} ≠ ${bb} (Δ ${Math.round(Math.abs(ba - bb) * 10) / 10}) ✗`, ok, rel: true };
+  /** Adjacent widths: a rule at 8+ columns (SPEC 3.6, ratio.siblings), grey at 4. */
+  function widthRatio(a, b, design) {
+    const label = `${a.id}:${b.id} W ${a.w}:${b.w}`;
+    const q = Math.max(a.w, b.w) / Math.min(a.w, b.w);
+    if (design.tier.columns < 8) return grey(label, q, 'phone', design);
+    const { k, ok } = dp.helpers.powerOf(a.w, b.w, design);
+    return { text: ok ? `${label} = ${fmt(q)} = ${dp.helpers.powerName(k, design)} ±2% ✓` : `${label} = ${fmt(q)}, not r^k ±2% ✗`, ok, q, k };
   }
 
   function sibling(a, b, row, design, ctx) {
-    const [sa, sb] = [span(a, design), span(b, design)].map(([f, l]) => l - f + 1);
-    const cost = harmony(sa, sb, design);
     const ba = baseline(a, ctx.frame, ctx.scale);
     const bb = baseline(b, ctx.frame, ctx.scale);
     const checks = [
-      rate(`${a.id}:${b.id} W ${a.w}:${b.w}`, Math.max(a.w, b.w) / Math.min(a.w, b.w), design),
-      { text: `spans ${sa}:${sb} cols, harmony ${cost}${cost === 0 ? ' ✓' : ` (prefers 1:1 or ${design.split.join(':')}) ✗`}`, ok: cost === 0, rel: true },
+      widthRatio(a, b, design),
       rule(`gutter ${b.x - a.x - a.w} = ${design.tier.gutter}`, b.x - a.x - a.w === design.tier.gutter),
       rule(`tops ${a.y} = ${b.y}, H ${a.h} = ${b.h}`, a.y === b.y && a.h === b.h),
     ];
     if (ba !== undefined && bb !== undefined) {
-      const same = a.font === b.font;
-      checks.push(same ? lineUp(ba, bb) : rate(`fonts ${a.font}:${b.font}`, Math.max(a.font, b.font) / Math.min(a.font, b.font), design));
+      const ok = Math.abs(ba - bb) < 0.5;
+      checks.push({ text: ok ? `first baselines ${ba} = ${bb} ✓` : `first baselines ${ba} ≠ ${bb} (Δ ${fmt(Math.abs(ba - bb), 1)}) ✗`, ok });
     } else {
-      checks.push(rule(`bottoms ${a.y + a.h} = ${b.y + b.h}`, a.y + a.h === b.y + b.h));
+      checks.push(rule(`bottoms ${a.y + a.h} = ${b.y + b.h} (no shared text line)`, a.y + a.h === b.y + b.h));
     }
     return { a: a.id, b: b.id, row: row.index, checks };
   }
@@ -102,7 +105,7 @@
       depth: 0, x: 0, y: 0, w: design.w, h: height,
       checks: [
         rule(`margins ${x0} | ${right}, x₀ = ⌊(w − C)/2⌋`, x0 === Math.floor((design.w - C) / 2)),
-        rate(`content/page W ${C}/${design.w}`, C / design.w, design),
+        grey(`content/page W ${C}/${design.w}`, C / design.w, 'viewport', design),
       ],
     };
   }
@@ -110,7 +113,7 @@
   function sectionRelations(secs, height, design) {
     return secs.map((s, i) => ({
       ...s, depth: 1,
-      checks: [rate(`section/page H ${s.h}/${height}`, s.h / height, design), ...(i ? [rate(`H ${s.h} : prev ${secs[i - 1].h}`, s.h / secs[i - 1].h, design)] : [])],
+      checks: [grey(`section/page H ${s.h}/${height}`, s.h / height, 'heights', design), ...(i ? [grey(`H ${s.h} : prev ${secs[i - 1].h}`, s.h / secs[i - 1].h, 'heights', design)] : [])],
     }));
   }
 
@@ -124,11 +127,12 @@
       const sec = secs.find((s) => s.rows.includes(row.index));
       const left = row.boxes[0].x;
       const width = row.boxes[row.boxes.length - 1].x + row.boxes[row.boxes.length - 1].w - left;
-      const checks = [rate(`row/content W ${width}/${C}`, width / C, design), rate(`row/section H ${row.h}/${sec.h}`, row.h / sec.h, design)];
+      const checks = [grey(`row/content W ${width}/${C}`, width / C, 'lane', design), grey(`row/section H ${row.h}/${sec.h}`, row.h / sec.h, 'heights', design)];
       if (i) {
         const shared = [...edges(row)].filter((x) => edges(rows[i - 1]).has(x)).sort((p, q) => p - q);
-        checks.push(rate(`H ${row.h} : prev ${rows[i - 1].h}`, row.h / rows[i - 1].h, design));
-        checks.push(rule(`edges shared with row ${i - 1}: ${shared.length ? shared.join(', ') : 'none'}; all on columns`, [...edges(row)].every((x) => design.grid.L.includes(x) || design.grid.R.includes(x))));
+        checks.push(grey(`H ${row.h} : prev ${rows[i - 1].h}`, row.h / rows[i - 1].h, 'heights', design));
+        const { lefts, rights } = design.grid;
+        checks.push(rule(`edges shared with row ${i - 1}: ${shared.length ? shared.join(', ') : 'none'}; all on columns or guides`, [...edges(row)].every((x) => lefts.includes(x) || rights.includes(x))));
       }
       return { index: row.index, depth: 2, x: left, y: row.y, w: width, h: row.h, section: sec.index, checks };
     });
@@ -168,7 +172,8 @@
     return [...byRole].slice(0, 8).map(([role, list]) => {
       const u = union(list);
       const fills = u.x <= 0 && u.y <= 0 && u.w >= box.w && u.h >= box.h;
-      const checks = fills ? [rule(`${role} fills its parent exactly`, true)] : [rate(`${role}/block W ${u.w}/${box.w}`, u.w / box.w, design), rate(`${role}/block H ${u.h}/${box.h}`, u.h / box.h, design)];
+      const why = list.some((m) => m.text) ? 'words' : 'marks';
+      const checks = fills ? [rule(`${role} fills its parent exactly`, true)] : [grey(`${role}/block W ${u.w}/${box.w}`, u.w / box.w, why, design), grey(`${role}/block H ${u.h}/${box.h}`, u.h / box.h, why, design)];
       return { role, n: list.length, ...u, checks };
     });
   }
@@ -187,14 +192,25 @@
     const checks = [
       rule(`${all.length} marks inside ${box.w}×${box.h}`, inside),
       rule(`${lines.length} text lines on the ${L}px line grid`, lines.every((m) => m.y % L === 0)),
-      { text: `padding T ${em(pad.t)} R ${em(pad.r)} B ${em(pad.b)} L ${em(pad.l)}`, ok: true },
-      rate(`text/block H ${t.h}/${box.h}`, t.h / box.h, design),
+      { text: `padding T ${em(pad.t)} R ${em(pad.r)} B ${em(pad.b)} L ${em(pad.l)} · not governed`, ok: true, grey: text.length ? 'words' : 'marks' },
+      grey(`text/block H ${t.h}/${box.h}`, t.h / box.h, 'words', design),
     ];
     return { depth: 4, pad, groups: groups(all, box, design), checks };
   }
 
-  function boxRelations(box, row, rowRel, ctx, design) {
-    const checks = [rate(`box/row W ${box.w}/${rowRel.w}`, box.w / rowRel.w, design), rule(`box/row H ${box.h}/${row.h} = 1`, box.h === row.h)];
+  /** SPEC 11: a box's share of its row's widths follows from the sibling ratios, r^(k_i) / Σ r^(k_j). */
+  function share(box, row, siblings, design) {
+    const sum = row.boxes.reduce((t, b) => t + b.w, 0);
+    const label = `box/Σ row W ${box.w}/${sum} = ${fmt(box.w / sum, 3)}`;
+    if (row.boxes.length === 1) return rule(`${label}, alone in its row`, box.w === sum);
+    if (design.tier.columns < 8) return { text: `${label} · not governed`, ok: true, grey: 'phone' };
+    const pairs = siblings.filter((s) => s.row === row.index).map((s) => s.checks[0]);
+    const ok = pairs.every((c) => c.ok);
+    return { text: `${label} ${ok ? 'follows from the sibling ratios ✓' : '✗ siblings not r^k'}`, ok };
+  }
+
+  function boxRelations(box, row, siblings, ctx, design) {
+    const checks = [share(box, row, siblings, design), rule(`box/row H ${box.h}/${row.h} = 1`, box.h === row.h)];
     return { id: box.id, kind: box.kind, depth: 3, row: row.index, x: box.x, y: box.y, w: box.w, h: box.h, checks, children: children(box, ctx, design) };
   }
 
@@ -226,16 +242,17 @@
     const secs = sectionRelations(sections(m.rows), height, design);
     const rows = rowRelations(m.rows, secs, design);
     const siblings = m.rows.flatMap((row) => row.boxes.slice(1).map((b, i) => sibling(row.boxes[i], b, row, design, ctx)));
-    const boxes = m.rows.flatMap((row) => row.boxes.map((b) => boxRelations(b, row, rows[row.index], ctx, design)));
+    const boxes = m.rows.flatMap((row) => row.boxes.map((b) => boxRelations(b, row, siblings, ctx, design)));
     const rel = { page: pageRelations(design, height), sections: secs, rows, siblings, boxes, hierarchy: hierarchy(m.boxes, byId, design) };
     const all = [rel.page, ...secs, ...rows, ...siblings, ...boxes, ...boxes.map((b) => b.children).filter(Boolean), ...boxes.flatMap((b) => (b.children ? b.children.groups : [])), rel.hierarchy].flatMap((x) => x.checks);
+    const greys = all.filter((c) => c.grey);
     rel.counts = {
-      rules: all.filter((c) => !c.rel).length, ruleFails: all.filter((c) => !c.rel && !c.ok).map((c) => c.text),
-      ratios: all.filter((c) => c.rel).length, ratioMatches: all.filter((c) => c.rel && c.ok).length,
+      rules: all.length - greys.length, ruleFails: all.filter((c) => !c.ok).map((c) => c.text),
+      greys: greys.length, reasons: [...new Set(greys.map((c) => c.grey))],
     };
     return rel;
   };
 
   dp.relPlain = (rel) => JSON.parse(JSON.stringify(rel, (key, v) => (key === 'el' ? undefined : v)));
-  dp.relHelpers = { power, rate };
+  dp.relHelpers = { power, rate, REASONS };
 })();

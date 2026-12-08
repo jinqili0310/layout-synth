@@ -102,11 +102,11 @@
     return out;
   }
 
-  /** Every check of one box, including its edges sitting on column edges (SPEC 5.1). */
+  /** Every check of one box, including its edges sitting on column edges or ratio guides (SPEC 5.1, 3.6). */
   function boxChecks(box, block, design) {
-    const { L, R } = design.grid;
-    const onGrid = L.includes(box.x) && R.includes(box.x + box.w);
-    const checks = [{ text: `edges on columns ${onGrid ? '✓' : `✗ x ${box.x}..${box.x + box.w}`}`, ok: onGrid }];
+    const { lefts, rights } = design.grid;
+    const onGrid = lefts.includes(box.x) && rights.includes(box.x + box.w);
+    const checks = [{ text: `edges on columns or guides ${onGrid ? '✓' : `✗ x ${box.x}..${box.x + box.w}`}`, ok: onGrid }];
     if (!block) return [...checks, { text: 'block missing from the saved page', ok: false }];
     if (box.kind === 'image') checks.push(...imageChecks(box, block, design));
     else checks.push(...typeChecks(box, block, design));
@@ -132,5 +132,19 @@
     return found.length ? { name: found.map(([n]) => n).join(' = '), ...found[0][1] } : undefined;
   }
 
-  dp.helpers = { fmt, docBlocks, measureBox, boxChecks, rowsOf, laneOf, step };
+  /** SPEC 6.5: the k in 0..4 with 50·|P0·hi − Pk·lo| ≤ Pk·lo, if any (P from presets, recomputed in model.cjs). */
+  function powerOf(a, b, design) {
+    const hi = Math.max(a, b);
+    const lo = Math.min(a, b);
+    const powers = [1e6, ...design.powers];
+    const k = powers.findIndex((p) => 50 * Math.abs(1e6 * hi - p * lo) <= p * lo);
+    return { k, ok: k >= 0 };
+  }
+
+  function powerName(k, design) {
+    const s = /[:/]/.test(design.symbol) ? `(${design.symbol})` : design.symbol;
+    return k === 0 ? '1:1' : `${s}${SUP[k] || ''}`;
+  }
+
+  dp.helpers = { fmt, docBlocks, measureBox, boxChecks, rowsOf, laneOf, step, powerOf, powerName };
 })();

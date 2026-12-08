@@ -9,8 +9,10 @@
   const GREEN = '#15803d';
   const RED = '#dc2626';
   const AMBER = '#b45309';
+  const GREY = '#6b7280';
   const BLUE = 'rgba(37, 99, 235, 0.55)';
-  const color = (c) => (!c.ok ? RED : c.soft ? AMBER : GREEN);
+  const GUIDE = 'rgba(234, 88, 12, 0.8)';
+  const color = (c) => (!c.ok ? RED : c.grey ? GREY : c.soft ? AMBER : GREEN);
 
   function el(parent, css, text) {
     const node = document.createElement('div');
@@ -34,6 +36,17 @@
       el(plane, `left:${left}px;top:-38px;font:600 ${10 * k}px/1 Inter,system-ui;color:${BLUE}`, `${i}`);
     });
     el(plane, `left:0;top:-24px;width:${L[0]}px;font:${10 * k}px/1 Inter,system-ui;color:#1d4ed8;text-align:center`, `margin ${L[0]}`);
+  }
+
+  /** The ratio guides (SPEC 3.6) some box edge sits on, drawn as orange lines labelled with their power. */
+  function ratioGuides(plane, m, design, height, k) {
+    const used = design.grid.guides.filter((g) => m.boxes.some((b) => b.x + b.w === g.right || b.x === g.left));
+    used.forEach((g) => {
+      const power = dp.helpers.powerName(Math.abs(g.k), design);
+      const name = `${g.lane} ${g.k > 0 ? `${power}:1` : `1:${power}`}`;
+      [g.right, g.left].forEach((x) => el(plane, `left:${x}px;top:-40px;width:0;height:${height + 80}px;border-left:${k}px dashed ${GUIDE}`));
+      el(plane, `left:${g.right}px;top:-26px;font:600 ${10 * k}px/1 Inter,system-ui;color:${GUIDE};white-space:nowrap`, `guide ${name}`);
+    });
   }
 
   function boxLabel(plane, box, design, k) {
@@ -77,6 +90,7 @@
     const p = el(root, `left:${page.getBoundingClientRect().left + scrollX}px;top:${content.top + scrollY}px;width:${design.w}px;height:${height}px;transform:scale(${m.scale});transform-origin:0 0`);
     const k = 1 / m.scale;
     guides(p, design, height, k);
+    ratioGuides(p, m, design, height, k);
     m.rows.forEach((row) => dimensions(p, row, design, k));
     m.boxes.forEach((box) => boxLabel(p, box, design, k));
     return { left: page.getBoundingClientRect().left + scrollX, right: page.getBoundingClientRect().right + scrollX, top: content.top + scrollY };
@@ -92,5 +106,5 @@
     return Math.ceil(Math.max(legend, notes));
   };
 
-  dp.ui = { el, line, color, GREEN, RED, AMBER };
+  dp.ui = { el, line, color, GREEN, RED, AMBER, GREY };
 })();

@@ -48,14 +48,15 @@
     return [{ text: `heading alone in full lane ${ok ? '✓' : '✗'}`, ok }];
   }
 
-  /** The preferred split (COST harmony): only a preference, so it is shown but never failed. */
-  function splitNote(row, design) {
-    if (row.boxes.length !== 2) return [];
-    const [a, b] = row.boxes.map((x) => x.w);
-    const got = Math.max(a, b) / Math.min(a, b);
-    const want = design.split[0] / design.split[1];
-    const near = Math.abs(got - want) / want < 0.04;
-    return [{ text: `split ${fmt(got)} vs ${design.split.join(':')}=${fmt(want)} ${near ? '≈ ✓' : '(preference)'}`, ok: true, soft: !near }];
+  /** Adjacent widths a power of r within 2% (SPEC 6.5 ratio.siblings): a rule at 8+ columns, not governed at 4. */
+  function siblingNotes(row, design) {
+    return row.boxes.slice(1).map((b, i) => {
+      const a = row.boxes[i];
+      const { k, ok } = dp.helpers.powerOf(a.w, b.w, design);
+      const head = `${a.id}:${b.id} W ${a.w}:${b.w} = ${fmt(Math.max(a.w, b.w) / Math.min(a.w, b.w))}`;
+      if (design.tier.columns < 8) return { text: `${head} · not governed at 4 columns`, ok: true, grey: 'phone' };
+      return { text: ok ? `${head} = ${dp.helpers.powerName(k, design)} ✓` : `${head} ✗ not r^k ±2%`, ok };
+    });
   }
 
   function rowChecks(row, prev, design) {
@@ -63,7 +64,7 @@
     const full = design.grid.lanes.full;
     if (lane) Object.assign(lane, { fullLeft: full.left, fullRight: full.right });
     row.lane = lane ? lane.name : undefined;
-    return [fillCheck(row, lane, design), ...gutterChecks(row, design), ...verticalChecks(row, prev, design), ...headingCheck(row, lane), ...splitNote(row, design)];
+    return [fillCheck(row, lane, design), ...gutterChecks(row, design), ...verticalChecks(row, prev, design), ...headingCheck(row, lane), ...siblingNotes(row, design)];
   }
 
   /** A soft note when a box's W/H is within 2% of the ratio or its inverse ("≈ φ"). */

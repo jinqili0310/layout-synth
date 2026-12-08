@@ -87,6 +87,7 @@
       line(box, { ok: true, text: 'green = measured and as SPEC says' });
       line(box, { ok: false, text: 'red = measured value differs from SPEC' });
       line(box, { ok: true, soft: true, text: 'amber = a cost preference, not a rule' });
+      line(box, { ok: true, grey: 'key', text: 'grey = not governed by the heuristic (SPEC 11)' });
     }
     return box.getBoundingClientRect().bottom + scrollY;
   };

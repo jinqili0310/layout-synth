@@ -2,16 +2,16 @@
  * Design proof, part 6 (runs in the editor tab): draws the relationships of part 5. The overview shows nesting
  * (d0 page, d1 section, d2 row, d3 block) and every sibling pair's ratio on its gutter; the focus view highlights
  * one block and draws lines to its siblings, its parents and its children (d4 parts) with their ratio labels.
- * Green: rule holds or ratio is a power of r within ±2%; red: rule broken or ratio off every power.
+ * Green: a governed relationship holds; red: it is broken; grey: not governed (SPEC 11), with the reason.
  */
 (() => {
   const dp = (window.__dp = window.__dp || {});
-  const { el, line, GREEN, RED } = dp.ui;
+  const { el, line, GREEN, RED, GREY } = dp.ui;
   const DEPTH = ['#4b5563', '#7c3aed', '#0d9488', '#2563eb', '#db2777'];
   const NAME = ['page', 'section', 'row', 'block', 'part'];
   const SIB = '#ea580c';
   const FONT = 'Inter,system-ui';
-  const worst = (checks) => (checks.some((c) => !c.ok) ? RED : GREEN);
+  const worst = (checks) => (checks.some((c) => !c.ok) ? RED : checks.length && checks.every((c) => c.grey) ? GREY : GREEN);
 
   function tag(p, x, y, text, bg, k) {
     return el(p, `left:${x}px;top:${y}px;padding:${1 * k}px ${4 * k}px;background:${bg};color:#fff;font:600 ${10 * k}px/1.3 ${FONT};white-space:nowrap`, text);
@@ -95,8 +95,9 @@
         { text: `verifier: ${info.verifier}`, ok: /\b0 violations\b/.test(info.verifier) },
         { text: `rules: ${c.rules - c.ruleFails.length} of ${c.rules} hold`, ok: c.ruleFails.length === 0 },
         ...c.ruleFails.slice(0, 6).map((t) => ({ text: t, ok: false })),
-        { text: `ratios that are a power of r (±2%): ${c.ratioMatches} of ${c.ratios}; the other ${c.ratios - c.ratioMatches} are red (SPEC does not require them)`, ok: c.ratioMatches === c.ratios },
+        { text: `not governed: ${c.greys} measured, shown grey`, ok: true, grey: 'count' },
       ]],
+      ['Not governed (grey), SPEC 11', c.reasons.map((key) => ({ text: `${key}: ${dp.relHelpers.REASONS[key]}`, ok: true, grey: key }))],
       ['Hierarchy (measured font sizes)', rel.hierarchy.checks.length ? rel.hierarchy.checks : [{ text: 'one level only', ok: true }]],
       ['Nesting', NAME.map((n, d) => ({ text: `d${d} ${n}`, ok: true }))],
     ];
@@ -119,7 +120,7 @@
       frame(p, r, 2, k);
       tag(p, r.x + r.w, r.y, `d2 row ${r.index}`, DEPTH[2], k).style.transform = 'translateX(-100%)';
     });
-    rel.boxes.forEach((b) => frame(p, b, 3, k, `border-width:${1.5 * k}px;border-color:${worst(b.checks.filter((c) => !c.rel)) === RED ? RED : DEPTH[3]}`));
+    rel.boxes.forEach((b) => frame(p, b, 3, k, `border-width:${1.5 * k}px;border-color:${worst(b.checks) === RED ? RED : DEPTH[3]}`));
     rel.siblings.forEach((s) => {
       const a = rel.boxes.find((b) => b.id === s.a);
       const row = rel.rows[s.row];
