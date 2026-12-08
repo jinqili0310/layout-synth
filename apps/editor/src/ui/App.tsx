@@ -14,10 +14,12 @@ import { AddTab } from './AddTab';
 import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
 import { Canvas } from './Canvas';
+import { FirstSteps } from './FirstSteps';
 import { canvasLayers } from './CanvasLayers';
 import { HintBar } from './HintBar';
 import { Preview } from './Preview';
 import { RightPanel, StyleTab, type PanelTab } from './RightPanel';
+import { SectionBar } from './SectionBar';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
 import { ToolsMenu } from './ToolsMenu';
@@ -26,7 +28,9 @@ import { useCanvasView } from './useCanvasView';
 import { useDocuments, type Documents } from './useDocuments';
 import { useEditing, type Editing } from './useEditing';
 import { useExport } from './useExport';
+import { useFirstSteps } from './useFirstSteps';
 import { useLayout } from './useLayout';
+import { useSections } from './useSections';
 import { useShortcuts } from './useShortcuts';
 import { useVerify } from './useVerify';
 import { useView } from './useView';
@@ -84,9 +88,11 @@ export function App() {
   const { doc, change } = docs;
   const derived = useMemo(() => derivePage(doc), [doc]);
   const live = useLayout(derived.drawn);
-  const editing = useEditing(doc, change);
+  const steps = useFirstSteps(storage);
+  const editing = useEditing(doc, change, steps.tick);
   const view = useView();
   const cv = useCanvasView(view, live);
+  const sections = useSections({ doc, derived, change, placement: cv.placement, selectedId: editing.selectedId, onStep: steps.tick });
   const ui = usePanels();
   const { verify, runVerify } = useVerify(live, derived.drawn);
   const exporter = useExport(doc, derived, live);
@@ -125,18 +131,20 @@ export function App() {
         <Sidebar
           pages={docs.pages} currentId={doc.id} title={doc.title} blocks={doc.blocks} problems={derived.problems} selectedId={editing.selectedId}
           onOpen={docs.open} onNew={() => docs.create()} onSelect={select} onMove={editing.edits.moveToSlot}
+          footer={<FirstSteps state={steps.state} onClose={steps.close} />}
         />
       )}
       <Toolbar
         width={view.width} fit={view.fit} scale={cv.scale} zoom={view.zoom} points={cv.points}
         canUndo={docs.canUndo} canRedo={docs.canRedo} rightPanel={panels.right}
         onWidth={view.setWidth} onFit={view.setFit} onZoom={view.setZoom} onUndo={docs.undo} onRedo={docs.redo}
-        onRightPanel={ui.setRight} onPreview={exporter.openPreview} onDownload={exporter.download}
+        onRightPanel={ui.setRight} onPreview={() => { steps.tick('preview'); exporter.openPreview(); }} onDownload={exporter.download}
       />
       <main className="workspace">
         {(editing.notice ?? exporter.error) && <div className="banner" role="alert">{editing.notice ?? exporter.error}</div>}
+        {doc.blocks.length > 0 && <SectionBar tone={sections.tone} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
         <Canvas
-          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale}
+          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones}
           drawAll={view.drawAll} outlines={view.outlines} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
@@ -147,7 +155,7 @@ export function App() {
       </main>
       {panels.right && (
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
-          {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId))} focusSearch={panels.focusSearch} onAdd={(kind) => addBlock(kind)} />}
+          {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} onAdd={(kind) => addBlock(kind)} />}
           {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} edits={editing.edits} />}
           {panels.tab === 'style' && <StyleTab heuristicKey={heuristicKey(doc.heuristic)} onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} />}
         </RightPanel>

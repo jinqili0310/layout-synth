@@ -55,7 +55,7 @@ function compositeProblem(block: CompositeBlock): string | undefined {
   const [ln, ld] = terms(composite.labelEm);
   const [dn, dd] = terms(composite.displayEm);
   for (const [field, value] of Object.entries(block)) {
-    if (field === 'id' || field === 'kind' || field === 'style') continue;
+    if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span') continue;
     for (const [kind, text] of compositeTexts(tagOf(block.kind, field), value)) {
       const adv = wordAdvance(text);
       if (kind === 'words') {
@@ -91,7 +91,23 @@ function compositeTexts(tag: TextRule, value: unknown): [TextRule, string][] {
   });
 }
 
+/** SPEC 2.6: a preferred span is a whole number of twelfths; headings take no hints. */
+function hintProblem(block: Block): string | undefined {
+  if (block.kind === 'heading' || block.span === undefined) return undefined;
+  const { spanColumns } = LIMITS.hints;
+  return Number.isInteger(block.span) && block.span >= 1 && block.span <= spanColumns ? undefined : `span ${block.span} is outside 1..${spanColumns}`;
+}
+
+function variantProblem(page: Page): string | undefined {
+  const { variant } = page;
+  if (variant === undefined) return undefined;
+  const { variants } = LIMITS.hints;
+  return Number.isInteger(variant) && variant >= 0 && variant < variants ? undefined : `variant ${variant} is outside 0..${variants - 1}`;
+}
+
 function blockProblem(block: Block): string | undefined {
+  const hint = hintProblem(block);
+  if (hint !== undefined) return hint;
   if (block.kind === 'image') return imageProblem(block) ?? widthProblem(block);
   if (isComposite(block)) return compositeProblem(block);
   const rule = block.kind === 'text' ? LIMITS.text : LIMITS.heading;
@@ -106,6 +122,8 @@ function blockProblem(block: Block): string | undefined {
 export function checkPageLimits(page: Page): Violation[] {
   const out: Violation[] = [];
   if (page.blocks.length > LIMITS.maxBlocks) out.push(limit(undefined, `more than ${LIMITS.maxBlocks} blocks`));
+  const variant = variantProblem(page);
+  if (variant !== undefined) out.push(limit(undefined, variant));
   const seen = new Set<string>();
   for (const block of page.blocks) {
     if (seen.has(block.id)) out.push(limit(block.id, `duplicate block id ${block.id}`));

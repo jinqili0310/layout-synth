@@ -86,7 +86,10 @@ describe('LayoutSession', () => {
     session.sync(start);
     const pages = editedPages(2, start, 25);
     for (const page of pages) session.sync(page);
-    expect(session.current().pending).toBe(26);
+    // A random move can put a block back where it was; that page is no edit.
+    const edits = pages.filter((page, i) => JSON.stringify(page) !== JSON.stringify(pages[i - 1] ?? start)).length;
+    expect(edits).toBeGreaterThan(20);
+    expect(session.current().pending).toBe(1 + edits);
     worker.flush();
     const last = pages.at(-1);
     if (!last) throw new Error('no pages');
@@ -130,6 +133,23 @@ describe('LayoutSession', () => {
     worker.flush();
     expectSolved(session.current(), { ...page, heuristic: { kind: 'modular', ratio: 'major-third' } });
     expect(session.current().lastOp?.type).toBe('load');
+  });
+
+  it('loads the page again for another variant, and later edits keep it', () => {
+    const { worker, session } = open();
+    const page = fuzzPage(8, 0, 30);
+    session.sync(page);
+    worker.flush();
+    session.sync({ ...page, variant: 3 });
+    worker.flush();
+    expectSolved(session.current(), { ...page, variant: 3 });
+    expect(session.current().lastOp?.type).toBe('load');
+    expect(serializeLayout(solve({ ...page, variant: 3 }))).not.toBe(serializeLayout(solve(page)));
+    const [edited] = editedPages(5, { ...page, variant: 3 }, 1);
+    if (!edited) throw new Error('no page');
+    session.sync(edited);
+    worker.flush();
+    expectSolved(session.current(), edited);
   });
 
   it('runs the independent verifier on the loaded page', async () => {

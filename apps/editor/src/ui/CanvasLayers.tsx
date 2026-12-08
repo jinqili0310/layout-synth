@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import type { PlacedBox, Placement } from '../model/geometry';
+import { canHint, setSpan } from '../model/hints';
 import type { Insertion } from '../model/insertion';
 import { kindLabel } from '../model/labels';
 import { PAGE_PADDING } from '../export/types';
@@ -56,7 +57,7 @@ function editorLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>): 
 }
 
 function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, selected: DocBlock | undefined): ReactNode {
-  const { scale, editing } = input;
+  const { scale, editing, placement } = input;
   const box = selected && byId.get(selected.id);
   const anchor = editing.insertion ?? (selected ? { id: selected.id, where: 'after' as const } : undefined);
   const anchorBox = anchor && byId.get(anchor.id);
@@ -71,10 +72,13 @@ function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, s
           onDuplicate={() => editing.edits.duplicate(selected.id)}
           onDelete={() => editing.edits.remove(selected.id)}
           onMove={(delta) => editing.edits.move(selected.id, delta)}
-          onPlus={(where) => input.onPlus({ id: selected.id, where })}
+          onPlus={(where, beside) => input.onPlus(beside ? { id: selected.id, where, beside } : { id: selected.id, where })}
+          resize={placement && canHint(selected)
+            ? { twelfth: (placement.frame.contentWidth * scale) / 12, onResize: (span) => editing.edits.change(setSpan(selected, span)) }
+            : undefined}
         />
       )}
-      {anchor && anchorBox && <InsertLine rect={screenRect(anchorBox, scale, PAGE_PADDING)} where={anchor.where} testId="insert-line" />}
+      {anchor && anchorBox && <InsertLine rect={screenRect(anchorBox, scale, PAGE_PADDING)} where={anchor.where} beside={anchor.beside === true} testId="insert-line" />}
     </>
   );
 }

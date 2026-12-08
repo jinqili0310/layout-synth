@@ -7,7 +7,9 @@
 import type { Block } from '@layout-synth/layout';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
+import type { SectionTone } from '../model/doc';
 import type { Placeholder } from '../model/page';
+import type { Band } from '../model/sections';
 import { PAGE_PADDING } from '../export/types';
 import { PageBoxes } from './PageBoxes';
 import { InsertLine, screenRect } from './SelectionChrome';
@@ -24,6 +26,9 @@ export interface CanvasProps {
   blocks: ReadonlyMap<string, Block>;
   placeholders: ReadonlyMap<string, Placeholder>;
   editingId: string | undefined;
+  /** Section colours: bands behind the sections, and each coloured block's tone. */
+  bands: readonly Band[];
+  tones: ReadonlyMap<string, SectionTone>;
   scale: number;
   /** Draw every box, not just those near the view (the parity check uses this). */
   drawAll: boolean;
@@ -115,8 +120,11 @@ export function Canvas(props: CanvasProps) {
             data-scale={scale}
             style={{ width: w, height: pageHeight, transform: `scale(${scale})` }}
           >
+            {props.bands.map((band) => (
+              <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
+            ))}
             <div className="lp-content" style={{ top: PAGE_PADDING }}>
-              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} onSelect={props.onSelect} onEdit={props.onEdit} />
+              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} tones={props.tones} onSelect={props.onSelect} onEdit={props.onEdit} />
               {props.pageLayer}
             </div>
             {boxes.length === 0 && props.empty}

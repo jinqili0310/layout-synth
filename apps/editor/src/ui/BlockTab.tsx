@@ -1,6 +1,7 @@
 /** The Block tab: the selected block's kind, text or picture, width limits, why it is not shown, and actions. */
 import { isTypedBlock, type DocBlock } from '../model/doc';
 import { withoutUndefined } from '../model/edits';
+import { setBeside, setSpan, SPAN_COLUMNS } from '../model/hints';
 import { blockName, kindLabel } from '../model/labels';
 import { CompositeFields } from './CompositeFields';
 import { Icon } from './icons';
@@ -22,7 +23,10 @@ function kindOf(block: DocBlock): string {
 function convert(block: DocBlock, kind: string): DocBlock {
   if (!isTypedBlock(block)) return block;
   const { id, text } = block;
-  if (kind === 'text') return withoutUndefined({ id, kind: 'text', text, minWidth: block.kind === 'text' ? block.minWidth : undefined, maxWidth: block.kind === 'text' ? block.maxWidth : undefined });
+  if (kind === 'text') {
+    const old = block.kind === 'text' ? block : undefined;
+    return withoutUndefined({ id, kind: 'text', text, minWidth: old?.minWidth, maxWidth: old?.maxWidth, beside: old?.beside, span: old?.span });
+  }
   return { id, kind: 'heading', level: kind === 'h1' ? 1 : kind === 'h2' ? 2 : 3, text };
 }
 
@@ -40,6 +44,30 @@ function WidthLimits({ block, onChange }: { block: DocBlock; onChange(block: Doc
         <label>Min <input className="input num" type="number" aria-label="Minimum width" placeholder="0–224" value={block.minWidth ?? ''} onChange={(e) => set('minWidth', e.target.value)} /> px</label>
         <label>Max <input className="input num" type="number" aria-label="Maximum width" placeholder="≥ 720" value={block.maxWidth ?? ''} onChange={(e) => set('maxWidth', e.target.value)} /> px</label>
       </div>
+    </fieldset>
+  );
+}
+
+const SPANS = Array.from({ length: SPAN_COLUMNS }, (_, i) => i + 1);
+
+/** Layout hints (SPEC 2.6): the solver tries to honour them on wide pages, and still decides. */
+function LayoutHints({ block, onChange }: { block: DocBlock; onChange(block: DocBlock): void }) {
+  if (block.kind === 'heading') return null;
+  return (
+    <fieldset className="fieldset layout-hints" data-testid="layout-hints">
+      <legend>Layout</legend>
+      <label className="check-row">
+        <input type="checkbox" data-testid="hint-beside" checked={block.beside === true} onChange={(e) => onChange(setBeside(block, e.target.checked))} />
+        Sit beside the block before
+      </label>
+      <label className="field-label">
+        Preferred width
+        <select className="input" aria-label="Preferred width" data-testid="hint-span" value={block.span ?? ''} onChange={(e) => onChange(setSpan(block, e.target.value === '' ? undefined : Number(e.target.value)))}>
+          <option value="">Automatic</option>
+          {SPANS.map((n) => <option key={n} value={n}>{`${n} of 12`}</option>)}
+        </select>
+      </label>
+      <p className="muted">On wide screens the layout tries to follow these; on phones every block takes the full width.</p>
     </fieldset>
   );
 }
@@ -70,6 +98,7 @@ export function BlockTab({ block, problem, edits }: BlockTabProps) {
       </label>
       <BlockFields block={block} edits={edits} />
       <WidthLimits block={block} onChange={edits.change} />
+      <LayoutHints block={block} onChange={edits.change} />
       {problem && !problem.empty && <div className="problem" role="alert">{problem.message}</div>}
       {problem?.empty && <div className="hint">{problem.message}</div>}
       <div className="field-row actions">

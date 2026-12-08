@@ -1,5 +1,5 @@
 /** The left sidebar: the site's pages, and "On this page", an outline of the open page's blocks. */
-import { memo, useState, type DragEvent } from 'react';
+import { memo, useState, type DragEvent, type ReactNode } from 'react';
 import type { DocBlock } from '../model/doc';
 import { blockName } from '../model/labels';
 import type { PageSummary } from '../model/storage';
@@ -18,6 +18,8 @@ export interface SidebarProps {
   onSelect(id: string): void;
   /** Moves a block to just before the block now at `slot` (or last). */
   onMove(id: string, slot: number): void;
+  /** Shown under the outline ("First steps"). */
+  footer?: ReactNode;
 }
 
 const OUTLINE_MAX = 400;
@@ -99,6 +101,7 @@ export function Sidebar(props: SidebarProps) {
       <div className="site-name"><span className="brand-mark" aria-hidden="true" />Layout Synth</div>
       <PageList pages={props.pages} currentId={props.currentId} title={props.title} onOpen={props.onOpen} onNew={props.onNew} />
       <Outline blocks={props.blocks} problems={props.problems} selectedId={props.selectedId} onSelect={props.onSelect} onMove={props.onMove} />
+      {props.footer}
     </aside>
   );
 }

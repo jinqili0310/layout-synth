@@ -107,7 +107,7 @@ function image(next: Random, id: string, boundShare: number): Block {
 
 /**
  * Block mix of a page: the probability that a block is a heading (0: one long section), an image or a
- * composite (SPEC 2.5), and that a text or image has bounds.
+ * composite (SPEC 2.5), that a text or image has bounds, and that a non-heading block has layout hints (SPEC 2.6).
  */
 export interface BlockMix {
   headings: number;
@@ -115,14 +115,29 @@ export interface BlockMix {
   /** 0 when absent. */
   composites?: number;
   bounds: number;
+  /** 0 when absent. */
+  hints?: number;
 }
 
 export interface PageShape extends BlockMix {
   blocks: number;
   heuristic: Heuristic;
+  variant: number | undefined;
+}
+
+/** Random `beside` and `span` hints (SPEC 2.6), each present about half the time. */
+function hints(next: Random): { beside?: boolean; span?: number } {
+  const beside = next() < 0.5 ? { beside: next() < 0.8 } : {};
+  return next() < 0.5 ? { ...beside, span: int(next, 1, LIMITS.hints.spanColumns) } : beside;
 }
 
 export function randomBlock(next: Random, id: string, mix: BlockMix): Block {
+  const block = plainBlock(next, id, mix);
+  if (block.kind === 'heading' || !mix.hints || next() >= mix.hints) return block;
+  return { ...block, ...hints(next) };
+}
+
+function plainBlock(next: Random, id: string, mix: BlockMix): Block {
   const roll = next();
   if (roll < mix.headings) {
     return { id, kind: 'heading', level: int(next, 1, 3), text: words(next, int(next, 1, 14), LIMITS.heading.maxChars, LIMITS.heading.maxWordEm) };
@@ -138,20 +153,23 @@ export function randomMix(next: Random): BlockMix {
     images: pick(next, [0.05, 0.25, 0.4, 0.6]),
     bounds: pick(next, [0, 0.1, 0.3]),
     composites: pick(next, [0, 0.1, 0.25, 0.5]),
+    hints: pick(next, [0, 0.1, 0.3]),
   };
 }
 
 /** The shape of the i-th page of a run: every fourth page is at or near the block limit, every eighth at it. */
 export function pageShape(next: Random, index: number, maxBlocks: number): PageShape {
   const blocks = index % 4 === 0 ? (index % 8 === 0 ? maxBlocks : int(next, Math.max(0, maxBlocks - 50), maxBlocks)) : int(next, 0, maxBlocks);
-  return { blocks, heuristic: pick(next, HEURISTICS), ...randomMix(next) };
+  const roll = pick(next, [-1, -1, ...Array.from({ length: LIMITS.hints.variants }, (_, v) => v)]);
+  const variant = roll < 0 ? undefined : roll;
+  return { blocks, heuristic: pick(next, HEURISTICS), variant, ...randomMix(next) };
 }
 
 export function fuzzPage(seed: number, index: number, maxBlocks: number = LIMITS.maxBlocks): LayoutPage {
   const next = seededRandom(Math.imul(seed, 1_000_003) + index);
   const shape = pageShape(next, index, maxBlocks);
   const blocks = Array.from({ length: shape.blocks }, (_, i) => randomBlock(next, `p${index}b${i}`, shape));
-  const page: LayoutPage = { format: 'layout-page/1', heuristic: shape.heuristic, blocks };
+  const page: LayoutPage = { format: 'layout-page/1', heuristic: shape.heuristic, ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks };
   const issues = validatePage(page);
   if (issues.length > 0) throw new Error(`fuzz page ${seed}/${index} is invalid: ${JSON.stringify(issues.slice(0, 3))}`);
   return page;

@@ -52,3 +52,19 @@
 .bars { display: grid; gap: 6px; margin-bottom: 8px; }
 .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 30px; gap: 6px; align-items: center; }
 .bar-row .input { width: 100%; min-width: 0; box-sizing: border-box; }
+
+/* First steps (bottom of the left sidebar). */
+.first-steps { flex: none; margin: 8px; padding: 10px 12px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); }
+.first-steps-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-weight: 600; }
+.first-steps-count { color: var(--muted); font-weight: 400; font-size: 12px; }
+.first-steps-head .tool { margin-left: auto; }
+.first-steps-bar { height: 4px; margin-bottom: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.first-steps-bar span { display: block; height: 100%; background: var(--blue); }
+.first-steps ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.first-step { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; color: var(--ink-2); font-size: 12px; line-height: 18px; }
+.first-step-tick { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-top: 1px; border: 1.5px solid #d4d4d8; border-radius: 50%; background: #fff; color: #fff; }
+.first-step.done .first-step-tick { border-color: var(--blue); background: var(--blue); }
+.first-step.done .first-step-label { color: var(--muted); text-decoration: line-through; }
+.first-step-hint { display: block; color: var(--faint); font-size: 11px; line-height: 15px; }
+.layout-hints { display: flex; flex-direction: column; gap: 8px; }
+.check-row { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 12px; }

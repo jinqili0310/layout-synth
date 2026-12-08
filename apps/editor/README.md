@@ -22,8 +22,16 @@ The builder has three panes around the page.
 - **Canvas** (centre): the page at the chosen width, scaled to fit the workspace times the zoom. Click text
   and type; Enter adds a block below, Backspace on an empty block deletes it, "/" in an empty block opens the
   palette. The selected block has a blue tab: drag it to move the block; its buttons open the settings,
-  move up or down, duplicate and delete. The blue "+" on the left, right and bottom edges set where the next
-  block goes (the blue line). Alt+ArrowUp/ArrowDown moves the block being edited.
+  move up or down, duplicate and delete. The blue "+" on the left and bottom edges set where the next
+  block goes (the blue line); the one on the right adds it *beside* the block. Drag the block's side or a
+  bottom corner dot to give it a preferred width in twelfths. Both are hints to the solver (SPEC 2.6), which
+  follows them on wide pages when it can and still decides every position. Alt+ArrowUp/ArrowDown moves the
+  block being edited.
+- **Section bar** (above the page): the colour of the selected block's section (a section starts at each
+  heading): white, grey, dark or accent, drawn as a band behind it, also in Preview and Download. "Try another
+  layout" switches the page to the next solver variant (COST 1.3) that lays it out differently; the same page
+  always gives the same sequence, and undo goes back.
+- **First steps** (bottom left): six things to try, ticked as you do them; close it with ×.
 - **Right**: *Add* (the palette: click a name to add at the blue line, drag it onto the page, or search and
   press Enter), *Block* (the selected block's kind, text, picture address or file, crop, width limits and
   actions; for the website blocks their fields, such as a chart's bars and numbers), and *Style* (the heuristic: golden ratio or a modular scale). Input outside the SPEC limits is
@@ -58,6 +66,7 @@ yarn workspace editor typecheck
 yarn editor:e2e                   # Playwright: smoke, view controls, pictures and limits, text parity, builder
 node e2e/builder-01.cjs           # builder shell: ruler ticks, Download, +, tab, palette, outline, Preview
 node e2e/builder-02.cjs           # composite blocks: every palette kind, chart numbers, text fit, Download
+node e2e/builder-03.cjs           # beside and resize hints, Try another layout, section colours, First steps
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input
 BROWSERS=chromium,webkit,firefox node e2e/editor-text-parity.cjs

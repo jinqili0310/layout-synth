@@ -22,6 +22,14 @@ export type Block =
   | BannerBlock;
 export type BlockId = string;
 /**
+ * Hint (SPEC 2.6): prefer sharing a row with the previous block.
+ */
+export type Beside = boolean;
+/**
+ * Hint (SPEC 2.6): preferred width in twelfths of the content width.
+ */
+export type Span = number;
+/**
  * Words of supported characters separated by single spaces (U+0020). Supported: U+0021-U+007E, U+00A1-U+00FF except U+00AD.
  */
 export type Words = string;
@@ -35,6 +43,10 @@ export type Label = Words;
  * One word of at most 4.5 em (SPEC 2.4).
  */
 export type DisplayWord = string;
+/**
+ * Hint (SPEC 2.6): the solver's cost profile.
+ */
+export type Variant = number;
 
 /**
  * Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids, label widths) are in SPEC.md section 2.4.
@@ -46,6 +58,7 @@ export interface LayoutPage {
    * @maxItems 1000
    */
   blocks: Block[];
+  variant?: Variant;
 }
 export interface GoldenHeuristic {
   kind: "golden";
@@ -57,6 +70,8 @@ export interface ModularHeuristic {
 export interface TextBlock {
   id: BlockId;
   kind: "text";
+  beside?: Beside;
+  span?: Span;
   text: Words;
   minWidth?: MinWidth;
   maxWidth?: MaxWidth;
@@ -70,6 +85,8 @@ export interface HeadingBlock {
 export interface ImageBlock {
   id: BlockId;
   kind: "image";
+  beside?: Beside;
+  span?: Span;
   src: string;
   alt?: string;
   /**
@@ -92,6 +109,8 @@ export interface ImageBlock {
 export interface ListBlock {
   id: BlockId;
   kind: "list";
+  beside?: Beside;
+  span?: Span;
   style: "bulleted" | "numbered";
   /**
    * @minItems 1
@@ -105,6 +124,8 @@ export interface ListBlock {
 export interface QuoteBlock {
   id: BlockId;
   kind: "quote";
+  beside?: Beside;
+  span?: Span;
   text: Words;
   cite?: Words;
 }
@@ -114,6 +135,8 @@ export interface QuoteBlock {
 export interface QaBlock {
   id: BlockId;
   kind: "qa";
+  beside?: Beside;
+  span?: Span;
   question: Words;
   answer: Words;
 }
@@ -123,6 +146,8 @@ export interface QaBlock {
 export interface DividerBlock {
   id: BlockId;
   kind: "divider";
+  beside?: Beside;
+  span?: Span;
 }
 /**
  * Composite block (SPEC 2.5).
@@ -130,6 +155,8 @@ export interface DividerBlock {
 export interface ButtonsBlock {
   id: BlockId;
   kind: "buttons";
+  beside?: Beside;
+  span?: Span;
   /**
    * @minItems 1
    * @maxItems 3
@@ -142,6 +169,8 @@ export interface ButtonsBlock {
 export interface MenuBlock {
   id: BlockId;
   kind: "menu";
+  beside?: Beside;
+  span?: Span;
   brand: Label;
   /**
    * @minItems 0
@@ -155,6 +184,8 @@ export interface MenuBlock {
 export interface CardBlock {
   id: BlockId;
   kind: "card";
+  beside?: Beside;
+  span?: Span;
   title: Words;
   text: Words;
 }
@@ -164,6 +195,8 @@ export interface CardBlock {
 export interface NumberBlock {
   id: BlockId;
   kind: "number";
+  beside?: Beside;
+  span?: Span;
   value: DisplayWord;
   label: Words;
 }
@@ -173,6 +206,8 @@ export interface NumberBlock {
 export interface PriceBlock {
   id: BlockId;
   kind: "price";
+  beside?: Beside;
+  span?: Span;
   plan: Words;
   amount: DisplayWord;
   period?: Words;
@@ -188,6 +223,8 @@ export interface PriceBlock {
 export interface ChartBlock {
   id: BlockId;
   kind: "chart";
+  beside?: Beside;
+  span?: Span;
   title: Words;
   /**
    * @minItems 1
@@ -205,6 +242,8 @@ export interface Bar {
 export interface RatingBlock {
   id: BlockId;
   kind: "rating";
+  beside?: Beside;
+  span?: Span;
   question: Words;
 }
 /**
@@ -213,6 +252,8 @@ export interface RatingBlock {
 export interface StepsBlock {
   id: BlockId;
   kind: "steps";
+  beside?: Beside;
+  span?: Span;
   title?: Words;
   /**
    * @minItems 2
@@ -226,6 +267,8 @@ export interface StepsBlock {
 export interface FormBlock {
   id: BlockId;
   kind: "form";
+  beside?: Beside;
+  span?: Span;
   title: Words;
   /**
    * @minItems 1
@@ -240,6 +283,8 @@ export interface FormBlock {
 export interface FooterBlock {
   id: BlockId;
   kind: "footer";
+  beside?: Beside;
+  span?: Span;
   text: Words;
   /**
    * @minItems 0
@@ -253,6 +298,8 @@ export interface FooterBlock {
 export interface BannerBlock {
   id: BlockId;
   kind: "banner";
+  beside?: Beside;
+  span?: Span;
   /**
    * @minItems 1
    * @maxItems 8

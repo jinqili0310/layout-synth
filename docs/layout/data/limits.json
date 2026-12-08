@@ -39,5 +39,6 @@
       "footer": { "textChars": 500, "links": [0, 6] },
       "banner": { "items": [1, 8] }
     }
-  }
+  },
+  "hints": { "spanColumns": 12, "variants": 4 }
 }

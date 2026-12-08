@@ -7,10 +7,14 @@ import { newId } from '../ids';
 import { defaultComposite } from '../model/compositeDoc';
 import { emptyBlock, isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import { insertBlocks, moveBlock, removeBlock, replaceBlock, type EditOutcome } from '../model/edits';
+import type { StepId } from '../model/firstSteps';
+import { setBeside } from '../model/hints';
 import { insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
 
 type Change = (update: (doc: EditorDoc) => EditorDoc, coalesce?: string) => void;
+/** Called when an edit completes a "First steps" item. */
+export type OnStep = (step: StepId) => void;
 
 export interface BlockEdits {
   change(block: DocBlock): void;
@@ -64,7 +68,7 @@ function indexOf(doc: EditorDoc, id: string): number {
   return doc.blocks.findIndex((b) => b.id === id);
 }
 
-export function useEditing(doc: EditorDoc, change: Change): Editing {
+export function useEditing(doc: EditorDoc, change: Change, onStep: OnStep = () => undefined): Editing {
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [editingId, setEditingId] = useState<string | undefined>();
   const [insertion, setInsertion] = useState<Insertion | undefined>();
@@ -82,7 +86,7 @@ export function useEditing(doc: EditorDoc, change: Change): Editing {
   }, []);
   const placed = useCallback((block: DocBlock) => (isTyped(block) ? edit(block.id) : select(block.id)), [edit, select]);
   const insert = useInsert(change, placed, setNotice);
-  const edits = useBlockEdits(doc, change, { insert, select, edit, insertion, selectedId, setNotice });
+  const edits = useBlockEdits(doc, change, { insert, select, edit, insertion, selectedId, setNotice, onStep });
   return { selectedId, editingId, insertion, notice, select, edit, setInsertion, edits };
 }
 
@@ -93,10 +97,37 @@ interface EditDeps {
   insertion: Insertion | undefined;
   selectedId: string | undefined;
   setNotice(notice: string | undefined): void;
+  onStep: OnStep;
+}
+
+/** Which "First steps" items replacing `before` with `after` completes. */
+function stepsOf(before: DocBlock | undefined, after: DocBlock): StepId[] {
+  if (!before || before.kind === 'heading' || after.kind === 'heading') return [];
+  const steps: StepId[] = [];
+  if (after.beside && !before.beside) steps.push('beside');
+  if (after.span !== before.span && after.span !== undefined) steps.push('resize');
+  return steps;
+}
+
+function moveBy(d: EditorDoc, id: string, delta: number): EditorDoc {
+  const i = indexOf(d, id);
+  return i < 0 ? d : moveBlock(d, i, i + delta);
+}
+
+function moveTo(d: EditorDoc, id: string, slot: number): EditorDoc {
+  const from = indexOf(d, id);
+  const to = Math.min(slot, d.blocks.length);
+  return from < 0 ? d : moveBlock(d, from, to > from ? to - 1 : to);
+}
+
+/** The block the palette adds: beside the insertion point's block when "+" on its right edge chose it. */
+function addedBlock(kind: AddKind, insertion: Insertion | undefined, slot: number | undefined): { block: DocBlock; beside: boolean } {
+  const beside = slot === undefined && insertion?.beside === true && insertion.where === 'after' && kind !== 'h1' && kind !== 'h2' && kind !== 'h3';
+  return { block: beside ? setBeside(newBlock(kind), true) : newBlock(kind), beside };
 }
 
 function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdits {
-  const { insert, select, edit, insertion, selectedId, setNotice } = deps;
+  const { insert, select, edit, insertion, selectedId, setNotice, onStep } = deps;
   const remove = useCallback((id: string, editPrevious = false) => {
     const i = indexOf(doc, id);
     const neighbour = doc.blocks[i - 1] ?? doc.blocks[i + 1];
@@ -107,22 +138,29 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
   }, [change, doc, edit, select, setNotice]);
 
   return useMemo<BlockEdits>(() => ({
-    change: (block) => change((d) => replaceBlock(d, block), `block:${block.id}`),
+    change: (block) => {
+      stepsOf(doc.blocks.find((b) => b.id === block.id), block).forEach(onStep);
+      change((d) => replaceBlock(d, block), `block:${block.id}`);
+    },
     remove,
-    move: (id, delta) => change((d) => {
-      const i = indexOf(d, id);
-      return i < 0 ? d : moveBlock(d, i, i + delta);
-    }),
-    moveToSlot: (id, slot) => change((d) => {
-      const from = indexOf(d, id);
-      const to = Math.min(slot, d.blocks.length);
-      return from < 0 ? d : moveBlock(d, from, to > from ? to - 1 : to);
-    }),
+    move: (id, delta) => {
+      onStep('move');
+      change((d) => moveBy(d, id, delta));
+    },
+    moveToSlot: (id, slot) => {
+      onStep('move');
+      change((d) => moveTo(d, id, slot));
+    },
     duplicate: (id) => {
       const block = doc.blocks.find((b) => b.id === id);
       if (block) insert((d) => indexOf(d, id) + 1, { ...block, id: newId('b') });
     },
-    add: (kind, slot) => insert((d) => slot ?? insertionIndex(d, insertion, selectedId), newBlock(kind)),
+    add: (kind, slot) => {
+      const { block, beside } = addedBlock(kind, insertion, slot);
+      onStep('add');
+      if (beside) onStep('beside');
+      insert((d) => slot ?? insertionIndex(d, insertion, selectedId), block);
+    },
     insertAfter: (id, kind) => insert((d) => indexOf(d, id) + 1, newBlock(kind)),
-  }), [change, doc, insert, insertion, remove, selectedId]);
+  }), [change, doc, insert, insertion, onStep, remove, selectedId]);
 }

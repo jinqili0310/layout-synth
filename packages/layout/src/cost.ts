@@ -2,7 +2,7 @@
  * The integer cost terms of a row (docs/layout/COST.md). Every term is a non-negative integer, so the
  * total cost of a layout is exact and the search's tie-break alone decides between equal layouts.
  */
-import type { LaneName, Ratio } from './data';
+import { LIMITS, type LaneName, type Ratio } from './data';
 
 export const WEIGHTS = {
   /** Every non-heading row: rows are not split needlessly. */
@@ -21,7 +21,39 @@ export const WEIGHTS = {
   imageComfortDivisor: 4,
   /** Per squared character outside the comfortable measure, for text of two or more lines. */
   measure: 2,
+  /** Per row whose first block asks to sit beside the previous one (SPEC 2.6), at 8 and 12 columns. */
+  beside: 3000,
+  /** Per column a box's span is away from its block's preferred span (SPEC 2.6), at 8 and 12 columns. */
+  span: 600,
 } as const;
+
+/**
+ * The weights a page's `variant` (SPEC 2.6) changes: the cost of a row and of each lane. Variant 0 is the
+ * default (WEIGHTS.row, WEIGHTS.laneStep per step); the others are alternatives for "try another layout".
+ */
+export interface CostProfile {
+  row: number;
+  lanes: Readonly<Record<LaneName, number>>;
+}
+
+export const DEFAULT_PROFILE: CostProfile = { row: WEIGHTS.row, lanes: { text: 0, wide: WEIGHTS.laneStep, full: 2 * WEIGHTS.laneStep } };
+
+export const PROFILES: readonly CostProfile[] = [
+  DEFAULT_PROFILE,
+  { row: WEIGHTS.row, lanes: { text: WEIGHTS.laneStep, wide: 0, full: WEIGHTS.laneStep } },
+  { row: 3 * WEIGHTS.row, lanes: { text: 0, wide: WEIGHTS.laneStep, full: 2 * WEIGHTS.laneStep } },
+  { row: 3 * WEIGHTS.row, lanes: { text: 2 * WEIGHTS.laneStep, wide: WEIGHTS.laneStep, full: 0 } },
+];
+
+/** The profile of a page's variant (0 when absent); validation has checked the range. */
+export function profileFor(variant: number | undefined): CostProfile {
+  return PROFILES[variant ?? 0] ?? DEFAULT_PROFILE;
+}
+
+/** Hints (SPEC 2.6) apply only from this many columns up: on phones blocks stack as the other costs decide. */
+export const HINT_MIN_COLUMNS = 8;
+/** Preferred spans are given in twelfths of the content width. */
+export const SPAN_COLUMNS: number = LIMITS.hints.spanColumns;
 
 /** Comfortable measure, characters per line. */
 export const MEASURE_RANGE: Ratio = [45, 75];
@@ -39,10 +71,25 @@ export function ceilDiv(a: number, b: number): number {
   return floorDiv(a + b - 1, b);
 }
 
-const LANE_STEPS: Readonly<Record<LaneName, number>> = { text: 0, wide: 1, full: 2 };
+/** Cost of a row's lane under a profile. */
+export function laneCost(profile: CostProfile, lane: LaneName): number {
+  return profile.lanes[lane];
+}
 
-export function laneCost(lane: LaneName): number {
-  return WEIGHTS.laneStep * LANE_STEPS[lane];
+/** A block's preferred span of 1..12 twelfths in a tier of `columns` columns, rounded half up, at least 1. */
+export function preferredSpan(twelfths: number, columns: number): number {
+  return Math.max(1, floorDiv(2 * twelfths * columns + SPAN_COLUMNS, 2 * SPAN_COLUMNS));
+}
+
+/** The span hint's cost for a box of `span` columns; 0 without a hint or below HINT_MIN_COLUMNS. */
+export function spanCost(twelfths: number | undefined, span: number, columns: number): number {
+  if (twelfths === undefined || columns < HINT_MIN_COLUMNS) return 0;
+  return WEIGHTS.span * Math.abs(span - preferredSpan(twelfths, columns));
+}
+
+/** The beside hint's cost for a row that starts with a block that asked to sit beside the previous one. */
+export function besideCost(beside: boolean, columns: number): number {
+  return beside && columns >= HINT_MIN_COLUMNS ? WEIGHTS.beside : 0;
 }
 
 function pairHarmony(a: number, b: number, split: Ratio): number {

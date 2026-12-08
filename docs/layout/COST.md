@@ -53,6 +53,22 @@ cheaper to win, so ties go to the shorter row.
 | image comfort | 1/4 | `floor(s^2 / 4)`, `s` = shortfall of `W` below `max(160, floor(contentWidth / 4))` | Images are not squeezed into slivers. |
 | slack | 4 | per px of `H - need` in each text box | Text boxes end close to their last line. |
 | crop | 2 | per per-mille of image area cut: `floor(1000 \|an H - ad W\| / max(an H, ad W))` | Images keep as much of themselves as possible. |
+| beside | 3000 | per row whose first block has `beside: true`, at 8 or 12 columns (SPEC 2.6) | The author asked for this block to share a row. |
+| span | 600 | per column between a box's span and its block's preferred span, at 8 or 12 columns (SPEC 2.6) | The author asked for a width (set by resizing in the editor). |
+
+A page's `variant` (SPEC 2.6) picks the row and lane weights from `PROFILES` in `cost.ts`; variant 0 is the
+table above, and the others give "try another layout" distinct, still optimal, alternatives:
+
+| Variant | row | lane text / wide / full |
+| --- | --- | --- |
+| 0 | 1000 | 0 / 150 / 300 |
+| 1 | 1000 | 150 / 0 / 150 (wide first) |
+| 2 | 3000 | 0 / 150 / 300 (more blocks side by side) |
+| 3 | 3000 | 300 / 150 / 0 (full first, side by side) |
+
+Hint costs depend only on a row's own blocks and spans, like every other term, so the search's bounds, its
+width keys (2) and incremental edits (6) are unchanged; the beside cost at the first row of a run is the same
+for every candidate and so changes no choice there.
 
 Composite blocks (SPEC 2.5) pay the image comfort cost (they are not squeezed into slivers either), the
 measure cost of their longest `lines` part (most characters; its measure is `W - inset * size`), and slack

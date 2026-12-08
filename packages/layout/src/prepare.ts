@@ -8,6 +8,10 @@ interface Bounds {
   id: string;
   minWidth: number;
   maxWidth: number;
+  /** Hint (SPEC 2.6): the block would rather start no row of its own. */
+  beside: boolean;
+  /** Hint (SPEC 2.6): preferred span in twelfths of the content width. */
+  span: number | undefined;
 }
 
 export interface PreparedText extends Bounds {
@@ -40,26 +44,31 @@ export interface PreparedComposite extends Bounds {
 
 export type Prepared = PreparedText | PreparedImage | PreparedComposite;
 
+function hintsOf(block: Block): Pick<Bounds, 'beside' | 'span'> {
+  if (block.kind === 'heading') return { beside: false, span: undefined };
+  return { beside: block.beside ?? false, span: block.span };
+}
+
 function prepareComposite(block: Block & { kind: CompositeKind }): PreparedComposite {
   const parts = compositeParts(block);
   let longest: PreparedComposite['longest'];
   for (const part of parts) {
     if (part.kind === 'lines' && (!longest || part.text.chars > longest.text.chars)) longest = part;
   }
-  return { kind: 'composite', block: block.kind, id: block.id, minWidth: 0, maxWidth: Number.POSITIVE_INFINITY, parts, longest, need: new Map(), longestLines: new Map() };
+  return { kind: 'composite', block: block.kind, id: block.id, ...hintsOf(block), minWidth: 0, maxWidth: Number.POSITIVE_INFINITY, parts, longest, need: new Map(), longestLines: new Map() };
 }
 
 function prepareBlock(block: Block): Prepared {
   if (isComposite(block)) return prepareComposite(block);
   if (block.kind === 'image') {
     return {
-      kind: 'image', id: block.id, minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
+      kind: 'image', id: block.id, ...hintsOf(block), minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
       an: block.aspect[0], ad: block.aspect[1], tolerance: block.cropTolerance ?? LIMITS.image.cropToleranceDefault,
     };
   }
   const bounds = block.kind === 'text' ? { minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY } : { minWidth: 0, maxWidth: Number.POSITIVE_INFINITY };
   const level = block.kind === 'heading' ? block.level : 0;
-  return { kind: block.kind, id: block.id, level, ...bounds, text: measureText(block.text), lines: new Map() };
+  return { kind: block.kind, id: block.id, level, ...hintsOf(block), ...bounds, text: measureText(block.text), lines: new Map() };
 }
 
 export function prepareBlocks(blocks: readonly Block[]): Prepared[] {

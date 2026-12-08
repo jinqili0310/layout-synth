@@ -4,7 +4,13 @@
  */
 import type { LaneName } from './data';
 
-export interface TextBlock {
+/** Layout hints of SPEC 2.6: costs only, so the verifier checks their values and nothing else. */
+export interface Hints {
+  beside?: boolean;
+  span?: number;
+}
+
+export interface TextBlock extends Hints {
   id: string;
   kind: 'text';
   text: string;
@@ -19,7 +25,7 @@ export interface HeadingBlock {
   text: string;
 }
 
-export interface ImageBlock {
+export interface ImageBlock extends Hints {
   id: string;
   kind: 'image';
   src: string;
@@ -31,7 +37,7 @@ export interface ImageBlock {
 }
 
 /** The builder blocks of SPEC 2.5; each is drawn as a stack of parts measured with the text model. */
-export type CompositeBlock =
+export type CompositeBlock = Hints & (
   | { id: string; kind: 'list'; style: 'bulleted' | 'numbered'; items: string[] }
   | { id: string; kind: 'quote'; text: string; cite?: string }
   | { id: string; kind: 'qa'; question: string; answer: string }
@@ -46,7 +52,7 @@ export type CompositeBlock =
   | { id: string; kind: 'steps'; title?: string; steps: string[] }
   | { id: string; kind: 'form'; title: string; fields: string[]; submit: string }
   | { id: string; kind: 'footer'; text: string; links: string[] }
-  | { id: string; kind: 'banner'; items: string[] };
+  | { id: string; kind: 'banner'; items: string[] });
 
 export type Block = TextBlock | HeadingBlock | ImageBlock | CompositeBlock;
 
@@ -55,6 +61,7 @@ export type Heuristic = { kind: 'golden' } | { kind: 'modular'; ratio: string };
 export interface Page {
   format: 'layout-page/1';
   heuristic: Heuristic;
+  variant?: number;
   blocks: Block[];
 }
 

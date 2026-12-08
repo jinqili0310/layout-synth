@@ -1,0 +1,132 @@
+/** Layout hints, section colours and "First steps" as the editor keeps them (SPEC 2.6). */
+import { solveAt, type LayoutPage } from '@layout-synth/layout';
+import { describe, expect, it } from 'vitest';
+import type { DocBlock, EditorDoc } from '../src/model/doc';
+import { FIRST_STEPS_KEY, readFirstSteps, tick, writeFirstSteps } from '../src/model/firstSteps';
+import { anotherVariant, cleanHints, setBeside, setSpan, setVariant, spanFromWidth } from '../src/model/hints';
+import { derivePage } from '../src/model/page';
+import { blockTones, sectionBands, sectionKeys, sectionOf, setSectionTone } from '../src/model/sections';
+import { readDoc, type KeyValueStorage } from '../src/model/storage';
+
+const LONG = 'The quick brown fox jumps over the lazy dog while the band plays on and the crowd cheers loudly.';
+const doc = (blocks: DocBlock[], extra: Partial<EditorDoc> = {}): EditorDoc => ({ id: 'p', title: 't', heuristic: { kind: 'golden' }, blocks, ...extra });
+const page: DocBlock[] = [
+  { id: 'h', kind: 'heading', level: 2, text: 'Prices' },
+  { id: 'a', kind: 'text', text: LONG },
+  { id: 'b', kind: 'text', text: LONG },
+  { id: 'n', kind: 'number', value: '120', label: 'What the number means' },
+  { id: 'c', kind: 'card', title: 'Title', text: 'One sentence about this.' },
+];
+
+function memory(): KeyValueStorage {
+  const items = new Map<string, string>();
+  return { getItem: (k) => items.get(k) ?? null, setItem: (k, v) => void items.set(k, v), removeItem: (k) => void items.delete(k) };
+}
+
+function rows(p: LayoutPage, w: number): string {
+  return solveAt(p, w).rows.map((r) => `${r.lane}:${r.boxes.map((b) => `${b.block}/${b.span}`).join(',')}`).join(' | ');
+}
+
+describe('hints', () => {
+  it('sets and clears beside and span, and never on headings', () => {
+    const text: DocBlock = { id: 'a', kind: 'text', text: 'x' };
+    expect(setBeside(text, true)).toEqual({ ...text, beside: true });
+    expect(setBeside(setBeside(text, true), false)).toEqual(text);
+    expect(setSpan(text, 15)).toEqual({ ...text, span: 12 });
+    expect(setSpan(setSpan(text, 4), undefined)).toEqual(text);
+    const heading: DocBlock = { id: 'h', kind: 'heading', level: 2, text: 'x' };
+    expect(setBeside(heading, true)).toBe(heading);
+    expect(spanFromWidth(300, 1200)).toBe(3);
+    expect(spanFromWidth(10, 1200)).toBe(1);
+    expect(spanFromWidth(5000, 1200)).toBe(12);
+  });
+
+  it('drops stored hints that are out of range', () => {
+    const bad = { id: 'a', kind: 'text', text: 'x', beside: 'yes', span: 13 } as unknown as DocBlock;
+    expect(cleanHints(bad)).toEqual({ id: 'a', kind: 'text', text: 'x' });
+    const good: DocBlock = { id: 'a', kind: 'text', text: 'x', beside: true, span: 4 };
+    expect(cleanHints(good)).toBe(good);
+  });
+
+  it('passes the variant and hints to the solver, also for stand-ins', () => {
+    const derived = derivePage(doc([...page, { id: 'e', kind: 'text', text: '', beside: true, span: 3 }], { variant: 2 }));
+    expect(derived.page.variant).toBe(2);
+    expect(derived.drawn.variant).toBe(2);
+    expect(derived.drawn.blocks.find((b) => b.id === 'e')).toMatchObject({ beside: true, span: 3 });
+    expect(derivePage(doc(page)).page.variant).toBeUndefined();
+  });
+
+  it('"Try another layout" picks the next variant that changes the layout, deterministically', () => {
+    const base = derivePage(doc(page)).page;
+    const first = anotherVariant(base, 1440);
+    expect(first).toBe(anotherVariant(base, 1440));
+    expect(rows({ ...base, variant: first }, 1440)).not.toBe(rows(base, 1440));
+    const second = anotherVariant({ ...base, variant: first }, 1440);
+    expect(rows({ ...base, variant: second }, 1440)).not.toBe(rows({ ...base, variant: first }, 1440));
+    expect(setVariant(doc(page, { variant: 2 }), 0).variant).toBeUndefined();
+    expect(anotherVariant({ ...base, blocks: [] }, 1440)).toBe(1);
+  });
+
+  it('a beside hint from "+" changes the layout on a wide page only', () => {
+    const plain = derivePage(doc(page)).page;
+    const beside = derivePage(doc(page.map((b) => (b.id === 'b' ? setBeside(b, true) : b)))).page;
+    expect(rows(beside, 1440)).not.toBe(rows(plain, 1440));
+    expect(rows(beside, 400)).toBe(rows(plain, 400));
+  });
+});
+
+describe('sections', () => {
+  const blocks: DocBlock[] = [{ id: 'x', kind: 'text', text: 'intro' }, ...page];
+
+  it('starts a section at each heading', () => {
+    const keys = sectionKeys(blocks);
+    expect(keys.get('x')).toBe('start');
+    expect(keys.get('h')).toBe('h');
+    expect(keys.get('c')).toBe('h');
+    expect(sectionOf(blocks, 'n')).toBe('h');
+    expect(sectionOf(blocks, undefined)).toBe('start');
+  });
+
+  it('sets a tone, and white removes it', () => {
+    const dark = setSectionTone(doc(blocks), 'h', 'dark');
+    expect(dark.tones).toEqual({ h: 'dark' });
+    expect(blockTones(sectionKeys(blocks), dark.tones).get('c')).toBe('dark');
+    expect(blockTones(sectionKeys(blocks), dark.tones).has('x')).toBe(false);
+    expect(setSectionTone(dark, 'h', 'white').tones).toBeUndefined();
+  });
+
+  it('draws a band from halfway to the section above to the page bottom', () => {
+    const boxes = [{ id: 'x', y: 0, height: 40 }, { id: 'h', y: 60, height: 30 }, { id: 'a', y: 110, height: 90 }];
+    const bands = sectionBands(boxes, sectionKeys(blocks), { h: 'grey' }, 40);
+    expect(bands).toEqual([{ key: 'h', tone: 'grey', top: 50, height: 190 }]);
+    expect(sectionBands(boxes, sectionKeys(blocks), { start: 'accent' }, 40)).toEqual([{ key: 'start', tone: 'accent', top: -40, height: 90 }]);
+    expect(sectionBands(boxes, sectionKeys(blocks), undefined, 40)).toEqual([]);
+  });
+
+  it('reads variant and tones back from storage, dropping bad values', () => {
+    const stored = JSON.parse(JSON.stringify(doc(page, { variant: 3, tones: { h: 'dark' } }))) as unknown;
+    expect(readDoc(stored)).toMatchObject({ variant: 3, tones: { h: 'dark' } });
+    const bad = readDoc({ ...doc(page), variant: 9, tones: { h: 'purple' } });
+    expect(bad?.variant).toBeUndefined();
+    expect(bad?.tones).toBeUndefined();
+  });
+});
+
+describe('first steps', () => {
+  it('ticks each step once and keeps the state in storage', () => {
+    const storage = memory();
+    expect(readFirstSteps(storage)).toEqual({ done: [], closed: false });
+    const state = tick(tick(readFirstSteps(storage), 'add'), 'add');
+    expect(state.done).toEqual(['add']);
+    writeFirstSteps(storage, { ...tick(state, 'preview'), closed: true });
+    expect(readFirstSteps(storage)).toEqual({ done: ['add', 'preview'], closed: true });
+  });
+
+  it('reads a corrupt or foreign value as a fresh checklist', () => {
+    const storage = memory();
+    storage.setItem(FIRST_STEPS_KEY, '{oops');
+    expect(readFirstSteps(storage)).toEqual({ done: [], closed: false });
+    storage.setItem(FIRST_STEPS_KEY, JSON.stringify({ done: ['add', 'fly', 'add'], closed: 'yes' }));
+    expect(readFirstSteps(storage)).toEqual({ done: ['add'], closed: false });
+  });
+});

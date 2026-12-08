@@ -49,6 +49,32 @@
 .insert-line::before, .insert-line::after { content: ''; position: absolute; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
 .insert-line::before { left: -4px; }
 .insert-line::after { right: -4px; }
+.insert-line.insert-line-beside { width: 3px; margin-top: 0; margin-left: -1px; }
+.insert-line.insert-line-beside::before, .insert-line.insert-line-beside::after { left: -3px; right: auto; }
+.insert-line.insert-line-beside::before { top: -4px; }
+.insert-line.insert-line-beside::after { top: auto; bottom: -4px; }
+.resize-edge { position: absolute; top: 0; bottom: 0; right: -9px; width: 10px; cursor: ew-resize; pointer-events: auto; touch-action: none; }
+.resize-edge:hover { box-shadow: inset -3px 0 0 var(--blue); }
+.resize-dot { position: absolute; bottom: -9px; width: 10px; height: 10px; border: 2px solid var(--blue); border-radius: 50%; background: #fff; cursor: ew-resize; pointer-events: auto; touch-action: none; }
+.resize-dot-left { left: -9px; }
+.resize-dot-right { right: -9px; }
+.resize-ghost { position: absolute; top: -4px; bottom: -4px; border: 2px dashed var(--blue); border-radius: 4px; background: rgba(37, 99, 235, 0.06); pointer-events: none; }
+.resize-ghost span { position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 4px; background: var(--blue); color: #fff; font-size: 11px; font-weight: 500; white-space: nowrap; }
+
+/* Section bar: the selected section's colour and "Try another layout", floating over the workspace. */
+.section-bar {
+  position: absolute; top: 12px; right: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); font-size: 12px;
+}
+.section-label { color: var(--muted); font-weight: 500; }
+.swatches { display: flex; gap: 4px; }
+.swatch { width: 20px; height: 20px; padding: 0; border: 1px solid #d4d4d8; border-radius: 50%; cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue); }
+.swatch-white { background: #fff; }
+.swatch-grey { background: #f3f4f6; }
+.swatch-dark { background: #111318; border-color: #111318; }
+.swatch-accent { background: #c2410c; border-color: #c2410c; }
+.section-sep { width: 1px; height: 20px; background: var(--line); }
 
 /* Hint bar */
 .hintbar { flex: none; display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; }

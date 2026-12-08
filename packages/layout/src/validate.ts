@@ -11,10 +11,10 @@ const RATIOS = new Set(['minor-third', 'major-third', 'perfect-fourth', 'augment
 const ID = new RegExp(LIMITS.idPattern);
 const WORDS = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+( [\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+)*$/;
 const FIELDS: Readonly<Record<string, readonly string[]>> = {
-  text: ['id', 'kind', 'text', 'minWidth', 'maxWidth'],
+  text: ['id', 'kind', 'text', 'minWidth', 'maxWidth', 'beside', 'span'],
   heading: ['id', 'kind', 'level', 'text'],
-  image: ['id', 'kind', 'src', 'alt', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth'],
-  ...Object.fromEntries(Object.entries(COMPOSITE_RULES).map(([kind, rules]) => [kind, ['id', 'kind', ...Object.keys(rules)]])),
+  image: ['id', 'kind', 'src', 'alt', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth', 'beside', 'span'],
+  ...Object.fromEntries(Object.entries(COMPOSITE_RULES).map(([kind, rules]) => [kind, ['id', 'kind', ...Object.keys(rules), 'beside', 'span']])),
 };
 const MAX_WIDTH_BOUND = 100000;
 
@@ -43,10 +43,12 @@ function heuristicIsValid(value: unknown): boolean {
 
 function pageIssues(input: Record_): PageIssue[] {
   const out: PageIssue[] = [];
-  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks'].includes(k));
+  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant'].includes(k));
   if (extra.length > 0) out.push(issue('page.shape', `unknown page field ${extra.join(', ')}`));
   if (input.format !== 'layout-page/1') out.push(issue('page.format', 'format must be "layout-page/1"'));
   if (!heuristicIsValid(input.heuristic)) out.push(issue('page.heuristic', 'heuristic must be {"kind":"golden"} or {"kind":"modular","ratio":<a supported ratio>}'));
+  const variants = LIMITS.hints.variants;
+  if (input.variant !== undefined && !isInt(input.variant, 0, variants - 1)) out.push(issue('page.variant', `variant must be an integer in 0..${variants - 1}`));
   if (!Array.isArray(input.blocks)) out.push(issue('page.blocks', 'blocks must be an array'));
   else if (input.blocks.length > LIMITS.maxBlocks) out.push(issue('page.blocks', `at most ${LIMITS.maxBlocks} blocks are allowed, got ${input.blocks.length}`));
   return out;
@@ -87,6 +89,13 @@ function widthIssue(block: Record_): [string, string] | undefined {
   return undefined;
 }
 
+function hintIssue(block: Record_): [string, string] | undefined {
+  const columns = LIMITS.hints.spanColumns;
+  if (block.beside !== undefined && typeof block.beside !== 'boolean') return ['block.beside', 'beside must be true or false'];
+  if (block.span !== undefined && !isInt(block.span, 1, columns)) return ['block.span', `span must be an integer in 1..${columns}`];
+  return undefined;
+}
+
 function kindIssue(block: Record_): [string, string] | undefined {
   if (block.kind === 'image') return imageIssue(block) ?? widthIssue(block);
   if (block.kind === 'text') return textIssue(block, LIMITS.text.maxChars, LIMITS.text.maxWordEm) ?? widthIssue(block);
@@ -106,7 +115,7 @@ function blockIssue(block: unknown, index: number, seen: Set<string>): PageIssue
   if (!fields) return issue('block.kind', `kind must be one of ${Object.keys(FIELDS).join(', ')}`, id);
   const extra = Object.keys(block).filter((k) => !fields.includes(k));
   if (extra.length > 0) return issue('block.shape', `unknown field ${extra.join(', ')}`, id);
-  const found = kindIssue(block);
+  const found = kindIssue(block) ?? hintIssue(block);
   return found ? issue(found[0], found[1], id) : undefined;
 }
 
