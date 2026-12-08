@@ -3,7 +3,8 @@
  * the UI can say "not saved" instead of losing work silently when the browser's quota is full.
  */
 import { isDocComposite } from './compositeDoc';
-import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc } from './doc';
+import { cleanHints, VARIANTS } from './hints';
+import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc, type SectionTone } from './doc';
 
 /** The part of the Web Storage API the store uses (localStorage, or a fake in tests). */
 export interface KeyValueStorage {
@@ -60,7 +61,20 @@ export function readDoc(value: unknown): EditorDoc | undefined {
   const key = value.heuristic.kind === 'golden' ? 'golden' : String(value.heuristic.ratio);
   const choice = HEURISTIC_CHOICES.find((c) => c.key === key);
   if (!choice) return undefined;
-  return { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: value.blocks };
+  const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: value.blocks.map(cleanHints) };
+  const variant = value.variant;
+  if (typeof variant === 'number' && Number.isInteger(variant) && variant > 0 && variant < VARIANTS) doc.variant = variant;
+  const tones = readTones(value.tones);
+  if (tones) doc.tones = tones;
+  return doc;
+}
+
+const TONES: ReadonlySet<string> = new Set(['grey', 'dark', 'accent']);
+
+function readTones(value: unknown): Record<string, SectionTone> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).filter((entry): entry is [string, SectionTone] => typeof entry[1] === 'string' && TONES.has(entry[1]));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 function readIndex(value: unknown): PageIndex {

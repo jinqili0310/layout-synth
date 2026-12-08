@@ -1,5 +1,6 @@
 /** What a downloaded page carries: its layout, its blocks, and the pictures it shows. */
 import type { Block, Heuristic, Layout } from '@layout-synth/layout';
+import type { SectionTone } from '../model/doc';
 
 export interface ExportedPage {
   title: string;
@@ -8,6 +9,9 @@ export interface ExportedPage {
   blocks: Block[];
   /** Picture address by block `src`, for pictures kept in the browser (sent as data URLs). */
   images: Record<string, string>;
+  /** Section colours (sections.ts): the section key of each block, and the colour of each coloured section. */
+  sections?: Record<string, string>;
+  tones?: Record<string, SectionTone>;
 }
 
 /** Top and bottom padding of the page, the same as the editor's canvas. */

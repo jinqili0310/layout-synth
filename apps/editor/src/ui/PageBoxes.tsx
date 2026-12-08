@@ -8,6 +8,7 @@ import { resolveImage } from '../io/localImages';
 import { compositeMarks } from '../model/compositeMarks';
 import type { PlacedBox } from '../model/geometry';
 import { markStyle } from '../model/markHelpers';
+import type { SectionTone } from '../model/doc';
 import { PLACEHOLDER_SRC, type Placeholder } from '../model/page';
 
 const MEASURED_CACHE = 4000;
@@ -107,6 +108,8 @@ export interface PageBoxesProps {
   blocks: ReadonlyMap<string, Block>;
   placeholders: ReadonlyMap<string, Placeholder>;
   editingId: string | undefined;
+  /** Section colour of each block in a coloured section (sections.ts). */
+  tones: ReadonlyMap<string, SectionTone>;
   onSelect(id: string): void;
   onEdit(id: string): void;
 }
@@ -115,7 +118,7 @@ function markOf(placeholder: Placeholder | undefined, editing: boolean): string 
   return `${placeholder ? ` lp-placeholder lp-${placeholder}` : ''}${editing ? ' lp-editing' : ''}`;
 }
 
-export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, onSelect, onEdit }: PageBoxesProps) {
+export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, tones, onSelect, onEdit }: PageBoxesProps) {
   return (
     <>
       {boxes.map((box) => {
@@ -127,7 +130,7 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
           : typed ? <TextBox box={box} block={block} mark={mark} />
           : <CompositeBox box={box} block={block} mark={mark} />;
         return (
-          <div key={box.id} className="lp-hit" onMouseDown={() => onSelect(box.id)} onClick={() => typed && onEdit(box.id)}>
+          <div key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tones.get(box.id)}` : 'lp-hit'} onMouseDown={() => onSelect(box.id)} onClick={() => typed && onEdit(box.id)}>
             {node}
           </div>
         );

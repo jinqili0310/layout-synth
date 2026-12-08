@@ -8,7 +8,13 @@ import type { DocComposite } from './compositeDoc';
 
 export type { DocComposite } from './compositeDoc';
 
-export interface DocText {
+/** Layout hints (SPEC 2.6): set by "+" on a block's right edge and by resizing it. */
+export interface DocHints {
+  beside?: boolean;
+  span?: number;
+}
+
+export interface DocText extends DocHints {
   id: string;
   kind: 'text';
   text: string;
@@ -23,7 +29,7 @@ export interface DocHeading {
   text: string;
 }
 
-export interface DocImage {
+export interface DocImage extends DocHints {
   id: string;
   kind: 'image';
   src: string;
@@ -45,8 +51,14 @@ export interface EditorDoc {
   id: string;
   title: string;
   heuristic: Heuristic;
+  /** The page's cost profile (SPEC 2.6), changed by "Try another layout"; absent means 0. */
+  variant?: number;
+  /** Section colours by section key (sections.ts); white sections are not listed. */
+  tones?: Record<string, SectionTone>;
   blocks: DocBlock[];
 }
+
+export type SectionTone = 'white' | 'grey' | 'dark' | 'accent';
 
 export type NewBlockKind = 'text' | 'h1' | 'h2' | 'h3';
 

@@ -106,7 +106,14 @@ const PROBLEM_TEXT = "This block can't be shown. Select it to see why.";
 
 const standInCache = new WeakMap<DocBlock, Block>();
 
+/** A stand-in keeps its block's hints, so the canvas places it where the block itself will go. */
 function makeStandIn(block: DocBlock, empty: boolean): Block {
+  const made = makeBareStandIn(block, empty);
+  if (block.kind === 'heading' || made.kind === 'heading') return made;
+  return withoutUndefined({ ...made, beside: block.beside, span: block.span });
+}
+
+function makeBareStandIn(block: DocBlock, empty: boolean): Block {
   if (block.kind === 'image') return { id: block.id, kind: 'image', src: PLACEHOLDER_SRC, aspect: [16, 9] };
   if (block.kind !== 'text' && block.kind !== 'heading') {
     return empty ? compositeCandidate(defaultComposite(block.id, block.kind, block.kind === 'list' ? block.style : undefined)) : { id: block.id, kind: 'text', text: PROBLEM_TEXT };
@@ -141,9 +148,10 @@ export function derivePage(doc: EditorDoc): DerivedPage {
     placeholders.set(block.id, status.empty ? 'empty' : 'problem');
     drawn.push(standIn(block, status.empty));
   }
+  const variant = doc.variant ? { variant: doc.variant } : {};
   return {
-    page: { format: 'layout-page/1', heuristic: doc.heuristic, blocks },
-    drawn: { format: 'layout-page/1', heuristic: doc.heuristic, blocks: drawn },
+    page: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks },
+    drawn: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks: drawn },
     placeholders,
     problems,
   };

@@ -5,6 +5,7 @@ import fontUrl from '../../../../docs/layout/data/fonts/inter-latin-400-normal.w
 import { LOCAL_PREFIX, resolveImage } from '../io/localImages';
 import pageCss from '../ui/page.css?raw';
 import { buildPageHtml } from './html';
+import type { ExportedPage } from './types';
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -30,14 +31,17 @@ async function localImages(page: LayoutPage): Promise<Record<string, string>> {
   return images;
 }
 
+/** Section colours for the file, when the page has any. */
+export type Colours = Pick<ExportedPage, 'sections' | 'tones'>;
+
 /**
  * The page's HTML. `layout` is reused when it is the layout of exactly this page (the canvas's live layout);
  * otherwise, as when the canvas shows stand-ins for empty blocks, the page is solved here.
  */
-export async function pageHtml(title: string, page: LayoutPage, layout: Layout | undefined): Promise<string> {
+export async function pageHtml(title: string, page: LayoutPage, layout: Layout | undefined, colours: Colours = {}): Promise<string> {
   const solved = layout ?? solve(page);
   const images = await localImages(page);
-  return buildPageHtml({ title, heuristic: page.heuristic, layout: solved, blocks: page.blocks, images }, { css: pageCss, fontUrl, runtime: RUNTIME });
+  return buildPageHtml({ title, heuristic: page.heuristic, layout: solved, blocks: page.blocks, images, ...colours }, { css: pageCss, fontUrl, runtime: RUNTIME });
 }
 
 export function saveFile(name: string, html: string): void {

@@ -135,6 +135,23 @@ describe('LayoutSession', () => {
     expect(session.current().lastOp?.type).toBe('load');
   });
 
+  it('loads the page again for another variant, and later edits keep it', () => {
+    const { worker, session } = open();
+    const page = fuzzPage(8, 0, 30);
+    session.sync(page);
+    worker.flush();
+    session.sync({ ...page, variant: 3 });
+    worker.flush();
+    expectSolved(session.current(), { ...page, variant: 3 });
+    expect(session.current().lastOp?.type).toBe('load');
+    expect(serializeLayout(solve({ ...page, variant: 3 }))).not.toBe(serializeLayout(solve(page)));
+    const [edited] = editedPages(5, { ...page, variant: 3 }, 1);
+    if (!edited) throw new Error('no page');
+    session.sync(edited);
+    worker.flush();
+    expectSolved(session.current(), edited);
+  });
+
   it('runs the independent verifier on the loaded page', async () => {
     const { worker, session } = open();
     session.sync(fuzzPage(9, 0, 40));

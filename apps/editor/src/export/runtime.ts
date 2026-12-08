@@ -6,6 +6,7 @@ import { breakLines, measureText, type Block, type CompositeBlock } from '@layou
 import { compositeMarks } from '../model/compositeMarks';
 import { markStyle } from '../model/markHelpers';
 import { placeLayout, type PlacedBox } from '../model/geometry';
+import { sectionBands } from '../model/sections';
 import { PAGE_PADDING, type ExportedPage } from './types';
 
 const MIN_WIDTH = 320;
@@ -58,14 +59,25 @@ function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement
   }
 }
 
+/** Full-width bands behind the coloured sections (sections.ts). */
+function bandNodes(data: ExportedPage, boxes: readonly PlacedBox[], keys: ReadonlyMap<string, string>): HTMLElement[] {
+  return sectionBands(boxes, keys, data.tones, PAGE_PADDING).map((band) => {
+    const node = el('div', `lp-band lp-tone-${band.tone}`, { top: PAGE_PADDING + band.top, height: band.height });
+    node.dataset.tone = band.tone;
+    return node;
+  });
+}
+
 function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>): void {
   const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(document.documentElement.clientWidth)));
   const placement = placeLayout(data.layout, blocks, data.heuristic, w);
+  const keys = new Map(Object.entries(data.sections ?? {}));
   const content = el('div', 'lp-content', { top: PAGE_PADDING });
   for (const box of placement.boxes) {
     const block = blocks.get(box.id);
     if (!block) continue;
-    const node = el('div', 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
+    const tone = data.tones?.[keys.get(box.id) ?? ''];
+    const node = el('div', tone && tone !== 'white' ? `lp-box lp-tone-${tone}` : 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
     node.dataset.block = box.id;
     node.dataset.kind = block.kind;
     if (block.kind === 'image') node.appendChild(imageNode(block, data.images));
@@ -76,7 +88,7 @@ function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<strin
   root.style.width = `${w}px`;
   root.style.height = `${placement.height + 2 * PAGE_PADDING}px`;
   root.dataset.width = String(w);
-  root.replaceChildren(content);
+  root.replaceChildren(...bandNodes(data, placement.boxes, keys), content);
 }
 
 function start(): void {

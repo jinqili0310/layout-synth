@@ -16,9 +16,12 @@
   --lp-muted: #6b7280;
   --lp-line: #e5e7eb;
   --lp-soft: #f6f7f9;
+  --lp-title: #111;
+  --lp-surface: #fff;
+  --lp-field: #d1d5db;
   position: relative;
   background: #fff;
-  color: #1d1d1f;
+  color: var(--lp-ink);
   font-family: 'Inter Layout';
   font-weight: 400;
   font-style: normal;
@@ -58,7 +61,7 @@
 
 .lp-line { display: block; }
 
-.lp-heading { font-weight: 400; color: #111; }
+.lp-heading { font-weight: 400; color: var(--lp-title); }
 
 .lp-image {
   display: block;
@@ -88,20 +91,20 @@
  */
 .lc { position: absolute; box-sizing: border-box; display: block; white-space: nowrap; margin: 0; padding: 0; }
 .lc-muted { color: var(--lp-muted); }
-.lc-title { color: #111; }
+.lc-title { color: var(--lp-title); }
 .lc-numeral { color: var(--lp-accent); }
 .lc-bullet { border-radius: 50%; background: var(--lp-accent); }
-.lc-quote { color: #111; font-style: normal; }
+.lc-quote { color: var(--lp-title); font-style: normal; }
 .lc-quote-rule, .lc-rule { background: var(--lp-accent); }
 .lc-divider { background: var(--lp-line); }
 .lc-chip { text-align: center; display: flex; align-items: center; justify-content: center; }
-.lc-button { border: 1px solid #d1d5db; border-radius: 6px; color: #111; background: #fff; }
-.lc-button-primary { border-color: #111; background: #111; color: #fff; }
-.lc-brand { justify-content: flex-start; color: #111; }
+.lc-button { border: 1px solid var(--lp-field); border-radius: 6px; color: var(--lp-title); background: var(--lp-surface); }
+.lc-button-primary { border-color: var(--lp-title); background: var(--lp-title); color: var(--lp-surface); }
+.lc-brand { justify-content: flex-start; color: var(--lp-title); }
 .lc-link { color: var(--lp-muted); }
-.lc-card { border: 1px solid var(--lp-line); border-radius: 8px; background: #fff; }
-.lc-icon { border-radius: 6px; background: color-mix(in srgb, var(--lp-accent) 14%, #fff); border: 2px solid var(--lp-accent); }
-.lc-big { color: #111; }
+.lc-card { border: 1px solid var(--lp-line); border-radius: 8px; background: var(--lp-surface); }
+.lc-icon { border-radius: 6px; background: color-mix(in srgb, var(--lp-accent) 14%, var(--lp-surface)); border: 2px solid var(--lp-accent); }
+.lc-big { color: var(--lp-title); }
 .lc-check { border-radius: 50%; background: var(--lp-accent); }
 .lc-axis-line { background: #d1d5db; }
 .lc-bar { border-radius: 3px 3px 0 0; background: var(--lp-accent); }
@@ -112,7 +115,7 @@
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 .lc-step { border-radius: 999px; border: 1px solid var(--lp-line); color: var(--lp-muted); padding-left: 1em; }
-.lc-step.lc-step-on { border-color: var(--lp-accent); color: #111; }
+.lc-step.lc-step-on { border-color: var(--lp-accent); color: var(--lp-title); }
 .lc-step-number {
   border-radius: 50%;
   background: var(--lp-line);
@@ -123,16 +126,29 @@
   font-size: 0.6em;
   line-height: 1;
 }
-.lc-step-number.lc-step-on { background: var(--lp-accent); color: #fff; }
-.lc-field-label { color: #374151; }
+.lc-step-number.lc-step-on { background: var(--lp-accent); color: var(--lp-surface); }
+.lc-field-label { color: var(--lp-ink); }
 .lc-field-label-bar { border-radius: 3px; background: var(--lp-line); }
-.lc-field { border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
+.lc-field { border: 1px solid var(--lp-field); border-radius: 6px; background: var(--lp-surface); }
 .lc-footer { background: var(--lp-soft); border-top: 1px solid var(--lp-line); }
 .lc-banner { background: #111; border-radius: 4px; }
 .lc-banner-track { color: #fff; overflow: hidden; }
 .lc-banner-run { display: inline-block; animation: lc-marquee 24s linear infinite; }
 @keyframes lc-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .lc-banner-run { animation: none; } }
+
+/*
+ * Section tones (the section bar's swatches): theme tokens only. A band is drawn behind the section, full
+ * width, and each of its boxes takes the tone's colours; no position or size changes.
+ */
+.lp-band { position: absolute; left: 0; right: 0; pointer-events: none; }
+.lp-tone-grey { --lp-soft: #eceef1; }
+.lp-band.lp-tone-grey { background: #f3f4f6; }
+.lp-tone-dark { --lp-ink: #e5e7eb; --lp-title: #fff; --lp-muted: #9ca3af; --lp-line: #374151; --lp-soft: #1f2937; --lp-surface: #1f2937; --lp-field: #4b5563; --lp-accent: #fb923c; }
+.lp-band.lp-tone-dark { background: #111318; }
+.lp-tone-accent { --lp-ink: #fff7ed; --lp-title: #fff; --lp-muted: #fed7aa; --lp-line: rgba(255, 255, 255, 0.35); --lp-soft: #9a3412; --lp-surface: #9a3412; --lp-field: rgba(255, 255, 255, 0.5); --lp-accent: #fff; }
+.lp-band.lp-tone-accent { background: #c2410c; }
+.lp-tone-dark, .lp-tone-accent { color: var(--lp-ink); }
 
 /* Debug outlines (toolbar toggle). */
 .lp-outlines .lp-box { outline: 1px dashed rgba(37, 99, 235, 0.45); outline-offset: -1px; }
