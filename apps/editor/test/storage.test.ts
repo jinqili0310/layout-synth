@@ -62,4 +62,14 @@ describe('PageStore', () => {
     expect(readDoc({ id: 'x', title: 'X', heuristic: { kind: 'modular', ratio: 'huge' }, blocks: [] })).toBeUndefined();
     expect(readDoc({ id: 'x', title: 'X', heuristic: { kind: 'golden' }, blocks: [{ id: 'b', kind: 'video' }] })).toBeUndefined();
   });
+
+  it('gives a repeated block id a fresh one, keeping the order and the first block its id', () => {
+    const text = (id: string, t: string) => ({ id, kind: 'text', text: t });
+    const doc = readDoc({ id: 'x', title: 'X', heuristic: { kind: 'golden' }, blocks: [text('a', '1'), text('b', '2'), text('a', '3'), text('b', '4')] });
+    const ids = doc?.blocks.map((b) => b.id) ?? [];
+    expect(doc?.blocks.map((b) => (b.kind === 'text' ? b.text : ''))).toEqual(['1', '2', '3', '4']);
+    expect(ids.slice(0, 2)).toEqual(['a', 'b']);
+    expect(new Set(ids).size).toBe(4);
+    for (const id of ids) expect(id).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+  });
 });

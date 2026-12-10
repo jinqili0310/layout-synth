@@ -24,6 +24,7 @@ const SHOTS = join(__dirname, '..', 'docs', 'layout', 'e2e-screenshots', 'builde
 
 async function setWidth(page, w) {
   await page.getByTestId('width-input').fill(String(w));
+  await page.getByTestId('width-input').press('Enter');
   await settled(page);
   expect((await page.getByTestId('page').getAttribute('data-width')) === String(w), `canvas width is not ${w}`);
 }

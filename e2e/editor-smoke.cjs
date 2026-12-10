@@ -19,7 +19,7 @@
  * No page error and no console error is allowed. Screenshots of the key steps go to docs/layout/e2e-screenshots/05/.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, shoot, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, saysLaidOut, shoot, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf } = require('./editor-server.cjs');
 
 const SVG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#7aa"/></svg>');
 
@@ -57,7 +57,7 @@ async function main() {
     const laidOut = async (n) => {
       await settled(page);
       const text = await status();
-      expect(text.includes(`${n} of ${n} blocks laid out`), `status: ${text}`);
+      expect(saysLaidOut(text, n), `status: ${text}`);
       return text;
     };
     const editor$ = (name) => page.getByRole('textbox', { name, exact: true });
@@ -131,7 +131,7 @@ async function main() {
       const alert = await tab.getByRole('alert').innerText();
       expect(/Minimum width/.test(alert), `message: ${alert}`);
       await settled(page);
-      expect((await status()).includes('4 of 5 blocks laid out'), await status());
+      expect(saysLaidOut(await status(), 4, 5), await status());
       await tab.getByLabel('Minimum width').fill('');
       await laidOut(5);
       await selectBlock(page, await idOf(page, 'Smoke heading'));
@@ -163,7 +163,7 @@ async function main() {
       await page.getByTestId('verify').click();
       await page.waitForFunction(() => /Verified|violation/.test(document.querySelector('[data-testid=verify-result]')?.textContent ?? ''));
       const text = await page.getByTestId('verify-result').innerText();
-      expect(/0 violations/.test(text), text);
+      expect(/^Verified: 0 violations/.test(text), text);
       await page.keyboard.press('Escape');
       return text;
     });

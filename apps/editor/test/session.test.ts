@@ -14,14 +14,22 @@ class FakeWorker implements Channel {
   private readonly host = createSolverHost(() => 0);
   private readonly queue: WorkerRequest[] = [];
   private onReply: (reply: WorkerReply) => void = () => undefined;
+  private onLost: (message: string) => void = () => undefined;
   readonly breakIds = new Set<number>();
 
   post(request: WorkerRequest): void {
     this.queue.push(request);
   }
 
-  listen(onReply: (reply: WorkerReply) => void): void {
+  listen(onReply: (reply: WorkerReply) => void, onLost: (message: string) => void): void {
     this.onReply = onReply;
+    this.onLost = onLost;
+  }
+
+  /** The worker raises an error instead of answering: every request still queued goes unanswered. */
+  crash(message: string): void {
+    this.queue.length = 0;
+    this.onLost(message);
   }
 
   flush(): void {
@@ -154,9 +162,10 @@ describe('LayoutSession', () => {
 
   it('runs the independent verifier on the loaded page', async () => {
     const { worker, session } = open();
-    session.sync(fuzzPage(9, 0, 40));
+    const page = fuzzPage(9, 0, 40);
+    session.sync(page);
     worker.flush();
-    const report = session.verify();
+    const report = session.verify(page);
     worker.flush();
     await expect(report).resolves.toMatchObject({ ok: true });
     expect(session.current().pending).toBe(0);
@@ -164,13 +173,58 @@ describe('LayoutSession', () => {
 
   it('is not left busy by a verify request that fails', async () => {
     const { worker, session } = open();
-    session.sync(fuzzPage(10, 0, 20));
+    const page = fuzzPage(10, 0, 20);
+    session.sync(page);
     worker.flush();
-    const report = session.verify();
+    const report = session.verify(page);
     worker.breakIds.add(2);
     worker.flush();
     await expect(report).rejects.toThrow('lost');
     expect(session.current().pending).toBe(0);
+    expect(session.current().error).toBeUndefined();
+  });
+
+  it('verifies the page it is given, sending a change that was not synced yet first', async () => {
+    const { worker, session } = open();
+    const start = fuzzPage(11, 0, 30);
+    session.sync(start);
+    worker.flush();
+    const [edited] = editedPages(6, start, 1);
+    if (!edited) throw new Error('no page');
+    const report = session.verify(edited);
+    worker.flush();
+    await expect(report).resolves.toMatchObject({ ok: true });
+    expectSolved(session.current(), edited);
+  });
+
+  it('keeps the real load error when a request queued behind the failed load fails too', () => {
+    const { worker, session, states } = open();
+    const good = fuzzPage(12, 0, 20);
+    const bad = { ...good, blocks: [...good.blocks, { id: 'bad', kind: 'text' as const, text: '' }] };
+    session.sync(bad);
+    session.sync({ ...bad, blocks: bad.blocks.slice(1) });
+    worker.flush();
+    const loadError = states.find((s) => s.error)?.error;
+    expect(loadError).toBeTruthy();
+    expect(session.current().error).toBe(loadError);
+    expect(session.current().pending).toBe(0);
+  });
+
+  it('is left idle with an error when the worker fails without answering, and loads again on the next change', async () => {
+    const { worker, session } = open();
+    const start = fuzzPage(13, 0, 20);
+    session.sync(start);
+    worker.flush();
+    const [edited] = editedPages(7, start, 1);
+    if (!edited) throw new Error('no page');
+    session.sync(edited);
+    const report = session.verify(edited);
+    worker.crash('the worker stopped');
+    await expect(report).rejects.toThrow('the worker stopped');
+    expect(session.current()).toMatchObject({ pending: 0, error: 'the worker stopped' });
+    session.sync(edited);
+    worker.flush();
+    expectSolved(session.current(), edited);
     expect(session.current().error).toBeUndefined();
   });
 });

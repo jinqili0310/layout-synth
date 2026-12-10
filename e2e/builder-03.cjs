@@ -86,7 +86,7 @@ async function main() {
       await page.mouse.move(x - box.width * 0.4, y, { steps: 8 });
       await shoot(page, 'resize-drag.png');
       const ghost = await page.getByTestId('resize-ghost').innerText();
-      expect(/of 12/.test(ghost), `resize ghost: ${ghost}`);
+      expect(/^\d+ of 12$/.test(ghost.trim()), `resize ghost: ${ghost}`);
       await page.mouse.up();
       await settled(page);
       const span = await page.getByTestId('hint-span').inputValue();

@@ -16,7 +16,7 @@
 const playwright = require('playwright');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-const { startEditor, expect, settled, tools } = require('./editor-server.cjs');
+const { startEditor, expect, settled, saysLaidOut, pageSeq, tools } = require('./editor-server.cjs');
 
 const METRICS = JSON.parse(readFileSync(join(__dirname, '..', 'docs', 'layout', 'data', 'font-metrics.json'), 'utf8'));
 const U = METRICS.unitsPerEm;
@@ -104,9 +104,12 @@ async function runBrowser(name, url) {
     for (const [p, size] of PAGES.entries()) {
       await tools(page);
       await page.getByLabel('Random page size').selectOption(String(size));
+      const before = await pageSeq(page);
       await page.getByTestId('random-page').click();
-      await page.waitForFunction((n) => (document.querySelector('[data-testid=status]')?.textContent ?? '').includes(`${n} of ${n} blocks laid out`), size, { timeout: 60_000 });
-      await settled(page);
+      // A new page number: the page before may have as many blocks, and its layout must not be measured.
+      await settled(page, 60_000, before);
+      const status = await page.getByTestId('status').innerText();
+      expect(saysLaidOut(status, size), `${name}: page ${p + 1}: ${status}`);
       for (const w of WIDTHS) {
         await setWidth(page, w);
         for (const m of await page.evaluate(measureBoxes)) {

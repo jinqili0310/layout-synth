@@ -38,7 +38,7 @@ async function main() {
     await tools(page);
     await page.getByLabel('Random page size').selectOption('1000');
     await page.getByTestId('random-page').click();
-    await page.waitForFunction(() => (document.querySelector('[data-testid=status]')?.textContent ?? '').includes('1000 of 1000'), null, { timeout: 60_000 });
+    await page.waitForFunction(() => /(?<!\d)1000 of 1000 blocks laid out/.test(document.querySelector('[data-testid=status]')?.textContent ?? ''), null, { timeout: 60_000 });
     await shot('editor-random-1000-1280.png', 1280);
   } finally {
     await browser.close();

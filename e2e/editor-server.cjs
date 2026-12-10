@@ -62,12 +62,26 @@ function stepper() {
 
 const expect = (cond, message) => { if (!cond) throw new Error(message); };
 
-/** Waits until the worker has answered every request the editor sent. */
-async function settled(page, timeout = 60_000) {
-  await page.waitForFunction(() => document.querySelector('[data-testid=status]')?.getAttribute('data-busy') === '0', null, { timeout });
-  await page.waitForTimeout(120);
-  await page.waitForFunction(() => document.querySelector('[data-testid=status]')?.getAttribute('data-busy') === '0', null, { timeout });
+/** The number of the page the status line describes; each new page the editor lays out gets the next one. */
+const pageSeq = async (page) => Number(await page.getByTestId('status').getAttribute('data-seq'));
+
+/**
+ * Waits until the drawn layout is the worker's answer for the current page: the last input has been rendered
+ * (two animation frames), then the status line's data-busy is 0, which the editor sets only once the current
+ * page has been sent to the worker and every request is answered. With `since`, also waits for a page newer
+ * than page number `since` (from pageSeq).
+ */
+async function settled(page, timeout = 60_000, since = null) {
+  // A reload in between (the dev server's) only means there is no input left to render.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => undefined);
+  await page.waitForFunction((after) => {
+    const status = document.querySelector('[data-testid=status]');
+    return status?.getAttribute('data-busy') === '0' && (after === null || Number(status.getAttribute('data-seq')) > after);
+  }, since, { timeout });
 }
+
+/** Whether a status line says `done` of `total` blocks are laid out (so "1 of 1" does not match "11 of 11"). */
+const saysLaidOut = (text, done, total = done) => new RegExp(`(?<!\\d)${done} of ${total} blocks laid out`).test(text);
 
 /** Where the e2e scripts save their screenshots of key steps: docs/layout/e2e-screenshots/<layer>/. */
 let SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', '05');
@@ -102,7 +116,7 @@ async function openTab(browser, url, viewport = { width: 1280, height: 800 }) {
 async function laidOut(page, n, timeout) {
   await settled(page, timeout);
   const text = await page.getByTestId('status').innerText();
-  expect(text.includes(`${n} of ${n} blocks laid out`), `status: ${text}`);
+  expect(saysLaidOut(text, n), `status: ${text}`);
   return text;
 }
 
@@ -143,4 +157,4 @@ async function verifyNow(page, timeout = 60_000) {
   return page.getByTestId('verify-result').innerText();
 }
 
-module.exports = { startEditor, stepper, expect, settled, shoot, useShots, openTab, laidOut, verifyNow, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf };
+module.exports = { startEditor, stepper, expect, settled, pageSeq, saysLaidOut, shoot, useShots, openTab, laidOut, verifyNow, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf };

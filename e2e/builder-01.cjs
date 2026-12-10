@@ -40,6 +40,7 @@ const boxesIn = (root) => root.locator('.lp-box').evaluateAll((els) => els.map((
 
 async function setWidth(page, w) {
   await page.getByTestId('width-input').fill(String(w));
+  await page.getByTestId('width-input').press('Enter');
   await settled(page);
   expect((await page.getByTestId('page').getAttribute('data-width')) === String(w), `canvas width is not ${w}`);
 }

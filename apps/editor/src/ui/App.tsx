@@ -151,7 +151,7 @@ export function App() {
           drop={{ slotOf: (at) => insertionIndex(doc, at, undefined), move: editing.edits.moveToSlot, add: addBlock }}
           onSelect={editing.select} onEdit={editing.edit} onBackground={() => editing.select(undefined)} onPanelWidth={cv.onPanelWidth}
         />
-        <HintBar state={live.state} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
+        <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
       </main>
       {panels.right && (
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>

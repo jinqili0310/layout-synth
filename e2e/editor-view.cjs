@@ -10,7 +10,8 @@
  *      verifying leaves the editor idle.
  *   2. Every device preset sets its width and draws the fold at its height; choosing a width outside the device
  *      drops the preset.
- *   3. A width typed outside 320 to 2560 px is clamped to the limit.
+ *   3. A width typed outside 320 to 2560 px is clamped to the limit. A width typed key by key (with Backspace)
+ *      is set only on Enter or on leaving the field; Escape gives the field the current width back.
  *   4. Fit window follows the panel's width as the window is resized, draws the page unscaled, and gives the
  *      chosen width back when switched off.
  *   5. A 200-block and a 1,000-block random page are laid out and verified clean; a 1,001st block is refused
@@ -68,6 +69,7 @@ async function everyDevice(page) {
   }
   await page.getByTestId('device').selectOption('phone-portrait-16-9');
   await page.getByTestId('width-input').fill('1024');
+  await page.getByTestId('width-input').press('Enter');
   await settled(page);
   await tools(page);
   expect((await page.getByTestId('device').inputValue()) === '', 'the phone preset was kept at 1024 px');
@@ -80,12 +82,50 @@ async function clampedWidths(page) {
   const typed = [];
   for (const [value, expected] of [['100', 320], ['9999', 2560], ['1024', 1024]]) {
     await page.getByTestId('width-input').fill(value);
+    await page.getByTestId('width-input').press('Enter');
     await settled(page);
     const shown = Number(await page.getByTestId('width-input').inputValue());
     expect(shown === expected && (await pageWidth(page)) === expected, `${value} gave ${shown} (page ${await pageWidth(page)})`);
     typed.push(`${value} → ${shown}`);
   }
   return typed.join(', ');
+}
+
+/** Types into the width field key by key; the page keeps `width` until the field is committed. */
+async function typeWidth(page, keys, field, width) {
+  for (const key of keys) {
+    if (key === 'Backspace') await page.keyboard.press(key);
+    else await page.keyboard.type(key);
+  }
+  const shown = await page.getByTestId('width-input').inputValue();
+  expect(shown === field, `typing ${keys.join(' ')} shows ${shown}, not ${field}`);
+  expect((await pageWidth(page)) === width, `typing ${keys.join(' ')} set the width to ${await pageWidth(page)} before Enter`);
+}
+
+async function typedWidth(page) {
+  const input = page.getByTestId('width-input');
+  await input.selectText();
+  await typeWidth(page, ['1', '2', '8', '0'], '1280', 1024);
+  await typeWidth(page, ['Backspace'], '128', 1024);
+  await typeWidth(page, ['0'], '1280', 1024);
+  await page.keyboard.press('Enter');
+  await settled(page);
+  expect((await pageWidth(page)) === 1280 && (await input.inputValue()) === '1280', `Enter set ${await pageWidth(page)} px`);
+  await input.selectText();
+  await typeWidth(page, ['9'], '9', 1280);
+  await page.keyboard.press('Escape');
+  expect((await input.inputValue()) === '1280' && (await pageWidth(page)) === 1280, `Escape left ${await input.inputValue()}`);
+  await input.selectText();
+  await typeWidth(page, ['1', '0', '2', '4'], '1024', 1280);
+  await page.keyboard.press('Tab');
+  await settled(page);
+  expect((await pageWidth(page)) === 1024, `leaving the field set ${await pageWidth(page)} px`);
+  await input.press('ArrowUp');
+  expect((await pageWidth(page)) === 1025, `ArrowUp set ${await pageWidth(page)} px`);
+  await input.press('ArrowDown');
+  await settled(page);
+  expect((await pageWidth(page)) === 1024, `ArrowDown set ${await pageWidth(page)} px`);
+  return '1280 typed (with a Backspace) and set on Enter; Escape reverts; 1024 set on leaving the field; arrows step at once';
 }
 
 async function fitWindow(page) {
@@ -151,6 +191,7 @@ async function main() {
     await step('every heuristic lays the page out differently and verifies clean', () => everyHeuristic(page));
     await step('every device preset sets its width and fold; another width drops it', () => everyDevice(page));
     await step('a width outside 320 to 2560 px is clamped', () => clampedWidths(page));
+    await step('a width typed key by key is set on Enter or leaving the field, and Escape reverts it', () => typedWidth(page));
     await step('fit window follows the panel and gives the width back', () => fitWindow(page));
     await step('a 200-block random page is laid out and verified clean', async () => {
       const summary = await randomPage(page, 200);

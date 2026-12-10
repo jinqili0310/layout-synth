@@ -18,7 +18,7 @@
  * Screenshots of the key steps go to docs/layout/e2e-screenshots/05/.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, shoot, openTab, laidOut, verifyNow, tools, panelTab, selectBlock } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, saysLaidOut, shoot, openTab, laidOut, verifyNow, tools, panelTab, selectBlock } = require('./editor-server.cjs');
 
 /** A PNG file of the given size drawn by the browser: a gradient so a crop is visible. */
 async function png(page, width, height, from, to) {
@@ -123,7 +123,7 @@ async function badPictures(page) {
   expect(/at most 2048 are allowed/.test(long), `message: ${long}`);
   await settled(page);
   const status = await page.getByTestId('status').innerText();
-  expect(status.includes(`3 of ${blocks + 3} blocks laid out`), `status: ${status}`);
+  expect(saysLaidOut(status, 3, blocks + 3), `status: ${status}`);
   await shootTall(page, 'refused-pictures.png');
   for (const id of [address, tall.id, wide.id]) {
     await selectBlock(page, id);
@@ -161,7 +161,7 @@ async function badText(page) {
   const max = await blockTab(page).getByRole('alert').innerText();
   expect(/Maximum width must be a whole number of at least 720/.test(max), max);
   await settled(page);
-  expect((await page.getByTestId('status').innerText()).includes('3 of 5 blocks laid out'), await page.getByTestId('status').innerText());
+  expect(saysLaidOut(await page.getByTestId('status').innerText(), 3, 5), await page.getByTestId('status').innerText());
   await shootTall(page, 'refused-text-and-widths.png');
   await blockTab(page).getByLabel('Maximum width').fill('');
   await selectBlock(page, heading.id);

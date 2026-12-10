@@ -2,6 +2,7 @@
  * Pages in localStorage: an index of pages and one key per page. Every write reports whether it was stored, so
  * the UI can say "not saved" instead of losing work silently when the browser's quota is full.
  */
+import { newId } from '../ids';
 import { isDocComposite } from './compositeDoc';
 import { cleanHints, VARIANTS } from './hints';
 import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc, type SectionTone } from './doc';
@@ -54,14 +55,27 @@ function isBlock(value: unknown): value is DocBlock {
   return typeof value.src === 'string' && Array.isArray(value.aspect) && value.aspect.length === 2;
 }
 
-/** A stored page that still has the document's shape (a corrupt or foreign value reads as absent). */
+/** Blocks in the same order, a block whose id an earlier block already has given a fresh one. */
+function uniqueIds(blocks: DocBlock[]): DocBlock[] {
+  const seen = new Set<string>();
+  return blocks.map((block) => {
+    const unique = seen.has(block.id) ? { ...block, id: newId('b') } : block;
+    seen.add(unique.id);
+    return unique;
+  });
+}
+
+/**
+ * A stored page that still has the document's shape (a corrupt or foreign value reads as absent). Repeated block
+ * ids, which the solver rejects and the editor cannot tell apart, are repaired.
+ */
 export function readDoc(value: unknown): EditorDoc | undefined {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.title !== 'string') return undefined;
   if (!isRecord(value.heuristic) || !Array.isArray(value.blocks) || !value.blocks.every(isBlock)) return undefined;
   const key = value.heuristic.kind === 'golden' ? 'golden' : String(value.heuristic.ratio);
   const choice = HEURISTIC_CHOICES.find((c) => c.key === key);
   if (!choice) return undefined;
-  const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: value.blocks.map(cleanHints) };
+  const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: uniqueIds(value.blocks.map(cleanHints)) };
   const variant = value.variant;
   if (typeof variant === 'number' && Number.isInteger(variant) && variant > 0 && variant < VARIANTS) doc.variant = variant;
   const tones = readTones(value.tones);
