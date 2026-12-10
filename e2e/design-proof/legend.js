@@ -1,6 +1,8 @@
 /*
  * Design proof, part 4 (runs in the editor tab): the legend (heuristic, width, tier, grid, verifier, totals), the
- * type and spacing scales with what the page actually uses, and the per-row notes beside the page.
+ * type and spacing scales with what the page actually uses, and the per-row notes beside the page. Every ✓/✗ in
+ * the legend is a check counted in the totals (m.scales from scales.js) or one the run's summary fails on too
+ * (verifier, blocks drawn, presets).
  */
 (() => {
   const dp = (window.__dp = window.__dp || {});
@@ -15,45 +17,31 @@
     box.appendChild(node);
   }
 
+  /** The scale's entries as defined (k, size, the unrounded value), then the counted checks of scales.js. */
   function typeLadder(box, m, design) {
     const used = new Set(m.boxes.map((b) => b.font).filter((x) => x !== undefined));
     heading(box, `Type scale: round(16·${design.symbol}ᵏ), measured sizes ●`);
     design.typeScale.forEach((size, k) => {
-      const exact = 16 * design.ratio ** k;
       const ratio = k ? ` · ÷prev ${fmt(size / design.typeScale[k - 1])}` : '';
-      const ok = Math.abs(exact - size) <= 0.5;
-      line(box, { ok, text: `${used.has(size) ? '●' : '○'} k=${k}: ${size}px = round(${fmt(exact, 2)})${ratio} ${ok ? '✓' : '✗'}` });
+      line(box, { ok: true, text: `${used.has(size) ? '●' : '○'} k=${k}: ${size}px = round(${fmt(16 * design.ratio ** k, 2)})${ratio}` });
     });
-    const steps = [...used].sort((a, b) => a - b);
-    const off = steps.filter((s) => !design.typeScale.includes(s));
-    if (off.length) line(box, { ok: false, text: `✗ sizes off the scale: ${off.join(', ')}` });
-    const ks = steps.map((s) => design.typeScale.indexOf(s)).filter((k) => k >= 0);
-    const ratios = ks.slice(1).map((k, i) => (design.typeScale[k] / design.typeScale[ks[i]]) ** (1 / (k - ks[i])));
-    if (ratios.length) {
-      const ok = ratios.every((q) => Math.abs(q - design.ratio) < 0.02);
-      line(box, { ok, text: `used steps ${steps.join(' → ')}: ratio per step ${ratios.map((q) => fmt(q)).join(', ')} ≈ ${design.symbol} ${fmt(design.ratio)} ${ok ? '✓' : '✗'}` });
-    }
+    m.scales.type.forEach((c) => line(box, c));
   }
 
   function spacing(box, m, design) {
     heading(box, 'Spacing scale (gaps, gutter, margin) ●');
     const t = design.tier;
-    const gaps = m.rows.map((r) => r.gapAbove).filter((g) => g > 0);
-    const gutters = m.rows.flatMap((r) => r.gaps ?? []);
-    const used = new Set([...gaps, ...gutters]);
+    const used = dp.scaleHelpers.spacingUsed(m.rows);
     line(box, { ok: true, text: design.spacing.map((s) => `${used.has(s) ? '●' : '○'}${s}`).join(' ') });
-    const off = [...used].filter((s) => !design.spacing.includes(s));
-    line(box, { ok: off.length === 0, text: off.length ? `✗ off the scale: ${off.join(', ')}` : 'every measured gap and gutter is a member ✓' });
+    m.scales.spacing.forEach((c) => line(box, c));
     line(box, { ok: true, text: `margin ${t.margin} (smallest ≥ tier target) · gutter ${t.gutter} · rowGap ${t.rowGap} · sectionGap ${t.sectionGap} · baseline ${design.b}` });
   }
 
   function gridLines(box, m, design) {
     heading(box, `Grid: ${design.tier.columns} columns (${design.tier.minWidth}–${design.tier.maxWidth} px)`);
     const g = design.grid;
-    const full = m.rows.find((r) => (r.lane ?? '').includes('full'));
-    const left = full ? full.boxes[0].x : undefined;
     line(box, { ok: true, text: `C = min(${design.w} − 2·${design.tier.margin}, ${design.maxContentWidth}) = ${g.contentWidth}, x₀ = ⌊(w − C)/2⌋ = ${g.x0}` });
-    if (left !== undefined) line(box, { ok: left === g.x0, text: `measured full-lane left ${left}, width ${g.lanes.full.right - left} ${left === g.x0 ? '✓' : '✗'}` });
+    m.scales.grid.forEach((c) => line(box, c));
     const lanes = Object.entries(g.lanes).map(([n, l]) => `${n} ${l.right - l.left}`).join(' · ');
     line(box, { ok: true, text: `lanes: ${lanes}` });
     line(box, { ok: true, text: `image cap(w) = ${design.imageCap}` });

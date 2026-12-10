@@ -3,11 +3,13 @@
  * real website page (golden ratio, 1315 px) the unperturbed rules must hold, also on subsets with no full-lane row;
  * each perturbation of the measured boxes must turn its rule red, and a box shifted in the DOM must be drawn red.
  * For the edge perturbations it also shows that the previous rule (any column edge or any ratio guide of any lane)
- * would have accepted them, so these cases are exactly the ones it missed.
+ * would have accepted them, so these cases are exactly the ones it missed. The type-scale and relationship cases
+ * come from selftest-scales.cjs.
  */
 const { openTab, expect } = require('../editor-server.cjs');
 const { designAt } = require('./model.cjs');
 const { setWidth, openPage, useHeuristic, setPanels, inject } = require('./browser.cjs');
+const { TAB, otherDesigns, scaleDrawEntry } = require('./selftest-scales.cjs');
 
 const WIDTH = 1315;
 
@@ -163,11 +165,13 @@ async function selfTest(browser, url) {
     await setWidth(page, WIDTH);
     await inject(page);
     await page.evaluate(() => document.fonts.ready);
-    const fns = [marginMutant, addMargin, rightOnlyCases, marginCases, cases, drawCase].join('\n');
-    await page.addScriptTag({ content: `(() => { ${fns}\nwindow.__dpSelf = { cases, drawCase }; })();` });
+    const fns = [marginMutant, addMargin, rightOnlyCases, marginCases, cases, drawCase, ...TAB].join('\n');
+    await page.addScriptTag({ content: `(() => { ${fns}\nwindow.__dpSelf = { cases, drawCase, scaleCases, scaleDrawCase }; })();` });
     const design = designAt('golden', WIDTH);
     const out = await page.evaluate((d) => window.__dpSelf.cases(d), design);
     out.push(drawEntry(await page.evaluate((d) => window.__dpSelf.drawCase(d), design)));
+    out.push(...await page.evaluate(([d, o]) => window.__dpSelf.scaleCases(d, o), [design, otherDesigns(WIDTH)]));
+    out.push(scaleDrawEntry(await page.evaluate((d) => window.__dpSelf.scaleDrawCase(d), design)));
     const bad = out.filter((c) => !c.ok || c.poolPasses === false);
     expect(bad.length === 0, bad.map((c) => `${c.name}: want ${c.want ? 'hold' : 'red'}, got ${c.got}${c.poolPasses === false ? ' (old rule also failed it)' : ''}`).join('\n'));
     const guard = guardProblems(out);

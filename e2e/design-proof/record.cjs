@@ -6,7 +6,7 @@
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { expect, laidOut, selectBlock } = require('../editor-server.cjs');
+const { expect, laidOut, selectBlock, settled } = require('../editor-server.cjs');
 const { designAt } = require('./model.cjs');
 const { encoderFor, openEncoder, FPS } = require('./frames.cjs');
 const { inject, setWidth, openPage, useHeuristic, setPanels, measureAndDraw, downloadHash, download } = require('./browser.cjs');
@@ -112,7 +112,7 @@ async function boxHashes(page, w) {
 }
 
 async function snapshot(page, tmp, w) {
-  await page.waitForTimeout(400);
+  await settled(page);
   return { layout: downloadHash(await download(page, tmp)), boxes: await boxHashes(page, w) };
 }
 

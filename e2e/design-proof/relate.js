@@ -200,19 +200,33 @@
     return { depth: 4, pad, groups: groups(all, box, design), checks };
   }
 
-  /** SPEC 11: a box's share of its row's widths follows from the sibling ratios, r^(k_i) / Σ r^(k_j). */
+  /**
+   * SPEC 11: a box's share of its row's widths follows from the sibling ratios, r^(k_i) / Σ r^(k_j). A box alone in
+   * its row has no siblings; it must cover one of the model's lanes (SPEC 3.3), edge for edge.
+   */
   function share(box, row, siblings, design) {
     const sum = row.boxes.reduce((t, b) => t + b.w, 0);
     const label = `box/Σ row W ${box.w}/${sum} = ${fmt(box.w / sum, 3)}`;
-    if (row.boxes.length === 1) return rule(`${label}, alone in its row`, box.w === sum);
+    if (row.boxes.length === 1) {
+      const lane = dp.helpers.laneOf({ boxes: [box] }, design);
+      const text = lane ? `${box.id} alone: W ${box.w} = ${lane.name} lane ${lane.left}..${lane.right} of the model` : `${box.id} alone: ${box.x}..${box.x + box.w} is no lane of the model`;
+      return rule(text, lane !== undefined);
+    }
     if (design.tier.columns < 8) return { text: `${label} · not governed`, ok: true, grey: 'phone' };
     const pairs = siblings.filter((s) => s.row === row.index).map((s) => s.checks[0]);
     const ok = pairs.every((c) => c.ok);
     return { text: `${label} ${ok ? 'follows from the sibling ratios ✓' : '✗ siblings not r^k'}`, ok };
   }
 
+  /** A box in a row of several fills the row's measured band, its top to the lowest bottom of its boxes. */
+  function bandHeight(box, row) {
+    if (row.boxes.length === 1) return [];
+    const band = Math.max(...row.boxes.map((b) => b.y + b.h)) - row.y;
+    return [rule(`box/row band H ${box.h}/${band} = 1`, box.y === row.y && box.h === band)];
+  }
+
   function boxRelations(box, row, siblings, ctx, design) {
-    const checks = [share(box, row, siblings, design), rule(`box/row H ${box.h}/${row.h} = 1`, box.h === row.h)];
+    const checks = [share(box, row, siblings, design), ...bandHeight(box, row)];
     return { id: box.id, kind: box.kind, depth: 3, row: row.index, x: box.x, y: box.y, w: box.w, h: box.h, checks, children: children(box, ctx, design) };
   }
 
@@ -256,5 +270,5 @@
   };
 
   dp.relPlain = (rel) => JSON.parse(JSON.stringify(rel, (key, v) => (key === 'el' ? undefined : v)));
-  dp.relHelpers = { power, rate, REASONS };
+  dp.relHelpers = { power, rate, share, bandHeight, REASONS };
 })();

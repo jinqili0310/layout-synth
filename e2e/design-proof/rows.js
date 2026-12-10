@@ -1,7 +1,7 @@
 /*
  * Design proof, part 2 (runs in the editor tab): row checks and the whole-page measurement. A row is the boxes
  * that share a top; it must fill one lane exactly with equal gutters (SPEC 6.4), sit on the baseline grid and be
- * one rowGap or sectionGap below the row above (SPEC 5.1).
+ * one rowGap or sectionGap below the row above (SPEC 5.1). The page's scale checks (scales.js) count with them.
  */
 (() => {
   const dp = (window.__dp = window.__dp || {});
@@ -93,9 +93,10 @@
     }
     const rows = rowsOf(boxes);
     rows.forEach((row, i) => { row.checks = rowChecks(row, rows[i - 1], design); });
-    const all = [...boxes.flatMap((b) => b.checks), ...rows.flatMap((r) => r.checks)];
+    const scales = dp.scaleChecks(boxes, rows, byId, design);
+    const all = [...boxes.flatMap((b) => b.checks), ...rows.flatMap((r) => r.checks), ...Object.values(scales).flat()];
     const complete = boxes.length === byId.size;
-    return { title, scale, boxes, rows, complete, blocks: byId.size, passed: all.filter((c) => c.ok).length, failed: all.filter((c) => !c.ok) };
+    return { title, scale, boxes, rows, scales, complete, blocks: byId.size, passed: all.filter((c) => c.ok).length, failed: all.filter((c) => !c.ok) };
   };
 
   /** A measurement without DOM references, for the e2e script. */

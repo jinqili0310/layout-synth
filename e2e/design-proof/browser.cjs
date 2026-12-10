@@ -6,7 +6,7 @@ const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { settled, expect, laidOut, tools, panelTab, verifyNow } = require('../editor-server.cjs');
 
-const SCRIPTS = ['measure.js', 'rows.js', 'draw.js', 'legend.js', 'relate.js', 'relate-draw.js', 'relate-focus.js'].map((f) => join(__dirname, f));
+const SCRIPTS = ['measure.js', 'scales.js', 'rows.js', 'draw.js', 'legend.js', 'relate.js', 'relate-draw.js', 'relate-focus.js'].map((f) => join(__dirname, f));
 
 /** Loads the scripts once per document. */
 async function inject(page) {
@@ -16,6 +16,7 @@ async function inject(page) {
 
 async function setWidth(page, w) {
   await page.getByTestId('width-input').fill(String(w));
+  await page.getByTestId('width-input').press('Enter');
   await settled(page);
   expect((await page.getByTestId('page').getAttribute('data-width')) === String(w), `canvas width is not ${w}`);
 }

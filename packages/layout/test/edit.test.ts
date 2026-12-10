@@ -42,9 +42,10 @@ describe('edits equal a full solve of the edited page', () => {
     { headings: 0.1, images: 0.3, bounds: 0.1 },
     { headings: 0.3, images: 0.25, bounds: 0.3 },
     { headings: 0.1, images: 0.2, composites: 0.4, bounds: 0.1 },
+    { headings: 0.1, images: 0.3, composites: 0.2, bounds: 0.1, hints: 0.3 },
   ];
   mixes.forEach((mix, m) => {
-    it(`random edit sequences, headings ${mix.headings}`, () => {
+    it(`random edit sequences, headings ${mix.headings}, hints ${mix.hints ?? 0}`, () => {
       for (const seed of [m * 10 + 1, m * 10 + 2]) {
         const next = seededRandom(seed + 100);
         const solver = createSolver(page(seed, 30 + seed % 40, mix));
@@ -77,8 +78,8 @@ describe('edits equal a full solve of the edited page', () => {
 });
 
 describe('undoing an edit gives back the identical layout', () => {
-  it('insert then delete, at every kind of position, with and without headings', () => {
-    for (const [seed, mix] of [[5, { headings: 0, images: 0.4, bounds: 0.2 }], [6, { headings: 0.1, images: 0.3, bounds: 0 }], [7, { headings: 0.1, images: 0.2, composites: 0.4, bounds: 0 }]] as const) {
+  it('insert then delete, at every kind of position, with and without headings or hints', () => {
+    for (const [seed, mix] of [[5, { headings: 0, images: 0.4, bounds: 0.2 }], [6, { headings: 0.1, images: 0.3, bounds: 0 }], [7, { headings: 0.1, images: 0.2, composites: 0.4, bounds: 0 }], [8, { headings: 0.1, images: 0.3, composites: 0.2, bounds: 0.1, hints: 0.3 }]] as const) {
       const next = seededRandom(seed);
       const solver = createSolver(page(seed, 60, mix));
       const original = serializeLayout(solver.layout());

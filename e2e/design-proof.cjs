@@ -112,13 +112,14 @@ async function main() {
       const sum = (k) => overviews.reduce((s, r) => s + r[k], 0);
       return `${extra.relations.length} shots, ${sum('rules')} governed relationships hold, ${sum('greys')} not governed (grey)`;
     });
-    await step('negative proof: margins and row edges turn red when the measured boxes are perturbed', async () => {
+    await step('negative proof: margins, row edges, type ladder and box relationships turn red when perturbed', async () => {
       extra.selfTest = await selfTest(browser, editor.url);
       const red = extra.selfTest.filter((c) => !c.want);
       const margin = extra.selfTest.filter((c) => c.guard);
       const blind = (k) => margin.filter((c) => c.kind === k && c.guard.tol1 === c.held && c.guard.noRight === c.held).length;
       const rightOnly = margin.filter((c) => c.kind === 'right-only').length;
-      return `${extra.selfTest.length - red.length} unperturbed rules hold, ${red.length} perturbations red (${red.filter((c) => c.poolPasses).length} the old edge rule accepted); ${rightOnly} right-only margin cases pass a ±1 px or left-only check (${blind('lane-lost')} of ${margin.filter((c) => c.kind === 'lane-lost').length} lane-loss cases cannot tell)`;
+      const oldWrong = extra.selfTest.filter((c) => c.old !== undefined && c.old !== c.want).length;
+      return `${extra.selfTest.length - red.length} unperturbed rules hold, ${red.length} perturbations red (${red.filter((c) => c.poolPasses).length} the old edge rule accepted; ${oldWrong} type or relationship cases the old rules got wrong); ${rightOnly} right-only margin cases pass a ±1 px or left-only check (${blind('lane-lost')} of ${margin.filter((c) => c.kind === 'lane-lost').length} lane-loss cases cannot tell)`;
     });
     await step('sweep 320 → 2560 px: arrangement changes only at ruler ticks, every width passes', async () => {
       extra.sweep = await recordSweep(browser, editor.url, OUT, LABELS.golden);

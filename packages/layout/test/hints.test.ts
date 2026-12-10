@@ -56,11 +56,13 @@ describe('variant', () => {
     expect(layouts[0]).toBe(serializeLayout(solve(page())));
   });
 
-  it('is kept by edits, which still equal a full solve', () => {
+  it('is kept by edits, which still equal a full solve and undo to the identical layout', () => {
     const solver = createSolver(page(BLOCKS, 3));
+    const original = serializeLayout(solver.layout());
     const result = solver.insert(2, { id: 'x', kind: 'text', text: 'Added beside.', beside: true, span: 4 });
     expect(solver.page.variant).toBe(3);
     expect(serializeLayout(result.layout)).toBe(serializeLayout(solve(solver.page)));
+    expect(serializeLayout(solver.delete(2).layout)).toBe(original);
   });
 });
 

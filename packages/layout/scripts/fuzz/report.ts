@@ -1,5 +1,5 @@
 /** The fuzz run's Markdown report: totals, violations by kind, identity checks, timings and one line per page. */
-import type { PageResult } from './run';
+import type { EditKind, PageResult } from './run';
 
 export interface RunInfo {
   seed: number;
@@ -11,6 +11,7 @@ export interface RunInfo {
 }
 
 const WIDTHS = 2560 - 320 + 1;
+const EDIT_KINDS: readonly EditKind[] = ['insert', 'delete', 'update', 'move', 'splice'];
 
 function quantile(values: readonly number[], q: number): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -37,6 +38,7 @@ function summary(results: readonly PageResult[], info: RunInfo): string[] {
   const violations = sum(Object.values(violationTotals(results)));
   const identity = sum(results.map((r) => r.identityFailures.length));
   const full = sum(results.map((r) => r.fullSolveFailures.length));
+  const edits = (kind: EditKind) => sum(results.map((r) => r.edits[kind]));
   return [
     `| Pages | ${results.length} |`,
     `| Blocks | ${sum(blocks)} in all; ${Math.min(...blocks)} to ${Math.max(...blocks)} per page; ${blocks.filter((b) => b >= 950).length} pages with 950 or more, ${blocks.filter((b) => b === info.maxBlocks).length} with exactly ${info.maxBlocks} |`,
@@ -44,9 +46,10 @@ function summary(results: readonly PageResult[], info: RunInfo): string[] {
     `| Heuristics | ${[...new Set(results.map((r) => r.heuristic))].sort().join(', ')} |`,
     `| Widths checked | ${WIDTHS} per page (320 to 2560 px, every integer, with the device table's image cap), ${WIDTHS * results.length} in all |`,
     `| Row instances | ${sum(results.map((r) => r.instances))} in all; largest layout ${(Math.max(...results.map((r) => r.bytes)) / 1e6).toFixed(2)} MB |`,
+    `| Edits | ${sum(results.map((r) => r.editMs.length))} in all: ${EDIT_KINDS.map((kind) => `${edits(kind)} ${kind}s`).join(', ')} (undos included; a move counts once) |`,
     `| **Violations** | **${violations}** |`,
-    `| **Edit-and-undo identity failures** | **${identity}** of ${sum(results.map(() => 3))} |`,
-    `| **Edits unequal to a full solve** | **${full}** of ${results.length} |`,
+    `| **Edit-and-undo identity failures** | **${identity}** of ${sum(results.map((r) => r.identityChecks))} |`,
+    `| **Edits unequal to a full solve** | **${full}** of ${sum(results.map((r) => r.fullSolveChecks))} |`,
     `| Run time | ${ms(info.totalMs)} |`,
   ];
 }
@@ -64,9 +67,11 @@ export function formatReport(results: readonly PageResult[], info: RunInfo): str
   return [
     `# Layout fuzz report`, '',
     `\`yarn layout:fuzz --seed ${info.seed} --pages ${info.pages} --max-blocks ${info.maxBlocks}\` on ${info.machine}.`,
-    'Each page is solved, checked by `@layout-synth/layout-verify` at every width, then edited: three edits each',
-    'followed by their undo (insert and delete, or on a full page delete and re-insert, and an update and its',
-    'restore), each compared byte for byte with the original layout, and one update compared with a full solve.', '',
+    'Each page is solved, checked by `@layout-synth/layout-verify` at every width, then edited (edit blocks carry',
+    '`beside` and `span` hints 30% of the time): three edits each followed by their undo (insert and delete, or on',
+    'a full page delete and re-insert, and an update and its restore), each compared byte for byte with the',
+    'original layout; a move and a splice, compared with a full solve, then the splice undone (compared with the',
+    'moved layout) and the move undone (compared with the original); and one update compared with a full solve.', '',
     '| | |', '|---|---|', ...summary(results, info), '',
     '## Violations by kind', '',
     Object.keys(totals).length === 0 ? 'None.' : Object.entries(totals).map(([code, count]) => `- \`${code}\`: ${count}`).join('\n'), '',

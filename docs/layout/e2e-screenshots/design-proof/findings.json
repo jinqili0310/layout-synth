@@ -7,7 +7,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 99,
+   "passed": 103,
    "failed": []
   },
   {
@@ -17,7 +17,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -27,7 +27,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -37,7 +37,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -47,7 +47,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -57,7 +57,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 99,
+   "passed": 103,
    "failed": []
   },
   {
@@ -67,7 +67,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 93,
+   "passed": 97,
    "failed": []
   },
   {
@@ -77,7 +77,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 101,
    "failed": []
   },
   {
@@ -87,7 +87,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -97,7 +97,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -107,7 +107,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 100,
+   "passed": 104,
    "failed": []
   },
   {
@@ -117,7 +117,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 94,
+   "passed": 98,
    "failed": []
   },
   {
@@ -127,7 +127,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 98,
+   "passed": 102,
    "failed": []
   },
   {
@@ -137,7 +137,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 96,
+   "passed": 100,
    "failed": []
   },
   {
@@ -147,7 +147,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 96,
+   "passed": 100,
    "failed": []
   },
   {
@@ -157,7 +157,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 99,
+   "passed": 103,
    "failed": []
   },
   {
@@ -167,7 +167,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 93,
+   "passed": 97,
    "failed": []
   },
   {
@@ -177,7 +177,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 101,
    "failed": []
   },
   {
@@ -187,7 +187,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -197,7 +197,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 96,
+   "passed": 100,
    "failed": []
   },
   {
@@ -207,7 +207,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 99,
+   "passed": 103,
    "failed": []
   },
   {
@@ -217,7 +217,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -227,7 +227,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -237,7 +237,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -247,7 +247,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 101,
    "failed": []
   },
   {
@@ -257,7 +257,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 99,
+   "passed": 103,
    "failed": []
   },
   {
@@ -267,7 +267,7 @@
    "width": 820,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -277,7 +277,7 @@
    "width": 1023,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -287,7 +287,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 95,
+   "passed": 99,
    "failed": []
   },
   {
@@ -297,7 +297,7 @@
    "width": 1920,
    "verifier": "0 violations at every width",
    "blocks": "13/13",
-   "passed": 97,
+   "passed": 101,
    "failed": []
   },
   {
@@ -307,7 +307,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 87,
+   "passed": 91,
    "failed": []
   },
   {
@@ -317,7 +317,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 83,
+   "passed": 87,
    "failed": []
   },
   {
@@ -327,7 +327,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 87,
+   "passed": 91,
    "failed": []
   },
   {
@@ -337,7 +337,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 83,
+   "passed": 87,
    "failed": []
   },
   {
@@ -347,7 +347,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 88,
+   "passed": 92,
    "failed": []
   },
   {
@@ -357,7 +357,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 83,
+   "passed": 87,
    "failed": []
   },
   {
@@ -367,7 +367,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 87,
+   "passed": 91,
    "failed": []
   },
   {
@@ -377,7 +377,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 83,
+   "passed": 87,
    "failed": []
   },
   {
@@ -387,7 +387,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 87,
+   "passed": 91,
    "failed": []
   },
   {
@@ -397,7 +397,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 83,
+   "passed": 87,
    "failed": []
   },
   {
@@ -407,7 +407,7 @@
    "width": 390,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 88,
+   "passed": 92,
    "failed": []
   },
   {
@@ -417,7 +417,7 @@
    "width": 1315,
    "verifier": "0 violations at every width",
    "blocks": "12/12",
-   "passed": 83,
+   "passed": 87,
    "failed": []
   }
  ],
@@ -428,7 +428,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "overview",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -445,7 +445,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s2",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -462,7 +462,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s4",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -479,7 +479,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "s6",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -496,7 +496,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -513,7 +513,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s2",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -530,7 +530,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s4",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -547,7 +547,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "s6",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -564,7 +564,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -581,7 +581,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s2",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -598,7 +598,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s4",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -615,7 +615,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "s6",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -632,7 +632,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -649,7 +649,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s2",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -666,7 +666,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s4",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -683,7 +683,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "s6",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -700,7 +700,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -717,7 +717,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s2",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -734,7 +734,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s4",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -751,7 +751,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "s6",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -768,7 +768,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "overview",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -785,7 +785,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s2",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -802,7 +802,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s4",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -819,7 +819,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "s6",
-   "rules": 67,
+   "rules": 58,
    "ruleFails": [],
    "greys": 74,
    "reasons": [
@@ -836,7 +836,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "overview",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -854,7 +854,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "w3",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -872,7 +872,7 @@
    "heuristic": "golden",
    "width": 1315,
    "focus": "w8",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -890,7 +890,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -908,7 +908,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "w3",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -926,7 +926,7 @@
    "heuristic": "minor-third",
    "width": 1315,
    "focus": "w8",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -944,7 +944,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "overview",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -962,7 +962,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "w3",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -980,7 +980,7 @@
    "heuristic": "major-third",
    "width": 1315,
    "focus": "w8",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -998,7 +998,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1016,7 +1016,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "w3",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1034,7 +1034,7 @@
    "heuristic": "perfect-fourth",
    "width": 1315,
    "focus": "w8",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1052,7 +1052,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "overview",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1070,7 +1070,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "w3",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1088,7 +1088,7 @@
    "heuristic": "augmented-fourth",
    "width": 1315,
    "focus": "w8",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1106,7 +1106,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "overview",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1124,7 +1124,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "w3",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1142,7 +1142,7 @@
    "heuristic": "perfect-fifth",
    "width": 1315,
    "focus": "w8",
-   "rules": 71,
+   "rules": 63,
    "ruleFails": [],
    "greys": 129,
    "reasons": [
@@ -1475,6 +1475,83 @@
    "want": false,
    "got": "outline before green, after red (rgb(220, 38, 38)); own checks pass; ✗ edges 367..953 not on columns or this row's lane guide",
    "ok": true
+  },
+  {
+   "name": "type ladder holds",
+   "want": true,
+   "got": "every used size is a type-scale entry ✓; body 16 k0 → h1 68 k3: k never falls ✓",
+   "ok": true,
+   "old": true
+  },
+  {
+   "name": "w2 at 17 px, off the type scale",
+   "want": false,
+   "got": "✗ sizes off the type scale: body 17; body 16 k0 → body 17 ∉ → h1 68 k3: k never falls ✓",
+   "ok": true,
+   "old": false
+  },
+  {
+   "name": "w2 at 110 px (k4), above every heading",
+   "want": false,
+   "got": "every used size is a type-scale entry ✓; body 16 k0 → body 110 k4 → h1 68 k3: k falls at h1 ✗",
+   "ok": true,
+   "old": true
+  },
+  {
+   "name": "perfect-fourth: body, h3, h2, h1 at 16/21/28/38 hold",
+   "want": true,
+   "got": "every used size is a type-scale entry ✓; body 16 k0 → h3 21 k1 → h2 28 k2 → h1 38 k3: k never falls ✓",
+   "ok": true,
+   "old": false
+  },
+  {
+   "name": "augmented-fourth: body, h3, h2, h1 at 16/23/32/45 hold",
+   "want": true,
+   "got": "every used size is a type-scale entry ✓; body 16 k0 → h3 23 k1 → h2 32 k2 → h1 45 k3: k never falls ✓",
+   "ok": true,
+   "old": false
+  },
+  {
+   "name": "minor-third: body, h3, h2, h1 at 16/19/23/28 hold",
+   "want": true,
+   "got": "every used size is a type-scale entry ✓; body 16 k0 → h3 19 k1 → h2 23 k2 → h1 28 k3: k never falls ✓",
+   "ok": true,
+   "old": true
+  },
+  {
+   "name": "w0 alone in its row: share holds",
+   "want": true,
+   "got": "w0 alone: W 586 = text lane 364..950 of the model ✓",
+   "ok": true,
+   "old": true
+  },
+  {
+   "name": "w0 alone in its row, 1 px narrower: share",
+   "want": false,
+   "got": "w0 alone: 364..949 is no lane of the model ✗",
+   "ok": true,
+   "old": true
+  },
+  {
+   "name": "w2 in a row of 2: band height holds",
+   "want": true,
+   "got": "box/row band H 72/72 = 1 ✓",
+   "ok": true,
+   "old": true
+  },
+  {
+   "name": "w2 8 px shorter than w3: band height",
+   "want": false,
+   "got": "box/row band H 64/72 = 1 ✗",
+   "ok": true,
+   "old": true
+  },
+  {
+   "name": "a text box drawn off the type scale: legend line red and counted",
+   "want": false,
+   "got": "legend line rgb(220, 38, 38), counted in m.failed: true, 3 failed",
+   "ok": true,
+   "old": false
   }
  ],
  "sweep": {
@@ -1487,7 +1564,7 @@
  "edit": {
   "file": "insert-delete.webm",
   "before": "ddb76fe3ecfe98a1",
-  "inserted": "a2140dd713ce1307",
+  "inserted": "a1696382d263f622",
   "after": "ddb76fe3ecfe98a1",
   "boxesBefore": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34",
   "boxesAfter": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34"
