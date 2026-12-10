@@ -4,7 +4,8 @@ Status: version 2 (session 4 of 5 replaced the output format of section 5, `layo
 section 10). Version 1 was written in session 1. This is the contract that the solver (`packages/layout`), the
 verifier (`packages/layout-verify`) and the editor (`apps/editor`) are built against. Two people implementing
 it independently must produce identical numbers; where this text and a data file disagree, the data file wins
-and this text has a bug.
+and this text has a bug. The one exception is the scale tables of `presets.json`: section 3.5 is normative, so a
+preset that disagrees with it is a data bug, and a verifier rejects it.
 
 Files that are part of the contract:
 
@@ -180,7 +181,7 @@ The frame is everything that depends only on the preset and `w`. All values come
 - `maxContentWidth` `Cmax`.
 - `typeScale`: five font sizes; `typeScale[0]` = 16 is body text.
 - `spacingScale`: the allowed gaps and margins, every member a multiple of `b`.
-- `ratio` `r`: the heuristic's ratio (informative; the integers below are normative).
+- `ratio` `r`: the heuristic's ratio. The integer tables below are derived from it by 3.5, which is normative.
 - `split`: the preferred two-way span ratio (for the cost function, session 2). Not checked by the verifier.
 - `ratioPowers`: `[P1, P2, P3, P4]`, `Pk = roundHalfUp(10^6 * r^k)`: the powers of the ratio as exact
   integers, for ratio rows (3.6) and sibling ratios (6.5, `ratio.siblings`). Write `P0 = 10^6`.
@@ -227,9 +228,11 @@ Every row is in exactly one lane and fills it (section 6, `fill.lane`). Space be
 - Rows are separated vertically by `rowGap`, except that a row whose first box is a heading is preceded by
   `sectionGap` (the first row of a page has no gap above it).
 
-### 3.5 How the tables were derived (informative)
+### 3.5 How the tables are derived (normative)
 
-With `r` the preset ratio and `roundHalfUp(x) = floor(x + 1/2)`:
+These formulas are normative: the tables of every preset must equal them, and a verifier recomputes them from
+`r` and rejects presets that differ when it loads them (it does not take a scale's membership from the data
+file on trust). With `r` the preset ratio and `roundHalfUp(x) = floor(x + 1/2)`:
 
 - `b = 4` if `r < 1.4`, else 8. `Cmax = 1280` if `r < 1.4`, else 1440 (larger ratios have larger headings).
 - `typeScale[k] = roundHalfUp(16 * r^k)`, `k = 0..4`.
@@ -438,6 +441,9 @@ rules hold by construction of the format; they are listed so that it is clear no
 | --- | --- |
 | `frame` | At `w`, the `frame` of the `frames` entry covering `w` differs from the tier at `w` (section 3.1) in any field. The structural and geometric rules below are not evaluated at such widths. |
 | `snap.font` | A box's `fontSize` is not the size section 3.4 assigns its block (which is always a `typeScale` member). |
+
+`snap.font` is evaluated per row instance with the structural rules of 6.4: a row that fails `align.column`
+is not checked further, so its boxes' font sizes are not checked either.
 
 Gaps and margins are scale members by construction once `frame` holds: positions use only `margin`, `gutter`,
 `rowGap` and `sectionGap` from the frame.

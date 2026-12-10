@@ -1,6 +1,7 @@
 # layout-synth: notes for coding agents
 
-- The contract is `docs/layout/SPEC.md`. Where it and a file in `docs/layout/data/` disagree, the data file wins.
+- The contract is `docs/layout/SPEC.md`. Where it and a file in `docs/layout/data/` disagree, the data file wins,
+  except for the scale tables of `presets.json`, which must match the normative SPEC §3.5.
   A change to the model is a spec change: its own commit, with the solver and the verifier kept consistent.
 - `@layout-synth/layout` (solver) and `@layout-synth/layout-verify` (verifier) must never import each other,
   directly or through a relative path. Both packages' `test` and `typecheck` scripts fail if they do. Apps may
