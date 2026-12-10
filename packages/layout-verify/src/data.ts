@@ -6,6 +6,7 @@ import presetsJson from '../../../docs/layout/data/presets.json';
 import devicesJson from '../../../docs/layout/data/devices.json';
 import limitsJson from '../../../docs/layout/data/limits.json';
 import fontJson from '../../../docs/layout/data/font-metrics.json';
+import { scaleProblems, type PresetScales } from './scales';
 
 export type LaneName = 'text' | 'wide' | 'full';
 export const LANE_NAMES: readonly LaneName[] = ['text', 'wide', 'full'];
@@ -57,9 +58,16 @@ function range(pair: number[], where: string): ColumnRange {
   return { first, last };
 }
 
+/** Throws unless the preset's scales, gaps, heading sizes, line heights and ratio powers are those SPEC 3.5 derives. */
+export function checkPresetScales(key: string, preset: PresetScales): void {
+  const problems = scaleProblems(key, preset);
+  if (problems.length > 0) throw new DataError(`presets.json ${key} does not follow SPEC 3.5: ${problems.join('; ')}`);
+}
+
 function readPresets(): Map<string, Preset> {
   const out = new Map<string, Preset>();
   for (const [key, raw] of Object.entries(presetsJson.presets)) {
+    checkPresetScales(key, raw);
     const tiers = raw.tiers.map((t) => ({
       ...t,
       lanes: {

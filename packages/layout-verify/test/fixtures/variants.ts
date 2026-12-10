@@ -178,6 +178,24 @@ export const VARIANTS: Variant[] = [
     apply: edit((f) => { rowAt(f.layout, 0, 2).split = -1; }),
   },
   {
+    name: 'a split row at 8 columns whose boxes are not on its nominal columns',
+    expect: { code: 'ratio.split', block: 'tA', from: 560 },
+    apply: edit((f) => {
+      Object.assign(boxAt(f.layout, 1, 2, 0), { col: 1, span: 3 });
+      Object.assign(boxAt(f.layout, 1, 2, 1), { col: 4, span: 3 });
+    }),
+  },
+  {
+    name: 'a split row of three boxes at 12 columns',
+    expect: { code: 'ratio.split', block: 't1', from: 1024 },
+    apply: edit((f) => {
+      const row = rowAt(f.layout, 2, 1);
+      row.split = -1;
+      row.boxes = [{ block: 't1', col: 3, span: 2, fontSize: 16 }, { block: 'tA', col: 5, span: 2, fontSize: 16 }, { block: 'tB', col: 7, span: 2, fontSize: 16 }];
+      f.layout.rows.splice(8, 1);
+    }),
+  },
+  {
     name: 'a text box beside buttons, whose label sits half a line lower',
     expect: { code: 'align.firstBaseline', block: 'tB', from: 320 },
     apply: edit((f) => {

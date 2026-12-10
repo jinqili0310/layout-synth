@@ -1,7 +1,23 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import reportSchema from '../../../docs/layout/schema/report.schema.json';
 import { Collector, buildReport, formatReport } from '../src/report';
+import { VIOLATION_CODES } from '../src/types';
+
+/** The codes of the SPEC 6 tables, top to bottom. */
+function specCodes(): string[] {
+  const spec = readFileSync(new URL('../../../docs/layout/SPEC.md', import.meta.url), 'utf8');
+  const section = spec.slice(spec.indexOf('\n## 6. '), spec.indexOf('\n## 7. '));
+  return [...section.matchAll(/^\| `([a-zA-Z.]+)` \|/gm)].map((m) => m[1] ?? '');
+}
 
 describe('report', () => {
+  it('orders codes as the SPEC 6 tables do, in the code and in report.schema.json', () => {
+    expect(specCodes()).toHaveLength(22);
+    expect([...VIOLATION_CODES]).toEqual(specCodes());
+    expect(reportSchema.properties.violations.items.properties.code.enum).toEqual(specCodes());
+  });
+
   it('merges consecutive widths per code and block, keeping the first details', () => {
     const c = new Collector();
     c.add('clip.text', 'a', 320, 'first');

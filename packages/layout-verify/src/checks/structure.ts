@@ -91,9 +91,11 @@ function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Findi
 export function rowFacts(row: Row, tier: Tier, blocks: Map<string, Block>, powers: readonly number[]): RowFacts {
   const structure: Finding[] = [];
   const ok = checkColumns(row, tier.columns, structure);
-  if (ok) checkFill(row, tier, structure);
+  // SPEC 6.4: after align.column fails, the rest of the row is not checked.
+  if (!ok) return { structure, ok };
+  checkFill(row, tier, structure);
   checkKinds(row, tier, blocks, structure);
-  if (ok) structure.push(...checkSplit(row, tier, powers));
+  structure.push(...checkSplit(row, tier, powers));
   structure.push(...checkBaselines(row, blocks));
   return { structure, ok };
 }

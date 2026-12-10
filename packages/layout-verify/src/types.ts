@@ -104,11 +104,12 @@ export interface Layout {
   rows: Row[];
 }
 
+/** Every violation code, in the order of the SPEC 6 tables (the order reports are sorted in, SPEC 9). */
 export const VIOLATION_CODES = [
   'input.schema', 'input.limit', 'layout.schema', 'layout.format',
-  'coverage.width', 'coverage.blocks', 'frame', 'heading.row', 'fill.lane', 'overlap',
-  'align.column', 'align.baseline', 'clip.text', 'clip.word', 'clip.crop', 'clip.width',
-  'dead.slack', 'snap.font', 'cap.image', 'ratio.split', 'align.firstBaseline', 'ratio.siblings',
+  'coverage.width', 'coverage.blocks', 'frame', 'snap.font',
+  'align.column', 'overlap', 'fill.lane', 'heading.row', 'ratio.split', 'align.firstBaseline',
+  'align.baseline', 'clip.text', 'clip.word', 'dead.slack', 'clip.crop', 'clip.width', 'cap.image', 'ratio.siblings',
 ] as const;
 
 export type ViolationCode = (typeof VIOLATION_CODES)[number];
