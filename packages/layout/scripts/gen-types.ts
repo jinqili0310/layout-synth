@@ -3,7 +3,7 @@
  * cannot drift from the contract. Run with `yarn workspace @layout-synth/layout gen:types`; a test fails when
  * the committed file is stale.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { compile, type JSONSchema } from 'json-schema-to-typescript';
 
@@ -29,7 +29,27 @@ export async function generateTypes(): Promise<string> {
   return `${BANNER}\n\n${parts.join('\n').trim()}\n`;
 }
 
-if (import.meta.url === `file://${process.argv[1] ?? ''}`) {
-  writeFileSync(GENERATED_FILE, await generateTypes());
+/**
+ * True when this module is the script node was started with. Both sides are real paths, so a path with spaces,
+ * non-ASCII characters or symlinks still matches (a `file://${argv[1]}` comparison silently does not).
+ */
+export function isEntryPoint(moduleUrl: string, argv1: string | undefined = process.argv[1]): boolean {
+  if (argv1 === undefined) return false;
+  try {
+    return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(argv1);
+  } catch {
+    return false;
+  }
+}
+
+/** Writes through a temporary file and a rename, so a concurrent reader never sees a truncated file. */
+function writeAtomically(target: URL, text: string): void {
+  const temp = new URL(`${target.href}.${process.pid}.tmp`);
+  writeFileSync(temp, text);
+  renameSync(temp, target);
+}
+
+if (isEntryPoint(import.meta.url)) {
+  writeAtomically(GENERATED_FILE, await generateTypes());
   console.log(`wrote ${fileURLToPath(GENERATED_FILE)}`);
 }
