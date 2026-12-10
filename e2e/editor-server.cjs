@@ -4,18 +4,25 @@
  */
 const { spawn } = require('node:child_process');
 const { mkdirSync } = require('node:fs');
+const http = require('node:http');
 const { join } = require('node:path');
 
 const PORT = 3002;
 const ROOT = join(__dirname, '..');
 
-async function answers(url) {
-  try {
-    const res = await fetch(url);
-    return res.ok;
-  } catch {
-    return false;
-  }
+/**
+ * node:http rather than fetch: Node 26's built-in fetch can throw "setTypeOfService EINVAL" from a socket callback
+ * while vite is starting, which no try/catch around the call can catch and which ends the whole e2e chain.
+ */
+function answers(url) {
+  return new Promise((resolve) => {
+    const req = http.get(url, (res) => {
+      res.resume();
+      resolve(res.statusCode !== undefined && res.statusCode >= 200 && res.statusCode < 300);
+    });
+    req.setTimeout(5_000, () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
 }
 
 async function startEditor() {
