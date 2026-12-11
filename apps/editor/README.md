@@ -13,6 +13,17 @@ yarn editor:dev          # or: yarn workspace editor dev
 
 Open http://localhost:3002.
 
+## Deploy
+
+`.github/workflows/pages.yml` builds the editor with `BASE=/layout-synth/` (Vite's `base`; `/` when unset) and
+publishes `apps/editor/dist` to GitHub Pages on every push to `main` or `builder/04-design-proof`:
+https://jinqili0310.github.io/layout-synth/. To try the same build locally:
+
+```sh
+BASE=/layout-synth/ yarn workspace editor build
+cd apps/editor && npx vite preview --base /layout-synth/   # http://localhost:4173/layout-synth/
+```
+
 ## Use
 
 The builder has three panes around the page.
