@@ -101,9 +101,11 @@ describe('labels', () => {
     expect(blockName({ id: 'x', kind: 'text', text: '' })).toBe('Text');
   });
 
-  it('search the palette by name and recognise only palette kinds', () => {
+  it('search the palette by name or description and recognise only palette kinds', () => {
     const items = PALETTE.flatMap((g) => g.items);
-    expect(items.filter((i) => matchesSearch(i, 'small')).map((i) => i.label)).toEqual(['Small heading']);
+    const found = (q: string): string[] => items.filter((i) => matchesSearch(i, q)).map((i) => i.label);
+    expect(found('small')).toEqual(['Small heading', 'Footer']);
+    expect(found('small print')).toEqual(['Footer']);
     expect(items.every((i) => isAddKind(i.kind))).toBe(true);
     expect(isAddKind('video')).toBe(false);
   });

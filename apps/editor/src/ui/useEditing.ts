@@ -4,8 +4,8 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { newId } from '../ids';
-import { defaultComposite } from '../model/compositeDoc';
-import { emptyBlock, isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
+import { blockOfKind } from '../model/convertBuild';
+import { isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import { insertBlocks, moveBlock, removeBlock, replaceBlock, type EditOutcome } from '../model/edits';
 import type { StepId } from '../model/firstSteps';
 import { setBeside } from '../model/hints';
@@ -18,6 +18,8 @@ export type OnStep = (step: StepId) => void;
 
 export interface BlockEdits {
   change(block: DocBlock): void;
+  /** Replaces a block with its conversion to another kind: always its own undo step, and leaves inline editing. */
+  convert(block: DocBlock): void;
   remove(id: string, editPrevious?: boolean): void;
   move(id: string, delta: number): void;
   /** Moves a block so that it ends up just before the block now at `slot` (or last when slot is the length). */
@@ -39,11 +41,7 @@ export interface Editing {
 }
 
 export function newBlock(kind: AddKind): DocBlock {
-  const id = newId('b');
-  if (kind === 'image') return { id, kind: 'image', src: '', aspect: [16, 9] };
-  if (kind === 'text' || kind === 'h1' || kind === 'h2' || kind === 'h3') return emptyBlock(id, kind);
-  if (kind === 'bulleted' || kind === 'numbered') return defaultComposite(id, 'list', kind);
-  return defaultComposite(id, kind);
+  return blockOfKind(newId('b'), kind);
 }
 
 const isTyped = isTypedBlock;
@@ -142,6 +140,10 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       stepsOf(doc.blocks.find((b) => b.id === block.id), block).forEach(onStep);
       change((d) => replaceBlock(d, block), `block:${block.id}`);
     },
+    convert: (block) => {
+      change((d) => replaceBlock(d, block));
+      select(block.id);
+    },
     remove,
     move: (id, delta) => {
       onStep('move');
@@ -162,5 +164,5 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       insert((d) => slot ?? insertionIndex(d, insertion, selectedId), block);
     },
     insertAfter: (id, kind) => insert((d) => indexOf(d, id) + 1, newBlock(kind)),
-  }), [change, doc, insert, insertion, onStep, remove, selectedId]);
+  }), [change, doc, insert, insertion, onStep, remove, select, selectedId]);
 }

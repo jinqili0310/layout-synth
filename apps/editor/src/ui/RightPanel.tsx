@@ -1,5 +1,6 @@
 /** The right panel: Add (the palette), Block (the selected block) and Style (the page's type scale). */
-import { HEURISTIC_CHOICES } from '../model/doc';
+import { presetFor } from '@layout-synth/layout';
+import { HEURISTIC_CHOICES, heuristicFromKey } from '../model/doc';
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './icons';
 
@@ -32,6 +33,32 @@ export function RightPanel({ tab, onTab, children }: RightPanelProps) {
   );
 }
 
+/** What each type scale feels like, in a line a non-designer can use to choose. */
+const SCALE_HELP: Readonly<Record<string, string>> = {
+  golden: 'Big, dramatic steps (each size about 1.6× the next). Bold landing pages and portfolios.',
+  'minor-third': 'Gentle steps (1.2×). Calm and compact; good for long reading and dense pages.',
+  'major-third': 'Moderate steps (1.25×). An all-round choice for most sites.',
+  'perfect-fourth': 'Clear steps (1.33×). Headings stand out while text stays the focus.',
+  'augmented-fourth': 'Strong steps (1.41×). Confident headings for marketing pages.',
+  'perfect-fifth': 'Large steps (1.5×). Striking titles with few words.',
+};
+
+/** The type scale's sizes on wide screens, each drawn at its real size. */
+function ScaleSample({ heuristicKey }: { heuristicKey: string }) {
+  const tiers = presetFor(heuristicFromKey(heuristicKey)).tiers;
+  const tier = tiers[tiers.length - 1];
+  if (tier === undefined) return null;
+  const steps = [...tier.headingSizes.map((size, i) => ({ size, name: ['Title', 'Heading', 'Small heading'][i] ?? 'Heading' })), { size: tier.textSize, name: 'Text' }];
+  return (
+    <figure className="scale-sample" data-testid="scale-sample" aria-label="Sizes on wide screens">
+      <div className="scale-glyphs" aria-hidden="true">
+        {steps.map((s) => <span key={s.name} style={{ fontSize: s.size }}>Aa</span>)}
+      </div>
+      <figcaption className="hint">{steps.map((s) => `${s.name} ${s.size}`).join(' · ')} px on wide screens</figcaption>
+    </figure>
+  );
+}
+
 export function StyleTab({ heuristicKey, onHeuristic }: { heuristicKey: string; onHeuristic(key: string): void }) {
   return (
     <div className="tab-body" data-testid="style-tab">
@@ -41,7 +68,9 @@ export function StyleTab({ heuristicKey, onHeuristic }: { heuristicKey: string; 
           {HEURISTIC_CHOICES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
       </label>
-      <p className="muted">The ratio between heading sizes. The solver picks sizes, columns and rows from it at every width.</p>
+      <p className="section-help" data-testid="scale-help">{SCALE_HELP[heuristicKey]}</p>
+      <ScaleSample heuristicKey={heuristicKey} />
+      <p className="muted">How much bigger each heading is than the one below it. The layout picks sizes, columns and rows from it at every width.</p>
     </div>
   );
 }

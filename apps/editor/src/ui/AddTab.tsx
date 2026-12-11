@@ -1,6 +1,7 @@
 /** The Add tab: where the next block goes, a search box, and the block palette (click to add, or drag). */
 import { useEffect, useRef, useState } from 'react';
 import { matchesSearch, PALETTE, type AddKind, type PaletteItem } from '../model/labels';
+import { PaletteTile } from './PaletteTile';
 
 export const ADD_DRAG_TYPE = 'application/x-layout-add';
 
@@ -54,18 +55,14 @@ function PaletteGroup({ name, items, onAdd }: { name: string; items: readonly Pa
       <h3 className="palette-title">{name}</h3>
       <div className="palette-grid">
         {items.map((item) => (
-          <button
+          <PaletteTile
             key={item.kind}
-            type="button"
-            className="palette-item"
+            item={item}
             data-testid={`add-${item.kind}`}
             draggable
             onDragStart={(e) => { e.dataTransfer.setData(ADD_DRAG_TYPE, item.kind); e.dataTransfer.effectAllowed = 'copy'; }}
             onClick={() => onAdd(item.kind)}
-          >
-            <span className="palette-glyph" aria-hidden="true">{item.glyph}</span>
-            {item.label}
-          </button>
+          />
         ))}
       </div>
     </section>

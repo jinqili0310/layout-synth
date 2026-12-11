@@ -44,8 +44,12 @@ The builder has three panes around the page.
   always gives the same sequence, and undo goes back.
 - **First steps** (bottom left): six things to try, ticked as you do them; close it with ×.
 - **Right**: *Add* (the palette: click a name to add at the blue line, drag it onto the page, or search and
-  press Enter), *Block* (the selected block's kind, text, picture address or file, crop, width limits and
-  actions; for the website blocks their fields, such as a chart's bars and numbers), and *Style* (the heuristic: golden ratio or a modular scale). Input outside the SPEC limits is
+  press Enter), *Block* (what the block is for; **Turn into…**, which changes any block into any other kind and carries its
+  words across, warning on each choice about what would not fit, see `docs/editor/turn-into.md`; where the layout
+  put it at the current width; its text, picture address or file, crop, width limits, layout wishes and
+  actions; for the website blocks their fields, such as a chart's bars and numbers, each section with a
+  one-line explanation), and *Style* (the type scale: golden ratio or a modular scale, with what each feels
+  like and its sizes drawn at their real size). Input outside the SPEC limits is
   refused with a message and the block is left out of the layout until fixed.
 - **Toolbar**: phone, tablet and desktop widths; the width ruler, whose ticks are where the layout changes
   (tall: a new frame tier, short: a row instance starts, from the layout/2 output); the width in px; zoom;
@@ -78,6 +82,7 @@ yarn editor:e2e                   # Playwright: smoke, view controls, pictures a
 node e2e/builder-01.cjs           # builder shell: ruler ticks, Download, +, tab, palette, outline, Preview
 node e2e/builder-02.cjs           # composite blocks: every palette kind, chart numbers, text fit, Download
 node e2e/builder-03.cjs           # beside and resize hints, Try another layout, section colours, First steps
+node e2e/builder-04.cjs           # Turn into… for every kind, words carried over, undo, keyboard; Block tab help
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input

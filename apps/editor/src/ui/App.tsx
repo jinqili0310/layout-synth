@@ -9,6 +9,7 @@ import { setHeuristic } from '../model/edits';
 import { insertionHint, insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
+import { geometryReadout } from '../model/readout';
 import { randomDoc, sampleDoc, websiteDoc } from '../model/samples';
 import { AddTab } from './AddTab';
 import { BlockTab } from './BlockTab';
@@ -156,7 +157,7 @@ export function App() {
       {panels.right && (
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
           {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} onAdd={(kind) => addBlock(kind)} />}
-          {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} edits={editing.edits} />}
+          {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} />}
           {panels.tab === 'style' && <StyleTab heuristicKey={heuristicKey(doc.heuristic)} onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} />}
         </RightPanel>
       )}
