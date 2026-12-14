@@ -1,0 +1,130 @@
+# Themes: colour packs, section colours and placeholder pictures
+
+User request: "provide theme color packs, and only let user use the colors in the theme they pick, generate some
+pictures for placeholder, they also need to follow theme color rules and all other rules". A follow-up: "the
+images generated should also follow the theme color that's picked for the section".
+
+Themes are paint only. They never reach the solver: `derivePage` does not read the theme, so the layout, the
+verifier result and the design proof are the same under every pack. No AI and no network is involved: packs
+are a committed data file, and pictures are seeded procedural SVG drawn with deterministic maths.
+
+## Packs (`docs/editor/themes.json`)
+
+A pack is a named set of **roles**, each one hex colour. The roles are:
+
+| Role | Used for |
+|---|---|
+| `background` | the page |
+| `surface` | cards, fields and buttons |
+| `soft` | footers; the "soft" section |
+| `line` | hairlines: card and pill outlines, footer rule (decorative, no contrast rule) |
+| `field` | things that must be seen: control borders, dividers, chart axis, rating stars |
+| `ink`, `muted`, `title` | body text, secondary text, headings |
+| `accent`, `onAccent` | numerals, bullets, rules, the accent section; text on the accent |
+| `accentSoft` | a light tint of the accent: icon fills, picture highlights |
+| `inverse`, `inverseSoft`, `inverseLine`, `onInverse`, `inverseMuted`, `inverseAccent` | the inverted section (dark on a light pack, light on a dark one) |
+
+The packs are:
+- Classic: today's colours, so older docs look the same apart from the contrast fixes below.
+- Harbour, Orchard, Nightshade (dark), Signal, Blueprint, Letter.
+
+Classic keeps the current colours except where they broke the rules. `field` moves from `#d1d5db` (1.5:1 on
+white) to a grey of at least 3:1, so dividers and field borders can be seen.
+
+**Section colours** are role names too. A section is `background` (the default, not stored), `soft`, `accent` or
+`inverse`. A shared **scheme** in the data file says, for each section colour, which role fills each paint slot:
+`bg`, `surface`, `soft`, `line`, `field`, `ink`, `muted`, `title`, `accent`, `onAccent`, `tint` and the picture
+slots `sky`, `far`, `near` and `sun`. For example, in an `inverse` section, `ink` is `onInverse` and `surface` is
+`inverseSoft`. So every colour a section shows is one of its pack's roles.
+
+**Contrast rules** live in the same file as pairs of slots. Every pack is checked against every rule, in every
+section colour, by a unit test (`apps/editor/test/themes.test.ts`). The rules:
+- At least 4.5:1, for text:
+  - `ink`, `muted`, `title` and `accent` on `bg` and on `surface`;
+  - `ink` and `muted` on `soft`;
+  - `surface` on `title` (primary buttons, the moving banner);
+  - `onAccent` on `accent` (step numbers).
+- At least 3:1 (WCAG 1.4.11, non-text):
+  - `field` on `bg` and on `surface` (controls, dividers);
+  - `accent` on `surface` (icon borders, quote rules);
+  - the picture's `sky` on the section's `bg`.
+
+## Only theme colours
+
+- The page CSS (`ui/page.css`) and the exported page name no colour at all. They use `var(--lp-…)` slots.
+  `theme/css.ts` writes one rule per pack (`.lp-page` plus a `.lp-tone-<role>` rule per section colour); the
+  editor injects it, and Download embeds it.
+- Editor chrome (panels, cues, selection) keeps its own colours.
+- The Style tab's **Look** cards show each pack's swatches and choose the pack.
+- The section bar's swatches are the current pack's section roles, drawn in the pack's colours.
+- There is no free colour input anywhere.
+- **Docs store names only:**
+  - `theme` holds a pack id; it is absent for Classic, so older docs' bytes don't change.
+  - `tones` holds section role names.
+  - `readDoc`, the one place a doc enters the editor, maps the old tone names: `white` becomes `background`, `grey`
+    becomes `soft`, `dark` becomes `inverse`, and `accent` stays `accent`.
+  - A raw colour (`#rgb`, `#rrggbb`, `rgb()`) maps to the nearest section role of the doc's pack, by distance in
+    RGB; any other value is dropped.
+  - Old sample pictures (inline SVG with `hsl()` colours) become generated pictures with a seed taken from their
+    bytes.
+
+## Placeholder pictures (`theme/pictures.ts`)
+
+- `src: "picture:<scene>:<seed>"` is a picture made on demand. Scenes:
+  - `landscape`;
+  - `sun` (sun and hills);
+  - `geometric`;
+  - `waves`;
+  - `blobs`;
+  - `plinth` (product on a plinth);
+  - `portrait` (silhouette).
+- The generator takes the scene, the seed, the block's aspect and a palette of four hex colours. It returns flat
+  shapes: no gradients, no opacity and no filters, so every painted colour is a palette colour. The same input
+  always gives the same bytes.
+- The palette is the picture slots of the block's section, in the current pack. A picture in an accent section and
+  one in a soft section therefore look clearly different, while both stay inside the pack.
+- The first shape is a full-size `sky` rectangle, which the rules keep at 3:1 or more against the section, so the
+  picture's edge is always visible.
+- Pictures are drawn inline as SVG at the block's own aspect, which is already one of the SPEC 2.4 aspects
+  (portrait 2:3 to panorama 4:1), with `xMidYMid slice` like `object-fit: cover`. The solver's crop rules are
+  unchanged.
+- No network: the same code runs in the editor and in the downloaded page's runtime.
+- Used for:
+  - the samples and random pages, which were striped or `hsl()` pictures before;
+  - every new image block;
+  - the "Placeholder picture" tile in the Add palette, which has a Shuffle button for another seed;
+  - the image Block tab, which also has a Shuffle button.
+- Changing the pack or a section's colour redraws the pictures with the same seed.
+
+## Enforcement
+
+- **Build time:** `themes.test.ts` checks:
+  - every role is a valid hex in every pack;
+  - every scheme slot names a known role;
+  - every contrast rule holds in every pack × section colour.
+  It also covers role mapping, generator determinism, aspects and palette use, and that `derivePage` ignores the
+  theme over fuzzed docs.
+- **Independent check** (`e2e/theme-check/check.cjs`): it shares no code with the editor and reads `themes.json`
+  itself. On the rendered page and the Download export, at several widths and under each pack, it walks the page
+  and asserts:
+  - every computed `color`, `background-color`, border colour, SVG `fill` and `stroke` is a colour of the pack
+    (or transparent);
+  - every SVG fill of a picture is a colour of that picture's own section scheme, and its sky contrasts at least
+    3:1 with the section;
+  - every text element's colour against the background actually behind it meets 4.5:1, or 3:1 for text of 24 px
+    and up.
+- **Red-case self-tests** (`e2e/theme-check/selftest.cjs`): an off-pack colour, a low-contrast pair and a picture
+  with a foreign fill must each fail.
+- The layout verifier still reports 0 violations under every pack, and the design proof stays at 0 failed.
+
+## Tests
+
+- **Unit:** pack data and contrast, scheme resolution, role mapping in `readDoc`, generator determinism, aspects
+  and palette, and theme-independent geometry.
+- **e2e `builder-06.cjs`:**
+  - Look cards switch the pack; the page recolours live.
+  - The independent check passes on the canvas and on the Download export under every pack at 390, 820 and
+    1440 px.
+  - Changing one section's colour changes only that section's pictures; the others are byte-identical.
+  - Shuffle changes the seed.
+  - Random pages with the packs rotated give `Verified: 0 violations`, and the check passes.
