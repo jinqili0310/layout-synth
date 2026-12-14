@@ -4,7 +4,7 @@ import type { DocBlock } from '../model/doc';
 import { blockName } from '../model/labels';
 import type { PageSummary } from '../model/storage';
 import { Icon } from './icons';
-import { BLOCK_DRAG_TYPE } from './SelectionChrome';
+import { BLOCK_DRAG_TYPE } from './useCanvasDrop';
 
 export interface SidebarProps {
   pages: readonly PageSummary[];

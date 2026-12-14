@@ -88,9 +88,12 @@ export function guideOf(frame: WidthFrame, lane: LaneName, k: number): Guide {
   return { lane, k, x0: x + w0, x1: x + w0 + frame.tier.gutter };
 }
 
-export function guideLabel(key: string, k: number): string {
-  const name = key === 'golden' ? 'φ' : proportionName(key);
-  return `${name}${Math.abs(k) === 2 ? '²' : ''} guide`;
+/** "Golden 62 / 38": the proportion and the two shares (percent) of split k, first box first. */
+export function guideLabel(frame: WidthFrame, key: string, k: number): string {
+  const rk = (frame.preset.ratioPowers[Math.abs(k)] ?? RATIO_ONE) / RATIO_ONE;
+  const wide = Math.round((100 * rk) / (1 + rk));
+  const [a, b] = k > 0 ? [wide, 100 - wide] : [100 - wide, wide];
+  return `${proportionName(key)}${Math.abs(k) === 2 ? '²' : ''} ${a} / ${b}`;
 }
 
 export interface SnapTarget {
@@ -121,7 +124,7 @@ function columnTarget(frame: WidthFrame, x: number, columns: number): SnapTarget
 }
 
 function guideTarget(frame: WidthFrame, x: number, columns: number, key: string, k: number): SnapTarget {
-  return { x, kind: 'guide', columns, twelfths: twelfthsFor(columns, frame.tier.columns), label: guideLabel(key, k) };
+  return { x, kind: 'guide', columns, twelfths: twelfthsFor(columns, frame.tier.columns), label: guideLabel(frame, key, k) };
 }
 
 /**
@@ -157,7 +160,10 @@ export interface SplitTarget {
   /** Span hints (twelfths) of the first and second box. */
   first: number;
   second: number;
+  /** "8 + 4 columns" or "Golden 62 / 38". */
   label: string;
+  /** What the dropped block gets beside the left or the right box: "4 of 12 columns", or the guide's label. */
+  sideLabel: Readonly<Record<'left' | 'right', string>>;
 }
 
 /** Where a beside drop can split a lane in two: every inner column edge and every ratio guide. */
@@ -168,11 +174,13 @@ export function splitTargets(frame: WidthFrame, lane: LaneName, key: string): Sp
   const targets: SplitTarget[] = [];
   for (let c = first; c < last; c++) {
     const a = c - first + 1;
-    targets.push({ x: frame.right[c] ?? 0, kind: 'column', first: twelfthsFor(a, total), second: twelfthsFor(n - a, total), label: `${a} + ${n - a} columns` });
+    const sideLabel = { left: `${a} of ${total} columns`, right: `${n - a} of ${total} columns` };
+    targets.push({ x: frame.right[c] ?? 0, kind: 'column', first: twelfthsFor(a, total), second: twelfthsFor(n - a, total), label: `${a} + ${n - a} columns`, sideLabel });
   }
   for (const k of SPLITS) {
     const [a, b] = nominalSpans(n, k, frame.preset.ratioPowers);
-    targets.push({ x: guideOf(frame, lane, k).x0, kind: 'guide', first: twelfthsFor(a, total), second: twelfthsFor(b, total), label: guideLabel(key, k) });
+    const label = guideLabel(frame, key, k);
+    targets.push({ x: guideOf(frame, lane, k).x0, kind: 'guide', first: twelfthsFor(a, total), second: twelfthsFor(b, total), label, sideLabel: { left: label, right: label } });
   }
   return targets;
 }

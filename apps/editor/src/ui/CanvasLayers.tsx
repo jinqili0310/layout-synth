@@ -7,6 +7,7 @@ import type { Insertion } from '../model/insertion';
 import { kindLabel } from '../model/labels';
 import { PAGE_PADDING } from '../export/types';
 import { InlineEditor, type InlineEditorProps } from './InlineEditor';
+import type { ResizeSpec } from './ResizeHandles';
 import { InsertLine, screenRect, SelectionChrome } from './SelectionChrome';
 import type { Editing } from './useEditing';
 
@@ -56,6 +57,14 @@ function editorLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>): 
   );
 }
 
+function resizeSpec(input: LayersInput, placement: Placement, box: PlacedBox, onResize: (span: number) => void): ResizeSpec {
+  const band = placement.bands.find((b) => b.y === box.y);
+  return {
+    box, frame: placement.frame, lane: band?.lane ?? 'full', row: { y: box.y, height: band?.height ?? box.height },
+    heuristicKey: heuristicKey(input.doc.heuristic), scale: input.scale, onResize,
+  };
+}
+
 function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, selected: DocBlock | undefined): ReactNode {
   const { scale, editing, placement } = input;
   const box = selected && byId.get(selected.id);
@@ -73,12 +82,7 @@ function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, s
           onDelete={() => editing.edits.remove(selected.id)}
           onMove={(delta) => editing.edits.move(selected.id, delta)}
           onPlus={(where, beside) => input.onPlus(beside ? { id: selected.id, where, beside } : { id: selected.id, where })}
-          resize={placement && canHint(selected)
-            ? {
-              box, frame: placement.frame, lane: placement.bands.find((b) => b.y === box.y)?.lane ?? 'full', heuristicKey: heuristicKey(input.doc.heuristic), scale,
-              onResize: (span) => editing.edits.change(setSpan(selected, span)),
-            }
-            : undefined}
+          resize={placement && canHint(selected) ? resizeSpec(input, placement, box, (span) => editing.edits.change(setSpan(selected, span))) : undefined}
         />
       )}
       {anchor && anchorBox && <InsertLine rect={screenRect(anchorBox, scale, PAGE_PADDING)} where={anchor.where} beside={anchor.beside === true} testId="insert-line" />}

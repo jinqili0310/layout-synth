@@ -85,9 +85,9 @@ async function main() {
       await page.mouse.down();
       await page.mouse.move(x - box.width * 0.4, y, { steps: 8 });
       await shoot(page, 'resize-drag.png');
-      const ghost = (await page.getByTestId('resize-ghost').innerText()).trim();
-      const twelfths = await page.getByTestId('resize-ghost').getAttribute('data-twelfths');
-      expect(/^\d+ of 12 columns$|guide$/.test(ghost), `resize ghost: ${ghost}`);
+      const ghost = (await page.getByTestId('snap-label').innerText()).split('\n')[0].trim();
+      const twelfths = await page.getByTestId('snap-line').getAttribute('data-twelfths');
+      expect(/^\d+ of \d+ columns$|\d+ \/ \d+$/.test(ghost), `resize label: ${ghost}`);
       await page.mouse.up();
       await settled(page);
       const span = await page.getByTestId('hint-span').inputValue();

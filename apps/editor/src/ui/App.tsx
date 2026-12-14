@@ -4,7 +4,10 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import { newId } from '../ids';
-import { heuristicFromKey, heuristicKey } from '../model/doc';
+import { heuristicFromKey, heuristicKey, type EditorDoc } from '../model/doc';
+import { dropContextOf, dropSubjectOf } from '../model/dropContext';
+import type { Placement } from '../model/geometry';
+import { PAGE_PADDING } from '../export/types';
 import { setDensity, setHeuristic } from '../model/edits';
 import { insertionHint, insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
@@ -20,7 +23,6 @@ import { canvasLayers } from './CanvasLayers';
 import { HintBar } from './HintBar';
 import { Preview } from './Preview';
 import { RightPanel, type PanelTab } from './RightPanel';
-import { besideSplit } from '../model/grid';
 import { StyleTab } from './StyleTab';
 import { SectionBar } from './SectionBar';
 import { Sidebar } from './Sidebar';
@@ -29,6 +31,7 @@ import { ToolsMenu } from './ToolsMenu';
 import { TopBar } from './TopBar';
 import { useCanvasView } from './useCanvasView';
 import { useDocuments, type Documents } from './useDocuments';
+import type { DropActions } from './useCanvasDrop';
 import { useEditing, type Editing } from './useEditing';
 import { useExport } from './useExport';
 import { useFirstSteps } from './useFirstSteps';
@@ -68,6 +71,7 @@ function useBuilderShortcuts(docs: Documents, editing: Editing) {
     undo: docs.undo,
     redo: docs.redo,
     deleteSelected: () => selectedId && !editingId && edits.remove(selectedId),
+    moveSelected: (delta: number) => selectedId && !editingId && edits.move(selectedId, delta),
     escape: () => select(undefined),
   }), [docs.undo, docs.redo, selectedId, editingId, edits, select]);
   useShortcuts(keys);
@@ -116,6 +120,7 @@ export function App() {
     if (!TYPED_KINDS.has(kind) && kind !== 'divider') ui.showTab('block');
   };
   const { panels } = ui;
+  const { drop, dropContext, subjectOf } = useDrops(doc, editing, cv.placement, addBlock);
 
   return (
     <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
@@ -139,7 +144,7 @@ export function App() {
       )}
       <Toolbar
         width={view.width} fit={view.fit} scale={cv.scale} zoom={view.zoom} points={cv.points}
-        canUndo={docs.canUndo} canRedo={docs.canRedo} rightPanel={panels.right} grid={view.grid} onGrid={view.setGrid}
+        canUndo={docs.canUndo} canRedo={docs.canRedo} rightPanel={panels.right}
         onWidth={view.setWidth} onFit={view.setFit} onZoom={view.setZoom} onUndo={docs.undo} onRedo={docs.redo}
         onRightPanel={ui.setRight} onPreview={() => { steps.tick('preview'); exporter.openPreview(); }} onDownload={exporter.download}
       />
@@ -148,14 +153,10 @@ export function App() {
         {doc.blocks.length > 0 && <SectionBar tone={sections.tone} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
         <Canvas
           placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones}
-          drawAll={view.drawAll} outlines={view.outlines} grid={view.grid} foldHeight={view.foldHeight} reveal={panels.reveal}
+          drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
-          drop={{
-            slotOf: (at) => insertionIndex(doc, at, undefined), move: editing.edits.moveToSlot, add: addBlock,
-            splitAt: (box, x) => (cv.placement ? besideSplit(cv.placement, heuristicKey(doc.heuristic), box, x) : undefined),
-            moveBeside: editing.edits.moveBeside, addBeside: editing.edits.addBeside,
-          }}
+          drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)}
           onSelect={editing.select} onEdit={editing.edit} onBackground={() => editing.select(undefined)} onPanelWidth={cv.onPanelWidth}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
@@ -175,6 +176,16 @@ export function App() {
       {exporter.preview !== undefined && <Preview html={exporter.preview} onExit={exporter.closePreview} />}
     </div>
   );
+}
+
+function useDrops(doc: EditorDoc, editing: Editing, placement: Placement | undefined, add: DropActions['add']) {
+  const { moveToSlot, moveBeside, addBeside } = editing.edits;
+  const drop = useMemo<DropActions>(() => ({
+    slotOf: (at) => insertionIndex(doc, at, undefined), move: moveToSlot, add, moveBeside, addBeside,
+  }), [doc, moveToSlot, add, moveBeside, addBeside]);
+  const dropContext = useMemo(() => placement && dropContextOf(doc, placement, heuristicKey(doc.heuristic), PAGE_PADDING), [doc, placement]);
+  const subjectOf = useCallback((id: string) => dropSubjectOf(doc, id), [doc]);
+  return { drop, dropContext, subjectOf };
 }
 
 function EmptyPage({ onAdd }: { onAdd(): void }) {

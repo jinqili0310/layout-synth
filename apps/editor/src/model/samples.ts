@@ -70,7 +70,7 @@ function sampleBlocks(): DocBlock[] {
     picture('s7', 'A portrait picture', [4, 5], 30),
     { id: 's8', kind: 'text', text: 'A portrait picture is cropped a little so that it is never taller than a phone held sideways. The crop tolerance says how much may be cut away.' },
     { id: 's9', kind: 'heading', level: 3, text: 'Try it' },
-    { id: 's10', kind: 'text', text: 'Click any text on the page and type. Press Enter for a new block, Alt and an arrow key to move a block, or drag a block by its blue tab.' },
+    { id: 's10', kind: 'text', text: 'Double-click any text on the page and type. Press Enter for a new block, Alt and an arrow key to move a block, or drag the block itself.' },
     picture('s11', 'A panorama', [3, 1]),
     { id: 's12', kind: 'text', text: 'Pick another heuristic in the Style tab: the golden ratio gives large headings and generous spacing, a minor third gives a quieter page.' },
   ];

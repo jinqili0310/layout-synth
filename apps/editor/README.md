@@ -30,14 +30,17 @@ The builder has three panes around the page.
 
 - **Left**: the site's pages (new page with +) and "On this page", one entry per block (kind and label).
   Click an entry to select its block; drag entries to reorder.
-- **Canvas** (centre): the page at the chosen width, scaled to fit the workspace times the zoom. Click text
-  and type; Enter adds a block below, Backspace on an empty block deletes it, "/" in an empty block opens the
-  palette. The selected block has a blue tab: drag it to move the block; its buttons open the settings,
-  move up or down, duplicate and delete. The blue "+" on the left and bottom edges set where the next
+- **Canvas** (centre): the page at the chosen width, scaled to fit the workspace times the zoom. Click a
+  block to select it; click it again (or double-click) to type. Enter adds a block below, Backspace on an
+  empty block deletes it, "/" in an empty block opens the palette. Press anywhere on a block and drag to move
+  it: only legal spots are offered (above or below a block, beside one on wide pages, into another section),
+  with the row's grid, a snapped ghost and a label; anywhere else says why not and sends the block back.
+  The selected block has a blue tab: its grip moves the block too; its buttons open the settings, move up or
+  down (Alt+↑ / Alt+↓), duplicate and delete. The blue "+" on the left and bottom edges set where the next
   block goes (the blue line); the one on the right adds it *beside* the block. Drag the block's side or a
   bottom corner dot to give it a preferred width in twelfths. Both are hints to the solver (SPEC 2.6), which
-  follows them on wide pages when it can and still decides every position. Alt+ArrowUp/ArrowDown moves the
-  block being edited.
+  follows them on wide pages when it can and still decides every position. No grid is drawn at rest; it
+  appears only while a block is moved or resized (docs/editor/grid.md).
 - **Section bar** (above the page): the colour of the selected block's section (a section starts at each
   heading): white, grey, dark or accent, drawn as a band behind it, also in Preview and Download. "Try another
   layout" switches the page to the next solver variant (COST 1.3) that lays it out differently; the same page

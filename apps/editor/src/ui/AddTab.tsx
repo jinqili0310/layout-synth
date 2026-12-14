@@ -4,6 +4,9 @@ import { matchesSearch, PALETTE, type AddKind, type PaletteItem } from '../model
 import { PaletteTile } from './PaletteTile';
 
 export const ADD_DRAG_TYPE = 'application/x-layout-add';
+/** Also set when the dragged palette item is a heading, so a drag can be judged before it is dropped. */
+const HEADING_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['h1', 'h2', 'h3']);
+export const ADD_HEADING_TYPE = 'application/x-layout-add-heading';
 
 export interface AddTabProps {
   /** "under Heading "Prices"": where a clicked block goes. */
@@ -60,7 +63,11 @@ function PaletteGroup({ name, items, onAdd }: { name: string; items: readonly Pa
             item={item}
             data-testid={`add-${item.kind}`}
             draggable
-            onDragStart={(e) => { e.dataTransfer.setData(ADD_DRAG_TYPE, item.kind); e.dataTransfer.effectAllowed = 'copy'; }}
+            onDragStart={(e) => {
+              e.dataTransfer.setData(ADD_DRAG_TYPE, item.kind);
+              if (HEADING_KINDS.has(item.kind)) e.dataTransfer.setData(ADD_HEADING_TYPE, '1');
+              e.dataTransfer.effectAllowed = 'copy';
+            }}
             onClick={() => onAdd(item.kind)}
           />
         ))}

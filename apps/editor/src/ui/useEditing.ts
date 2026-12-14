@@ -22,8 +22,11 @@ export interface BlockEdits {
   convert(block: DocBlock): void;
   remove(id: string, editPrevious?: boolean): void;
   move(id: string, delta: number): void;
-  /** Moves a block so that it ends up just before the block now at `slot` (or last when slot is the length). */
-  moveToSlot(id: string, slot: number): void;
+  /**
+   * Moves a block so that it ends up just before the block now at `slot` (or last when slot is the length).
+   * With `ownRow` (a drop above or below a block on the canvas) it also stops asking to sit beside its neighbour.
+   */
+  moveToSlot(id: string, slot: number, ownRow?: boolean): void;
   duplicate(id: string): void;
   add(kind: AddKind, slot?: number): void;
   /** Drops a block (moved, or new from the palette) beside another, with the span hints of the snapped split. */
@@ -115,10 +118,12 @@ function moveBy(d: EditorDoc, id: string, delta: number): EditorDoc {
   return i < 0 ? d : moveBlock(d, i, i + delta);
 }
 
-function moveTo(d: EditorDoc, id: string, slot: number): EditorDoc {
+function moveTo(d: EditorDoc, id: string, slot: number, ownRow = false): EditorDoc {
   const from = indexOf(d, id);
   const to = Math.min(slot, d.blocks.length);
-  return from < 0 ? d : moveBlock(d, from, to > from ? to - 1 : to);
+  if (from < 0) return d;
+  const moved = moveBlock(d, from, to > from ? to - 1 : to);
+  return ownRow ? { ...moved, blocks: moved.blocks.map((b) => (b.id === id && 'beside' in b && b.beside ? setBeside(b, false) : b)) } : moved;
 }
 
 /** The block the palette adds: beside the insertion point's block when "+" on its right edge chose it. */
@@ -152,9 +157,9 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       onStep('move');
       change((d) => moveBy(d, id, delta));
     },
-    moveToSlot: (id, slot) => {
+    moveToSlot: (id, slot, ownRow) => {
       onStep('move');
-      change((d) => moveTo(d, id, slot));
+      change((d) => moveTo(d, id, slot, ownRow));
     },
     duplicate: (id) => {
       const block = doc.blocks.find((b) => b.id === id);

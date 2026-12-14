@@ -11,8 +11,6 @@ export interface View {
   deviceId: string | undefined;
   foldHeight: number | undefined;
   outlines: boolean;
-  /** The grid overlay while editing, on by default and remembered across visits. */
-  grid: boolean;
   drawAll: boolean;
   /** Zoom relative to the fitted scale (1 = the page fits the canvas, never larger than 100%). */
   zoom: number;
@@ -21,28 +19,10 @@ export interface View {
   setFit(fit: boolean): void;
   setDevice(id: string | undefined): void;
   setOutlines(on: boolean): void;
-  setGrid(on: boolean): void;
   setPanelWidth(width: number): void;
 }
 
 const DEFAULT_WIDTH = 1280;
-const GRID_KEY = 'layout-synth.grid';
-
-function storedGrid(): boolean {
-  try {
-    return window.localStorage.getItem(GRID_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-function storeGrid(on: boolean): void {
-  try {
-    window.localStorage.setItem(GRID_KEY, on ? 'on' : 'off');
-  } catch {
-    // Private mode: the choice lasts for this visit only.
-  }
-}
 export const ZOOM_RANGE: readonly [number, number] = [0.25, 4];
 
 function startingParams(): { width: number; fit: boolean; drawAll: boolean } {
@@ -59,7 +39,6 @@ export function useView(): View {
   const [fit, setFit] = useState(start.fit);
   const [deviceId, setDeviceId] = useState<string | undefined>();
   const [outlines, setOutlines] = useState(false);
-  const [grid, setGridState] = useState(storedGrid);
   const [zoom, setZoomState] = useState(1);
   const width = fit ? panel : chosen;
   const device = deviceId ? DEVICES.find((d) => d.id === deviceId) : undefined;
@@ -70,7 +49,6 @@ export function useView(): View {
     deviceId: fit ? undefined : deviceId,
     foldHeight: device && !fit ? Math.floor((width * device.aspect[1]) / device.aspect[0]) : undefined,
     outlines,
-    grid,
     drawAll: start.drawAll,
     zoom,
     setZoom: (z) => setZoomState(Math.min(ZOOM_RANGE[1], Math.max(ZOOM_RANGE[0], z))),
@@ -85,10 +63,6 @@ export function useView(): View {
       if (picked) setChosen(picked.width);
     },
     setOutlines,
-    setGrid: (on) => {
-      storeGrid(on);
-      setGridState(on);
-    },
     setPanelWidth: setPanel,
-  }), [width, fit, deviceId, device, outlines, grid, start.drawAll, zoom]);
+  }), [width, fit, deviceId, device, outlines, start.drawAll, zoom]);
 }

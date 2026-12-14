@@ -1,15 +1,12 @@
 /**
- * The selected block's chrome, drawn over the scaled page at screen size: an outline, the blue tab (drag it to
- * move the block; settings, duplicate, delete), "+" handles on its edges, and the blue line where the next block
- * goes.
+ * The selected block's chrome, drawn over the scaled page at screen size: an outline, the blue tab (drag its grip
+ * to move the block, as the block itself can be; settings, move up and down, duplicate, delete), "+" handles on its
+ * edges, and the blue line where the next block goes. The canvas starts the move (Canvas.tsx, useBlockMove.ts).
  */
-import type { DragEvent } from 'react';
 import type { PlacedBox } from '../model/geometry';
 import type { Insertion } from '../model/insertion';
 import { Icon } from './icons';
 import { ResizeHandles, type ResizeSpec } from './ResizeHandles';
-
-export const BLOCK_DRAG_TYPE = 'application/x-layout-block';
 
 export interface ScreenRect {
   left: number;
@@ -50,19 +47,15 @@ function Plus({ side, onPlus }: { side: PlusSide; onPlus: SelectionChromeProps['
 }
 
 export function SelectionChrome({ rect, id, label, onSettings, onDuplicate, onDelete, onMove, onPlus, resize }: SelectionChromeProps) {
-  const onDragStart = (e: DragEvent): void => {
-    e.dataTransfer.setData(BLOCK_DRAG_TYPE, id);
-    e.dataTransfer.effectAllowed = 'move';
-  };
   return (
-    <div className="chrome" style={rect} data-testid="selection">
+    <div className="chrome" style={rect} data-testid="selection" data-block-id={id}>
       <div className="chrome-outline" />
-      <div className="chrome-tab" data-testid="block-tab-handle" draggable onDragStart={onDragStart} onMouseDown={(e) => e.stopPropagation()} title="Drag to move">
+      <div className="chrome-tab" data-testid="block-tab-handle" data-grip={id} onMouseDown={(e) => e.stopPropagation()} title="Drag to move (or drag the block itself); Alt+↑ / Alt+↓ moves it up or down">
         <Icon name="grip" size={12} />
         <span className="chrome-label">{label}</span>
         <button type="button" aria-label="Block settings" title="Settings" onClick={onSettings}><Icon name="settings" size={12} /></button>
-        <button type="button" aria-label="Move block up" title="Move up" onClick={() => onMove(-1)}><Icon name="up" size={12} /></button>
-        <button type="button" aria-label="Move block down" title="Move down" onClick={() => onMove(1)}><Icon name="down" size={12} /></button>
+        <button type="button" aria-label="Move block up" title="Move up (Alt+↑)" onClick={() => onMove(-1)}><Icon name="up" size={12} /></button>
+        <button type="button" aria-label="Move block down" title="Move down (Alt+↓)" onClick={() => onMove(1)}><Icon name="down" size={12} /></button>
         <button type="button" aria-label="Duplicate block" title="Duplicate" onClick={onDuplicate}><Icon name="copy" size={12} /></button>
         <button type="button" aria-label="Delete" title="Delete" onClick={onDelete}><Icon name="trash" size={12} /></button>
       </div>

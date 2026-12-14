@@ -23,8 +23,6 @@ export interface ToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
   rightPanel: boolean;
-  grid: boolean;
-  onGrid(on: boolean): void;
   onWidth(width: number): void;
   onFit(fit: boolean): void;
   onZoom(zoom: number): void;
@@ -107,7 +105,6 @@ export function Toolbar(props: ToolbarProps) {
         <button type="button" className="tool zoom-label" data-testid="zoom" title="Reset zoom" onClick={() => props.onZoom(1)}>{`${Math.round(scale * 100)}%`}</button>
         <IconButton icon="zoomIn" label="Zoom in" testId="zoom-in" onClick={() => props.onZoom(zoom * ZOOM_STEP)} />
         <IconButton icon="fit" label="Fit width to window" testId="fit" pressed={fit} onClick={() => props.onFit(!fit)} />
-        <IconButton icon="grid" label={props.grid ? 'Hide grid' : 'Show grid'} testId="show-grid" pressed={props.grid} onClick={() => props.onGrid(!props.grid)} />
       </div>
       <span className="grow" />
       <div className="tool-group">

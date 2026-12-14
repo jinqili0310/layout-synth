@@ -4,14 +4,17 @@
  *   node e2e/builder-05.cjs
  *
  * What it checks:
- *   1. The Style tab's proportion cards and Tight / Normal / Roomy control change the page: the summary, the grid
- *      overlay and the measured gutters follow the design recomputed from SPEC 3.5 (e2e/design-proof/model.cjs),
- *      and the verifier still finds 0 violations.
- *   2. "Show grid" toggles the overlay; Preview and Download never contain it.
- *   3. Across widths, the overlay's columns, lanes, guides and gap bands are the design's, and every measured box
- *      edge lies on a column edge or a ratio guide. Dragging the width ruler updates the overlay live.
- *   4. Resizing a block snaps to a column edge or guide, shows it, and sets that span hint; dropping a block on
- *      the right quarter of another puts it beside, split at the snapped edge.
+ *   1. The Style tab's proportion cards and Tight / Normal / Roomy control change the page: the summary and the
+ *      measured boxes follow the design recomputed from SPEC 3.5 (e2e/design-proof/model.cjs), and the verifier
+ *      still finds 0 violations.
+ *   2. No grid is drawn at rest: no overlay, no "Show grid" toggle, no cues; Preview and Download never draw any.
+ *   3. Across widths, and while the width ruler is dragged, every measured box edge lies on a column edge or a
+ *      ratio guide of the design.
+ *   4. Resizing a block shows the row's columns and guides (the design's, for that lane), the snap line on a column
+ *      edge or guide, a "n of 12 columns" label and, the first time, "Blocks snap to the page grid."; the drop sets
+ *      that span hint and the cues are gone afterwards.
+ *   5. Dragging a block by its body onto the right quarter of another shows the same row cues and a ghost that
+ *      snaps to a column edge or guide; the drop puts it beside, split there, and the cues are gone.
  * No page error and no console error is allowed. Screenshots go to docs/layout/e2e-screenshots/builder-05/.
  */
 const { chromium } = require('playwright');
@@ -55,48 +58,54 @@ async function style(page, key, density) {
   expect(await page.getByTestId(`density-${density}`).getAttribute('aria-checked') === 'true', `${density} is not checked`);
 }
 
-/** What the overlay draws and where the boxes are, in page pixels. */
+/** Where the boxes are, in page pixels. */
 const drawn = (page) => page.evaluate(() => {
-  const data = (sel, ...keys) => [...document.querySelectorAll(`[data-testid=page] [data-testid=${sel}]`)].map((el) => Object.fromEntries(keys.map((k) => [k, el.dataset[k]])));
-  const num = (list) => list.map((o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^-?\d+$/.test(v) ? Number(v) : v])));
-  const overlay = document.querySelector('[data-testid=grid-overlay]');
   const boxes = [...document.querySelectorAll('[data-testid=page] .lp-box:not(.lp-placeholder)')].map((el) => {
     const x = parseFloat(el.style.left);
     return { id: el.dataset.block, x, right: x + parseFloat(el.style.width) };
   });
+  return { width: Number(document.querySelector('[data-testid=page]').dataset.width), boxes };
+});
+
+/** What the drag cues draw, in page pixels; undefined when none are shown. */
+const cues = (page) => page.evaluate(() => {
+  const row = document.querySelector('[data-testid=snap-cues]');
+  if (!row) return undefined;
+  const all = (sel) => [...row.querySelectorAll(`[data-testid=${sel}]`)].map((el) => el.dataset);
+  const line = document.querySelector('[data-testid=snap-line]');
+  const ghost = document.querySelector('[data-testid=snap-ghost]');
   return {
-    width: Number(document.querySelector('[data-testid=page]').dataset.width),
-    overlay: overlay ? { columns: Number(overlay.dataset.columns), gutter: Number(overlay.dataset.gutter) } : undefined,
-    cols: num(data('grid-col', 'x', 'w')),
-    lanes: num(data('grid-lane', 'lane', 'x0', 'x1')),
-    guides: num(data('grid-guide', 'lane', 'k', 'x0', 'x1')),
-    gaps: num(data('grid-gap', 'gap', 'kind')),
-    boxes,
+    lane: row.dataset.lane,
+    cols: all('cue-col').map((d) => ({ x: Number(d.x), w: Number(d.w) })),
+    marks: all('cue-mark').map((d) => ({ x: Number(d.x), kind: d.kind })),
+    snap: line ? { x: Number(line.dataset.x), kind: line.dataset.kind, twelfths: line.dataset.twelfths } : undefined,
+    ghost: ghost ? { x0: Number(ghost.dataset.x0), x1: Number(ghost.dataset.x1) } : undefined,
+    label: document.querySelector('[data-testid=snap-label]')?.firstChild?.textContent?.trim(),
+    hint: Boolean(document.querySelector('[data-testid=snap-hint]')),
   };
 });
 
-/** Differences between what is drawn and the design at its width; empty when they agree. */
-function overlayProblems(d, design) {
+/** Boxes whose edges are off the design's column edges and ratio guides; empty when all are on them. */
+function boxProblems(d, design) {
   const g = design.grid;
-  const out = [];
-  if (!d.overlay) return ['no grid overlay'];
-  if (d.overlay.columns !== design.tier.columns || d.overlay.gutter !== design.tier.gutter) out.push(`overlay ${d.overlay.columns} cols / ${d.overlay.gutter} px gutter, design ${design.tier.columns} / ${design.tier.gutter}`);
-  const cols = g.L.map((x, i) => `${x}+${g.R[i] - x}`).join(' ');
-  if (d.cols.map((c) => `${c.x}+${c.w}`).join(' ') !== cols) out.push(`columns ${d.cols.map((c) => `${c.x}+${c.w}`).join(' ')}, design ${cols}`);
-  for (const l of d.lanes) if (g.lanes[l.lane].left !== l.x0 || g.lanes[l.lane].right !== l.x1) out.push(`lane ${l.lane} ${l.x0}..${l.x1}`);
-  for (const q of d.guides) {
-    const want = g.guides.find((x) => x.lane === q.lane && x.k === q.k);
-    if (!want || want.right !== q.x0 || want.left !== q.x1) out.push(`guide ${q.lane} k=${q.k} ${q.x0}|${q.x1}, design ${want ? `${want.right}|${want.left}` : 'none'}`);
-  }
-  for (const gap of d.gaps) {
-    const want = gap.kind === 'section' ? design.tier.sectionGap : design.tier.rowGap;
-    if (gap.gap !== want) out.push(`${gap.kind} gap ${gap.gap}, design ${want}`);
-  }
   const lefts = new Set([...g.L, ...g.guides.map((x) => x.left)]);
   const rights = new Set([...g.R, ...g.guides.map((x) => x.right)]);
-  for (const b of d.boxes) {
-    if (!lefts.has(b.x) || !rights.has(b.right)) out.push(`box ${b.id} ${b.x}..${b.right} is off the columns and guides`);
+  return d.boxes.filter((b) => !lefts.has(b.x) || !rights.has(b.right)).map((b) => `box ${b.id} ${b.x}..${b.right} is off the columns and guides`);
+}
+
+/** Differences between the drawn cues and the design's columns and guides for the cued lane. */
+function cueProblems(c, design) {
+  const g = design.grid;
+  if (!c) return ['no cues while dragging'];
+  const lane = g.lanes[c.lane];
+  const out = [];
+  const want = g.L.map((x, i) => ({ x, w: g.R[i] - x })).filter((col) => col.x >= lane.left && col.x + col.w <= lane.right);
+  if (c.cols.map((x) => `${x.x}+${x.w}`).join(' ') !== want.map((x) => `${x.x}+${x.w}`).join(' ')) {
+    out.push(`columns ${c.cols.map((x) => `${x.x}+${x.w}`).join(' ')}, design ${want.map((x) => `${x.x}+${x.w}`).join(' ')}`);
   }
+  const edges = new Set([...g.L, ...g.R, ...g.guides.flatMap((x) => [x.left, x.right])]);
+  for (const m of c.marks) if (!edges.has(m.x)) out.push(`${m.kind} mark at ${m.x} is not a design edge`);
+  if (!c.snap || !edges.has(c.snap.x)) out.push(`snap line at ${c.snap && c.snap.x} is not a design edge`);
   return out;
 }
 
@@ -105,14 +114,15 @@ async function sweep(page, key, density) {
   for (const w of WIDTHS) {
     await setWidth(page, w);
     const d = await drawn(page);
-    const problems = overlayProblems(d, designAt(key, w, density));
+    const problems = boxProblems(d, designAt(key, w, density));
     expect(problems.length === 0, `${key}/${density} at ${w}: ${problems.slice(0, 5).join('; ')}`);
-    lines.push(`${w}: ${d.cols.length} cols, ${d.guides.length} guides, ${d.gaps.length} gaps, ${d.boxes.length} boxes`);
+    expect(await cues(page) === undefined, `cues drawn at rest at ${w}`);
+    lines.push(`${w}: ${d.boxes.length} boxes on the grid`);
   }
   return lines;
 }
 
-/** Drags the width slider in steps; at every step the overlay is the design at the width just drawn. */
+/** Drags the width slider in steps; at every step the boxes are on the design at the width just drawn. */
 async function dragRuler(page) {
   const slider = await page.getByTestId('width-slider').boundingBox();
   const y = slider.y + slider.height / 2;
@@ -123,7 +133,7 @@ async function dragRuler(page) {
     await page.mouse.move(slider.x + slider.width * f, y, { steps: 4 });
     await settled(page);
     const d = await drawn(page);
-    const problems = overlayProblems(d, designAt('golden', d.width, 'normal'));
+    const problems = boxProblems(d, designAt('golden', d.width, 'normal'));
     expect(problems.length === 0, `while dragging, at ${d.width}: ${problems.slice(0, 3).join('; ')}`);
     seen.push(d.width);
   }
@@ -133,7 +143,17 @@ async function dragRuler(page) {
   return seen;
 }
 
-/** Drags the right corner of `id` 30% of its width to the left and returns what the ghost snapped to. */
+/** Saves a screenshot of the canvas while a drag is held (shoot() would park the mouse and move the drag). */
+async function held(page, name) {
+  await page.getByTestId('canvas').screenshot({ path: join(ROOT, 'docs/layout/e2e-screenshots/builder-05', name), animations: 'disabled', caret: 'hide' });
+}
+
+/** After a drop the cues settle and then disappear. */
+async function cuesGone(page) {
+  await page.waitForFunction(() => !document.querySelector('[data-testid=snap-cues], [data-testid=snap-line], [data-testid=snap-ghost], [data-testid=snap-label]'), null, { timeout: 5_000 });
+}
+
+/** Drags the right corner of `id` 30% of its width to the left and returns what the cues showed. */
 async function resize(page, id) {
   await selectBlock(page, id);
   const handle = await page.getByTestId('resize-corner').boundingBox();
@@ -142,14 +162,12 @@ async function resize(page, id) {
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - box.width * 0.3, y, { steps: 8 });
-  const ghost = page.getByTestId('resize-ghost');
-  const snap = { x: Number(await ghost.getAttribute('data-snap-x')), kind: await ghost.getAttribute('data-snap-kind'), twelfths: await ghost.getAttribute('data-twelfths'), label: (await ghost.innerText()).trim() };
-  expect(await page.getByTestId('snap-line').isVisible(), 'no snap line while resizing');
-  // shoot() parks the mouse, which would move the held drag; capture the ghost where it is.
-  await page.screenshot({ path: join(ROOT, 'docs/layout/e2e-screenshots/builder-05/resize-snap.png'), animations: 'disabled', caret: 'hide' });
+  const c = await cues(page);
+  await held(page, 'resize-snap.png');
   await page.mouse.up();
   await settled(page);
-  return snap;
+  await cuesGone(page);
+  return c;
 }
 
 /** Undo is ignored while a field has focus. */
@@ -170,7 +188,7 @@ async function stepStyle(page) {
     const got = ['data-columns', 'data-gutter', 'data-row-gap', 'data-section-gap'].map(async (a) => Number(await summary.getAttribute(a)));
     const values = await Promise.all(got);
     expect(values.join('/') === [t.columns, t.gutter, t.rowGap, t.sectionGap].join('/'), `${key}/${density}: summary ${values.join('/')}, design ${t.columns}/${t.gutter}/${t.rowGap}/${t.sectionGap}`);
-    const problems = overlayProblems(await drawn(page), designAt(key, 1315, density));
+    const problems = boxProblems(await drawn(page), designAt(key, 1315, density));
     expect(problems.length === 0, `${key}/${density}: ${problems.slice(0, 3).join('; ')}`);
     await verified(page);
   }
@@ -179,67 +197,72 @@ async function stepStyle(page) {
   return `gutter ${before} → roomy/tight/roomy as designed; summary "${(await summary.innerText()).replace(/\s+/g, ' ')}"`;
 }
 
-async function stepToggle(page) {
-  const overlay = page.getByTestId('grid-overlay');
-  expect(await overlay.count() === 1, 'the grid is not shown by default');
-  await page.getByTestId('show-grid').click();
-  expect(await overlay.count() === 0, 'the grid is still shown');
-  await page.getByTestId('show-grid').click();
-  expect(await overlay.count() === 1, 'the grid did not come back');
+async function stepAtRest(page) {
+  expect(await page.getByTestId('show-grid').count() === 0, 'a "Show grid" toggle is still there');
+  expect(await page.locator('[data-testid=grid-overlay], [class*=grid-overlay]').count() === 0, 'a grid overlay is drawn');
+  expect(await cues(page) === undefined, 'drag cues are drawn at rest');
+  await selectBlock(page, 'w2');
+  expect(await cues(page) === undefined, 'drag cues are drawn for a selected block');
+  await shoot(page, 'canvas-at-rest.png', page.getByTestId('canvas'));
   await page.getByTestId('preview').click();
   const frame = page.frameLocator('[data-testid=preview-frame]');
   await frame.locator('.lp-box').first().waitFor();
-  expect(await frame.locator('[class*=grid-]').count() === 0, 'Preview draws the grid');
+  expect(await frame.locator('[class*=grid-], [class*=cue-], [class*=snap-]').count() === 0, 'Preview draws grid cues');
   await page.keyboard.press('Escape');
   await page.getByTestId('preview-overlay').waitFor({ state: 'detached' });
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download').click()]);
   const html = readFileSync(await download.path(), 'utf8');
-  expect(!/grid-(overlay|col|lane|guide|gap)/.test(html), 'Download contains the grid');
-  return `toggled off and on; Preview and Download (${(html.length / 1e3).toFixed(0)} KB) without it`;
+  expect(!/grid-(overlay|col|lane|guide|gap)|cue-(row|col|mark)|snap-(line|ghost|label)/.test(html), 'Download contains grid cues');
+  return `no overlay, toggle or cues; Preview and Download (${(html.length / 1e3).toFixed(0)} KB) without them`;
 }
 
 async function stepResize(page) {
   await setWidth(page, 1315);
   const design = designAt('golden', 1315, 'normal');
-  const snap = await resize(page, 'w2');
-  const edges = snap.kind === 'guide' ? design.grid.guides.map((g) => g.right) : design.grid.R;
-  expect(edges.includes(snap.x), `snapped to ${snap.x} (${snap.kind}), not a ${snap.kind} edge`);
+  const c = await resize(page, 'w2');
+  const problems = cueProblems(c, design);
+  expect(problems.length === 0, problems.slice(0, 3).join('; '));
+  const edges = c.snap.kind === 'guide' ? design.grid.guides.map((g) => g.right) : design.grid.R;
+  expect(edges.includes(c.snap.x), `snapped to ${c.snap.x} (${c.snap.kind}), not a ${c.snap.kind} edge`);
+  expect(/^\d+ of 12 columns$|\d+ \/ \d+$/.test(c.label ?? ''), `label "${c.label}"`);
+  expect(c.hint, 'no "Blocks snap to the page grid." hint on the first drag');
   await panelTab(page, 'block');
   const span = await page.getByTestId('hint-span').inputValue();
-  expect(span === snap.twelfths, `snapped to ${snap.twelfths} twelfths, the span hint is ${span}`);
-  const problems = overlayProblems(await drawn(page), design);
-  expect(problems.length === 0, problems.slice(0, 3).join('; '));
+  expect(span === c.snap.twelfths, `snapped to ${c.snap.twelfths} twelfths, the span hint is ${span}`);
+  expect(boxProblems(await drawn(page), design).length === 0, 'a box is off the grid after the resize');
   await verified(page);
   await undo(page);
-  return `"${snap.label}" at x ${snap.x} (${snap.kind}), span hint ${span}`;
+  return `"${c.label}" at x ${c.snap.x} (${c.snap.kind}), ${c.cols.length} columns and ${c.marks.length} snap marks in lane ${c.lane}, span hint ${span}`;
 }
 
 async function stepBeside(page) {
   await setWidth(page, 1315);
-  await selectBlock(page, 'w6');
-  const source = await page.getByTestId('block-tab-handle').boundingBox();
+  const design = designAt('golden', 1315, 'normal');
+  const source = await boxOf(page, 'w6').boundingBox();
   const target = await boxOf(page, 'w2').boundingBox();
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
   await page.mouse.move(target.x + target.width * 0.9, target.y + target.height / 2, { steps: 10 });
   await page.mouse.move(target.x + target.width * 0.92, target.y + target.height / 2, { steps: 2 });
-  const marker = page.getByTestId('drop-snap');
-  expect(await marker.isVisible(), 'no snap marker on the right quarter');
-  const label = (await marker.innerText()).trim();
-  const snapX = Number(await marker.getAttribute('data-snap-x'));
-  await page.screenshot({ path: join(ROOT, 'docs/layout/e2e-screenshots/builder-05/beside-drop.png'), animations: 'disabled', caret: 'hide' });
+  const layer = page.getByTestId('move-layer');
+  expect(await layer.getAttribute('data-verdict') === 'beside', `verdict ${await layer.getAttribute('data-verdict')}: ${await layer.getAttribute('data-reason')}`);
+  const c = await cues(page);
+  const problems = cueProblems(c, design);
+  expect(problems.length === 0, problems.slice(0, 3).join('; '));
+  expect(c.ghost && design.grid.R.concat(design.grid.guides.map((g) => g.right)).includes(c.ghost.x1), `ghost ${JSON.stringify(c.ghost)} does not end on a column or guide`);
+  await held(page, 'beside-drop.png');
   await page.mouse.up();
   await settled(page);
+  await cuesGone(page);
   const [a, b] = await Promise.all(['w2', 'w6'].map((id) => boxOf(page, id).boundingBox()));
   expect(Math.round(a.y) === Math.round(b.y) && b.x > a.x, `w6 is not beside w2: ${JSON.stringify([a, b])}`);
   const d = await drawn(page);
   const left = d.boxes.find((x) => x.id === 'w2');
-  expect(left && left.right === snapX, `the split was shown at ${snapX}, w2 ends at ${left && left.right}`);
-  const problems = overlayProblems(d, designAt('golden', 1315, 'normal'));
-  expect(problems.length === 0, problems.slice(0, 3).join('; '));
+  expect(left && left.right === c.snap.x, `the split was shown at ${c.snap.x}, w2 ends at ${left && left.right}`);
+  expect(boxProblems(d, design).length === 0, 'a box is off the grid after the drop');
   await verified(page);
   await undo(page);
-  return `"${label}" at x ${snapX}: w6 now beside w2 at y ${Math.round(a.y)}`;
+  return `"${c.label}" at x ${c.snap.x}: w6 now beside w2 at y ${Math.round(a.y)}; cues gone after the drop`;
 }
 
 async function main() {
@@ -256,26 +279,20 @@ async function main() {
     await page.goto(`${editor.url}/`, { waitUntil: 'load' });
     await website(page);
 
-    await step('proportion and spacing change the summary, the overlay and the gutters as designed', () => stepStyle(page));
-    await step('"Show grid" toggles the overlay; Preview and Download never draw it', () => stepToggle(page));
+    await step('proportion and spacing change the summary and the boxes as designed', () => stepStyle(page));
+    await step('no grid at rest: no overlay, no toggle, no cues; Preview and Download never draw them', () => stepAtRest(page));
     for (const [key, density] of [['golden', 'normal'], ['perfect-fourth', 'tight'], ['augmented-fourth', 'roomy']]) {
-      await step(`${key}/${density}: across ${WIDTHS.join(', ')} px the overlay is the design and every box is on it`, async () => {
+      await step(`${key}/${density}: across ${WIDTHS.join(', ')} px every box is on the design's columns and guides`, async () => {
         await style(page, key, density);
-        const lines = await sweep(page, key, density);
-        for (const w of [390, 820, 1440]) {
-          if (key !== 'golden') break;
-          await setWidth(page, w);
-          await shoot(page, `overlay-${w}.png`, page.getByTestId('canvas'));
-        }
-        return lines.join('; ');
+        return (await sweep(page, key, density)).join('; ');
       });
     }
-    await step('dragging the width ruler redraws the overlay at every width', async () => {
+    await step('dragging the width ruler keeps every box on the grid at every width', async () => {
       await style(page, 'golden', 'normal');
       return `widths ${(await dragRuler(page)).join(', ')}`;
     });
-    await step('resizing snaps to a column edge or guide and sets that span hint', () => stepResize(page));
-    await step('dropping on the right quarter of a block puts it beside, split at the snapped edge', () => stepBeside(page));
+    await step('resizing shows the row grid, snaps to a column edge or guide, sets that span hint, then the cues go', () => stepResize(page));
+    await step('dragging a block by its body to the right quarter of another puts it beside, split at the snapped edge', () => stepBeside(page));
     await step('no page or console errors', async () => {
       expect(errors.length === 0, errors.join('\n'));
     });

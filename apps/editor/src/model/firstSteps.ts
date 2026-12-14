@@ -12,7 +12,7 @@ export interface Step {
 export const FIRST_STEPS: readonly Step[] = [
   { id: 'add', label: 'Add a block', hint: 'Click a name on the right, or drag it onto the page' },
   { id: 'beside', label: 'Put one block beside another', hint: 'Click a block, then + on its right edge' },
-  { id: 'move', label: 'Move a block', hint: 'Drag its blue tab' },
+  { id: 'move', label: 'Move a block', hint: 'Drag it anywhere on the block' },
   { id: 'resize', label: 'Resize a block', hint: 'Click it, then drag its side' },
   { id: 'another', label: 'Try another layout', hint: 'Above the page, on the right' },
   { id: 'preview', label: 'See it as a visitor', hint: 'Preview, top right' },

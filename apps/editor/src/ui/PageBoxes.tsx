@@ -3,7 +3,7 @@
  * lines; e2e/editor-text-parity.cjs checks that the browser's width of every line fits its box.
  */
 import { breakLines, measureText, type Block, type CompositeBlock, type MeasuredText } from '@layout-synth/layout';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useState, type PointerEvent } from 'react';
 import { resolveImage } from '../io/localImages';
 import { compositeMarks } from '../model/compositeMarks';
 import type { PlacedBox } from '../model/geometry';
@@ -111,14 +111,19 @@ export interface PageBoxesProps {
   /** Section colour of each block in a coloured section (sections.ts). */
   tones: ReadonlyMap<string, SectionTone>;
   onSelect(id: string): void;
+  /** A click on a text block: it opens for typing if it was already selected. */
   onEdit(id: string): void;
+  /** A double click on a text block always opens it for typing. */
+  onEditNow(id: string): void;
+  /** A press that may become a move (useBlockMove.ts). */
+  onGrab(e: PointerEvent<HTMLElement>, id: string): void;
 }
 
 function markOf(placeholder: Placeholder | undefined, editing: boolean): string {
   return `${placeholder ? ` lp-placeholder lp-${placeholder}` : ''}${editing ? ' lp-editing' : ''}`;
 }
 
-export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, tones, onSelect, onEdit }: PageBoxesProps) {
+export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, tones, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
   return (
     <>
       {boxes.map((box) => {
@@ -130,7 +135,11 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
           : typed ? <TextBox box={box} block={block} mark={mark} />
           : <CompositeBox box={box} block={block} mark={mark} />;
         return (
-          <div key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tones.get(box.id)}` : 'lp-hit'} onMouseDown={() => onSelect(box.id)} onClick={() => typed && onEdit(box.id)}>
+          <div
+            key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tones.get(box.id)}` : 'lp-hit'}
+            onPointerDown={(e) => onGrab(e, box.id)} onMouseDown={() => onSelect(box.id)}
+            onClick={() => typed && onEdit(box.id)} onDoubleClick={() => typed && onEditNow(box.id)}
+          >
             {node}
           </div>
         );

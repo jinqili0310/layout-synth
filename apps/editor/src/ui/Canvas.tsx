@@ -2,19 +2,22 @@
  * The page at the chosen width on a grey workspace, scaled to fit (times the zoom); positions are still the
  * solver's, in page pixels. Only the boxes near the visible part are drawn, so 1,000-block pages scroll. The
  * editing layers come from CanvasLayers.tsx: one inside the scaled page (the text editor), one over it at
- * screen size (selection chrome).
+ * screen size (selection chrome). Blocks move by grabbing them (useBlockMove.ts) to the legal spots only
+ * (model/dropJudge.ts); the cues come from MoveLayer.tsx.
  */
 import type { Block } from '@layout-synth/layout';
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import type { DropContext, DropSubject } from '../model/dropJudge';
+import { judgeDrop } from '../model/dropJudge';
 import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
 import type { SectionTone } from '../model/doc';
 import type { Placeholder } from '../model/page';
 import type { Band } from '../model/sections';
 import { PAGE_PADDING } from '../export/types';
-import { GridLines, GridUnderlay } from './GridOverlay';
+import { MoveLayer } from './MoveLayer';
 import { PageBoxes } from './PageBoxes';
-import { InsertLine, screenRect } from './SelectionChrome';
-import { useCanvasDrop, type DropActions } from './useCanvasDrop';
+import { useBlockMove } from './useBlockMove';
+import { commitMove, useCanvasDrop, type DropActions, type DropJudge } from './useCanvasDrop';
 
 export { PAGE_PADDING };
 /** Space around the page on the workspace, each side. */
@@ -34,15 +37,18 @@ export interface CanvasProps {
   /** Draw every box, not just those near the view (the parity check uses this). */
   drawAll: boolean;
   outlines: boolean;
-  /** Draw the grid overlay (editing only; Preview and Download never draw it). */
-  grid: boolean;
+  selectedId: string | undefined;
   foldHeight: number | undefined;
   /** Scroll this block into view whenever `n` changes. */
   reveal: { id: string; n: number } | undefined;
   empty: ReactNode;
   pageLayer: ReactNode;
   screenLayer: ReactNode;
-  drop: Omit<DropActions, 'boxes' | 'toPage'>;
+  drop: DropActions;
+  /** Where blocks may be dropped (undefined before the page is laid out), and what a block is as a drop. */
+  dropContext: DropContext | undefined;
+  subjectOf(id: string): DropSubject | undefined;
+  heuristicKey: string;
   onSelect(id: string): void;
   onEdit(id: string): void;
   onBackground(): void;
@@ -99,20 +105,29 @@ export function Canvas(props: CanvasProps) {
   const bottom = drawAll ? Infinity : (view.top - GUTTER + view.height) / scale - PAGE_PADDING + OVERSCAN;
   const visible = useMemo(() => (drawAll ? boxes : boxesInView(boxes, top, bottom)), [boxes, drawAll, top, bottom]);
   useReveal(ref, boxes, scale, props.reveal);
-  const toPage = useCallback((clientX: number, clientY: number) => {
-    const rect = stage.current?.getBoundingClientRect();
-    return { x: (clientX - (rect?.left ?? 0)) / scale, y: (clientY - (rect?.top ?? 0)) / scale - PAGE_PADDING };
-  }, [scale]);
-  const drop = useCanvasDrop({ ...props.drop, boxes, toPage });
-  const dropBox = drop.target && boxes.find((b) => b.id === drop.target?.id);
+  const judge = useJudge(stage, scale, props.dropContext, props.subjectOf);
+  const drop = useCanvasDrop(props.drop, judge);
+  const { drop: actions } = props;
+  const move = useBlockMove(judge, useCallback((id, target) => commitMove(actions, id, target), [actions]));
+  const grabbed = useRef<string | undefined>(undefined);
+  const { onEdit, onSelect } = props;
+  const onGrab = useCallback((e: PointerEvent<HTMLElement>, id: string) => {
+    grabbed.current = props.selectedId === id ? id : undefined;
+    move.start(e, id);
+  }, [move.start, props.selectedId]);
+  const onGrip = (e: PointerEvent<HTMLElement>): void => {
+    const grip = e.target instanceof Element && !e.target.closest('button') ? e.target.closest<HTMLElement>('[data-grip]') : null;
+    if (grip?.dataset.grip) move.start(e, grip.dataset.grip);
+  };
+  const onClickEdit = useCallback((id: string) => grabbed.current === id && onEdit(id), [onEdit]);
   const onBackground = (e: MouseEvent<HTMLElement>): void => {
     if (!(e.target instanceof Element) || !e.target.closest('.lp-hit, .chrome, .lp-editor')) props.onBackground();
   };
 
   return (
-    <div className="canvas-panel" ref={ref} data-testid="canvas" data-gutter={GUTTER} onMouseDown={onBackground}>
+    <div className="canvas-panel" ref={ref} data-testid="canvas" data-gutter={GUTTER} onMouseDown={onBackground} onClickCapture={move.onClickCapture}>
       {placement && (
-        <div ref={stage} className="canvas-stage" data-testid="canvas-stage" style={{ width: w * scale, height: pageHeight * scale }} onDragOver={drop.onDragOver} onDragLeave={drop.onDragLeave} onDrop={drop.onDrop}>
+        <div ref={stage} className="canvas-stage" data-testid="canvas-stage" style={{ width: w * scale, height: pageHeight * scale }} onPointerDown={onGrip} onDragOver={drop.onDragOver} onDragLeave={drop.onDragLeave} onDrop={drop.onDrop}>
           <div
             className={props.outlines ? 'lp-page lp-outlines' : 'lp-page'}
             data-testid="page"
@@ -123,27 +138,37 @@ export function Canvas(props: CanvasProps) {
             {props.bands.map((band) => (
               <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
             ))}
-            {props.grid && <GridUnderlay placement={placement} pageHeight={pageHeight} scale={scale} top={top} bottom={bottom} />}
             <div className="lp-content" style={{ top: PAGE_PADDING }}>
-              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} tones={props.tones} onSelect={props.onSelect} onEdit={props.onEdit} />
+              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} tones={props.tones} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
               {props.pageLayer}
             </div>
-            {props.grid && <GridLines placement={placement} pageHeight={pageHeight} scale={scale} top={top} bottom={bottom} />}
             {boxes.length === 0 && props.empty}
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
           {props.screenLayer}
-          {dropBox && drop.target && !drop.target.split && <InsertLine rect={screenRect(dropBox, scale, PAGE_PADDING)} where={drop.target.where} testId="drop-line" />}
-          {dropBox && drop.target?.split && (
-            <div
-              className={drop.target.split.kind === 'guide' ? 'drop-snap guide' : 'drop-snap'} data-testid="drop-snap" data-snap-x={drop.target.split.x} data-side={drop.target.side}
-              style={{ left: drop.target.split.x * scale, top: (dropBox.y + PAGE_PADDING) * scale - 8, height: dropBox.height * scale + 16 }}
-            >
-              <span>{`Beside: ${drop.target.split.label}`}</span>
-            </div>
-          )}
+          <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after} />
         </div>
       )}
     </div>
   );
+}
+
+/** Judges drops at client points against the page as drawn on the stage. */
+function useJudge(stage: RefObject<HTMLDivElement | null>, scale: number, context: DropContext | undefined, subjectOf: (id: string) => DropSubject | undefined): DropJudge {
+  return useMemo<DropJudge>(() => {
+    const local = (clientX: number, clientY: number) => {
+      const rect = stage.current?.getBoundingClientRect();
+      return { left: clientX - (rect?.left ?? 0), top: clientY - (rect?.top ?? 0) };
+    };
+    return {
+      local,
+      subjectOf,
+      empty: (context?.boxes.length ?? 0) === 0,
+      at: (subject, clientX, clientY) => {
+        if (!context) return undefined;
+        const p = local(clientX, clientY);
+        return judgeDrop(context, subject, p.left / scale, p.top / scale - PAGE_PADDING);
+      },
+    };
+  }, [stage, scale, context, subjectOf]);
 }

@@ -19,7 +19,7 @@ export function HintBar({ live, placement, docBlocks, laidOut }: HintBarProps) {
   return (
     <footer className="hintbar">
       <span className="hint-keys">
-        Type to edit. <kbd>/</kbd> adds a block here. <kbd>+</kbd> on an edge adds beside, above or below. Drag the blue tab to move it, or its side to resize it.
+        Click to select, again (or double-click) to type. <kbd>/</kbd> adds a block here. <kbd>+</kbd> on an edge adds beside, above or below. Drag a block to move it, its side to resize it; it snaps to the grid.
       </span>
       <span className="grow" />
       {state.error && <span className="problem" role="alert">{`Solver: ${state.error}`}</span>}

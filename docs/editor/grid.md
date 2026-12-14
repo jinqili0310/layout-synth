@@ -1,4 +1,4 @@
-# Grid: proportion, spacing, overlay and snapping
+# Grid: proportion, spacing, snapping and moving blocks
 
 The builder shows the grid it lays blocks on and lets the author choose it, without ever placing a block by hand.
 One ratio (the **proportion**) drives type sizes, spacing and two-way splits, as it always has (SPEC 3.5);
@@ -26,33 +26,55 @@ solver still decides every position, and the verifier still re-derives every tab
 - **Live summary** under both, from the frame the layout uses at the current width, e.g. "12 columns ·
   32 px gutters · 56 px margins · 24 px between rows · 56 px before a heading at this width".
 
-**Canvas.**
+**Canvas.** No grid is drawn at rest: there is no "Show grid" toggle, and the page looks as it will in
+Preview and Download. (A user correction replaced the first version's always-on overlay: "no need to show the big
+grid to user, but when user moves block, it should indicate that it can only move by grid".) The grid appears
+only while a block is being resized or moved, and only for the row being edited (`ui/DragCues.tsx`):
 
-- A **Show grid** toggle in the toolbar, on by default while editing. Preview and Download never draw it.
-- The overlay is drawn from the `WidthFrame` of the current width, the same object `placeLayout` positions the
-  boxes with. `placeLayout` also checks that frame against the layout's own `frames` entry for that width, so
-  the overlay can't drift from what the solver produced. It shows:
-  - the margins, plus each column as a tinted strip, with the gutters left clear;
-  - lane edges (text, wide, full) as thin lines;
-  - ratio guides as dashed lines, for every lane that holds a row at this width (`k = ±1`) and the `k` of every
-    ratio row on the page. These come from the solver's own `splitWidths`.
-  - row gaps and section gaps as hatched bands, each labelled with its px value.
-- The overlay redraws on every width change, including while the ruler is being dragged.
+- the row's lane columns as faint strips, and every edge the block can snap to as a faint line (dashed for a
+  ratio guide);
+- the snap target as a strong line, and a ghost outline where the block will go. The ghost jumps from one snap
+  point to the next; it never follows the pointer smoothly;
+- a label by the pointer: what the drop gives ("6 of 12 columns", "Golden 62 / 38", "Above Text …", "… · into the
+  section …") or why it is not allowed;
+- the first time anyone drags, one extra line: "Blocks snap to the page grid." (remembered in localStorage).
+
+All positions are the solver's own frame edges (`model/grid.ts`), from the `WidthFrame` `placeLayout` positions the
+boxes with, so the cues can't drift from the layout. On drop the ghost settles into place (220 ms) and the cues go;
+Escape cancels and they go at once.
+
+**Moving blocks.** Press anywhere on a block and move (pointer events, `ui/useBlockMove.ts`); the tab's grip
+still works, and Alt+↑ / Alt+↓ moves the selected block a place (as the tab's arrows do). A press only becomes a
+move after 4 px, so clicking still selects. To leave room for that, **a click on an unselected block selects it;
+a second click, or a double-click, opens it for typing.** Blocks show a grab cursor, grabbing while moving.
+
+- An outline of the block stays under the pointer at the point it was grabbed. Every pointer position is
+  judged by `model/dropJudge.ts`, and only drops the solver accepts are offered:
+  - above or below the nearest block (a blue line); near a block's top or bottom edge this always wins;
+  - beside a block, on its left or right quarter, in tiers of 8+ columns: a snapped split, with the row grid and
+    a ghost. The pointer's depth into the quarter sets the share: about a quarter of the row at the outer edge,
+    up to two thirds at the inner edge, snapped to the nearest column edge or guide (`splitPoint`);
+  - into another section: the label names it.
+- Anywhere else the cursor is "not allowed", the label gives the reason ("Nothing can sit beside a heading",
+  "Side by side needs 8 or more columns; widen the page", "It is already here", …) and no target is drawn.
+  Letting go there sends the block back with a short animation and changes nothing.
+- A drop is one undo step; undoing it gives the identical layout.
+- The result is only ever a block order plus span / beside hints, so the solver still places everything.
 
 **Snapping.**
 
 - **Resize.** Dragging a block's edge snaps to the nearest column edge or ratio guide in its lane, never to a
-  free pixel. While dragging, the target is shown as a solid line (column edge) or a dashed line (guide), with
-  a label such as "4 of 12 columns" or "φ guide". Letting go sets the block's `span` hint (twelfths, SPEC 2.6):
+  free pixel. While dragging, the cues above show the row's columns and guides, the target as a strong line and
+  a label such as "4 of 12 columns" or "Golden 38 / 62". Letting go sets the block's `span` hint (twelfths, SPEC 2.6):
   - a column edge at `c` columns in an `n`-column tier sets the span whose preferred column count is `c`;
   - a guide sets the narrow or wide nominal span of that ratio split (3.6).
 
   The solver then chooses the actual row, so a block can't end up off the grid.
-- **Drag.** Dropping a block (from its selection tab or the Add palette) on the left or right quarter of
+- **Drag.** Dropping a block (moved as above, or from the Add palette) on the left or right quarter of
   another block makes the two a pair: the left one gets the span of the snapped split, the right one gets the
   rest and `beside: true`. The split snaps to the column edge or ratio guide of that block's lane nearest the
-  pointer, and a line labelled "Beside: …" marks it while dragging. The move or add is one undo step. Headings
-  are never split; dropping on a heading, or on the middle half of any block, reorders as before.
+  pointer's share (see Moving blocks), and the cues mark it while dragging. The move or add is one undo step. Headings are never split
+  (the drop is refused with a reason); dropping on the middle half of a block reorders as before.
 - Hints count only from 8 columns (SPEC 2.6). At 4 columns the resize label and the Style tab's summary say
   "Widths apply on wider screens".
 
@@ -105,12 +127,22 @@ solver still decides every position, and the verifier still re-derives every tab
   - The density round-trips through storage and `derivePage`, and Normal is omitted.
 - **e2e `builder-05.cjs`.**
   - Switch proportion and density; the summary and the frame change.
-  - Toggle the grid; it's absent in Preview.
-  - Drag-resize a block; the snap line is on a column edge or guide, and the resulting span hint gives a box
-    whose edge lies on a column edge or guide.
-  - Sweep the width (390–1920 px) under three proportion × spacing pairs, and drag the width ruler; the
-    overlay's columns, lanes, guides and gap bands equal the design recomputed by `e2e/design-proof/model.cjs`,
-    and every box edge lies on a column edge or guide.
-  - Drop a block on the right quarter of another; the pair shares a row and splits at the snapped x.
+  - No overlay, toggle or cues at rest; none in Preview or Download.
+  - Drag-resize a block; the cues show the lane's columns and guides as the design has them, the snap line is
+    on a column edge or guide, the first drag shows the hint, the resulting span hint gives a box whose edge lies
+    on a column edge or guide, and the cues are gone after the drop.
+  - Sweep the width (390–1920 px) under three proportion × spacing pairs, and drag the width ruler; every box
+    edge lies on a column edge or guide of the design recomputed by `e2e/design-proof/model.cjs`.
+  - Drag a block by its body onto the right quarter of another; the cues and ghost are on the design's columns
+    or guides, the pair shares a row and splits at the snapped x, and the cues are gone after the drop.
   - `Verified: 0 violations`.
   - Screenshots go to `docs/layout/e2e-screenshots/builder-05/`.
+- **e2e `builder-05-move.cjs`.**
+  - A click selects, a second click types; blocks show a grab cursor.
+  - The lifted outline follows the pointer at its grab offset; the cursor is "grabbing".
+  - Drag by the body above, below, beside (snapped) and into another section; each gives `Verified: 0
+    violations`, and undo gives the identical layout (every box's position compared).
+  - Beside a heading, and side by side at 390 px, are refused with their reason, show no target, and the block
+    goes back unchanged. Escape cancels a move.
+  - The tab's grip still moves a block; Alt+↓ / Alt+↑ move the selected one.
+  - Screenshots go to `docs/layout/e2e-screenshots/builder-05-move/`.
