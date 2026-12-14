@@ -6,7 +6,7 @@ import presetsJson from '../../../docs/layout/data/presets.json';
 import devicesJson from '../../../docs/layout/data/devices.json';
 import limitsJson from '../../../docs/layout/data/limits.json';
 import fontJson from '../../../docs/layout/data/font-metrics.json';
-import { DENSITIES, scaleProblems, type Density, type DensityTables, type PresetScales, type Spacing } from './scales';
+import { DENSITIES, DENSITY_STEPS, SPACING_FIELDS, scaleProblems, steppedSpacing, type Density, type DensityTables, type PresetScales, type Spacing } from './scales';
 
 export type LaneName = 'text' | 'wide' | 'full';
 export const LANE_NAMES: readonly LaneName[] = ['text', 'wide', 'full'];
@@ -111,16 +111,36 @@ export function presetFor(key: string): Preset {
 
 export { DENSITIES, type Density };
 
-/** The tiers of a preset at a density (SPEC 3.1 and 3.5); normal by default. */
-export function tiersAt(preset: Preset, density: Density = 'normal'): Tier[] {
-  return preset.densities[density];
+/** A page's per-field spacing offsets (SPEC 2.1); absent fields are 0. */
+export type SpacingOffsets = Partial<Record<(typeof SPACING_FIELDS)[number], number>>;
+
+/** The total step of each spacing field: the density's step plus the field's offset (SPEC 3.5). */
+export function totalSteps(density: Density = 'normal', offsets: SpacingOffsets = {}): Spacing {
+  const at = (field: (typeof SPACING_FIELDS)[number]): number => DENSITY_STEPS[density] + (offsets[field] ?? 0);
+  return { margin: at('margin'), gutter: at('gutter'), rowGap: at('rowGap'), sectionGap: at('sectionGap') };
 }
 
-/** The tier whose width range contains w, at a density (SPEC 3.1); normal by default. */
-export function tierAt(preset: Preset, w: number, density: Density = 'normal'): Tier {
-  const tier = tiersAt(preset, density).find((t) => t.minWidth <= w && w <= t.maxWidth);
+/**
+ * The tiers of a preset at a density and spacing (SPEC 3.1 and 3.5); normal by default. Without offsets these
+ * are the tabulated density tiers; otherwise each moving field is stepped along the spacing scale from its normal
+ * value, -1 where that leaves the scale (the spacing.scale rule reports it).
+ */
+export function tiersAt(preset: Preset, density: Density = 'normal', offsets?: SpacingOffsets): Tier[] {
+  if (!offsets || SPACING_FIELDS.every((f) => (offsets[f] ?? 0) === 0)) return preset.densities[density];
+  const steps = totalSteps(density, offsets);
+  return preset.tiers.map((tier) => ({ ...tier, ...steppedSpacing(tier, preset.spacingScale, steps) }));
+}
+
+/** The tier containing w in a list of tiers (SPEC 3.1). */
+export function tierIn(tiers: readonly Tier[], w: number): Tier {
+  const tier = tiers.find((t) => t.minWidth <= w && w <= t.maxWidth);
   if (!tier) throw new DataError(`no tier contains width ${w}`);
   return tier;
+}
+
+/** The tier whose width range contains w, at a density and spacing (SPEC 3.1); normal by default. */
+export function tierAt(preset: Preset, w: number, density: Density = 'normal', offsets?: SpacingOffsets): Tier {
+  return tierIn(tiersAt(preset, density, offsets), w);
 }
 
 export const UNITS_PER_EM = fontJson.unitsPerEm;

@@ -106,7 +106,7 @@ function countRows(groups: readonly (readonly Instance[])[], from: number, to: n
 
 export function createSolver(input: unknown): Solver {
   let page = requireValidPage(input);
-  const preset = presetFor(page.heuristic, page.density);
+  const preset = presetFor(page.heuristic, page.density, page.spacing);
   const profile = profileFor(page.variant);
   let items = prepareBlocks(page.blocks);
   let solved: Solved | undefined;

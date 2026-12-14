@@ -64,6 +64,8 @@ export interface Page {
   heuristic: Heuristic;
   /** Spacing density (SPEC 2.1); absent means normal. */
   density?: Density;
+  /** Per-role spacing-scale steps on top of the density (SPEC 2.1); absent fields are 0. */
+  spacing?: Partial<Record<'margin' | 'gutter' | 'rowGap' | 'sectionGap', number>>;
   variant?: number;
   blocks: Block[];
 }

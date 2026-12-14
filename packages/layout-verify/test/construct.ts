@@ -39,7 +39,7 @@ function aloneRow(block: Block, tier: Tier, preset: Preset): Row {
 
 export function constructAlone(page: Page): Layout {
   const preset = presetFor(presetKey(page.heuristic));
-  const tiers = tiersAt(preset, page.density);
+  const tiers = tiersAt(preset, page.density, page.spacing);
   const frames = tiers.map((tier): FrameRange => ({
     from: tier.minWidth,
     to: tier.maxWidth,

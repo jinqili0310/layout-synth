@@ -51,6 +51,10 @@ export type Variant = number;
  * Spacing density (SPEC 3.5): margins, gutters and gaps one step down or up the spacing scale. Absent means normal.
  */
 export type Density = "tight" | "normal" | "roomy";
+/**
+ * Spacing-scale steps added to a role's density step (SPEC 3.5).
+ */
+export type SpacingStep = number;
 
 /**
  * Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids, label widths) are in SPEC.md section 2.4.
@@ -64,6 +68,7 @@ export interface LayoutPage {
   blocks: Block[];
   variant?: Variant;
   density?: Density;
+  spacing?: Spacing;
 }
 export interface GoldenHeuristic {
   kind: "golden";
@@ -310,6 +315,15 @@ export interface BannerBlock {
    * @maxItems 8
    */
   items: [Label, ...Label[]];
+}
+/**
+ * Per-role spacing steps (SPEC 2.1 and 3.5): each field moves its role that many members along the spacing scale, on top of the density. Absent fields are 0. The spacing rules of SPEC 3.5 are checked separately.
+ */
+export interface Spacing {
+  margin?: SpacingStep;
+  gutter?: SpacingStep;
+  rowGap?: SpacingStep;
+  sectionGap?: SpacingStep;
 }
 
 /**

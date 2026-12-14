@@ -3,6 +3,7 @@ import { DENSITIES, LIMITS, MAX_WIDTH, MIN_WIDTH, UNITS_PER_EM } from '../data';
 import { wordAdvance } from '../text';
 import type { Block, CompositeBlock, ImageBlock, Page, Violation } from '../types';
 import { isComposite } from './composite';
+import { spacingProblems } from './spacing';
 
 type Ratio = number[];
 
@@ -133,6 +134,7 @@ export function checkPageLimits(page: Page): Violation[] {
   if (variant !== undefined) out.push(limit(undefined, variant));
   const density = densityProblem(page);
   if (density !== undefined) out.push(limit(undefined, density));
+  else for (const problem of spacingProblems(page)) out.push(limit(undefined, problem));
   const seen = new Set<string>();
   for (const block of page.blocks) {
     if (seen.has(block.id)) out.push(limit(block.id, `duplicate block id ${block.id}`));

@@ -11,7 +11,8 @@
     "heuristic": { "$ref": "#/definitions/Heuristic" },
     "blocks": { "type": "array", "maxItems": 1000, "items": { "$ref": "#/definitions/Block" } },
     "variant": { "$ref": "#/definitions/Variant" },
-    "density": { "$ref": "#/definitions/Density" }
+    "density": { "$ref": "#/definitions/Density" },
+    "spacing": { "$ref": "#/definitions/Spacing" }
   },
   "definitions": {
     "Heuristic": {
@@ -47,6 +48,19 @@
     "Beside": { "description": "Hint (SPEC 2.6): prefer sharing a row with the previous block.", "type": "boolean" },
     "Span": { "description": "Hint (SPEC 2.6): preferred width in twelfths of the content width.", "type": "integer", "minimum": 1, "maximum": 12 },
     "Density": { "description": "Spacing density (SPEC 3.5): margins, gutters and gaps one step down or up the spacing scale. Absent means normal.", "enum": ["tight", "normal", "roomy"] },
+    "Spacing": {
+      "title": "Spacing",
+      "description": "Per-role spacing steps (SPEC 2.1 and 3.5): each field moves its role that many members along the spacing scale, on top of the density. Absent fields are 0. The spacing rules of SPEC 3.5 are checked separately.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "margin": { "$ref": "#/definitions/SpacingStep" },
+        "gutter": { "$ref": "#/definitions/SpacingStep" },
+        "rowGap": { "$ref": "#/definitions/SpacingStep" },
+        "sectionGap": { "$ref": "#/definitions/SpacingStep" }
+      }
+    },
+    "SpacingStep": { "description": "Spacing-scale steps added to a role's density step (SPEC 3.5).", "type": "integer", "minimum": -8, "maximum": 8 },
     "Variant": { "description": "Hint (SPEC 2.6): the solver's cost profile.", "type": "integer", "minimum": 0, "maximum": 3 },
     "Block": {
       "title": "Block",

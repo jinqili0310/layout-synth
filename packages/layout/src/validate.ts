@@ -1,9 +1,11 @@
 /** Input validation (SPEC 2): the schema's shape rules and the limits of section 2.4, with one issue per break. */
 import { DENSITIES, LIMITS, UNITS_PER_EM, pair } from './data';
 import { LayoutError, type PageIssue } from './errors';
+import { spacingProblems } from './spacing';
+import { SPACING_OFFSET_RANGE, SPACING_ROLES, type SpacingOffsets } from './steps';
 import { wordAdvance } from './text';
 import { COMPOSITE_RULES, compositeIssue } from './validate-composite';
-import type { Block, LayoutPage } from './types.generated';
+import type { Block, Density, Heuristic, LayoutPage } from './types.generated';
 
 type Record_ = Record<string, unknown>;
 
@@ -41,15 +43,42 @@ function heuristicIsValid(value: unknown): boolean {
   return value.kind === 'modular' && keys === 'kind,ratio' && typeof value.ratio === 'string' && RATIOS.has(value.ratio);
 }
 
+/** The shape of `spacing` (SPEC 2.1): an object of integer steps in range, keyed by spacing role. */
+function spacingShapeIssue(value: unknown): PageIssue | undefined {
+  const [lo, hi] = SPACING_OFFSET_RANGE;
+  const roles: readonly string[] = SPACING_ROLES;
+  if (!isRecord(value)) return issue('page.spacing', 'spacing must be an object');
+  const extra = Object.keys(value).filter((k) => !roles.includes(k));
+  if (extra.length > 0) return issue('page.spacing', `unknown spacing field ${extra.join(', ')}; the fields are ${SPACING_ROLES.join(', ')}`);
+  const bad = SPACING_ROLES.find((role) => value[role] !== undefined && !isInt(value[role], lo, hi));
+  return bad === undefined ? undefined : issue('page.spacing', `spacing.${bad} must be an integer in ${lo}..${hi}`);
+}
+
+/** The density and spacing rules of SPEC 2.1 and 3.5, once the heuristic is known to be valid. */
+function spacingIssues(input: Record_, heuristicOk: boolean): PageIssue[] {
+  if (input.density !== undefined && !(DENSITIES as readonly unknown[]).includes(input.density)) {
+    return [issue('page.density', `density must be one of ${DENSITIES.join(', ')}`)];
+  }
+  if (input.spacing === undefined) return [];
+  const shape = spacingShapeIssue(input.spacing);
+  if (shape || !heuristicOk) return shape ? [shape] : [];
+  // Safe: the checks above have established both types.
+  const heuristic = input.heuristic as Heuristic;
+  const density = input.density as Density | undefined;
+  const spacing = input.spacing as SpacingOffsets;
+  return spacingProblems(heuristic, density, spacing).map((p) => issue(p.rule, p.message));
+}
+
 function pageIssues(input: Record_): PageIssue[] {
   const out: PageIssue[] = [];
-  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant', 'density'].includes(k));
+  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant', 'density', 'spacing'].includes(k));
   if (extra.length > 0) out.push(issue('page.shape', `unknown page field ${extra.join(', ')}`));
   if (input.format !== 'layout-page/1') out.push(issue('page.format', 'format must be "layout-page/1"'));
-  if (!heuristicIsValid(input.heuristic)) out.push(issue('page.heuristic', 'heuristic must be {"kind":"golden"} or {"kind":"modular","ratio":<a supported ratio>}'));
+  const heuristicOk = heuristicIsValid(input.heuristic);
+  if (!heuristicOk) out.push(issue('page.heuristic', 'heuristic must be {"kind":"golden"} or {"kind":"modular","ratio":<a supported ratio>}'));
   const variants = LIMITS.hints.variants;
   if (input.variant !== undefined && !isInt(input.variant, 0, variants - 1)) out.push(issue('page.variant', `variant must be an integer in 0..${variants - 1}`));
-  if (input.density !== undefined && !(DENSITIES as readonly unknown[]).includes(input.density)) out.push(issue('page.density', `density must be one of ${DENSITIES.join(', ')}`));
+  out.push(...spacingIssues(input, heuristicOk));
   if (!Array.isArray(input.blocks)) out.push(issue('page.blocks', 'blocks must be an array'));
   else if (input.blocks.length > LIMITS.maxBlocks) out.push(issue('page.blocks', `at most ${LIMITS.maxBlocks} blocks are allowed, got ${input.blocks.length}`));
   return out;

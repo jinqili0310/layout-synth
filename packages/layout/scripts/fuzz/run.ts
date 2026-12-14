@@ -26,6 +26,8 @@ export interface PageResult {
   composites: number;
   heuristic: string;
   density: string;
+  /** The page's spacing offsets, e.g. "margin -1, rowGap 2"; empty without. */
+  spacing: string;
   instances: number;
   bytes: number;
   solveMs: number;
@@ -150,6 +152,7 @@ export function runPage(seed: number, index: number, maxBlocks: number): PageRes
   const result: PageResult = {
     index, blocks: page.blocks.length, headings: kindCount(page, 'heading'), images: kindCount(page, 'image'),
     composites: page.blocks.length - kindCount(page, 'heading') - kindCount(page, 'image') - kindCount(page, 'text'), heuristic, density: page.density ?? 'normal',
+    spacing: Object.entries(page.spacing ?? {}).map(([role, step]) => `${role} ${step}`).join(', '),
     instances: layout.rows.length, bytes: Buffer.byteLength(original), solveMs: solveTimes[0] ?? 0, verifyMs: verifyTimes[0] ?? 0,
     violations: { ...report.counts } as Record<string, number>, editMs: [],
     edits: { insert: 0, delete: 0, update: 0, move: 0, splice: 0 }, identityChecks: 0, identityFailures: [], fullSolveChecks: 0, fullSolveFailures: [],

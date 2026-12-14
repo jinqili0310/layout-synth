@@ -28,21 +28,27 @@ const TIER_RULES = new Map([
 export type Density = 'tight' | 'normal' | 'roomy';
 export const DENSITIES: readonly Density[] = ['tight', 'normal', 'roomy'];
 
-/** The densities presets.json tabulates, and how many spacing-scale steps each moves (SPEC 3.5). */
-const DENSITY_STEPS = { tight: -1, roomy: 1 } as const;
-type TabulatedDensity = keyof typeof DENSITY_STEPS;
+/** How many spacing-scale steps each density moves every spacing field (SPEC 3.5: o(d)). */
+export const DENSITY_STEPS: Readonly<Record<Density, number>> = { tight: -1, normal: 0, roomy: 1 };
+/** The densities presets.json tabulates. */
+type TabulatedDensity = 'tight' | 'roomy';
 const TABULATED: readonly TabulatedDensity[] = ['tight', 'roomy'];
 
 export const SPACING_FIELDS = ['margin', 'gutter', 'rowGap', 'sectionGap'] as const;
-type SpacingField = (typeof SPACING_FIELDS)[number];
+export type SpacingField = (typeof SPACING_FIELDS)[number];
 export type Spacing = Record<SpacingField, number>;
 
-/** The spacing fields a density moves, by column count: the 8-column margin and gutter are pinned (SPEC 3.5). */
+/** The spacing fields a step moves, by column count: the 8-column margin and gutter are pinned (SPEC 3.5). */
 const MOVING = new Map<number, readonly SpacingField[]>([
   [4, SPACING_FIELDS],
   [8, ['rowGap', 'sectionGap']],
   [12, SPACING_FIELDS],
 ]);
+
+/** Whether a step of `field` moves it in a tier of `columns` columns (SPEC 3.5). */
+export function moves(columns: number, field: SpacingField): boolean {
+  return (MOVING.get(columns) ?? []).includes(field);
+}
 
 const HEADING_LEVELS = 3;
 const TEXT_SIZE = 16;
@@ -129,15 +135,22 @@ function deriveTier(columns: number, spacing: number[], typeScale: number[], b: 
   };
 }
 
-/** One tier's spacing at a density: each moving field `step` members along the spacing scale (SPEC 3.5). */
-function densitySpacing(tier: TierScales, spacing: number[], step: number): Spacing {
-  const moving = MOVING.get(tier.columns) ?? [];
+/**
+ * One tier's spacing at per-field steps: each moving field `steps[field]` members along the spacing scale from
+ * its normal value (SPEC 3.5); -1 where that leaves the scale.
+ */
+export function steppedSpacing(tier: { columns: number } & Spacing, spacing: readonly number[], steps: Spacing): Spacing {
   const at = (field: SpacingField): number => {
-    if (!moving.includes(field)) return tier[field];
+    if (!moves(tier.columns, field)) return tier[field];
     const index = spacing.indexOf(tier[field]);
-    return index < 0 ? -1 : (spacing[index + step] ?? -1);
+    return index < 0 ? -1 : (spacing[index + steps[field]] ?? -1);
   };
   return { margin: at('margin'), gutter: at('gutter'), rowGap: at('rowGap'), sectionGap: at('sectionGap') };
+}
+
+/** The same step for every field: a density (SPEC 3.5). */
+function uniform(step: number): Spacing {
+  return { margin: step, gutter: step, rowGap: step, sectionGap: step };
 }
 
 /** The preset SPEC 3.5 derives for a key, given the column counts of its tiers; undefined for an unknown key. */
@@ -157,8 +170,8 @@ export function deriveScales(key: string, columns: readonly number[]): DerivedSc
     ratioPowers: [1, 2, 3, 4].map((k) => roundPower(r, 1000000, k)),
     tiers,
     densities: {
-      tight: tiers.map((t) => densitySpacing(t, spacing, DENSITY_STEPS.tight)),
-      roomy: tiers.map((t) => densitySpacing(t, spacing, DENSITY_STEPS.roomy)),
+      tight: tiers.map((t) => steppedSpacing(t, spacing, uniform(DENSITY_STEPS.tight))),
+      roomy: tiers.map((t) => steppedSpacing(t, spacing, uniform(DENSITY_STEPS.roomy))),
     },
   };
 }

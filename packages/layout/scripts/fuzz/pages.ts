@@ -5,10 +5,15 @@
  * images across the allowed aspect range and crop tolerances (including portrait images that only just crop
  * to square), optional min and max widths, both heuristics and every ratio, and pages from no headings to
  * many, rotated through every heuristic x density (page i: density i mod 3, heuristic floor(i / 3) mod 6, so
- * every 18 pages cover the product and the pages at the block limit see every heuristic). Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
+ * every 18 pages cover the product and the pages at the block limit see every heuristic). About a third of the
+ * pages also carry random legal per-role `spacing` offsets (SPEC 2.1), drawn from a stream of their own so the
+ * blocks of a page do not depend on it. Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
-import { DENSITIES, validatePage, wordAdvance, type Block, type Density, type Heuristic, type LayoutPage } from '../../src/index';
+import {
+  DENSITIES, SPACING_ROLES, spacingProblems, validatePage, wordAdvance,
+  type Block, type Density, type Heuristic, type LayoutPage, type SpacingOffsets,
+} from '../../src/index';
 import { randomComposite } from './composites';
 
 export type Random = () => number;
@@ -170,13 +175,39 @@ export function pageShape(next: Random, index: number, maxBlocks: number): PageS
   return { blocks, heuristic, density, variant, ...randomMix(next) };
 }
 
+/** Tries for a legal spacing before randomSpacing gives up and returns no offsets. */
+const SPACING_TRIES = 20;
+/** Share of fuzz pages that carry a `spacing`. */
+const SPACING_SHARE = 1 / 3;
+
+/** Random per-role offsets in -2..2 that break no spacing rule at the density (SPEC 3.5); zero offsets are left out. */
+export function randomSpacing(next: Random, heuristic: Heuristic, density: Density): SpacingOffsets {
+  for (let attempt = 0; attempt < SPACING_TRIES; attempt++) {
+    const spacing: SpacingOffsets = {};
+    for (const role of SPACING_ROLES) {
+      const step = int(next, -2, 2);
+      if (step !== 0) spacing[role] = step;
+    }
+    if (spacingProblems(heuristic, density, spacing).length === 0) return spacing;
+  }
+  return {};
+}
+
+/** The page's spacing, from a stream of its own: absent on about two pages in three, or when no offset is drawn. */
+function pageSpacing(seed: number, index: number, shape: PageShape): { spacing?: SpacingOffsets } {
+  const next = seededRandom(Math.imul(seed ^ 0x5bd1e995, 1_000_033) + index);
+  if (next() >= SPACING_SHARE) return {};
+  const spacing = randomSpacing(next, shape.heuristic, shape.density);
+  return Object.keys(spacing).length === 0 ? {} : { spacing };
+}
+
 export function fuzzPage(seed: number, index: number, maxBlocks: number = LIMITS.maxBlocks): LayoutPage {
   const next = seededRandom(Math.imul(seed, 1_000_003) + index);
   const shape = pageShape(next, index, maxBlocks);
   const blocks = Array.from({ length: shape.blocks }, (_, i) => randomBlock(next, `p${index}b${i}`, shape));
   const page: LayoutPage = {
     format: 'layout-page/1', heuristic: shape.heuristic, ...(shape.density === 'normal' ? {} : { density: shape.density }),
-    ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
+    ...pageSpacing(seed, index, shape), ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
   };
   const issues = validatePage(page);
   if (issues.length > 0) throw new Error(`fuzz page ${seed}/${index} is invalid: ${JSON.stringify(issues.slice(0, 3))}`);
