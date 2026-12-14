@@ -1,15 +1,17 @@
 /**
  * The page's gaps as small blocks (docs/editor/spacing.md). At rest nothing is drawn: each gap only has a
- * transparent hit zone. Hovering or selecting a gap lights it and every other gap of the same role (they move
- * together), with a label giving its size, its step on the spacing scale and how it relates to the other roles.
+ * transparent hit zone, clipped so it never covers a block. Resting the pointer on a gap (120 ms) fades in a quiet
+ * outline on that one gap, as a block's hover does; passing over the page lights nothing. Selecting (click) or
+ * dragging a gap lights every other gap of the same role (they move together), with a label giving its size, its
+ * step on the spacing scale and how it relates to the other roles.
  * While a gap is dragged its role is drawn at the step under the pointer (or the reason the step is refused), and
  * the solved page at that step is drawn faintly once the pointer rests. While a block moves, every gap is drawn
  * faintly, with no hit zones.
  */
 import type { Heuristic } from '@layout-synth/layout';
-import { useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { PAGE_PADDING } from '../export/types';
-import { columnGutters, pageGaps, resized, type GapRect } from '../model/gaps';
+import { columnGutters, hitRect, pageGaps, resized, type GapRect } from '../model/gaps';
 import type { Placement } from '../model/geometry';
 import { relationLabel, tierOf } from '../model/spacing';
 import { screenRect } from './SelectionChrome';
@@ -28,13 +30,27 @@ export interface GapLayerProps {
   range: { top: number; bottom: number } | undefined;
 }
 
-const MIN_HIT = 8;
+/** How long the pointer rests on a gap before its outline shows, so a pointer passing over the page lights nothing. */
+export const HOVER_INTENT_MS = 120;
 
-function hitStyle(gap: GapRect, scale: number): CSSProperties {
-  const r = screenRect(gap, scale, PAGE_PADDING);
-  if (gap.axis === 'y' && r.height < MIN_HIT) return { ...r, top: r.top - (MIN_HIT - r.height) / 2, height: MIN_HIT };
-  if (gap.axis === 'x' && r.width < MIN_HIT) return { ...r, left: r.left - (MIN_HIT - r.width) / 2, width: MIN_HIT };
-  return r;
+/** The gap under the pointer once it has rested there `HOVER_INTENT_MS`; `shown` is the last one, kept for the fade out. */
+function useGapHover(): { hovered: GapRect | undefined; shown: GapRect | undefined; enter: (g: GapRect) => void; leave: (g: GapRect) => void } {
+  const [hovered, setHovered] = useState<GapRect | undefined>();
+  const [shown, setShown] = useState<GapRect | undefined>();
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const enter = (g: GapRect) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      setHovered(g);
+      setShown(g);
+    }, HOVER_INTENT_MS);
+  };
+  const leave = (g: GapRect) => {
+    window.clearTimeout(timer.current);
+    setHovered((h) => (h?.key === g.key ? undefined : h));
+  };
+  return { hovered, shown, enter, leave };
 }
 
 /** The gap at the role's new value; a margin is the space to the content, which the page's maximum width can widen. */
@@ -67,11 +83,13 @@ function Chip({ gap, scale, cls, value }: { gap: GapRect; scale: number; cls: st
 
 export function GapLayer(props: GapLayerProps) {
   const { placement: p, scale, heuristic, drag, range } = props;
-  const [hovered, setHovered] = useState<GapRect | undefined>();
+  const hover = useGapHover();
   const gaps = pageGaps(p).filter((g) => inRange(g, range));
   const view = drag.view ?? drag.after?.view;
   const selected = props.selected && gaps.find((g) => g.key === props.selected?.key);
-  const focus = view?.gap ?? (props.moving ? undefined : hovered ?? selected);
+  const focus = view?.gap ?? (props.moving ? undefined : selected);
+  const hovered = !props.moving && !view && hover.hovered && gaps.some((g) => g.key === hover.hovered?.key);
+  const outline = hover.shown && (gaps.find((g) => g.key === hover.shown?.key) ?? hover.shown);
   const role = focus?.role;
   const lit = role ? gaps.filter((g) => g.role === role) : [];
   const allowed = view && view.option.reason === undefined ? view.option.value : undefined;
@@ -98,12 +116,13 @@ export function GapLayer(props: GapLayerProps) {
       )}
       {drag.view && <Label testId="gap-label" text={drag.view.option.reason ?? (tier ? relationLabel(heuristic, tier, drag.view.gap.role) : '')} blocked={drag.view.option.reason !== undefined} at={drag.view.pointer} />}
       {!drag.view && !settling && focus && tier && <Label testId="gap-label" text={relationLabel(heuristic, tier, focus.role)} at={label(focus)} />}
+      {outline && <i className="gap-hover" data-testid="gap-hover" data-shown={hovered ? '1' : '0'} data-key={outline.key} style={screenRect(outline, scale, PAGE_PADDING)} />}
       {!props.moving && gaps.map((g) => (
         <div
           key={g.key} className={g.key === selected?.key ? 'gap-hit selected' : 'gap-hit'} data-testid="gap-hit" data-role={g.role} data-key={g.key}
           title={`${relationLabel(heuristic, p.frame.tier, g.role)}. Drag to change; click to select.`}
-          style={hitStyle(g, scale)}
-          onPointerEnter={() => setHovered(g)} onPointerLeave={() => setHovered((h) => (h?.key === g.key ? undefined : h))}
+          style={screenRect(hitRect(g, p.boxes, scale), scale, PAGE_PADDING)}
+          onPointerEnter={() => hover.enter(g)} onPointerLeave={() => hover.leave(g)}
           onPointerDown={(e: PointerEvent<HTMLDivElement>) => drag.start(e, g)}
         />
       ))}

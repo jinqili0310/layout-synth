@@ -1,12 +1,14 @@
 /**
  * Every place a moved block may go, drawn faintly from the moment the move starts (docs/editor/grid.md, "Moving
- * blocks"): the column grid of each section, a thin line for each place between blocks (a heavier one where a
+ * blocks"): the column grid of each section (only in the space between blocks, never over one), a thin line for each place between blocks (a heavier one where a
  * section starts), and a dashed outline of the columns the block would take beside a block, with its label. The
  * target under the pointer is highlighted. The list comes from model/dropJudge.ts `legalTargets`, the same rules
  * that judge the drop, so a target shown always drops and every allowed drop is shown.
  */
 import type { WidthFrame } from '@layout-synth/layout';
 import type { LegalTarget, SectionArea } from '../model/dropJudge';
+import { freeParts } from '../model/gaps';
+import type { PlacedBox } from '../model/geometry';
 
 export interface TargetMapProps {
   frame: WidthFrame;
@@ -15,6 +17,8 @@ export interface TargetMapProps {
   pad: number;
   targets: readonly LegalTarget[];
   sections: readonly SectionArea[];
+  /** The page's boxes: the column grid is drawn only in the space between them, never over a block. */
+  boxes: readonly PlacedBox[];
   active: string | undefined;
   /** Only targets between these content y are drawn (undefined: all), so long pages stay fast. */
   range?: { top: number; bottom: number };
@@ -28,17 +32,21 @@ function inRange(t: LegalTarget, range: TargetMapProps['range']): boolean {
   return y1 >= range.top && y0 <= range.bottom;
 }
 
-function SectionGrid({ frame, scale, pad, area }: Pick<TargetMapProps, 'frame' | 'scale' | 'pad'> & { area: SectionArea }) {
+function SectionGrid({ frame, scale, pad, area, boxes }: Pick<TargetMapProps, 'frame' | 'scale' | 'pad' | 'boxes'> & { area: SectionArea }) {
   const { first, last } = frame.tier.lanes.full;
+  const reach = SECTION_REACH / scale;
+  const y0 = area.top - reach;
   const cols = [];
   for (let c = first; c <= last; c++) {
     const x = frame.left[c] ?? 0;
-    cols.push({ x, w: (frame.right[c] ?? x) - x });
+    const strip = { x, y: y0, width: (frame.right[c] ?? x) - x, height: area.bottom - area.top + 2 * reach };
+    cols.push(...freeParts(strip, 'y', boxes));
   }
-  const top = (area.top + pad) * scale - SECTION_REACH;
   return (
-    <div className="cue-band" data-testid="cue-band" data-key={area.key} style={{ top, height: (area.bottom - area.top) * scale + 2 * SECTION_REACH }}>
-      {cols.map((c) => <i key={c.x} className="band-col" style={{ left: c.x * scale, width: c.w * scale }} />)}
+    <div className="cue-band" data-testid="cue-band" data-key={area.key} style={{ top: (y0 + pad) * scale, height: (area.bottom - area.top + 2 * reach) * scale }}>
+      {cols.map((c) => (
+        <i key={`${c.x}:${c.y}`} className="band-col" data-testid="band-col" style={{ left: c.x * scale, width: c.width * scale, top: (c.y - y0) * scale, height: c.height * scale }} />
+      ))}
     </div>
   );
 }
@@ -75,7 +83,7 @@ export function TargetMap(props: TargetMapProps) {
   const shown = props.targets.filter((t) => inRange(t, props.range));
   return (
     <div className="target-map" data-testid="target-map" data-total={props.targets.length} data-shown={shown.length} aria-hidden="true">
-      {props.sections.map((area) => <SectionGrid key={area.key} frame={props.frame} scale={scale} pad={pad} area={area} />)}
+      {props.sections.map((area) => <SectionGrid key={area.key} frame={props.frame} scale={scale} pad={pad} area={area} boxes={props.boxes} />)}
       {shown.map((t) => <Target key={t.key} t={t} scale={scale} pad={pad} active={t.key === active} />)}
     </div>
   );

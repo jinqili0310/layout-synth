@@ -5,8 +5,8 @@
  *
  * What it checks, on the sample page (golden proportion, 1315 px):
  *   1. At rest no gap is drawn: no chip and no label.
- *   2. Hovering a row gap lights every row gap (they move together) and labels it with its size, its step on the
- *      spacing scale and how it relates to the other roles.
+ *   2. Resting on a row gap outlines that one gap, with no label. Selecting it (click) lights every row gap (they move
+ *      together) and labels it with its size, its step on the spacing scale and how it relates to the other roles.
  *   3. Dragging a row gap goes through steps of the spacing scale only; once the pointer rests the solved page is
  *      previewed, and dropping there gives exactly the previewed boxes, with 0 violations. Undo gives the identical
  *      layout, and no chip is left after the drop.
@@ -89,6 +89,11 @@ async function stepRest(page) {
 async function stepHover(page) {
   const gap = await gapAt(page, '[data-role=rowGap]');
   await page.mouse.move(gap.center.x, gap.center.y);
+  await page.locator('[data-testid=gap-hover][data-shown="1"]').waitFor({ timeout: 2_000 });
+  const chips = await count(page, 'gap-chip');
+  expect(chips === 0 && (await count(page, 'gap-label')) === 0, `resting on a gap drew ${chips} relatives or a label`);
+  await shot(page, 'hover-one.png');
+  await gap.hit.click();
   await focusChip(page).waitFor({ timeout: 2_000 });
   const rows = await page.locator('[data-testid=gap-hit][data-role=rowGap]').count();
   const lit = await page.locator('[data-testid=gap-chip][data-role=rowGap]').count();
@@ -96,9 +101,11 @@ async function stepHover(page) {
   expect(await page.locator('[data-testid=gap-chip]:not([data-role=rowGap])').count() === 0, 'another role is lit');
   const text = await label(page).innerText();
   expect(/^Row gap 24 px · step 3 · .*section gap/.test(text), `label: ${text}`);
-  await shot(page, 'hover-relations.png');
+  await shot(page, 'select-relations.png');
+  await page.keyboard.press('Escape');
   await rest(page);
-  return `${lit} row gaps lit; "${text}"`;
+  expect(await count(page, 'gap-chip') === 0, 'relatives are left after Escape');
+  return `resting: one outline, no label; selected: ${lit} row gaps lit, "${text}"`;
 }
 
 async function stepDrag(page) {
@@ -106,7 +113,7 @@ async function stepDrag(page) {
   const { seen } = await dragRowGap(page, 10);
   const values = [...new Set(seen)];
   expect(values.every((v) => GOLDEN.includes(v)), `off-scale sizes ${values.join(', ')}`);
-  expect(values.includes(24) && values.includes(32), `steps seen: ${values.join(', ')}`);
+  expect(values.includes(32) && values.every((v) => v === 24 || v === 32), `steps seen from 24 px: ${values.join(', ')}`);
   expect(await label(page).getAttribute('data-verdict') === 'ok', 'the step is refused');
   await page.getByTestId('gap-preview').waitFor({ timeout: 5_000 });
   const preview = await page.getByTestId('preview-box').evaluateAll((els) => els.map((el) => `${el.dataset.id} ${el.dataset.x} ${el.dataset.y} ${el.dataset.w} ${el.dataset.h}`).sort().join('\n'));
@@ -206,7 +213,7 @@ async function main() {
     await laidOut(page, 13);
     await page.getByTestId('tab-style').click();
     await step('nothing drawn at rest', () => stepRest(page));
-    await step('hovering a gap lights its relatives', () => stepHover(page));
+    await step('resting on a gap outlines it alone; selecting lights its relatives', () => stepHover(page));
     await step('a drag steps through the scale and drops as previewed', () => stepDrag(page));
     await step('a refused step names its reason and changes nothing', () => stepBlocked(page));
     await step('select, Alt+arrows, ladder and Custom', () => stepSelectAndKeys(page));

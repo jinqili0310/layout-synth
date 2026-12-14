@@ -97,7 +97,7 @@ describe('pageGaps', () => {
   const blocks = new Map<string, Block>(page.blocks.map((b) => [b.id, b]));
   const placement = placeLayout(solve(page), blocks, page, 1440);
 
-  it('cover both margins, the gap above every row after the first, and the gutter between boxes side by side', () => {
+  it('cover both margins, the gap above every row after the first, the gutter between boxes side by side, and the free parts of the column gutters', () => {
     const gaps = pageGaps(placement);
     const { tier } = placement.frame;
     expect(gaps.filter((g) => g.role === 'margin')).toHaveLength(2);
@@ -106,8 +106,13 @@ describe('pageGaps', () => {
     const beside = gaps.filter((g) => g.role === 'gutter');
     const sideBySide = placement.bands.filter((band) => placement.boxes.filter((b) => b.y === band.y).length > 1).length;
     expect(beside.length).toBeGreaterThanOrEqual(sideBySide);
-    expect(columnGutters(placement)).toHaveLength(tier.columns - 1);
-    for (const g of columnGutters(placement)) expect(g.width).toBe(tier.gutter);
+    const columns = columnGutters(placement);
+    const edges = new Set(placement.frame.right.slice(0, -1));
+    expect(new Set(columns.map((g) => g.x)).size).toBeGreaterThan(0);
+    for (const g of columns) {
+      expect(g.width).toBe(tier.gutter);
+      expect(edges.has(g.x)).toBe(true);
+    }
   });
 
   it('resize from the start edge (the right margin from its outer edge)', () => {

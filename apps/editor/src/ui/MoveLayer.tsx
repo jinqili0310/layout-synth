@@ -81,7 +81,7 @@ export function MoveLayer(props: MoveLayerProps) {
       )}
       {view?.targets && (
         <TargetMap
-          frame={placement.frame} scale={scale} pad={PAGE_PADDING} targets={view.targets} sections={view.sections ?? []} range={props.range}
+          frame={placement.frame} scale={scale} pad={PAGE_PADDING} targets={view.targets} sections={view.sections ?? []} boxes={placement.boxes} range={props.range}
           active={view.verdict.kind === 'drop' ? view.verdict.key : undefined}
         />
       )}

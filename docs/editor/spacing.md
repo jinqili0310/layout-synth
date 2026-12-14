@@ -48,12 +48,22 @@ drawn at rest.
 
 ## UI
 
-- **Hit zones.** Each gap has a transparent hit zone (at least 8 px) over the page:
-  - the margins, full height;
-  - the gutter between boxes side by side;
-  - the band above each row.
-  Nothing is drawn at rest, and the page looks as it will in Preview and Download.
-- **Hover or select.** Hovering or selecting a gap lights it and every other gap of the same role, because they
+- **Gaps are empty space** (`model/gaps.ts`). Every gap rectangle is clipped around the boxes (`freeParts`):
+  - the margins, down the page, split around any box that reaches into them;
+  - the gutter between two boxes side by side, paired by geometry (the nearest box to the right that shares
+    rows with it, nothing in between), over the rows both share;
+  - the band above each row;
+  - the column gutters and the column grid drawn during a block move, also split around every box.
+  Section backgrounds are not boxes: a margin beside a coloured section is still the margin.
+- **Hit zones.** Each gap has a transparent hit zone. It is the gap itself, grown towards 8 screen px only into
+  free space (`hitRect`), so it never covers a block; a thin gap between two blocks stays a thin target. Selection
+  chrome and resize handles are drawn above the hit zones, so they win too. Nothing is drawn at rest, and the page
+  looks as it will in Preview and Download.
+- **Hover.** Like a block's hover: once the pointer has rested on a gap for 120 ms, a quiet outline fades in
+  (100 ms) on that one gap, with the resize cursor and its size in the tooltip. No relatives, no column gutters, no
+  label. Passing the pointer over the page lights nothing. With `prefers-reduced-motion` there is no fade, but the
+  delay stays.
+- **Select.** Selecting (click) or dragging a gap lights it and every other gap of the same role, because they
   move together. For a gutter, the column gutters of the frame light up too. A label gives the real derived
   relations, e.g. "Row gap 24 px · step 3 · ≈ 0.4× margin · ¾ gutter · ≈ 0.4× section gap". The step counts from
   1 at the smallest member of the scale.
@@ -101,10 +111,20 @@ This is not built; it is a proposal only.
   validation.
 - **e2e** (`e2e/builder-06-spacing.cjs`, part of `yarn editor:e2e`):
   - nothing is drawn at rest;
-  - hover lights every gap of the role;
+  - resting on a gap outlines that one gap with no label; selecting it lights every gap of the role, with the
+    label;
   - a drag shows only scale values, and the drop equals the preview with 0 violations;
   - undo gives the identical layout;
   - a refused step names its reason and changes nothing, and so does a pinned margin at 800 px;
   - Escape cancels;
   - select, Alt+↑/↓ and the ladder buttons work, and Custom is shown.
   Screenshots go to `docs/layout/e2e-screenshots/builder-06-spacing/`.
+- **e2e** (`e2e/builder-06-gaps.cjs`, part of `yarn editor:e2e`):
+  - a pointer sweep over the page (30 px steps every 16 ms) never draws more than one gap outline and never a
+    label;
+  - on the website sample at 390, 820 and 1440 px, fitted and zoomed out, no hit zone covers a block at rest, and
+    while a block moves no gap chip and no column strip covers one.
+  Screenshots go to `docs/layout/e2e-screenshots/builder-06-gaps/`.
+- **Gap invariant** (`apps/editor/test/gaps.test.ts`): over 40 fuzzed pages (every proportion, density and random
+  role offsets) at nine widths, no gap, column gutter or hit zone (at three zoom levels) covers a box, and every
+  gap lies on the page.

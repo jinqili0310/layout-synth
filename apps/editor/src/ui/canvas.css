@@ -116,7 +116,7 @@ body.moving-block.move-blocked, body.moving-block.move-blocked * { cursor: not-a
 /* Every legal target of a move (TargetMap.tsx), faint until the pointer is on one; the reflow preview. */
 .target-map { position: absolute; inset: 0; pointer-events: none; }
 .cue-band { position: absolute; left: 0; right: 0; }
-.band-col { position: absolute; top: 0; bottom: 0; background: rgba(37, 99, 235, 0.035); }
+.band-col { position: absolute; background: rgba(37, 99, 235, 0.035); }
 .drop-slot { position: absolute; height: 0; margin-top: -1px; border-top: 2px solid rgba(37, 99, 235, 0.25); border-radius: 1px; }
 .drop-slot.section { border-top-style: dashed; border-top-color: rgba(37, 99, 235, 0.45); }
 .drop-slot.active { border-top: 3px solid var(--blue); margin-top: -2px; }
@@ -148,6 +148,14 @@ body.moving-block.move-blocked, body.moving-block.move-blocked * { cursor: not-a
   font: 500 11px/1.4 Inter, system-ui, sans-serif; color: #fff; background: rgb(190, 24, 93); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 .gap-label.blocked { background: #3f3f46; }
+/* Hover is one quiet outline on the one gap, like a block's hover, faded in after the pointer rests (GapLayer.tsx). */
+.gap-hover { position: absolute; box-sizing: border-box; border-radius: 2px; border: 1px solid rgba(236, 72, 153, 0.5); background: rgba(236, 72, 153, 0.08); opacity: 0; transition: opacity 100ms ease-out; }
+.gap-hover[data-shown="1"] { opacity: 1; }
+.gap-chip.related, .gap-chip.column { animation: cue-in 100ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .gap-hover, .gap-chip { transition: none; }
+  .gap-chip.related, .gap-chip.column { animation: none; }
+}
 .gap-layer.settling .gap-chip { animation: cue-fade 260ms ease-out forwards; }
 body.dragging-gap, body.dragging-gap * { user-select: none !important; }
 body.dragging-gap.move-blocked, body.dragging-gap.move-blocked * { cursor: not-allowed !important; }
