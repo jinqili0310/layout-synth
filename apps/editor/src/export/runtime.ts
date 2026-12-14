@@ -70,7 +70,7 @@ function bandNodes(data: ExportedPage, boxes: readonly PlacedBox[], keys: Readon
 
 function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>): void {
   const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(document.documentElement.clientWidth)));
-  const placement = placeLayout(data.layout, blocks, data.heuristic, w);
+  const placement = placeLayout(data.layout, blocks, data, w);
   const keys = new Map(Object.entries(data.sections ?? {}));
   const content = el('div', 'lp-content', { top: PAGE_PADDING });
   for (const box of placement.boxes) {

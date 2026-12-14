@@ -11,6 +11,7 @@ import type { SectionTone } from '../model/doc';
 import type { Placeholder } from '../model/page';
 import type { Band } from '../model/sections';
 import { PAGE_PADDING } from '../export/types';
+import { GridLines, GridUnderlay } from './GridOverlay';
 import { PageBoxes } from './PageBoxes';
 import { InsertLine, screenRect } from './SelectionChrome';
 import { useCanvasDrop, type DropActions } from './useCanvasDrop';
@@ -33,13 +34,15 @@ export interface CanvasProps {
   /** Draw every box, not just those near the view (the parity check uses this). */
   drawAll: boolean;
   outlines: boolean;
+  /** Draw the grid overlay (editing only; Preview and Download never draw it). */
+  grid: boolean;
   foldHeight: number | undefined;
   /** Scroll this block into view whenever `n` changes. */
   reveal: { id: string; n: number } | undefined;
   empty: ReactNode;
   pageLayer: ReactNode;
   screenLayer: ReactNode;
-  drop: Pick<DropActions, 'slotOf' | 'move' | 'add'>;
+  drop: Omit<DropActions, 'boxes' | 'toPage'>;
   onSelect(id: string): void;
   onEdit(id: string): void;
   onBackground(): void;
@@ -92,12 +95,9 @@ export function Canvas(props: CanvasProps) {
   const w = placement?.w ?? 0;
   const pageHeight = Math.max((placement?.height ?? 0) + 2 * PAGE_PADDING, placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
   const boxes = useMemo(() => placement?.boxes ?? [], [placement]);
-  const visible = useMemo(() => {
-    if (drawAll) return boxes;
-    const top = (view.top - GUTTER) / scale - PAGE_PADDING - OVERSCAN;
-    const bottom = (view.top - GUTTER + view.height) / scale - PAGE_PADDING + OVERSCAN;
-    return boxesInView(boxes, top, bottom);
-  }, [boxes, drawAll, view.top, view.height, scale]);
+  const top = drawAll ? -Infinity : (view.top - GUTTER) / scale - PAGE_PADDING - OVERSCAN;
+  const bottom = drawAll ? Infinity : (view.top - GUTTER + view.height) / scale - PAGE_PADDING + OVERSCAN;
+  const visible = useMemo(() => (drawAll ? boxes : boxesInView(boxes, top, bottom)), [boxes, drawAll, top, bottom]);
   useReveal(ref, boxes, scale, props.reveal);
   const toPage = useCallback((clientX: number, clientY: number) => {
     const rect = stage.current?.getBoundingClientRect();
@@ -123,15 +123,25 @@ export function Canvas(props: CanvasProps) {
             {props.bands.map((band) => (
               <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
             ))}
+            {props.grid && <GridUnderlay placement={placement} pageHeight={pageHeight} scale={scale} top={top} bottom={bottom} />}
             <div className="lp-content" style={{ top: PAGE_PADDING }}>
               <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} tones={props.tones} onSelect={props.onSelect} onEdit={props.onEdit} />
               {props.pageLayer}
             </div>
+            {props.grid && <GridLines placement={placement} pageHeight={pageHeight} scale={scale} top={top} bottom={bottom} />}
             {boxes.length === 0 && props.empty}
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
           {props.screenLayer}
-          {dropBox && drop.target && <InsertLine rect={screenRect(dropBox, scale, PAGE_PADDING)} where={drop.target.where} testId="drop-line" />}
+          {dropBox && drop.target && !drop.target.split && <InsertLine rect={screenRect(dropBox, scale, PAGE_PADDING)} where={drop.target.where} testId="drop-line" />}
+          {dropBox && drop.target?.split && (
+            <div
+              className={drop.target.split.kind === 'guide' ? 'drop-snap guide' : 'drop-snap'} data-testid="drop-snap" data-snap-x={drop.target.split.x} data-side={drop.target.side}
+              style={{ left: drop.target.split.x * scale, top: (dropBox.y + PAGE_PADDING) * scale - 8, height: dropBox.height * scale + 16 }}
+            >
+              <span>{`Beside: ${drop.target.split.label}`}</span>
+            </div>
+          )}
         </div>
       )}
     </div>

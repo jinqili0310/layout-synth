@@ -22,7 +22,7 @@ export function useCanvasView(view: View, live: LiveLayout): CanvasView {
   const solved = live.state.page;
   const layout = live.state.layout;
   const blocks = useMemo(() => new Map<string, Block>((solved?.blocks ?? []).map((b) => [b.id, b])), [solved]);
-  const placement = useMemo(() => (layout && solved ? placeLayout(layout, blocks, solved.heuristic, view.width) : undefined), [layout, solved, blocks, view.width]);
+  const placement = useMemo(() => (layout && solved ? placeLayout(layout, blocks, solved, view.width) : undefined), [layout, solved, blocks, view.width]);
   const byId = useMemo(() => new Map((placement?.boxes ?? []).map((b) => [b.id, b])), [placement]);
   const points = useMemo(() => (layout ? breakpointsOf(layout) : undefined), [layout]);
   const { setPanelWidth } = view;

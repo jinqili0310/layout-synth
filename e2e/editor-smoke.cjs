@@ -191,7 +191,7 @@ async function main() {
       const narrow = await page.getByTestId('page').getAttribute('data-width');
       expect(Number(narrow) < 500, `width ${narrow}`);
       await panelTab(page, 'style');
-      await page.getByTestId('heuristic').selectOption({ index: 3 });
+      await page.getByTestId('proportion-perfect-fourth').click();
       await laidOut(4);
       const box = await page.locator('.lp-box').first().boundingBox();
       expect(wide && box && box.width !== wide.width, 'boxes did not change');

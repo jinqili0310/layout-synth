@@ -4,10 +4,11 @@
  * (with words up to the width limit),
  * images across the allowed aspect range and crop tolerances (including portrait images that only just crop
  * to square), optional min and max widths, both heuristics and every ratio, and pages from no headings to
- * many. Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
+ * many, rotated through every heuristic x density (page i: density i mod 3, heuristic floor(i / 3) mod 6, so
+ * every 18 pages cover the product and the pages at the block limit see every heuristic). Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
-import { validatePage, wordAdvance, type Block, type Heuristic, type LayoutPage } from '../../src/index';
+import { DENSITIES, validatePage, wordAdvance, type Block, type Density, type Heuristic, type LayoutPage } from '../../src/index';
 import { randomComposite } from './composites';
 
 export type Random = () => number;
@@ -122,6 +123,7 @@ export interface BlockMix {
 export interface PageShape extends BlockMix {
   blocks: number;
   heuristic: Heuristic;
+  density: Density;
   variant: number | undefined;
 }
 
@@ -162,14 +164,20 @@ export function pageShape(next: Random, index: number, maxBlocks: number): PageS
   const blocks = index % 4 === 0 ? (index % 8 === 0 ? maxBlocks : int(next, Math.max(0, maxBlocks - 50), maxBlocks)) : int(next, 0, maxBlocks);
   const roll = pick(next, [-1, -1, ...Array.from({ length: LIMITS.hints.variants }, (_, v) => v)]);
   const variant = roll < 0 ? undefined : roll;
-  return { blocks, heuristic: pick(next, HEURISTICS), variant, ...randomMix(next) };
+  pick(next, HEURISTICS);
+  const heuristic = HEURISTICS[Math.floor(index / DENSITIES.length) % HEURISTICS.length] ?? { kind: 'golden' };
+  const density = DENSITIES[index % DENSITIES.length] ?? 'normal';
+  return { blocks, heuristic, density, variant, ...randomMix(next) };
 }
 
 export function fuzzPage(seed: number, index: number, maxBlocks: number = LIMITS.maxBlocks): LayoutPage {
   const next = seededRandom(Math.imul(seed, 1_000_003) + index);
   const shape = pageShape(next, index, maxBlocks);
   const blocks = Array.from({ length: shape.blocks }, (_, i) => randomBlock(next, `p${index}b${i}`, shape));
-  const page: LayoutPage = { format: 'layout-page/1', heuristic: shape.heuristic, ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks };
+  const page: LayoutPage = {
+    format: 'layout-page/1', heuristic: shape.heuristic, ...(shape.density === 'normal' ? {} : { density: shape.density }),
+    ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
+  };
   const issues = validatePage(page);
   if (issues.length > 0) throw new Error(`fuzz page ${seed}/${index} is invalid: ${JSON.stringify(issues.slice(0, 3))}`);
   return page;

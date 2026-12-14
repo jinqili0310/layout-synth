@@ -8,7 +8,7 @@ import { blockOfKind } from '../model/convertBuild';
 import { isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import { insertBlocks, moveBlock, removeBlock, replaceBlock, type EditOutcome } from '../model/edits';
 import type { StepId } from '../model/firstSteps';
-import { setBeside } from '../model/hints';
+import { placeBeside, setBeside, type BesideDrop } from '../model/hints';
 import { insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
 
@@ -26,6 +26,9 @@ export interface BlockEdits {
   moveToSlot(id: string, slot: number): void;
   duplicate(id: string): void;
   add(kind: AddKind, slot?: number): void;
+  /** Drops a block (moved, or new from the palette) beside another, with the span hints of the snapped split. */
+  moveBeside(id: string, drop: BesideDrop): void;
+  addBeside(kind: AddKind, drop: BesideDrop): void;
   insertAfter(id: string, kind: AddKind): void;
 }
 
@@ -163,6 +166,26 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       if (beside) onStep('beside');
       insert((d) => slot ?? insertionIndex(d, insertion, selectedId), block);
     },
+    moveBeside: (id, drop) => {
+      onStep('move');
+      onStep('beside');
+      change((d) => {
+        const block = d.blocks.find((b) => b.id === id);
+        return block ? placeBeside(d, block, drop) : d;
+      });
+    },
+    addBeside: (kind, drop) => {
+      const block = newBlock(kind);
+      const room = insertBlocks(doc, doc.blocks.length, [block]);
+      if (!room.ok) {
+        setNotice(room.message);
+        return;
+      }
+      onStep('add');
+      onStep('beside');
+      change((d) => placeBeside(d, block, drop));
+      select(block.id);
+    },
     insertAfter: (id, kind) => insert((d) => indexOf(d, id) + 1, newBlock(kind)),
-  }), [change, doc, insert, insertion, onStep, remove, select, selectedId]);
+  }), [change, doc, insert, insertion, onStep, remove, select, selectedId, setNotice]);
 }

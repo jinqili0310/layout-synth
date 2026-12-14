@@ -6,6 +6,9 @@
  *
  *   node e2e/design-proof.cjs      (EDITOR_URL=… to use a running editor)
  *
+ * Density shots repeat the sample page at tight and roomy spacing for every heuristic: margins, gutters, row gaps and
+ * section gaps must measure as the density's values (SPEC 3.5).
+ *
  * Relationship shots (design-proof/relations.cjs) add, per heuristic, how each box relates to its siblings, its
  * row, section and page, its parts, the rows around it and the type hierarchy.
  *
@@ -15,7 +18,7 @@ const { chromium } = require('playwright');
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { startEditor, stepper, expect, openTab } = require('./editor-server.cjs');
-const { designAt, presetDifferences, PRESET_KEYS } = require('./design-proof/model.cjs');
+const { designAt, presetDifferences, PRESET_KEYS, DENSITIES } = require('./design-proof/model.cjs');
 const { setWidth, openPage, useHeuristic, setPanels, measureAndDraw, extent } = require('./design-proof/browser.cjs');
 const { recordSweep, recordInsertDelete } = require('./design-proof/record.cjs');
 const { relationShots } = require('./design-proof/relations.cjs');
@@ -31,6 +34,7 @@ const LABELS = {
   golden: 'Golden ratio φ', 'minor-third': 'Modular scale, minor third 6:5', 'major-third': 'Modular scale, major third 5:4',
   'perfect-fourth': 'Modular scale, perfect fourth 4:3', 'augmented-fourth': 'Modular scale, augmented fourth √2', 'perfect-fifth': 'Modular scale, perfect fifth 3:2',
 };
+const DENSITY_WIDTHS = [390, 820, 1315];
 const SIDE = 380;
 const VIEW_WIDTH = Math.max(...WIDTHS) + 64 + 2 * (SIDE + 60);
 
@@ -48,13 +52,13 @@ async function shot(page, design, info, file) {
   return m;
 }
 
-async function heuristicShots(page, spec, key, info, findings) {
+async function heuristicShots(page, spec, key, info, findings, density = 'normal') {
   await setPanels(page, false);
   for (const w of spec.widths) {
     await setWidth(page, w);
-    const file = `${spec.name}-${key}-${w}.png`;
-    const m = await shot(page, designAt(key, w), info, file);
-    findings.push({ file, page: spec.name, heuristic: key, width: w, verifier: info.verifier, blocks: `${m.boxes.length}/${m.blocks}`, passed: m.passed, failed: m.failed });
+    const file = `${spec.name}-${key}${density === 'normal' ? '' : `-${density}`}-${w}.png`;
+    const m = await shot(page, designAt(key, w, density), info, file);
+    findings.push({ file, page: spec.name, heuristic: key, density, width: w, verifier: info.verifier, blocks: `${m.boxes.length}/${m.blocks}`, passed: m.passed, failed: m.failed });
   }
   await setPanels(page, true);
 }
@@ -73,6 +77,35 @@ async function screenshots(browser, url, findings) {
   } finally {
     await context.close();
   }
+}
+
+/** The sample page at tight and roomy spacing, every heuristic; normal is the main set. */
+async function densityShots(browser, url, findings) {
+  const { context, page, errors } = await openTab(browser, `${url}/?all=1`, { width: VIEW_WIDTH, height: 1000 });
+  const spec = { ...PAGES[0], widths: DENSITY_WIDTHS };
+  try {
+    await openPage(page, spec.testId, spec.blocks);
+    for (const density of DENSITIES.filter((d) => d !== 'normal')) {
+      for (const key of PRESET_KEYS) {
+        const verifier = await useHeuristic(page, key, spec.blocks, density);
+        await heuristicShots(page, spec, key, { heuristic: `${LABELS[key]}, ${density} spacing`, verifier, presets: 'equal' }, findings, density);
+      }
+    }
+    expect(errors.length === 0, errors.join('\n'));
+  } finally {
+    await context.close();
+  }
+}
+
+/** Measured spacing of the density shots: each gutter and gap differs from normal where SPEC 3.5 moves it. */
+function densityMoves(findings) {
+  const shots = findings.filter((f) => f.density !== 'normal');
+  const moved = shots.filter((f) => {
+    const t = designAt(f.heuristic, f.width, f.density).tier;
+    const n = designAt(f.heuristic, f.width).tier;
+    return t.rowGap !== n.rowGap && t.sectionGap !== n.sectionGap && (t.columns === 8 || (t.gutter !== n.gutter && t.margin !== n.margin));
+  });
+  return { shots: shots.length, moved: moved.length };
 }
 
 function summary(findings) {
@@ -104,6 +137,16 @@ async function main() {
       expect(bad.length === 0, bad.map((f) => `${f.file}: ${f.verifier}; ${f.failed.slice(0, 3).join('; ')}`).join('\n'));
       return `${findings.length} screenshots, ${checks} measured checks, 0 failed, verifier 0 violations for all`;
     });
+    await step('every heuristic at tight and roomy spacing: margins, gutters and gaps measure as the density values', async () => {
+      const before = findings.length;
+      await densityShots(browser, editor.url, findings);
+      const shots = findings.slice(before);
+      const { bad, checks } = summary(shots);
+      expect(bad.length === 0, bad.map((f) => `${f.file}: ${f.verifier}; ${f.failed.slice(0, 3).join('; ')}`).join('\n'));
+      const moves = densityMoves(shots);
+      expect(moves.moved === moves.shots, `${moves.shots - moves.moved} density shots whose spacing equals normal`);
+      return `${shots.length} screenshots (${PRESET_KEYS.length} heuristics × tight, roomy × ${DENSITY_WIDTHS.join(', ')} px), ${checks} measured checks, 0 failed, spacing moved in all`;
+    });
     await step('relationships at 1315 px: every governed relationship holds; the rest are grey with a reason', async () => {
       extra.relations = await relationShots(browser, editor.url, OUT, LABELS);
       const fails = extra.relations.filter((r) => r.ruleFails.length > 0);
@@ -112,7 +155,7 @@ async function main() {
       const sum = (k) => overviews.reduce((s, r) => s + r[k], 0);
       return `${extra.relations.length} shots, ${sum('rules')} governed relationships hold, ${sum('greys')} not governed (grey)`;
     });
-    await step('negative proof: margins, row edges, type ladder and box relationships turn red when perturbed', async () => {
+    await step('negative proof: margins, row edges, type ladder, box relationships and spacing density turn red when perturbed', async () => {
       extra.selfTest = await selfTest(browser, editor.url);
       const red = extra.selfTest.filter((c) => !c.want);
       const margin = extra.selfTest.filter((c) => c.guard);

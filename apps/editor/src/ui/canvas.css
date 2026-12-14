@@ -86,3 +86,20 @@
 .preview { position: fixed; inset: 0; z-index: 100; background: #fff; }
 .preview-frame { width: 100%; height: 100%; border: 0; display: block; }
 .preview-exit { position: fixed; right: 16px; bottom: 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); }
+
+/* Grid overlay (editing only): columns, margins, gaps behind the boxes; lane edges and ratio guides over them. */
+.grid-overlay { position: absolute; inset: 0; pointer-events: none; }
+.grid-margin { position: absolute; top: 0; background: rgba(244, 63, 94, 0.05); }
+.grid-col { position: absolute; top: 0; background: rgba(37, 99, 235, 0.06); }
+.grid-gap { position: absolute; display: flex; align-items: center; justify-content: flex-end; background: repeating-linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0 2px, transparent 2px 8px); }
+.grid-gap.section { background: repeating-linear-gradient(135deg, rgba(194, 65, 12, 0.2) 0 2px, transparent 2px 8px); }
+.grid-gap span { padding: 0 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.9); color: #1d4ed8; font: 500 11px/1.2 Inter, system-ui, sans-serif; white-space: nowrap; }
+.grid-gap.section span { color: #9a3412; }
+.grid-lane { position: absolute; top: 0; box-sizing: border-box; border-style: solid; border-color: rgba(37, 99, 235, 0.28); }
+.grid-guide { position: absolute; top: 0; box-sizing: border-box; border-style: dashed; border-color: rgba(194, 65, 12, 0.7); }
+.snap-line { position: absolute; top: -12px; bottom: -12px; width: 0; border-left: 2px solid var(--blue); }
+.snap-line.guide { border-left: 2px dashed #c2410c; }
+.drop-snap { position: absolute; z-index: 4; width: 0; border-left: 2px solid var(--blue); pointer-events: none; }
+.drop-snap.guide { border-left-style: dashed; border-left-color: #c2410c; }
+.drop-snap span { position: absolute; top: -22px; left: 4px; padding: 1px 6px; border-radius: 4px; background: var(--blue); color: #fff; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.drop-snap.guide span { background: #c2410c; }

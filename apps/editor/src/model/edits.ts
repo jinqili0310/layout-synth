@@ -1,5 +1,5 @@
 /** Document edits as pure functions; each returns a new document, or the reason the edit is refused. */
-import type { Heuristic } from '@layout-synth/layout';
+import type { Density, Heuristic } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
 import { LIMITS } from './limits';
 
@@ -31,6 +31,12 @@ export function moveBlock(doc: EditorDoc, from: number, to: number): EditorDoc {
 
 export function setHeuristic(doc: EditorDoc, heuristic: Heuristic): EditorDoc {
   return { ...doc, heuristic };
+}
+
+/** Normal is stored as no density at all (SPEC 2.1). */
+export function setDensity(doc: EditorDoc, density: Density): EditorDoc {
+  const { density: _old, ...rest } = doc;
+  return density === 'normal' ? rest : { ...rest, density };
 }
 
 /** Drops keys whose value is undefined, which the page schema would reject as unknown fields. */

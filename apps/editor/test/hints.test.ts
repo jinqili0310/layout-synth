@@ -3,7 +3,7 @@ import { solveAt, type LayoutPage } from '@layout-synth/layout';
 import { describe, expect, it } from 'vitest';
 import type { DocBlock, EditorDoc } from '../src/model/doc';
 import { FIRST_STEPS_KEY, readFirstSteps, tick, writeFirstSteps } from '../src/model/firstSteps';
-import { anotherVariant, cleanHints, setBeside, setSpan, setVariant, spanFromWidth } from '../src/model/hints';
+import { anotherVariant, cleanHints, placeBeside, setBeside, setSpan, setVariant, spanFromWidth } from '../src/model/hints';
 import { derivePage } from '../src/model/page';
 import { blockTones, sectionBands, sectionKeys, sectionOf, setSectionTone } from '../src/model/sections';
 import { readDoc, type KeyValueStorage } from '../src/model/storage';
@@ -28,6 +28,26 @@ function rows(p: LayoutPage, w: number): string {
 }
 
 describe('hints', () => {
+  it('places a block beside another as one edit, with the snapped split on both', () => {
+    const d = doc(page);
+    const n = page[3] as DocBlock;
+    const right = placeBeside(d, n, { id: 'a', side: 'right', first: 8, second: 4 });
+    expect(right.blocks.map((b) => b.id)).toEqual(['h', 'a', 'n', 'b', 'c']);
+    expect(right.blocks[1]).toMatchObject({ id: 'a', span: 8 });
+    expect(right.blocks[1]).not.toHaveProperty('beside');
+    expect(right.blocks[2]).toMatchObject({ id: 'n', span: 4, beside: true });
+    const left = placeBeside(d, n, { id: 'b', side: 'left', first: 5, second: 7 });
+    expect(left.blocks.map((b) => b.id)).toEqual(['h', 'a', 'n', 'b', 'c']);
+    expect(left.blocks[2]).toMatchObject({ id: 'n', span: 5 });
+    expect(left.blocks[3]).toMatchObject({ id: 'b', span: 7, beside: true });
+    const added: DocBlock = { id: 'new', kind: 'text', text: 'x' };
+    expect(placeBeside(d, added, { id: 'c', side: 'right', first: 6, second: 6 }).blocks.map((b) => b.id)).toEqual(['h', 'a', 'b', 'n', 'c', 'new']);
+    const onHeading = placeBeside(d, n, { id: 'h', side: 'right', first: 6, second: 6 });
+    expect(onHeading.blocks.map((b) => b.id)).toEqual(['h', 'n', 'a', 'b', 'c']);
+    expect(onHeading.blocks[1]).toEqual(n);
+    expect(placeBeside(d, n, { id: 'n', side: 'right', first: 6, second: 6 })).toBe(d);
+  });
+
   it('sets and clears beside and span, and never on headings', () => {
     const text: DocBlock = { id: 'a', kind: 'text', text: 'x' };
     expect(setBeside(text, true)).toEqual({ ...text, beside: true });

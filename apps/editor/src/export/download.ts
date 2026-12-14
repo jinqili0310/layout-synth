@@ -41,7 +41,7 @@ export type Colours = Pick<ExportedPage, 'sections' | 'tones'>;
 export async function pageHtml(title: string, page: LayoutPage, layout: Layout | undefined, colours: Colours = {}): Promise<string> {
   const solved = layout ?? solve(page);
   const images = await localImages(page);
-  return buildPageHtml({ title, heuristic: page.heuristic, layout: solved, blocks: page.blocks, images, ...colours }, { css: pageCss, fontUrl, runtime: RUNTIME });
+  return buildPageHtml({ title, heuristic: page.heuristic, ...(page.density ? { density: page.density } : {}), layout: solved, blocks: page.blocks, images, ...colours }, { css: pageCss, fontUrl, runtime: RUNTIME });
 }
 
 export function saveFile(name: string, html: string): void {

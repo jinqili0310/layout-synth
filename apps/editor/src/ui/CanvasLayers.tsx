@@ -1,6 +1,6 @@
 /** The editing layers of the canvas: the text editor inside the page, and the selection chrome over it. */
 import type { ReactNode } from 'react';
-import { isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
+import { heuristicKey, isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import type { PlacedBox, Placement } from '../model/geometry';
 import { canHint, setSpan } from '../model/hints';
 import type { Insertion } from '../model/insertion';
@@ -74,7 +74,10 @@ function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, s
           onMove={(delta) => editing.edits.move(selected.id, delta)}
           onPlus={(where, beside) => input.onPlus(beside ? { id: selected.id, where, beside } : { id: selected.id, where })}
           resize={placement && canHint(selected)
-            ? { twelfth: (placement.frame.contentWidth * scale) / 12, onResize: (span) => editing.edits.change(setSpan(selected, span)) }
+            ? {
+              box, frame: placement.frame, lane: placement.bands.find((b) => b.y === box.y)?.lane ?? 'full', heuristicKey: heuristicKey(input.doc.heuristic), scale,
+              onResize: (span) => editing.edits.change(setSpan(selected, span)),
+            }
             : undefined}
         />
       )}

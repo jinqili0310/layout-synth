@@ -4,7 +4,8 @@
  * each perturbation of the measured boxes must turn its rule red, and a box shifted in the DOM must be drawn red.
  * For the edge perturbations it also shows that the previous rule (any column edge or any ratio guide of any lane)
  * would have accepted them, so these cases are exactly the ones it missed. The type-scale and relationship cases
- * come from selftest-scales.cjs.
+ * come from selftest-scales.cjs. The density cases draw the page at roomy spacing and measure it against the roomy
+ * design (holds) and the normal and tight designs (a gutter and a row or section gap turn red, among others).
  */
 const { openTab, expect } = require('../editor-server.cjs');
 const { designAt } = require('./model.cjs');
@@ -155,6 +156,26 @@ function guardProblems(out) {
   return [...drift, ...blind, ...(right.length ? [] : ['no right-only margin case'])];
 }
 
+/** The page at roomy spacing measured against each density's design: only roomy holds, and the others fail on spacing. */
+async function densityCases(page) {
+  await setPanels(page, true);
+  await useHeuristic(page, 'golden', 12, 'roomy');
+  await setPanels(page, false);
+  const out = [];
+  for (const density of ['roomy', 'normal', 'tight']) {
+    const m = await page.evaluate((d) => window.__dp.plain(window.__dp.measure(d)), designAt('golden', WIDTH, density));
+    const gutter = m.failed.find((t) => /^gutters /.test(t));
+    const gap = m.failed.find((t) => /^gap \d+ (rowGap|sectionGap)/.test(t));
+    const want = density === 'roomy';
+    const ok = want ? m.failed.length === 0 : Boolean(gutter && gap);
+    const got = m.failed.length ? `${m.failed.length} red, including "${gutter}" and "${gap}"` : `${m.passed} checks hold`;
+    out.push({ name: `roomy page measured against the ${density} design`, want, got, ok });
+  }
+  await setPanels(page, true);
+  await useHeuristic(page, 'golden', 12, 'normal');
+  return out;
+}
+
 /** Opens the website page, runs the cases and fails if any rule does not hold or does not turn red. */
 async function selfTest(browser, url) {
   const { context, page, errors } = await openTab(browser, `${url}/?all=1`, { width: 2000, height: 1000 });
@@ -172,6 +193,7 @@ async function selfTest(browser, url) {
     out.push(drawEntry(await page.evaluate((d) => window.__dpSelf.drawCase(d), design)));
     out.push(...await page.evaluate(([d, o]) => window.__dpSelf.scaleCases(d, o), [design, otherDesigns(WIDTH)]));
     out.push(scaleDrawEntry(await page.evaluate((d) => window.__dpSelf.scaleDrawCase(d), design)));
+    out.push(...await densityCases(page));
     const bad = out.filter((c) => !c.ok || c.poolPasses === false);
     expect(bad.length === 0, bad.map((c) => `${c.name}: want ${c.want ? 'hold' : 'red'}, got ${c.got}${c.poolPasses === false ? ' (old rule also failed it)' : ''}`).join('\n'));
     const guard = guardProblems(out);

@@ -85,13 +85,23 @@ describe('insertion', () => {
 
   it('on a drop, is before or after the nearest box by which half the pointer is in', () => {
     const boxes: PlacedBox[] = [
-      { id: 'a', kind: 'text', x: 0, y: 0, width: 100, height: 40 },
-      { id: 'b', kind: 'text', x: 0, y: 60, width: 100, height: 40 },
+      { id: 'a', kind: 'text', x: 0, y: 0, width: 100, height: 40, col: 0, span: 12 },
+      { id: 'b', kind: 'text', x: 0, y: 60, width: 100, height: 40, col: 0, span: 12 },
     ];
     expect(dropTargetAt(boxes, 50, 10)).toEqual({ id: 'a', where: 'before' });
     expect(dropTargetAt(boxes, 50, 35)).toEqual({ id: 'a', where: 'after' });
     expect(dropTargetAt(boxes, 300, 95)).toEqual({ id: 'b', where: 'after' });
     expect(dropTargetAt([], 0, 0)).toBeUndefined();
+  });
+
+  it('on a drop on the left or right quarter of a box, goes beside it when a split is allowed', () => {
+    const boxes: PlacedBox[] = [{ id: 'a', kind: 'text', x: 0, y: 0, width: 400, height: 40, col: 0, span: 12 }];
+    const split = { x: 200, kind: 'column' as const, first: 6, second: 6, label: '6 of 12' };
+    const splitAt = (): typeof split => split;
+    expect(dropTargetAt(boxes, 390, 10, splitAt)).toEqual({ id: 'a', where: 'after', beside: true, side: 'right', split });
+    expect(dropTargetAt(boxes, 10, 30, splitAt)).toEqual({ id: 'a', where: 'before', beside: true, side: 'left', split });
+    expect(dropTargetAt(boxes, 200, 10, splitAt)).toEqual({ id: 'a', where: 'before' });
+    expect(dropTargetAt(boxes, 390, 10, () => undefined)).toEqual({ id: 'a', where: 'before' });
   });
 });
 

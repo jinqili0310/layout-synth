@@ -34,10 +34,10 @@ async function signature(page) {
 
 async function everyHeuristic(page) {
   await panelTab(page, 'style');
-  const keys = await page.getByTestId('heuristic').locator('option').evaluateAll((els) => els.map((el) => el.value));
+  const keys = await page.locator('[data-testid^="proportion-"]').evaluateAll((els) => els.map((el) => el.dataset.testid.slice('proportion-'.length)));
   const seen = new Map();
   for (const key of keys) {
-    await page.getByTestId('heuristic').selectOption(key);
+    await page.getByTestId(`proportion-${key}`).click();
     await laidOut(page, SAMPLE_BLOCKS);
     await tools(page);
     const stale = await page.getByTestId('verify-result').innerText();
@@ -50,7 +50,7 @@ async function everyHeuristic(page) {
     if (key === 'golden' || key === 'perfect-fifth') await shoot(page, `heuristic-${key}.png`, page.getByTestId('canvas'));
   }
   expect(new Set(seen.values()).size === keys.length, `two heuristics gave the same layout: ${JSON.stringify([...seen])}`);
-  await page.getByTestId('heuristic').selectOption('golden');
+  await page.getByTestId('proportion-golden').click();
   await laidOut(page, SAMPLE_BLOCKS);
   return `${keys.length} heuristics (${keys.join(', ')}), each verified clean`;
 }

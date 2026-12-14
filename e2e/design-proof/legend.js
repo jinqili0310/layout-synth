@@ -34,7 +34,7 @@
     const used = dp.scaleHelpers.spacingUsed(m.rows);
     line(box, { ok: true, text: design.spacing.map((s) => `${used.has(s) ? '●' : '○'}${s}`).join(' ') });
     m.scales.spacing.forEach((c) => line(box, c));
-    line(box, { ok: true, text: `margin ${t.margin} (smallest ≥ tier target) · gutter ${t.gutter} · rowGap ${t.rowGap} · sectionGap ${t.sectionGap} · baseline ${design.b}` });
+    line(box, { ok: true, text: `${design.density && design.density !== 'normal' ? `${design.density}: ` : ''}margin ${t.margin} · gutter ${t.gutter} · rowGap ${t.rowGap} · sectionGap ${t.sectionGap} · baseline ${design.b}` });
   }
 
   function gridLines(box, m, design) {

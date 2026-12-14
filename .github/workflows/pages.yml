@@ -2,7 +2,7 @@ name: Deploy editor to GitHub Pages
 
 on:
   push:
-    branches: [main, builder/04-design-proof]
+    branches: [main, builder/04-design-proof, builder/05-grid]
   workflow_dispatch:
 
 permissions:

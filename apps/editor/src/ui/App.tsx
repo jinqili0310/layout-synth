@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { newId } from '../ids';
 import { heuristicFromKey, heuristicKey } from '../model/doc';
-import { setHeuristic } from '../model/edits';
+import { setDensity, setHeuristic } from '../model/edits';
 import { insertionHint, insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
@@ -19,7 +19,9 @@ import { FirstSteps } from './FirstSteps';
 import { canvasLayers } from './CanvasLayers';
 import { HintBar } from './HintBar';
 import { Preview } from './Preview';
-import { RightPanel, StyleTab, type PanelTab } from './RightPanel';
+import { RightPanel, type PanelTab } from './RightPanel';
+import { besideSplit } from '../model/grid';
+import { StyleTab } from './StyleTab';
 import { SectionBar } from './SectionBar';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
@@ -137,7 +139,7 @@ export function App() {
       )}
       <Toolbar
         width={view.width} fit={view.fit} scale={cv.scale} zoom={view.zoom} points={cv.points}
-        canUndo={docs.canUndo} canRedo={docs.canRedo} rightPanel={panels.right}
+        canUndo={docs.canUndo} canRedo={docs.canRedo} rightPanel={panels.right} grid={view.grid} onGrid={view.setGrid}
         onWidth={view.setWidth} onFit={view.setFit} onZoom={view.setZoom} onUndo={docs.undo} onRedo={docs.redo}
         onRightPanel={ui.setRight} onPreview={() => { steps.tick('preview'); exporter.openPreview(); }} onDownload={exporter.download}
       />
@@ -146,10 +148,14 @@ export function App() {
         {doc.blocks.length > 0 && <SectionBar tone={sections.tone} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
         <Canvas
           placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones}
-          drawAll={view.drawAll} outlines={view.outlines} foldHeight={view.foldHeight} reveal={panels.reveal}
+          drawAll={view.drawAll} outlines={view.outlines} grid={view.grid} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
-          drop={{ slotOf: (at) => insertionIndex(doc, at, undefined), move: editing.edits.moveToSlot, add: addBlock }}
+          drop={{
+            slotOf: (at) => insertionIndex(doc, at, undefined), move: editing.edits.moveToSlot, add: addBlock,
+            splitAt: (box, x) => (cv.placement ? besideSplit(cv.placement, heuristicKey(doc.heuristic), box, x) : undefined),
+            moveBeside: editing.edits.moveBeside, addBeside: editing.edits.addBeside,
+          }}
           onSelect={editing.select} onEdit={editing.edit} onBackground={() => editing.select(undefined)} onPanelWidth={cv.onPanelWidth}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
@@ -158,7 +164,12 @@ export function App() {
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
           {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} onAdd={(kind) => addBlock(kind)} />}
           {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} />}
-          {panels.tab === 'style' && <StyleTab heuristicKey={heuristicKey(doc.heuristic)} onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} />}
+          {panels.tab === 'style' && (
+            <StyleTab
+              heuristicKey={heuristicKey(doc.heuristic)} density={doc.density ?? 'normal'} frame={cv.placement?.frame}
+              onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} onDensity={(density) => change((d) => setDensity(d, density))}
+            />
+          )}
         </RightPanel>
       )}
       {exporter.preview !== undefined && <Preview html={exporter.preview} onExit={exporter.closePreview} />}

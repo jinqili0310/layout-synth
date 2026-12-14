@@ -106,3 +106,22 @@
 .scale-sample { margin: 0; padding: 10px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--bg); }
 .scale-glyphs { display: flex; align-items: baseline; gap: 10px; color: var(--ink); line-height: 1; font-weight: 600; overflow: hidden; }
 .scale-sample .hint { margin-top: 6px; }
+
+/* Style tab: proportion cards, spacing segmented control, the live grid summary. */
+.proportions { display: flex; flex-direction: column; gap: 6px; }
+.proportion { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); cursor: pointer; text-align: left; color: var(--ink); }
+.proportion:hover { border-color: var(--faint); }
+.proportion.on { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); background: var(--blue-soft); }
+.split-diagram { flex: none; }
+.split-diagram rect { fill: var(--faint); }
+.split-diagram rect.narrow { fill: var(--line); }
+.proportion.on .split-diagram rect { fill: var(--blue); }
+.proportion.on .split-diagram rect.narrow { fill: #93b4f5; }
+.proportion-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.proportion-name { display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; }
+.proportion-ratio { color: var(--muted); font-size: 11px; font-weight: 500; }
+.proportion-desc { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.segmented { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); }
+.seg { flex: 1; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer; }
+.seg.on { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
+.grid-summary { margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--bg-2); color: var(--ink-2); font-size: 12px; line-height: 1.45; }

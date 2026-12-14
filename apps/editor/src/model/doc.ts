@@ -53,6 +53,8 @@ export interface EditorDoc {
   heuristic: Heuristic;
   /** The page's cost profile (SPEC 2.6), changed by "Try another layout"; absent means 0. */
   variant?: number;
+  /** Spacing density (SPEC 2.1); absent means normal, so a normal page's bytes do not change. */
+  density?: 'tight' | 'roomy';
   /** Section colours by section key (sections.ts); white sections are not listed. */
   tones?: Record<string, SectionTone>;
   blocks: DocBlock[];

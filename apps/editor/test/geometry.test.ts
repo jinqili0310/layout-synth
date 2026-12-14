@@ -7,7 +7,7 @@ import { boxesInView, placeLayout } from '../src/model/geometry';
 function placed(page: LayoutPage, w: number) {
   const layout = solve(page);
   const blocks = new Map<string, Block>(page.blocks.map((b) => [b.id, b]));
-  return placeLayout(layout, blocks, page.heuristic, w);
+  return placeLayout(layout, blocks, page, w);
 }
 
 describe('placeLayout', () => {
@@ -15,7 +15,7 @@ describe('placeLayout', () => {
 
   it.each([320, 560, 918, 1024, 2560])('keeps boxes inside the content width, rows stacked with the tier gaps, at %i px', (w) => {
     const placement = placed(page, w);
-    const frame = frameAt(presetFor(page.heuristic), w);
+    const frame = frameAt(presetFor(page.heuristic, page.density), w);
     const blocks = new Map(page.blocks.map((b) => [b.id, b]));
     const rowTops = [...new Set(placement.boxes.map((b) => b.y))];
     expect(placement.boxes).toHaveLength(page.blocks.length);
@@ -35,7 +35,7 @@ describe('placeLayout', () => {
 
   it('gives every text and composite box the line height of its tier', () => {
     const placement = placed(page, 375);
-    const frame = frameAt(presetFor(page.heuristic), 375);
+    const frame = frameAt(presetFor(page.heuristic, page.density), 375);
     const texts = placement.boxes.filter((b) => b.kind !== 'image' && b.kind !== 'heading');
     expect(texts.length).toBeGreaterThan(0);
     expect(texts.every((b) => b.lineHeight === frame.tier.textLineHeight)).toBe(true);

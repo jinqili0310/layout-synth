@@ -1,10 +1,12 @@
 /** What a downloaded page carries: its layout, its blocks, and the pictures it shows. */
-import type { Block, Heuristic, Layout } from '@layout-synth/layout';
+import type { Block, Density, Heuristic, Layout } from '@layout-synth/layout';
 import type { SectionTone } from '../model/doc';
 
 export interface ExportedPage {
   title: string;
   heuristic: Heuristic;
+  /** Absent means normal (SPEC 2.1). */
+  density?: Density;
   layout: Layout;
   blocks: Block[];
   /** Picture address by block `src`, for pictures kept in the browser (sent as data URLs). */

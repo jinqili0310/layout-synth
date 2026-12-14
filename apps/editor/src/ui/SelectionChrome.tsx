@@ -7,7 +7,7 @@ import type { DragEvent } from 'react';
 import type { PlacedBox } from '../model/geometry';
 import type { Insertion } from '../model/insertion';
 import { Icon } from './icons';
-import { ResizeHandles } from './ResizeHandles';
+import { ResizeHandles, type ResizeSpec } from './ResizeHandles';
 
 export const BLOCK_DRAG_TYPE = 'application/x-layout-block';
 
@@ -33,7 +33,7 @@ export interface SelectionChromeProps {
   onMove(delta: number): void;
   onPlus(where: Insertion['where'], beside: boolean): void;
   /** Present when the block can be resized (headings always take the full width). */
-  resize?: { twelfth: number; onResize(span: number): void };
+  resize?: ResizeSpec;
 }
 
 type PlusSide = 'left' | 'right' | 'bottom';
@@ -66,7 +66,7 @@ export function SelectionChrome({ rect, id, label, onSettings, onDuplicate, onDe
         <button type="button" aria-label="Duplicate block" title="Duplicate" onClick={onDuplicate}><Icon name="copy" size={12} /></button>
         <button type="button" aria-label="Delete" title="Delete" onClick={onDelete}><Icon name="trash" size={12} /></button>
       </div>
-      {resize && <ResizeHandles width={rect.width} twelfth={resize.twelfth} onResize={resize.onResize} />}
+      {resize && <ResizeHandles spec={resize} />}
       <Plus side="left" onPlus={onPlus} />
       <Plus side="right" onPlus={onPlus} />
       <Plus side="bottom" onPlus={onPlus} />

@@ -85,12 +85,13 @@ async function main() {
       await page.mouse.down();
       await page.mouse.move(x - box.width * 0.4, y, { steps: 8 });
       await shoot(page, 'resize-drag.png');
-      const ghost = await page.getByTestId('resize-ghost').innerText();
-      expect(/^\d+ of 12$/.test(ghost.trim()), `resize ghost: ${ghost}`);
+      const ghost = (await page.getByTestId('resize-ghost').innerText()).trim();
+      const twelfths = await page.getByTestId('resize-ghost').getAttribute('data-twelfths');
+      expect(/^\d+ of 12 columns$|guide$/.test(ghost), `resize ghost: ${ghost}`);
       await page.mouse.up();
       await settled(page);
       const span = await page.getByTestId('hint-span').inputValue();
-      expect(ghost === `${span} of 12`, `the ghost said "${ghost}", the preferred width is "${span}"`);
+      expect(twelfths === span, `the ghost snapped to ${twelfths} twelfths ("${ghost}"), the preferred width is "${span}"`);
       expect(await stepDone(page, 'resize'), 'resize is not ticked');
       return `ghost "${ghost}", preferred width ${span} of 12`;
     });

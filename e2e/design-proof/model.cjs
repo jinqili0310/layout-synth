@@ -58,17 +58,28 @@ function ratioGuides(n, g, L, R, lanes, powers) {
   return out;
 }
 
-/** SPEC 3.5: the values of one tier. */
-function tierValues(tier, s) {
+/** SPEC 3.5 densities: the scale step each density moves the spacing fields by. */
+const DENSITY_STEP = { tight: -1, normal: 0, roomy: 1 };
+
+/** SPEC 3.5: a spacing field one step down (tight) or up (roomy) the spacing scale from its normal value. */
+function stepped(spacing, value, density) {
+  return spacing[spacing.indexOf(value) + DENSITY_STEP[density]];
+}
+
+/** SPEC 3.5: the values of one tier at a density; in the 8-column tier only the gaps move. */
+function tierValues(tier, s, density = 'normal') {
   const atLeast = (x) => s.spacing.find((v) => v >= x);
   const atMost = (x) => s.spacing.filter((v) => v <= x).pop();
+  const frameFixed = tier.columns === 8 ? 0 : 1;
+  const move = (value, moves) => (moves ? stepped(s.spacing, value, density) : value);
   const headingSizes = [1, 2, 3].map((l) => {
     const ks = [1, 2, 3, 4].filter((k) => k <= 4 - l && s.typeScale[k] <= tier.cap);
     return s.typeScale[ks.length ? Math.max(...ks) : 1];
   });
   return {
-    columns: tier.columns, minWidth: tier.from, maxWidth: tier.to, margin: atLeast(tier.margin), gutter: atMost(tier.gutter),
-    rowGap: atMost(24), sectionGap: atLeast(48), textSize: 16, textLineHeight: ceilTo(24, s.b),
+    columns: tier.columns, minWidth: tier.from, maxWidth: tier.to,
+    margin: move(atLeast(tier.margin), frameFixed), gutter: move(atMost(tier.gutter), frameFixed),
+    rowGap: move(atMost(24), 1), sectionGap: move(atLeast(48), 1), textSize: 16, textLineHeight: ceilTo(24, s.b),
     headingSizes, headingLineHeights: headingSizes.map((h) => ceilTo((6 * h) / 5, s.b)), lanes: tier.lanes,
   };
 }
@@ -97,13 +108,13 @@ function grid(w, tier, values, maxContentWidth, powers) {
   return { contentWidth: C, x0, L, R, lanes, guides };
 }
 
-/** Everything the page at width `w` with preset `key` should measure as. */
-function designAt(key, w) {
+/** Everything the page at width `w` with preset `key` and spacing `density` should measure as. */
+function designAt(key, w, density = 'normal') {
   const { r, symbol, split } = RATIOS[key];
   const s = scales(r);
   const tier = TIERS.find((t) => t.from <= w && w <= t.to);
-  const values = tierValues(tier, s);
-  return { key, ratio: r, symbol, split, w, ...s, tier: values, grid: grid(w, tier, values, s.maxContentWidth, s.powers), imageCap: imageCap(w) };
+  const values = tierValues(tier, s, density);
+  return { key, density, ratio: r, symbol, split, w, ...s, tier: values, grid: grid(w, tier, values, s.maxContentWidth, s.powers), imageCap: imageCap(w) };
 }
 
 /** Differences between the recomputed design and docs/layout/data/presets.json, as readable lines. */
@@ -121,9 +132,15 @@ function presetDifferences() {
       for (const [field, value] of Object.entries(tierValues(tier, s))) {
         if (!same(value, p.tiers[i][field])) out.push(`${key}.tiers[${i}].${field}: SPEC ${JSON.stringify(value)}, data ${JSON.stringify(p.tiers[i][field])}`);
       }
+      for (const density of ['tight', 'roomy']) {
+        const v = tierValues(tier, s, density);
+        const mine = { margin: v.margin, gutter: v.gutter, rowGap: v.rowGap, sectionGap: v.sectionGap };
+        const data = p.densities[density][i];
+        if (!same(mine, data)) out.push(`${key}.densities.${density}[${i}]: SPEC ${JSON.stringify(mine)}, data ${JSON.stringify(data)}`);
+      }
     });
   }
   return out;
 }
 
-module.exports = { designAt, presetDifferences, PRESET_KEYS: Object.keys(RATIOS) };
+module.exports = { designAt, presetDifferences, PRESET_KEYS: Object.keys(RATIOS), DENSITIES: Object.keys(DENSITY_STEP) };

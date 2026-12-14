@@ -1,6 +1,6 @@
 /**
  * The editor's side of the solver worker. `sync(page)` sends the one edit that turns the last page sent into
- * this one (a full load when the heuristic or the variant changes); each reply is applied to the rows of the page it belongs
+ * this one (a full load when the heuristic, the variant or the density changes); each reply is applied to the rows of the page it belongs
  * to, so what is drawn always is the layout of a page the worker really solved. After a failure the session
  * reloads the latest page and ignores replies to requests sent before the reload. When the worker raises an
  * error instead of answering, every request in flight is given up and the next sync loads again.
@@ -62,7 +62,7 @@ export class LayoutSession {
 
   sync(page: LayoutPage): void {
     const sent = this.sent;
-    if (!sent || !sameHeuristic(sent.heuristic, page.heuristic) || sent.variant !== page.variant) {
+    if (!sent || !sameHeuristic(sent.heuristic, page.heuristic) || sent.variant !== page.variant || sent.density !== page.density) {
       this.send({ type: 'load', page }, page);
       return;
     }

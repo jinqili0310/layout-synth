@@ -67,3 +67,30 @@ export function setVariant(doc: EditorDoc, variant: number): EditorDoc {
   else next.variant = variant;
   return next;
 }
+
+/** A drop on the left or right quarter of a block: the dropped block sits beside it, split at a snapped edge. */
+export interface BesideDrop {
+  id: string;
+  side: 'left' | 'right';
+  /** Span hints (twelfths) of the first and the second box of the pair. */
+  first: number;
+  second: number;
+}
+
+/**
+ * Puts `block` (moved, or new) beside the drop's block as one edit: on the right it follows that block and asks
+ * to sit beside it; on the left it goes before, and that block asks to sit beside it. Both get the span hints of
+ * the snapped split. A heading can't take hints (SPEC 2.6), so it is only moved.
+ */
+export function placeBeside(doc: EditorDoc, block: DocBlock, drop: BesideDrop): EditorDoc {
+  if (block.id === drop.id) return doc;
+  const rest = doc.blocks.filter((b) => b.id !== block.id);
+  const at = rest.findIndex((b) => b.id === drop.id);
+  const target = rest[at];
+  if (!target) return doc;
+  const hinted = block.kind !== 'heading' && target.kind !== 'heading';
+  const [left, right] = drop.side === 'right' ? [target, block] : [block, target];
+  const first = hinted ? setSpan(left, drop.first) : left;
+  const second = hinted ? setBeside(setSpan(right, drop.second), true) : right;
+  return { ...doc, blocks: [...rest.slice(0, at), first, second, ...rest.slice(at + 1)] };
+}

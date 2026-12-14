@@ -192,12 +192,12 @@ async function main() {
       return `quote "${quote.text.slice(0, 30)}…", arrows reach ${focused}`;
     });
 
-    await step('the Style tab explains the type scale and shows its sizes', async () => {
+    await step('the Style tab explains the proportion and shows its sizes', async () => {
       await panelTab(page, 'style');
-      const help = await page.getByTestId('scale-help').innerText();
+      const help = await page.getByTestId('proportion-golden').innerText();
       const sample = await page.getByTestId('scale-sample').innerText();
-      expect(/1\.6/.test(help) && /Title 68 · Heading 42 · Small heading 26 · Text 16 px/.test(sample), `${help} / ${sample}`);
-      await page.getByTestId('heuristic').selectOption('minor-third');
+      expect(/62 \/ 38/.test(help) && /Title 68 · Heading 42 · Small heading 26 · Text 16 px/.test(sample), `${help} / ${sample}`);
+      await page.getByTestId('proportion-minor-third').click();
       await settled(page);
       const changed = await page.getByTestId('scale-sample').innerText();
       expect(/Title 28 · Heading 23 · Small heading 19/.test(changed), changed);

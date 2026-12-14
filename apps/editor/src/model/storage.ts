@@ -78,6 +78,7 @@ export function readDoc(value: unknown): EditorDoc | undefined {
   const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: uniqueIds(value.blocks.map(cleanHints)) };
   const variant = value.variant;
   if (typeof variant === 'number' && Number.isInteger(variant) && variant > 0 && variant < VARIANTS) doc.variant = variant;
+  if (value.density === 'tight' || value.density === 'roomy') doc.density = value.density;
   const tones = readTones(value.tones);
   if (tones) doc.tones = tones;
   return doc;

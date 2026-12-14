@@ -32,7 +32,7 @@ async function main() {
     await shot('editor-phone-390.png', 390);
     await page.setViewportSize({ width: 1600, height: 1000 });
     await panelTab(page, 'style');
-    await page.getByTestId('heuristic').selectOption({ index: 3 });
+    await page.getByTestId('proportion-perfect-fourth').click();
     await settled(page);
     await shot('editor-desktop-1440-modular.png', 1440);
     await tools(page);

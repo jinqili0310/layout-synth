@@ -3,7 +3,10 @@
  * the row heights and gaps. The renderer draws exactly these numbers; nothing about the content layout is left
  * to CSS.
  */
-import { evaluateLayout, frameAt, placeRow, presetFor, type Block, type Heuristic, type Layout, type WidthFrame } from '@layout-synth/layout';
+import { evaluateLayout, frameAt, frameRecord, placeRow, presetFor, type Block, type LaneName, type Layout, type LayoutPage, type WidthFrame } from '@layout-synth/layout';
+
+/** What picks the frame: the page's heuristic and spacing density (SPEC 2.1). */
+export type PageStyle = Pick<LayoutPage, 'heuristic' | 'density'>;
 
 export interface PlacedBox {
   id: string;
@@ -15,6 +18,20 @@ export interface PlacedBox {
   /** Text and heading boxes only. */
   fontSize?: number;
   lineHeight?: number;
+  /** First column and column count the solver gave the box (a ratio row's boxes keep their nominal columns). */
+  col: number;
+  span: number;
+}
+
+/** A row as the grid overlay draws it: its band, the gap above it, its lane and its ratio split. */
+export interface PlacedRow {
+  y: number;
+  height: number;
+  /** The gap above the row (0 for the first) and whether it is a section gap (the row starts with a heading). */
+  gap: number;
+  section: boolean;
+  lane: LaneName;
+  split: number | undefined;
 }
 
 export interface Placement {
@@ -24,6 +41,7 @@ export interface Placement {
   /** Height of the laid-out content (top of the first row to the bottom of the last). */
   height: number;
   rows: number;
+  bands: PlacedRow[];
 }
 
 function lineHeightOf(block: Block | undefined, frame: WidthFrame): number | undefined {
@@ -32,19 +50,36 @@ function lineHeightOf(block: Block | undefined, frame: WidthFrame): number | und
   return frame.tier.headingLineHeights[block.level - 1] ?? frame.tier.textLineHeight;
 }
 
-export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, heuristic: Heuristic, w: number): Placement {
-  const frame = frameAt(presetFor(heuristic), w);
+/**
+ * The frame at w, checked against the layout's own frame record there: the canvas, its grid overlay and the
+ * downloaded page all draw from this one object, so they cannot drift from what the solver laid out.
+ */
+export function layoutFrame(layout: Layout, style: PageStyle, w: number): WidthFrame {
+  const frame = frameAt(presetFor(style.heuristic, style.density), w);
+  const recorded = layout.frames.find((f) => f.from <= w && w <= f.to)?.frame;
+  const own = frameRecord(frame);
+  if (recorded && (Object.keys(own) as (keyof typeof own)[]).some((key) => own[key] !== recorded[key])) {
+    throw new Error(`the layout's frame at ${w} px is not the page's (SPEC 6.3)`);
+  }
+  return frame;
+}
+
+export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, style: PageStyle, w: number): Placement {
+  const frame = layoutFrame(layout, style, w);
   const { rows } = evaluateLayout(layout, w);
   const boxes: PlacedBox[] = [];
+  const bands: PlacedRow[] = [];
   let y = 0;
   rows.forEach((row, r) => {
-    const first = blocks.get(row.boxes[0].block);
-    if (r > 0) y += first?.kind === 'heading' ? frame.tier.sectionGap : frame.tier.rowGap;
+    const section = blocks.get(row.boxes[0].block)?.kind === 'heading';
+    const gap = r === 0 ? 0 : section ? frame.tier.sectionGap : frame.tier.rowGap;
+    y += gap;
+    bands.push({ y, height: row.height, gap, section: r > 0 && section, lane: row.lane, split: row.split });
     const spots = placeRow(frame, row);
     row.boxes.forEach((box, i) => {
       const block = blocks.get(box.block);
       const { x, width } = spots[i] ?? { x: 0, width: 0 };
-      const placed: PlacedBox = { id: box.block, kind: block?.kind ?? 'text', x, y, width, height: row.height };
+      const placed: PlacedBox = { id: box.block, kind: block?.kind ?? 'text', x, y, width, height: row.height, col: box.col, span: box.span };
       const lineHeight = lineHeightOf(block, frame);
       if (box.fontSize !== undefined) placed.fontSize = box.fontSize;
       if (lineHeight !== undefined) placed.lineHeight = lineHeight;
@@ -52,7 +87,7 @@ export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, 
     });
     y += row.height;
   });
-  return { w, frame, boxes, height: y, rows: rows.length };
+  return { w, frame, boxes, height: y, rows: rows.length, bands };
 }
 
 /** The boxes that overlap the vertical range [top, bottom] (boxes are in top-to-bottom order). */

@@ -29,10 +29,11 @@ async function openPage(page, testId, blocks) {
   await laidOut(page, blocks);
 }
 
-/** Picks a heuristic in the Style tab and asks the real verifier; returns its line without the timing. */
-async function useHeuristic(page, key, blocks) {
+/** Picks a heuristic and a spacing density in the Style tab and asks the real verifier; returns its line without the timing. */
+async function useHeuristic(page, key, blocks, density = 'normal') {
   await panelTab(page, 'style');
-  await page.getByTestId('heuristic').selectOption(key);
+  await page.getByTestId(`proportion-${key}`).click();
+  await page.getByTestId(`density-${density}`).click();
   await laidOut(page, blocks);
   const text = await verifyNow(page);
   if (await page.getByTestId('tools-menu').isVisible()) await page.getByTestId('tools').click();
