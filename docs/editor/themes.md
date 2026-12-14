@@ -41,7 +41,7 @@ slots `sky`, `far`, `near` and `sun`. For example, in an `inverse` section, `ink
 section colour, by a unit test (`apps/editor/test/themes.test.ts`). The rules:
 - At least 4.5:1, for text:
   - `ink`, `muted`, `title` and `accent` on `bg` and on `surface`;
-  - `ink` and `muted` on `soft`;
+  - `ink`, `muted` and `title` on `soft` (footer text, links and brand);
   - `surface` on `title` (primary buttons, the moving banner);
   - `onAccent` on `accent` (step numbers).
 - At least 3:1 (WCAG 1.4.11, non-text):
@@ -112,19 +112,23 @@ section colour, by a unit test (`apps/editor/test/themes.test.ts`). The rules:
   - every SVG fill of a picture is a colour of that picture's own section scheme, and its sky contrasts at least
     3:1 with the section;
   - every text element's colour against the background actually behind it meets 4.5:1, or 3:1 for text of 24 px
-    and up.
-- **Red-case self-tests** (`e2e/theme-check/selftest.cjs`): an off-pack colour, a low-contrast pair and a picture
-  with a foreign fill must each fail.
+    and up. "Behind it" is the first opaque ancestor; else an opaque shape drawn under the visible (clipped) centre
+    of the text, such as the moving banner's plate; else the section band; else the page.
+- **Red-case self-tests** (`e2e/theme-check/selftest.cjs`): an off-pack colour, a low-contrast pair, low-contrast
+  text over a plate and a picture with a foreign fill must each fail; clean pages in a light and a dark pack pass.
 - The layout verifier still reports 0 violations under every pack, and the design proof stays at 0 failed.
 
 ## Tests
 
 - **Unit:** pack data and contrast, scheme resolution, role mapping in `readDoc`, generator determinism, aspects
   and palette, and theme-independent geometry.
-- **e2e `builder-06.cjs`:**
+- **e2e `builder-06-theme.cjs`** (in `yarn editor:e2e`, after the checker's self-tests):
   - Look cards switch the pack; the page recolours live.
   - The independent check passes on the canvas and on the Download export under every pack at 390, 820 and
     1440 px.
   - Changing one section's colour changes only that section's pictures; the others are byte-identical.
   - Shuffle changes the seed.
-  - Random pages with the packs rotated give `Verified: 0 violations`, and the check passes.
+  - The website sample (banner, buttons, cards, footer) passes under every pack at 390 and 1440 px.
+  - One fuzz page per pack (Tools > Random page, from `@layout-synth/layout/fuzz`, the packs rotated in) passes the
+    check at 390 and 1440 px and gives `Verified: 0 violations`.
+  - Block rectangles are identical under every pack at every width checked.

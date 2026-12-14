@@ -11,6 +11,7 @@ import type { DropContext, DropSubject } from '../model/dropJudge';
 import { judgeDrop, legalTargets, sectionAreas } from '../model/dropJudge';
 import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
 import type { SectionTone } from '../model/doc';
+import type { Pack } from '../theme/packs';
 import type { Placeholder } from '../model/page';
 import type { Band } from '../model/sections';
 import type { GapRect } from '../model/gaps';
@@ -39,6 +40,8 @@ export interface CanvasProps {
   /** Section colours: bands behind the sections, and each coloured block's tone. */
   bands: readonly Band[];
   tones: ReadonlyMap<string, SectionTone>;
+  /** The theme pack: paint only, it never changes geometry. */
+  pack: Pack;
   scale: number;
   /** Draw every box, not just those near the view (the parity check uses this). */
   drawAll: boolean;
@@ -155,6 +158,7 @@ export function Canvas(props: CanvasProps) {
           <div
             className={props.outlines ? 'lp-page lp-outlines' : 'lp-page'}
             data-testid="page"
+            data-theme={props.pack.id}
             data-width={w}
             data-scale={scale}
             style={{ width: w, height: pageHeight, transform: `scale(${scale})` }}
@@ -163,10 +167,10 @@ export function Canvas(props: CanvasProps) {
               <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
             ))}
             <div className="lp-content" style={{ top: PAGE_PADDING }}>
-              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} tones={props.tones} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
-              {props.pageLayer}
+              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} tones={props.tones} pack={props.pack} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
+              {props.pageLayer && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
             </div>
-            {boxes.length === 0 && props.empty}
+            {boxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
           <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}

@@ -119,12 +119,12 @@ async function main() {
 
     await step('a section colour paints a band, on the canvas and in the download', async () => {
       await selectBlock(page, 'w0');
-      await page.getByTestId('swatch-dark').click();
+      await page.getByTestId('swatch-inverse').click();
       await settled(page);
-      const band = page.locator('[data-testid=band][data-tone=dark]');
-      expect(await band.count() === 1, `${await band.count()} dark bands`);
+      const band = page.locator('[data-testid=band][data-tone=inverse]');
+      expect(await band.count() === 1, `${await band.count()} inverse bands`);
       const colour = await boxOf(page, 'w0').evaluate((el) => getComputedStyle(el).color);
-      expect(colour !== 'rgb(17, 17, 17)', `text in the dark section is ${colour}`);
+      expect(colour !== 'rgb(17, 17, 17)', `text in the inverse section is ${colour}`);
       await selectBlock(page, 'w1');
       await page.getByTestId('swatch-accent').click();
       await settled(page);
@@ -137,7 +137,7 @@ async function main() {
       await viewer.setViewportSize({ width: 1315, height: 900 });
       await viewer.goto(`file://${path}`, { waitUntil: 'load' });
       const tones = await viewer.locator('.lp-band').evaluateAll((els) => els.map((el) => el.className).join(' '));
-      expect(/lp-tone-dark/.test(tones) && /lp-tone-accent/.test(tones), `download bands: ${tones}`);
+      expect(/lp-tone-inverse/.test(tones) && /lp-tone-accent/.test(tones), `download bands: ${tones}`);
       expect(readFileSync(path, 'utf8').includes('"tones"'), 'the download has no tones');
       await viewer.screenshot({ path: join(__dirname, '..', 'docs', 'layout', 'e2e-screenshots', 'builder-03', 'download-1315.png'), animations: 'disabled' });
       await viewer.close();

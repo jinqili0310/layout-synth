@@ -1,7 +1,9 @@
 /** The Add tab: where the next block goes, a search box, and the block palette (click to add, or drag). */
 import { useEffect, useRef, useState } from 'react';
 import { matchesSearch, PALETTE, type AddKind, type PaletteItem } from '../model/labels';
+import type { Pack } from '../theme/packs';
 import { PaletteTile } from './PaletteTile';
+import { PictureCard } from './PictureCard';
 
 export const ADD_DRAG_TYPE = 'application/x-layout-add';
 /** Also set when the dragged palette item is a heading, so a drag can be judged before it is dropped. */
@@ -13,10 +15,13 @@ export interface AddTabProps {
   hint: string;
   /** Changes whenever the search box should take the focus ("/" in an empty block). */
   focusSearch: number;
+  /** The theme pack, for the placeholder picture's colours. */
+  pack: Pack;
   onAdd(kind: AddKind): void;
+  onAddPicture(src: string): void;
 }
 
-export function AddTab({ hint, focusSearch, onAdd }: AddTabProps) {
+export function AddTab({ hint, focusSearch, pack, onAdd, onAddPicture }: AddTabProps) {
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -46,6 +51,7 @@ export function AddTab({ hint, focusSearch, onAdd }: AddTabProps) {
           }
         }}
       />
+      {query === '' && <PictureCard pack={pack} onAdd={onAddPicture} />}
       {groups.map((group) => <PaletteGroup key={group.name} name={group.name} items={group.items} onAdd={onAdd} />)}
       {groups.length === 0 && <p className="muted">No block matches.</p>}
     </div>

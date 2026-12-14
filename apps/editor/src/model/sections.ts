@@ -6,7 +6,7 @@
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
 
 export const START_SECTION = 'start';
-export const SECTION_TONES: readonly SectionTone[] = ['white', 'grey', 'dark', 'accent'];
+export const SECTION_TONES: readonly SectionTone[] = ['background', 'soft', 'accent', 'inverse'];
 
 export interface Band {
   key: string;
@@ -39,7 +39,7 @@ export function sectionOf(blocks: readonly DocBlock[], id: string | undefined): 
 
 export function setSectionTone(doc: EditorDoc, key: string, tone: SectionTone): EditorDoc {
   const tones = { ...doc.tones };
-  if (tone === 'white') delete tones[key];
+  if (tone === 'background') delete tones[key];
   else tones[key] = tone;
   const next: EditorDoc = { ...doc, tones };
   if (Object.keys(tones).length === 0) delete next.tones;
@@ -52,7 +52,7 @@ export function blockTones(keys: ReadonlyMap<string, string>, tones: Readonly<Re
   if (!tones) return out;
   for (const [id, key] of keys) {
     const tone = tones[key];
-    if (tone && tone !== 'white') out.set(id, tone);
+    if (tone && tone !== 'background') out.set(id, tone);
   }
   return out;
 }
@@ -93,7 +93,7 @@ export function sectionBands(boxes: readonly BandBox[], keys: ReadonlyMap<string
   const bands: Band[] = [];
   list.forEach((e, i) => {
     const tone = tones[e.key];
-    if (!tone || tone === 'white') return;
+    if (!tone || tone === 'background') return;
     const prev = list[i - 1];
     const next = list[i + 1];
     const top = prev ? Math.round((prev.bottom + e.top) / 2) : -pad;

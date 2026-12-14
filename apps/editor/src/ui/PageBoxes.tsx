@@ -10,6 +10,8 @@ import type { PlacedBox } from '../model/geometry';
 import { markStyle } from '../model/markHelpers';
 import type { SectionTone } from '../model/doc';
 import { PLACEHOLDER_SRC, type Placeholder } from '../model/page';
+import { picturePalette, type Pack } from '../theme/packs';
+import { pictureMarkup } from '../theme/pictureMarkup';
 
 const MEASURED_CACHE = 4000;
 const measured = new Map<string, MeasuredText>();
@@ -59,7 +61,20 @@ function TextBox({ box, block, mark }: { box: PlacedBox; block: Block & { text: 
   );
 }
 
-function ImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: 'image' } }) {
+/** A generated picture (theme/pictures.ts) in its section's colours; the markup is our own, never user text. */
+const PictureBox = memo(function PictureBox({ box, markup }: { box: PlacedBox; markup: string }) {
+  return (
+    <div className="lp-box lp-picture" data-block={box.id} data-kind="image" style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
+      dangerouslySetInnerHTML={{ __html: markup }} />
+  );
+});
+
+function ImageBox({ box, block, pack, tone }: { box: PlacedBox; block: Block & { kind: 'image' }; pack: Pack; tone: SectionTone }) {
+  const markup = pictureMarkup(block.src, block.aspect, picturePalette(pack, tone), tone);
+  return markup === undefined ? <FileImageBox box={box} block={block} /> : <PictureBox box={box} markup={markup} />;
+}
+
+function FileImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: 'image' } }) {
   const placeholder = block.src === PLACEHOLDER_SRC;
   const [url, setUrl] = useState<string | undefined>(block.src.startsWith('local:') || placeholder ? undefined : block.src);
   const [missing, setMissing] = useState(false);
@@ -110,6 +125,8 @@ export interface PageBoxesProps {
   editingId: string | undefined;
   /** Section colour of each block in a coloured section (sections.ts). */
   tones: ReadonlyMap<string, SectionTone>;
+  /** The theme pack: pictures are drawn in its colours. */
+  pack: Pack;
   onSelect(id: string): void;
   /** A click on a text block: it opens for typing if it was already selected. */
   onEdit(id: string): void;
@@ -123,7 +140,7 @@ function markOf(placeholder: Placeholder | undefined, editing: boolean): string 
   return `${placeholder ? ` lp-placeholder lp-${placeholder}` : ''}${editing ? ' lp-editing' : ''}`;
 }
 
-export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, tones, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
+export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, tones, pack, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
   return (
     <>
       {boxes.map((box) => {
@@ -131,12 +148,13 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         if (!block) return null;
         const mark = markOf(placeholders.get(box.id), box.id === editingId);
         const typed = block.kind === 'text' || block.kind === 'heading';
-        const node = block.kind === 'image' ? <ImageBox box={box} block={block} />
+        const tone = tones.get(box.id) ?? 'background';
+        const node = block.kind === 'image' ? <ImageBox box={box} block={block} pack={pack} tone={tone} />
           : typed ? <TextBox box={box} block={block} mark={mark} />
           : <CompositeBox box={box} block={block} mark={mark} />;
         return (
           <div
-            key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tones.get(box.id)}` : 'lp-hit'}
+            key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tone}` : 'lp-hit'} data-tone={tones.has(box.id) ? tone : undefined}
             onPointerDown={(e) => onGrab(e, box.id)} onMouseDown={() => onSelect(box.id)}
             onClick={() => typed && onEdit(box.id)} onDoubleClick={() => typed && onEditNow(box.id)}
           >

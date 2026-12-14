@@ -107,25 +107,27 @@ describe('sections', () => {
     expect(sectionOf(blocks, undefined)).toBe('start');
   });
 
-  it('sets a tone, and white removes it', () => {
-    const dark = setSectionTone(doc(blocks), 'h', 'dark');
-    expect(dark.tones).toEqual({ h: 'dark' });
-    expect(blockTones(sectionKeys(blocks), dark.tones).get('c')).toBe('dark');
+  it('sets a tone, and the page background removes it', () => {
+    const dark = setSectionTone(doc(blocks), 'h', 'inverse');
+    expect(dark.tones).toEqual({ h: 'inverse' });
+    expect(blockTones(sectionKeys(blocks), dark.tones).get('c')).toBe('inverse');
     expect(blockTones(sectionKeys(blocks), dark.tones).has('x')).toBe(false);
-    expect(setSectionTone(dark, 'h', 'white').tones).toBeUndefined();
+    expect(setSectionTone(dark, 'h', 'background').tones).toBeUndefined();
   });
 
   it('draws a band from halfway to the section above to the page bottom', () => {
     const boxes = [{ id: 'x', y: 0, height: 40 }, { id: 'h', y: 60, height: 30 }, { id: 'a', y: 110, height: 90 }];
-    const bands = sectionBands(boxes, sectionKeys(blocks), { h: 'grey' }, 40);
-    expect(bands).toEqual([{ key: 'h', tone: 'grey', top: 50, height: 190 }]);
+    const bands = sectionBands(boxes, sectionKeys(blocks), { h: 'soft' }, 40);
+    expect(bands).toEqual([{ key: 'h', tone: 'soft', top: 50, height: 190 }]);
     expect(sectionBands(boxes, sectionKeys(blocks), { start: 'accent' }, 40)).toEqual([{ key: 'start', tone: 'accent', top: -40, height: 90 }]);
     expect(sectionBands(boxes, sectionKeys(blocks), undefined, 40)).toEqual([]);
   });
 
   it('reads variant and tones back from storage, dropping bad values', () => {
-    const stored = JSON.parse(JSON.stringify(doc(page, { variant: 3, tones: { h: 'dark' } }))) as unknown;
-    expect(readDoc(stored)).toMatchObject({ variant: 3, tones: { h: 'dark' } });
+    const stored = JSON.parse(JSON.stringify(doc(page, { variant: 3, tones: { h: 'inverse' } }))) as unknown;
+    expect(readDoc(stored)).toMatchObject({ variant: 3, tones: { h: 'inverse' } });
+    expect(readDoc({ ...doc(page), tones: { h: 'dark', x: 'grey' } })?.tones).toEqual({ h: 'inverse', x: 'soft' });
+    expect(readDoc({ ...doc(page), tones: { h: '#101010' } })?.tones).toEqual({ h: 'inverse' });
     const bad = readDoc({ ...doc(page), variant: 9, tones: { h: 'purple' } });
     expect(bad?.variant).toBeUndefined();
     expect(bad?.tones).toBeUndefined();

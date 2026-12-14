@@ -1,37 +1,23 @@
 /**
  * Content to look at: a hand-written mixed page, and seeded random pages from the session 4 fuzz generator
- * (`@layout-synth/layout/fuzz`), so big pages can be tried without typing. Images are drawn as small inline SVGs,
- * so samples need no network.
+ * (`@layout-synth/layout/fuzz`), so big pages can be tried without typing. Images are generated placeholder
+ * pictures (theme/pictures.ts), so samples need no network.
  */
 import type { Block, Heuristic } from '@layout-synth/layout';
 import { HEURISTICS, randomBlock, randomMix, seededRandom, type BlockMix } from '@layout-synth/layout/fuzz';
+import { pictureFor, pictureSrc } from '../theme/pictures';
 import type { DocComposite } from './compositeDoc';
 import type { DocBlock, EditorDoc } from './doc';
 
-function hueOf(seed: string): number {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return h % 360;
-}
-
-/** A landscape-style picture with the given aspect, as a data URL well under SPEC's 2048-character src limit. */
-export function placeholderImage(seed: string, [an, ad]: readonly [number, number]): string {
-  const w = 480;
-  const h = Math.max(1, Math.round((w * ad) / an));
-  const a = hueOf(seed);
-  const b = (a + 40) % 360;
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>`
-    + `<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='hsl(${a},70%,82%)'/><stop offset='1' stop-color='hsl(${b},60%,62%)'/></linearGradient></defs>`
-    + `<rect width='${w}' height='${h}' fill='url(#g)'/>`
-    + `<circle cx='${Math.round(w * 0.72)}' cy='${Math.round(h * 0.32)}' r='${Math.round(Math.min(w, h) * 0.12)}' fill='hsl(${(a + 180) % 360},80%,92%)'/>`
-    + `<path d='M0 ${Math.round(h * 0.78)} Q${Math.round(w * 0.3)} ${Math.round(h * 0.5)} ${Math.round(w * 0.55)} ${Math.round(h * 0.72)} T${w} ${Math.round(h * 0.62)} V${h} H0Z' fill='hsl(${b},35%,38%)' opacity='.75'/>`
-    + '</svg>';
-  return `data:image/svg+xml,${svg.replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E')}`;
+/** A generated placeholder picture (theme/pictures.ts), seeded from `seed`: drawn in the section's colours. */
+export function placeholderImage(seed: string): string {
+  const { scene, seed: n } = pictureFor(seed);
+  return pictureSrc(scene, n);
 }
 
 function toDocBlock(block: Block): DocBlock {
   if (block.kind === 'heading') return { id: block.id, kind: 'heading', level: block.level === 1 ? 1 : block.level === 2 ? 2 : 3, text: block.text };
-  if (block.kind === 'image') return { ...block, src: placeholderImage(block.id, block.aspect) };
+  if (block.kind === 'image') return { ...block, src: placeholderImage(block.id) };
   if (block.kind !== 'text') return block as DocComposite;
   return block;
 }
@@ -54,7 +40,7 @@ export function randomDoc(id: string, options: RandomOptions): EditorDoc {
 }
 
 function picture(id: string, alt: string, aspect: [number, number], cropTolerance?: number): DocBlock {
-  const block: DocBlock = { id, kind: 'image', src: placeholderImage(`${id}${alt}`, aspect), alt, aspect };
+  const block: DocBlock = { id, kind: 'image', src: placeholderImage(`${id}${alt}`), alt, aspect };
   return cropTolerance === undefined ? block : { ...block, cropTolerance };
 }
 

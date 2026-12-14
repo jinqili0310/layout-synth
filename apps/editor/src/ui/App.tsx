@@ -8,7 +8,7 @@ import { heuristicFromKey, heuristicKey, type EditorDoc } from '../model/doc';
 import { dropContextOf, dropSubjectOf } from '../model/dropContext';
 import type { Placement } from '../model/geometry';
 import { PAGE_PADDING } from '../export/types';
-import { setDensity, setHeuristic } from '../model/edits';
+import { setDensity, setHeuristic, setTheme } from '../model/edits';
 import { insertionHint, insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
@@ -24,6 +24,8 @@ import { HintBar } from './HintBar';
 import { Preview } from './Preview';
 import { RightPanel, type PanelTab } from './RightPanel';
 import { StyleTab } from './StyleTab';
+import { themeCss } from '../theme/css';
+import { packById } from '../theme/packs';
 import { SectionBar } from './SectionBar';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
@@ -100,6 +102,7 @@ export function App() {
   const docs = useDocuments(storage);
   const { doc, change } = docs;
   const derived = useMemo(() => derivePage(doc), [doc]);
+  const pack = packById(doc.theme);
   const live = useLayout(derived.drawn);
   const steps = useFirstSteps(storage);
   const editing = useEditing(doc, change, steps.tick);
@@ -128,8 +131,8 @@ export function App() {
     onSlash: slashHandler(docs, editing, ui),
   }, cv.byId);
   const selected = doc.blocks.find((b) => b.id === editing.selectedId);
-  const addBlock = (kind: AddKind, slot?: number): void => {
-    editing.edits.add(kind, slot);
+  const addBlock = (kind: AddKind, slot?: number, picture?: string): void => {
+    editing.edits.add(kind, slot, picture);
     if (!TYPED_KINDS.has(kind) && kind !== 'divider') ui.showTab('block');
   };
   const { panels } = ui;
@@ -138,6 +141,7 @@ export function App() {
 
   return (
     <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
+      <style data-testid="theme-css">{themeCss(pack)}</style>
       <TopBar title={doc.title} save={docs.save} leftPanel={panels.left} onLeftPanel={ui.setLeft} onRename={(title) => change((d) => ({ ...d, title }), 'title')}>
         <ToolsMenu
           title={doc.title} deviceId={view.deviceId} outlines={view.outlines} verify={verify}
@@ -164,9 +168,9 @@ export function App() {
       />
       <main className="workspace">
         {(editing.notice ?? exporter.error) && <div className="banner" role="alert">{editing.notice ?? exporter.error}</div>}
-        {doc.blocks.length > 0 && <SectionBar tone={sections.tone} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
+        {doc.blocks.length > 0 && <SectionBar tone={sections.tone} pack={pack} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
         <Canvas
-          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones}
+          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
           drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
@@ -177,12 +181,13 @@ export function App() {
       </main>
       {panels.right && (
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
-          {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} onAdd={(kind) => addBlock(kind)} />}
+          {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} pack={pack} onAdd={(kind) => addBlock(kind)} onAddPicture={(src) => addBlock('image', undefined, src)} />}
           {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} />}
           {panels.tab === 'style' && (
             <StyleTab
               heuristicKey={heuristicKey(doc.heuristic)} steps={gaps.props.steps} selectedRole={gaps.selected?.role} refused={gaps.refused} onStep={(role, delta) => gaps.step(delta, role)} frame={cv.placement?.frame}
               onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} onDensity={(density) => change((d) => setDensity(d, density))}
+              packId={pack.id} onPack={(id) => change((d) => setTheme(d, id))}
             />
           )}
         </RightPanel>

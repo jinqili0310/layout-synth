@@ -31,8 +31,8 @@ async function localImages(page: LayoutPage): Promise<Record<string, string>> {
   return images;
 }
 
-/** Section colours for the file, when the page has any. */
-export type Colours = Pick<ExportedPage, 'sections' | 'tones'>;
+/** The theme pack and section colours for the file, when the page has any. */
+export type Colours = Pick<ExportedPage, 'sections' | 'tones' | 'theme'>;
 
 /**
  * The page's HTML. `layout` is reused when it is the layout of exactly this page (the canvas's live layout);

@@ -6,6 +6,8 @@ import type { DocImage } from '../model/doc';
 import { withoutUndefined } from '../model/edits';
 import { aspectOf, aspectProblem, cropRange, defaultCropTolerance } from '../model/images';
 import { LIMITS } from '../model/limits';
+import { isPictureSrc } from '../theme/pictures';
+import { PictureFields } from './PictureFields';
 
 export interface ImageFieldsProps {
   block: DocImage;
@@ -24,7 +26,7 @@ function messageOf(error: unknown): string {
 }
 
 export function ImageFields({ block, onChange }: ImageFieldsProps) {
-  const [address, setAddress] = useState(block.src.startsWith('local:') || block.src.startsWith('data:') ? '' : block.src);
+  const [address, setAddress] = useState(block.src.startsWith('local:') || block.src.startsWith('data:') || isPictureSrc(block.src) ? '' : block.src);
   const [notice, setNotice] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const range = cropRange(block.aspect);
@@ -77,6 +79,7 @@ export function ImageFields({ block, onChange }: ImageFieldsProps) {
 
   return (
     <div className="image-fields">
+      <PictureFields block={block} onChange={onChange} />
       <div className="field-row">
         <input
           className="input grow"

@@ -7,6 +7,8 @@ import { newId } from '../ids';
 import { isDocComposite } from './compositeDoc';
 import { cleanHints, VARIANTS } from './hints';
 import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc, type SectionTone } from './doc';
+import { DEFAULT_PACK, isPackId, packById, readSectionColour, type Pack } from '../theme/packs';
+import { pictureFor, pictureSrc } from '../theme/pictures';
 
 /** The part of the Web Storage API the store uses (localStorage, or a fake in tests). */
 export interface KeyValueStorage {
@@ -76,15 +78,26 @@ export function readDoc(value: unknown): EditorDoc | undefined {
   const key = value.heuristic.kind === 'golden' ? 'golden' : String(value.heuristic.ratio);
   const choice = HEURISTIC_CHOICES.find((c) => c.key === key);
   if (!choice) return undefined;
-  const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: uniqueIds(value.blocks.map(cleanHints)) };
+  const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: uniqueIds(value.blocks.map(cleanHints).map(themedPicture)) };
   const variant = value.variant;
   if (typeof variant === 'number' && Number.isInteger(variant) && variant > 0 && variant < VARIANTS) doc.variant = variant;
   if (value.density === 'tight' || value.density === 'roomy') doc.density = value.density;
   const spacing = readSpacing(value.spacing, doc);
   if (spacing) doc.spacing = spacing;
-  const tones = readTones(value.tones);
+  if (isPackId(value.theme) && value.theme !== DEFAULT_PACK) doc.theme = value.theme;
+  const tones = readTones(value.tones, packById(doc.theme));
   if (tones) doc.tones = tones;
   return doc;
+}
+
+/**
+ * Old sample pictures were inline SVGs in fixed `hsl()` colours, outside any theme; they become generated pictures
+ * (theme/pictures.ts) seeded from their bytes, so the same old picture always becomes the same new one.
+ */
+function themedPicture(block: DocBlock): DocBlock {
+  if (block.kind !== 'image' || !block.src.startsWith('data:image/svg+xml,') || !block.src.includes('hsl(')) return block;
+  const { scene, seed } = pictureFor(block.src);
+  return { ...block, src: pictureSrc(scene, seed) };
 }
 
 /** Per-role steps: integers on known roles only, and only when the solver's spacing rules allow them. */
@@ -99,11 +112,14 @@ function readSpacing(value: unknown, doc: EditorDoc): SpacingOffsets | undefined
   return spacingProblems(doc.heuristic, doc.density, spacing).length === 0 ? spacing : undefined;
 }
 
-const TONES: ReadonlySet<string> = new Set(['grey', 'dark', 'accent']);
-
-function readTones(value: unknown): Record<string, SectionTone> | undefined {
+/** Section colours as role names: old names and raw colours map to the nearest role; anything else is dropped. */
+function readTones(value: unknown, pack: Pack): Record<string, SectionTone> | undefined {
   if (!isRecord(value)) return undefined;
-  const entries = Object.entries(value).filter((entry): entry is [string, SectionTone] => typeof entry[1] === 'string' && TONES.has(entry[1]));
+  const entries: [string, SectionTone][] = [];
+  for (const [key, raw] of Object.entries(value)) {
+    const tone = readSectionColour(pack, raw);
+    if (tone && tone !== 'background') entries.push([key, tone]);
+  }
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 

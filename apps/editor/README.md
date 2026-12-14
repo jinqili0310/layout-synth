@@ -44,7 +44,8 @@ The builder has three panes around the page.
   follows them on wide pages when it can and still decides every position. No grid is drawn at rest; it
   appears only while a block is moved or resized (docs/editor/grid.md).
 - **Section bar** (above the page): the colour of the selected block's section (a section starts at each
-  heading): white, grey, dark or accent, drawn as a band behind it, also in Preview and Download. "Try another
+  heading), chosen from the current look's roles: background, soft, accent or inverse, drawn as a band behind it,
+  also in Preview and Download. Text, controls and pictures in the section use that colour's own scheme. "Try another
   layout" switches the page to the next solver variant (COST 1.3) that lays it out differently; the same page
   always gives the same sequence, and undo goes back.
 - **Gaps** (margins, gutters, row and section gaps): nothing is drawn at rest. Hover a gap to light every gap of
@@ -58,8 +59,10 @@ The builder has three panes around the page.
   words across, warning on each choice about what would not fit, see `docs/editor/turn-into.md`; where the layout
   put it at the current width; its text, picture address or file, crop, width limits, layout wishes and
   actions; for the website blocks their fields, such as a chart's bars and numbers, each section with a
-  one-line explanation), and *Style* (the type scale: golden ratio or a modular scale, with what each feels
-  like and its sizes drawn at their real size). Input outside the SPEC limits is
+  one-line explanation), and *Style* (the **Look** cards, one per colour pack, which recolour the page, its
+  pictures and the download live and never move a box (`docs/editor/themes.md`); the type scale: golden ratio
+  or a modular scale, with what each feels like and its sizes drawn at their real size). There is no free colour
+  input anywhere: the page and every block use only the chosen pack's roles. Input outside the SPEC limits is
   refused with a message and the block is left out of the layout until fixed.
 - **Toolbar**: phone, tablet and desktop widths; the width ruler, whose ticks are where the layout changes
   (tall: a new frame tier, short: a row instance starts, from the layout/2 output); the width in px; zoom;
@@ -72,6 +75,10 @@ The builder has three panes around the page.
   buttons, moving banner, footer, rating question, step-by-step form and form. A composite is drawn from the
   solver's own part layout (`compositeMarks.ts`), the same on the canvas and in a download; click it to select
   it and fill it in on the Block tab. The moving banner stands still when the system asks for reduced motion.
+- **Placeholder pictures**: seeded, procedural SVG scenes (landscape, sun and hills, geometric, waves, blobs,
+  product on a plinth, portrait), drawn in the colours of the picture's own section in the current pack, at the
+  block's aspect. The Add tab's "Placeholder picture" has Shuffle for another seed; an image's Block tab can
+  change its shape and shuffle it. The same seed always gives the same picture, with no network.
 - **Tools** (top right): the sample page, a website sample with the composite blocks, random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
   generator), the device presets from `docs/layout/data/devices.json`, outlines, **Verify** (runs the
   independent verifier, `@layout-synth/layout-verify`, on the current layout at every width) and delete page.
@@ -94,6 +101,8 @@ node e2e/builder-02.cjs           # composite blocks: every palette kind, chart 
 node e2e/builder-03.cjs           # beside and resize hints, Try another layout, section colours, First steps
 node e2e/builder-04.cjs           # Turn into… for every kind, words carried over, undo, keyboard; Block tab help
 node e2e/builder-06-spacing.cjs   # gaps as small blocks: hover relations, scale-step drag, refused steps, ladder, undo
+node e2e/theme-check/selftest.cjs # the independent colour check's red and green cases
+node e2e/builder-06-theme.cjs     # Look cards, colour check on canvas and Download under every pack, section pictures, fuzz
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input

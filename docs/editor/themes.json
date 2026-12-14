@@ -168,6 +168,12 @@
       "use": "footer links"
     },
     {
+      "fg": "title",
+      "bg": "soft",
+      "min": 4.5,
+      "use": "footer brand"
+    },
+    {
       "fg": "surface",
       "bg": "title",
       "min": 4.5,

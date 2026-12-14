@@ -1,11 +1,12 @@
 /**
- * The Style tab's Grid section (docs/editor/grid.md): one card per proportion, each with a two-column split drawn
+ * The Style tab: Look cards (LookCards.tsx), then the Grid section (docs/editor/grid.md): one card per proportion, each with a two-column split drawn
  * from its real ratio; Tight / Normal / Roomy spacing; and a live summary of the grid at the current width.
  */
 import { presetFor, type Density, type SpacingRole, type WidthFrame } from '@layout-synth/layout';
 import { heuristicFromKey } from '../model/doc';
 import { DENSITY_CHOICES, PROPORTIONS, gridSummary, hintsApply, narrowShare } from '../model/grid';
 import { presetOf, type Steps } from '../model/spacing';
+import { LookCards } from './LookCards';
 import { SpacingLadder, type SpacingLadderProps } from './SpacingLadder';
 
 export interface StyleTabProps {
@@ -19,6 +20,8 @@ export interface StyleTabProps {
   frame: WidthFrame | undefined;
   onHeuristic(key: string): void;
   onDensity(density: Density): void;
+  packId: string;
+  onPack(id: string): void;
 }
 
 /** A two-column split at the narrow share 1 / (1 + r), big column first. */
@@ -90,6 +93,7 @@ export function StyleTab(props: StyleTabProps) {
   const { frame } = props;
   return (
     <div className="tab-body" data-testid="style-tab">
+      <LookCards packId={props.packId} onPack={props.onPack} />
       <section className="block-section">
         <h3 className="section-title">Proportion</h3>
         <p className="section-help">One ratio sets the column splits, the type sizes and the spacing.</p>

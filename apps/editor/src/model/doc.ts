@@ -4,6 +4,7 @@
  * the user is still typing.
  */
 import type { Heuristic, SpacingOffsets } from '@layout-synth/layout';
+import type { SectionColour } from '../theme/packs';
 import type { DocComposite } from './compositeDoc';
 
 export type { DocComposite } from './compositeDoc';
@@ -57,12 +58,15 @@ export interface EditorDoc {
   density?: 'tight' | 'roomy';
   /** Per-role spacing steps (SPEC 2.1, model/spacing.ts); absent unless they differ from a density preset. */
   spacing?: SpacingOffsets;
-  /** Section colours by section key (sections.ts); white sections are not listed. */
+  /** The theme pack's id (theme/packs.ts); absent means Classic, so older docs' bytes do not change. */
+  theme?: string;
+  /** Section colours by section key (sections.ts), as role names; background sections are not listed. */
   tones?: Record<string, SectionTone>;
   blocks: DocBlock[];
 }
 
-export type SectionTone = 'white' | 'grey' | 'dark' | 'accent';
+/** A section colour: a role name of the pack (docs/editor/themes.md). */
+export type SectionTone = SectionColour;
 
 export type NewBlockKind = 'text' | 'h1' | 'h2' | 'h3';
 

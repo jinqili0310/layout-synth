@@ -1,4 +1,5 @@
 /** Document edits as pure functions; each returns a new document, or the reason the edit is refused. */
+import { DEFAULT_PACK } from '../theme/packs';
 import { spacingProblems, type Density, type Heuristic } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
 import { LIMITS } from './limits';
@@ -41,6 +42,12 @@ export function setHeuristic(doc: EditorDoc, heuristic: Heuristic): EditorDoc {
 export function setDensity(doc: EditorDoc, density: Density): EditorDoc {
   const { density: _old, spacing: _custom, ...rest } = doc;
   return density === 'normal' ? rest : { ...rest, density };
+}
+
+/** The theme pack (docs/editor/themes.md); Classic is not stored, so older docs' bytes do not change. */
+export function setTheme(doc: EditorDoc, id: string): EditorDoc {
+  const { theme: _old, ...rest } = doc;
+  return id === DEFAULT_PACK ? rest : { ...rest, theme: id };
 }
 
 /** Drops keys whose value is undefined, which the page schema would reject as unknown fields. */

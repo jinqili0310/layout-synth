@@ -16,6 +16,8 @@ export interface ExportedPage {
   /** Section colours (sections.ts): the section key of each block, and the colour of each coloured section. */
   sections?: Record<string, string>;
   tones?: Record<string, SectionTone>;
+  /** Theme pack id (docs/editor/themes.md); absent means the classic pack. Paint only, never geometry. */
+  theme?: string;
 }
 
 /** Top and bottom padding of the page, the same as the editor's canvas. */

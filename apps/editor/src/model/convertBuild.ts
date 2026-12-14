@@ -11,6 +11,7 @@ import { defaultComposite, type DocComposite } from './compositeDoc';
 import type { Fits, Picker } from './convertPick';
 import { emptyBlock, type DocBlock } from './doc';
 import type { AddKind } from './labels';
+import { placeholderImage } from './samples';
 
 const C = limitsJson.composite;
 const K = C.kinds;
@@ -35,7 +36,7 @@ function defaults<C extends CompositeKind>(id: string, kind: C): Of<C> {
 
 /** A new block of a palette kind: empty text, no picture yet, or a composite's sample content. */
 export function blockOfKind(id: string, kind: AddKind): DocBlock {
-  if (kind === 'image') return { id, kind: 'image', src: '', aspect: [16, 9] };
+  if (kind === 'image') return { id, kind: 'image', src: placeholderImage(id), aspect: [16, 9] };
   if (kind === 'text' || kind === 'h1' || kind === 'h2' || kind === 'h3') return emptyBlock(id, kind);
   if (kind === 'bulleted' || kind === 'numbered') return defaultComposite(id, 'list', kind);
   return defaultComposite(id, kind);
@@ -110,7 +111,7 @@ const BUILDERS: Readonly<Record<AddKind, Build>> = {
   h3: heading(3),
   image: (p, id) => {
     const alt = p.take(['body', 'title', 'note'], chars(ALT_CHARS));
-    return alt === undefined ? { id, kind: 'image', src: '', aspect: [16, 9] } : { id, kind: 'image', src: '', aspect: [16, 9], alt };
+    return alt === undefined ? { id, kind: 'image', src: placeholderImage(id), aspect: [16, 9] } : { id, kind: 'image', src: placeholderImage(id), aspect: [16, 9], alt };
   },
   bulleted: list('bulleted'),
   numbered: list('numbered'),

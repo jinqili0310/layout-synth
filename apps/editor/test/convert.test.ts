@@ -8,7 +8,7 @@ import { replaceBlock } from '../src/model/edits';
 import { emptyHistory, record, undo } from '../src/model/history';
 import { PALETTE, type AddKind } from '../src/model/labels';
 import { blockStatus } from '../src/model/page';
-import { sampleDoc, websiteDoc } from '../src/model/samples';
+import { placeholderImage, sampleDoc, websiteDoc } from '../src/model/samples';
 
 const KINDS: AddKind[] = PALETTE.flatMap((group) => group.items.map((item) => item.kind));
 const SOURCES: DocBlock[] = [
@@ -71,7 +71,7 @@ describe('convertBlock', () => {
     const image: DocBlock = { id: 'i', kind: 'image', src: 'data:image/png;base64,AAAA', aspect: [4, 3], alt: 'Our shop front' };
     expect(convertBlock(image, 'text')).toEqual({ block: { id: 'i', kind: 'text', text: 'Our shop front.' }, losses: ['Picture will be removed'] });
     expect(convertBlock({ id: 't', kind: 'text', text: 'Our shop front' }, 'image')).toEqual({
-      block: { id: 't', kind: 'image', src: '', aspect: [16, 9], alt: 'Our shop front' }, losses: [],
+      block: { id: 't', kind: 'image', src: placeholderImage('t'), aspect: [16, 9], alt: 'Our shop front' }, losses: [],
     });
     const chart = blockOfKind('c', 'chart');
     const list = convertBlock(chart, 'bulleted');
@@ -106,7 +106,7 @@ describe('convertBlock', () => {
 
   it('keeps width limits and layout preferences where the new kind has them', () => {
     const text: DocBlock = { id: 't', kind: 'text', text: 'Hello there', minWidth: 200, maxWidth: 800, beside: true, span: 4 };
-    expect(convertBlock(text, 'image').block).toEqual({ id: 't', kind: 'image', src: '', aspect: [16, 9], alt: 'Hello there', minWidth: 200, maxWidth: 800, beside: true, span: 4 });
+    expect(convertBlock(text, 'image').block).toEqual({ id: 't', kind: 'image', src: placeholderImage('t'), aspect: [16, 9], alt: 'Hello there', minWidth: 200, maxWidth: 800, beside: true, span: 4 });
     expect(convertBlock(text, 'card')).toEqual({ block: { id: 't', kind: 'card', title: 'Title', text: 'Hello there', beside: true, span: 4 }, losses: ['Width limits will be removed'] });
     expect(convertBlock(text, 'h1')).toEqual({ block: { id: 't', kind: 'heading', level: 1, text: 'Hello there' }, losses: ['Width limits will be removed', 'Layout preferences will be removed'] });
   });

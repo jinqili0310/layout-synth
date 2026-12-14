@@ -21,9 +21,12 @@ export function useExport(doc: EditorDoc, derived: DerivedPage, live: LiveLayout
   // The live layout is the layout of `drawn`; it is the page's own layout only when nothing is a stand-in.
   const reusable = derived.placeholders.size === 0 && live.state.page === derived.drawn ? live.state.layout : undefined;
   const html = useCallback(() => {
-    const colours = doc.tones ? { sections: Object.fromEntries(sectionKeys(doc.blocks)), tones: doc.tones } : {};
+    const colours = {
+      ...(doc.tones ? { sections: Object.fromEntries(sectionKeys(doc.blocks)), tones: doc.tones } : {}),
+      ...(doc.theme ? { theme: doc.theme } : {}),
+    };
     return pageHtml(doc.title || 'Untitled', derived.page, reusable, colours);
-  }, [doc.title, doc.blocks, doc.tones, derived.page, reusable]);
+  }, [doc.title, doc.blocks, doc.tones, doc.theme, derived.page, reusable]);
   const fail = (e: unknown): void => setError(e instanceof Error ? e.message : String(e));
   return {
     preview,

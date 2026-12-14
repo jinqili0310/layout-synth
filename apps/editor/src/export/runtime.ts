@@ -7,6 +7,9 @@ import { compositeMarks } from '../model/compositeMarks';
 import { markStyle } from '../model/markHelpers';
 import { placeLayout, type PlacedBox } from '../model/geometry';
 import { sectionBands } from '../model/sections';
+import type { SectionTone } from '../model/doc';
+import { packById, picturePalette, type Pack } from '../theme/packs';
+import { pictureMarkup } from '../theme/pictureMarkup';
 import { PAGE_PADDING, type ExportedPage } from './types';
 
 const MIN_WIDTH = 320;
@@ -35,7 +38,15 @@ function textNode(box: PlacedBox, block: Block & { text: string }): HTMLElement 
   return node;
 }
 
-function imageNode(block: Block & { kind: 'image' }, images: Record<string, string>): HTMLElement {
+function imageNode(block: Block & { kind: 'image' }, images: Record<string, string>, pack: Pack, tone: SectionTone): HTMLElement {
+  const markup = pictureMarkup(block.src, block.aspect, picturePalette(pack, tone), tone);
+  if (markup !== undefined) {
+    const holder = el('div', 'lp-picture');
+    holder.style.width = '100%';
+    holder.style.height = '100%';
+    holder.innerHTML = markup;
+    return holder;
+  }
   const img = document.createElement('img');
   img.className = 'lp-image';
   img.src = images[block.src] ?? block.src;
@@ -73,14 +84,16 @@ function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<strin
   const placement = placeLayout(data.layout, blocks, data, w);
   const keys = new Map(Object.entries(data.sections ?? {}));
   const content = el('div', 'lp-content', { top: PAGE_PADDING });
+  const pack = packById(data.theme);
   for (const box of placement.boxes) {
     const block = blocks.get(box.id);
     if (!block) continue;
-    const tone = data.tones?.[keys.get(box.id) ?? ''];
-    const node = el('div', tone && tone !== 'white' ? `lp-box lp-tone-${tone}` : 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
+    const tone = data.tones?.[keys.get(box.id) ?? ''] ?? 'background';
+    const node = el('div', tone !== 'background' ? `lp-box lp-tone-${tone}` : 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
+    if (tone !== 'background') node.dataset.tone = tone;
     node.dataset.block = box.id;
     node.dataset.kind = block.kind;
-    if (block.kind === 'image') node.appendChild(imageNode(block, data.images));
+    if (block.kind === 'image') node.appendChild(imageNode(block, data.images, pack, tone));
     else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block));
     else compositeNodes(box, block, node);
     content.appendChild(node);
@@ -88,6 +101,7 @@ function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<strin
   root.style.width = `${w}px`;
   root.style.height = `${placement.height + 2 * PAGE_PADDING}px`;
   root.dataset.width = String(w);
+  root.dataset.theme = pack.id;
   root.replaceChildren(...bandNodes(data, placement.boxes, keys), content);
 }
 

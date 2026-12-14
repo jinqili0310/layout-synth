@@ -29,7 +29,8 @@ export interface BlockEdits {
    */
   moveToSlot(id: string, slot: number, ownRow?: boolean): void;
   duplicate(id: string): void;
-  add(kind: AddKind, slot?: number): void;
+  /** `picture` is a placeholder picture src (theme/pictures.ts) for a new image, as the Add tab previewed it. */
+  add(kind: AddKind, slot?: number, picture?: string): void;
   /** Drops a block (moved, or new from the palette) beside another, with the span hints of the snapped split. */
   moveBeside(id: string, drop: BesideDrop): void;
   addBeside(kind: AddKind, drop: BesideDrop): void;
@@ -158,8 +159,10 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       const block = doc.blocks.find((b) => b.id === id);
       if (block) insert((d) => indexOf(d, id) + 1, { ...block, id: newId('b') });
     },
-    add: (kind, slot) => {
-      const { block, beside } = addedBlock(kind, insertion, slot);
+    add: (kind, slot, picture) => {
+      const added = addedBlock(kind, insertion, slot);
+      const { beside } = added;
+      const block = picture !== undefined && added.block.kind === 'image' ? { ...added.block, src: picture } : added.block;
       onStep('add');
       if (beside) onStep('beside');
       insert((d) => slot ?? insertionIndex(d, insertion, selectedId), block);

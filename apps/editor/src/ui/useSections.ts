@@ -35,7 +35,7 @@ export function useSections({ doc, derived, change, placement, selectedId, onSte
   const bands = useMemo(() => (placement ? sectionBands(placement.boxes, keys, doc.tones, PAGE_PADDING) : []), [placement, keys, doc.tones]);
   const key = sectionOf(doc.blocks, selectedId);
   return {
-    tone: doc.tones?.[key] ?? 'white',
+    tone: doc.tones?.[key] ?? 'background',
     bands,
     tones,
     canTry: derived.page.blocks.length > 1,
