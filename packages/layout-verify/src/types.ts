@@ -3,6 +3,7 @@
  * Values only take these types after passing the JSON Schemas (schema.ts).
  */
 import type { LaneName } from './data';
+import type { Density } from './scales';
 
 /** Layout hints of SPEC 2.6: costs only, so the verifier checks their values and nothing else. */
 export interface Hints {
@@ -61,6 +62,8 @@ export type Heuristic = { kind: 'golden' } | { kind: 'modular'; ratio: string };
 export interface Page {
   format: 'layout-page/1';
   heuristic: Heuristic;
+  /** Spacing density (SPEC 2.1); absent means normal. */
+  density?: Density;
   variant?: number;
   blocks: Block[];
 }

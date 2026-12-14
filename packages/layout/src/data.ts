@@ -7,7 +7,7 @@ import devicesJson from '../../../docs/layout/data/devices.json';
 import limitsJson from '../../../docs/layout/data/limits.json';
 import fontJson from '../../../docs/layout/data/font-metrics.json';
 import { LayoutError } from './errors';
-import type { Heuristic } from './types.generated';
+import type { Density, Heuristic } from './types.generated';
 
 export type LaneName = 'text' | 'wide' | 'full';
 /** Lane order of the fixed tie-break: narrowest first. */
@@ -83,25 +83,44 @@ function readTier(raw: RawTier, where: string): TierData {
   };
 }
 
+export const DENSITIES: readonly Density[] = ['tight', 'normal', 'roomy'];
+
+type RawPreset = (typeof presetsJson.presets)['golden'];
+type Spacing = Pick<TierData, 'margin' | 'gutter' | 'rowGap' | 'sectionGap'>;
+
+/** The tiers at a density: the normal tiers with the four spacing fields of the density table (SPEC 3.5). */
+function densityTiers(raw: RawPreset, key: string, density: Density): TierData[] {
+  const tiers = raw.tiers.map((tier, i) => readTier(tier, `${key} tier ${i}`));
+  if (density === 'normal') return tiers;
+  const table: readonly Spacing[] = raw.densities[density];
+  if (table.length !== tiers.length) fail(`${key} densities.${density} has ${table.length} tiers`);
+  return tiers.map((tier, i) => {
+    const s = table[i] ?? fail(`${key} densities.${density} tier ${i}`);
+    return { ...tier, margin: s.margin, gutter: s.gutter, rowGap: s.rowGap, sectionGap: s.sectionGap };
+  });
+}
+
 const PRESETS: ReadonlyMap<string, PresetData> = new Map(
-  Object.entries(presetsJson.presets).map(([key, raw]) => [key, {
+  Object.entries(presetsJson.presets).flatMap(([key, raw]) => DENSITIES.map((density): [string, PresetData] => [`${key}/${density}`, {
     key,
     split: pair(raw.split, `${key} split`),
     ratioPowers: ratioPowers(raw.ratioPowers, key),
     baseline: raw.baseline,
     maxContentWidth: raw.maxContentWidth,
-    tiers: raw.tiers.map((tier, i) => readTier(tier, `${key} tier ${i}`)),
-  }]),
+    tiers: densityTiers(raw, key, density),
+  }])),
 );
 
-export const PRESET_KEYS: readonly string[] = [...PRESETS.keys()];
+export const PRESET_KEYS: readonly string[] = Object.keys(presetsJson.presets);
 
 export function presetKey(heuristic: Heuristic): string {
   return heuristic.kind === 'golden' ? 'golden' : heuristic.ratio;
 }
 
-export function presetFor(heuristic: Heuristic): PresetData {
-  return PRESETS.get(presetKey(heuristic)) ?? fail(`no preset for ${presetKey(heuristic)}`);
+/** The preset of a heuristic at a spacing density (SPEC 3.5); no density means normal. */
+export function presetFor(heuristic: Heuristic, density: Density = 'normal'): PresetData {
+  const key = `${presetKey(heuristic)}/${density}`;
+  return PRESETS.get(key) ?? fail(`no preset for ${key}`);
 }
 
 export const LIMITS = limitsJson;

@@ -36,14 +36,19 @@ documents how the numbers were chosen; the JSON it writes is what counts.
 
 ## 2. Page input
 
-A page (`page.schema.json`, `"format": "layout-page/1"`) is a heuristic, an optional `variant` (2.6) and an
-ordered list of blocks.
+A page (`page.schema.json`, `"format": "layout-page/1"`) is a heuristic, an optional spacing `density` (2.1),
+an optional `variant` (2.6) and an ordered list of blocks.
 
 ### 2.1 Heuristic
 
 `{"kind": "golden"}` or `{"kind": "modular", "ratio": R}` with `R` one of `minor-third`, `major-third`,
 `perfect-fourth`, `augmented-fourth`, `perfect-fifth`. The **preset key** is `golden` for the first form and
 `R` for the second. It selects one entry of `presets.json`.
+
+`density` is `"tight"`, `"normal"` or `"roomy"`; absent means `"normal"`. It moves the margin, gutter and gaps
+one step down or up the preset's spacing scale (3.5) and changes nothing else: type, line heights, lanes and
+`Cmax` are the same at every density. A page without `density` and the same page with `"normal"` give the
+same layout.
 
 ### 2.2 Blocks
 
@@ -188,12 +193,15 @@ The frame is everything that depends only on the preset and `w`. All values come
 - `tiers`: three entries, one per column count, each with `columns` `n`, the width range `[minWidth, maxWidth]`
   it applies to, `margin`, `gutter`, `rowGap`, `sectionGap`, `textSize`, `textLineHeight`, `headingSizes`
   (index `level - 1`), `headingLineHeights` (same index) and `lanes`.
+- `densities`: `tight` and `roomy`, each three entries (same order as `tiers`) of `margin`, `gutter`, `rowGap`
+  and `sectionGap`. The tier at a density is the entry of `tiers` with those four fields replaced; `normal` is
+  `tiers` itself.
 
 ### 3.1 Tier
 
 The tier at `w` is the tier whose `[minWidth, maxWidth]` contains `w`: 4 columns for 320 to 559, 8 columns for
-560 to 1023, 12 columns for 1024 to 2560 (the same in every preset). Write `n`, `m` (margin), `g` (gutter) for
-its values.
+560 to 1023, 12 columns for 1024 to 2560 (the same in every preset), at the page's density (2.1). Write `n`,
+`m` (margin), `g` (gutter) for its values.
 
 ### 3.2 Content width and columns
 
@@ -227,6 +235,8 @@ Every row is in exactly one lane and fills it (section 6, `fill.lane`). Space be
 - A composite box (2.5) has font size `textSize` and line height `textLineHeight`.
 - Rows are separated vertically by `rowGap`, except that a row whose first box is a heading is preceded by
   `sectionGap` (the first row of a page has no gap above it).
+- `margin`, `gutter`, `rowGap` and `sectionGap` are those of the page's density (3.5); every one is a
+  `spacingScale` member, so a multiple of `b`, at every density.
 
 ### 3.5 How the tables are derived (normative)
 
@@ -244,9 +254,18 @@ file on trust). With `r` the preset ratio and `roundHalfUp(x) = floor(x + 1/2)`:
   `k >= 1`, with `typeScale[k] <=` cap; `typeScale[1]` if none.
 - `textLineHeight = ceilTo(3 * 16 / 2, b)`; `headingLineHeights[i] = ceilTo(6 * headingSizes[i] / 5, b)`.
 - `ratioPowers[k-1] = roundHalfUp(10^6 * r^k)`, `k = 1..4`, with `r` exact (`(1 + sqrt 5) / 2`, `sqrt 2`, ...).
+- Densities: with `o = -1` for `tight` and `+1` for `roomy`, a spacing field `f` of a tier is
+  `spacingScale[index(f) + o]`, where `index(f)` is the position of the normal value in `spacingScale`. In the 4-
+  and 12-column tiers `f` is each of `margin`, `gutter`, `rowGap` and `sectionGap`. In the 8-column tier only
+  `rowGap` and `sectionGap` move; `margin` and `gutter` keep their normal values. Every normal value is at least
+  16 and below the last member, so the index stays inside the scale.
 
 Margins round up, not down, because the image height cap on landscape phones (section 8) needs the
-8-column text lane to be at most about 424 px wide.
+8-column text lane to be at most about 424 px wide. The same window pins the 8-column margin and gutter at every
+density: the 8-column text lane must be at least 228 px at 560 px (`clip.word`) and at most the cap up to
+932 px (`cap.image`), roughly `43 <= m + g/2 <= 52` for `b = 8`. One spacing step of the margin breaks it in
+every preset (tight overflows the cap, roomy drops below 228 px), and one step of the gutter alone breaks it
+in three of the twelve preset-density pairs.
 
 ### 3.6 Ratio rows and sibling ratios
 
@@ -439,7 +458,7 @@ rules hold by construction of the format; they are listed so that it is clear no
 
 | Code | Violation |
 | --- | --- |
-| `frame` | At `w`, the `frame` of the `frames` entry covering `w` differs from the tier at `w` (section 3.1) in any field. The structural and geometric rules below are not evaluated at such widths. |
+| `frame` | At `w`, the `frame` of the `frames` entry covering `w` differs from the tier at `w` (section 3.1, at the page's density) in any field. The structural and geometric rules below are not evaluated at such widths. |
 | `snap.font` | A box's `fontSize` is not the size section 3.4 assigns its block (which is always a `typeScale` member). |
 
 `snap.font` is evaluated per row instance with the structural rules of 6.4: a row that fails `align.column`
@@ -505,7 +524,8 @@ The ranges together cover every width from 320 to 2560. The tightest caps are la
 
 ## 8. Feasibility
 
-**Claim.** For every valid page and every preset there is a layout that passes every rule of section 6.
+**Claim.** For every valid page, every preset and every density there is a layout that passes every rule of
+section 6.
 
 **Construction `L*`.** One `frames` entry per tier (`[320, 559]`, `[560, 1023]`, `[1024, 2560]`), with the
 tier as `frame`. In each tier, each block gets a row instance of its own covering the tier: a heading in the `full` lane, a text or image block in the `text`
@@ -522,24 +542,26 @@ where consecutive heights are equal.
   to a multiple of `b`.
 - `clip.text`, `dead.slack`: `H = lines * lineHeight` exactly (`H = need` for a composite box; `need` is a
   multiple of `L`, which is a multiple of `b`).
-- `clip.word`: the text lane is at least 228 px wide at every width in every preset (the minimum is the
-  perfect-fifth preset at 560 px), so its measure is at least 227 px, and a text word is at most 14 em = 224 px.
-  The full lane is at least 288 px; the largest heading in each tier is 36, 45 and 68 px, and the full lane at
-  each tier's narrowest width is at least 288, 480 and 896 px, so a 7.5 em heading word (at most 270, 338 and
-  510 px) fits every measure.
+- `clip.word`: the text lane is at least 228 px wide at every width in every preset and density (the minimum
+  is the perfect-fifth preset at 560 px; the 8-column lanes do not depend on the density), so its measure is at
+  least 227 px, and a text word is at most 14 em = 224 px. The largest heading in each tier is 36, 45 and 68 px,
+  and the full lane at each tier's narrowest width is at least 272, 480 and 848 px at every density (272 is a
+  roomy 24 px margin at 320 px), so a 7.5 em heading word (at most 270, 338 and 510 px) fits every measure.
   A composite part's widest unit plus its inset is at most 11 em (a 9 em label with 2 em of padding, a 4.5 em
   display word at `2s` plus 2 em of inset, or an 8 em word plus 2 em of inset); `textSize` is 16 px in every
   tier, so that is at most 176 px, inside the 227 px measure.
-- `clip.width`: the text lane is between 228 and 708 px wide at every width in every preset, and limits require
+- `clip.width`: the text lane is between 228 and 712 px wide at every width in every preset and density (712 is
+  the perfect-fifth tight 12-column tier at 2560 px), and limits require
   `minWidth <= 224` and `maxWidth >= 720`.
 - `clip.crop`: `H` is at least the lower bound `100 * ad * W / (an * (100 + t))`. The band between that and the
   upper bound `100 * ad * W / (an * (100 - t))` has width `W * (ad / an) * 200 t / (10000 - t^2)`, smallest when
   `an / ad = 4` and `t = 10`: `W * 0.0505 >= 228 * 0.0505 > 11 > 8 >= b`. Rounding the lower bound up to a
   multiple of `b` therefore stays inside the band.
 - `cap.image`: the croppable-to-square rule gives `100 * ad / (an * (100 + t)) <= 1`, so `H <= ceilTo(W, b)`.
-  For every preset and every `w`, `ceilTo(textLane(w), b) <= cap(w)`; the smallest margin is 1 px (golden and
-  augmented-fourth presets at `w = 918`, text lane 416 px, cap 423 px rounded down to 416). The verifier's
-  test suite builds `L*` for worst-case pages in every preset and checks it passes
+  For every preset, density and `w`, `ceilTo(textLane(w), b) <= cap(w)`; the smallest margin is 1 px (golden and
+  augmented-fourth presets at `w = 918`, text lane 416 px, cap 423 px rounded down to 416). Only the 8-column
+  tier meets the landscape-phone cap, and its lanes are the same at every density (3.5). The verifier's
+  test suite builds `L*` for worst-case pages in every preset and density and checks it passes
   (`packages/layout-verify/test/feasibility.test.ts`).
 
 **Why the limits are what they are.** The cap is the binding rule. A row must fill its lane, and an image
@@ -594,7 +616,7 @@ presets; only the numbers change (`r`, the scales and `ratioPowers`).
 | Relationship | Governed by | Rule |
 | --- | --- | --- |
 | Heading and body sizes `h1 : h2 : h3 : body` | `typeScale`: each step a power of `r` (3.4, 3.5) | `snap.font` |
-| Gutters, row gaps, section gaps, margins | `spacingScale` members (3.5) | `frame` |
+| Gutters, row gaps, section gaps, margins | `spacingScale` members at the page's density (3.5) | `frame` |
 | Row tops and heights on the baseline grid | `b` (3) | `align.baseline` |
 | Box edges on column edges or ratio guides; edges shared across rows | 3.2, 3.6 | `align.column`, `fill.lane`, `ratio.split` |
 | Sibling widths `A : B = r^k` (8 and 12 columns) | 3.6 | `ratio.siblings` |

@@ -1,7 +1,7 @@
 /**
  * The tables of a preset recomputed from its ratio as SPEC 3.5 derives them, so that presets.json is checked
  * against the spec rather than trusted: type scale, spacing scale, baseline, content width, per-tier gaps,
- * heading sizes, line heights and ratio powers.
+ * heading sizes, line heights, ratio powers and the tight and roomy density tables.
  */
 
 /** A ratio given exactly: a fraction p / q, or an irrational number. */
@@ -22,6 +22,26 @@ const TIER_RULES = new Map([
   [4, { margin: 16, gutter: 16, cap: 36 }],
   [8, { margin: 32, gutter: 24, cap: 48 }],
   [12, { margin: 48, gutter: 32, cap: 72 }],
+]);
+
+/** Spacing density of a page (SPEC 2.1); absent means normal. */
+export type Density = 'tight' | 'normal' | 'roomy';
+export const DENSITIES: readonly Density[] = ['tight', 'normal', 'roomy'];
+
+/** The densities presets.json tabulates, and how many spacing-scale steps each moves (SPEC 3.5). */
+const DENSITY_STEPS = { tight: -1, roomy: 1 } as const;
+type TabulatedDensity = keyof typeof DENSITY_STEPS;
+const TABULATED: readonly TabulatedDensity[] = ['tight', 'roomy'];
+
+export const SPACING_FIELDS = ['margin', 'gutter', 'rowGap', 'sectionGap'] as const;
+type SpacingField = (typeof SPACING_FIELDS)[number];
+export type Spacing = Record<SpacingField, number>;
+
+/** The spacing fields a density moves, by column count: the 8-column margin and gutter are pinned (SPEC 3.5). */
+const MOVING = new Map<number, readonly SpacingField[]>([
+  [4, SPACING_FIELDS],
+  [8, ['rowGap', 'sectionGap']],
+  [12, SPACING_FIELDS],
 ]);
 
 const HEADING_LEVELS = 3;
@@ -47,6 +67,13 @@ export interface PresetScales {
   spacingScale: number[];
   ratioPowers: number[];
   tiers: TierScales[];
+}
+
+/** The density tables of a preset as presets.json holds them; checked entry by entry, so nothing is assumed. */
+export type DensityTables = Readonly<Record<string, readonly Readonly<Partial<Spacing>>[] | undefined>>;
+
+export interface DerivedScales extends PresetScales {
+  densities: Record<TabulatedDensity, Spacing[]>;
 }
 
 function value(r: Ratio): number {
@@ -102,13 +129,25 @@ function deriveTier(columns: number, spacing: number[], typeScale: number[], b: 
   };
 }
 
+/** One tier's spacing at a density: each moving field `step` members along the spacing scale (SPEC 3.5). */
+function densitySpacing(tier: TierScales, spacing: number[], step: number): Spacing {
+  const moving = MOVING.get(tier.columns) ?? [];
+  const at = (field: SpacingField): number => {
+    if (!moving.includes(field)) return tier[field];
+    const index = spacing.indexOf(tier[field]);
+    return index < 0 ? -1 : (spacing[index + step] ?? -1);
+  };
+  return { margin: at('margin'), gutter: at('gutter'), rowGap: at('rowGap'), sectionGap: at('sectionGap') };
+}
+
 /** The preset SPEC 3.5 derives for a key, given the column counts of its tiers; undefined for an unknown key. */
-export function deriveScales(key: string, columns: readonly number[]): PresetScales | undefined {
+export function deriveScales(key: string, columns: readonly number[]): DerivedScales | undefined {
   const r = RATIOS[key];
   if (r === undefined) return undefined;
   const b = value(r) < 1.4 ? 4 : 8;
   const typeScale = [0, 1, 2, 3, 4].map((k) => roundPower(r, TEXT_SIZE, k));
   const spacing = spacingScale(r, b);
+  const tiers = columns.flatMap((n) => deriveTier(n, spacing, typeScale, b) ?? []);
   return {
     ratio: value(r),
     baseline: b,
@@ -116,7 +155,11 @@ export function deriveScales(key: string, columns: readonly number[]): PresetSca
     typeScale,
     spacingScale: spacing,
     ratioPowers: [1, 2, 3, 4].map((k) => roundPower(r, 1000000, k)),
-    tiers: columns.flatMap((n) => deriveTier(n, spacing, typeScale, b) ?? []),
+    tiers,
+    densities: {
+      tight: tiers.map((t) => densitySpacing(t, spacing, DENSITY_STEPS.tight)),
+      roomy: tiers.map((t) => densitySpacing(t, spacing, DENSITY_STEPS.roomy)),
+    },
   };
 }
 
@@ -127,12 +170,34 @@ function differs(actual: unknown, expected: unknown): boolean {
   return JSON.stringify(actual) !== JSON.stringify(expected);
 }
 
+type Report = (field: string, actual: unknown, expected: unknown) => void;
+
+/** Every way the density tables depart from SPEC 3.5: a missing or extra density, a wrong count, a wrong value. */
+function densityProblems(tables: DensityTables | undefined, derived: DerivedScales, report: Report): string[] {
+  const problems: string[] = [];
+  for (const name of Object.keys(tables ?? {})) {
+    if (!(TABULATED as readonly string[]).includes(name)) problems.push(`densities.${name}: not a density SPEC 3.5 tabulates`);
+  }
+  for (const name of TABULATED) {
+    const actual = tables?.[name];
+    const expected = derived.densities[name];
+    if (!Array.isArray(actual)) problems.push(`densities.${name}: missing`);
+    else if (actual.length !== expected.length) problems.push(`densities.${name}: ${actual.length} entries, expected ${expected.length}`);
+    else {
+      for (const [i, entry] of expected.entries()) {
+        for (const field of SPACING_FIELDS) report(`densities.${name}[${i}].${field}`, actual[i]?.[field], entry[field]);
+      }
+    }
+  }
+  return problems;
+}
+
 /** Every way `preset` departs from SPEC 3.5, as "field: value, expected value" messages. */
-export function scaleProblems(key: string, preset: PresetScales): string[] {
+export function scaleProblems(key: string, preset: PresetScales & { densities?: DensityTables }): string[] {
   const derived = deriveScales(key, preset.tiers.map((t) => t.columns));
   if (!derived) return [`no exact ratio for preset ${key}`];
   const problems: string[] = [];
-  const report = (field: string, actual: unknown, expected: unknown) => {
+  const report: Report = (field: string, actual: unknown, expected: unknown) => {
     if (differs(actual, expected)) problems.push(`${field}: ${JSON.stringify(actual)}, SPEC 3.5 gives ${JSON.stringify(expected)}`);
   };
   if (Math.abs(preset.ratio - derived.ratio) > 5e-7) report('ratio', preset.ratio, derived.ratio);
@@ -142,5 +207,6 @@ export function scaleProblems(key: string, preset: PresetScales): string[] {
     if (!expected) problems.push(`tiers[${i}].columns: ${tier.columns} is not 4, 8 or 12`);
     else for (const field of TIER_FIELDS) report(`tiers[${i}].${field}`, tier[field], expected[field]);
   }
+  problems.push(...densityProblems(preset.densities, derived, report));
   return problems;
 }

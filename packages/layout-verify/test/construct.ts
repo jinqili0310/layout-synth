@@ -1,9 +1,9 @@
 /**
  * The all-alone layout L* of SPEC 8, built for tests: every block in a row of its own, headings in the
  * full lane, everything else (composites included, at their need) in the text lane, images at the smallest baseline-snapped height the crop
- * band allows. It stands in for a solver so the feasibility argument can be checked.
+ * band allows, all at the page's density. It stands in for a solver so the feasibility argument can be checked.
  */
-import { LIMITS, presetFor, type Preset, type Tier } from '../src/data';
+import { LIMITS, presetFor, tiersAt, type Preset, type Tier } from '../src/data';
 import { createGrid, fillGrid, needOf, type Need } from '../src/checks/geometry';
 import { expectedFontSize } from '../src/checks/structure';
 import { presetKey, type Block, type FrameRange, type Layout, type Page, type Row } from '../src/types';
@@ -39,7 +39,8 @@ function aloneRow(block: Block, tier: Tier, preset: Preset): Row {
 
 export function constructAlone(page: Page): Layout {
   const preset = presetFor(presetKey(page.heuristic));
-  const frames = preset.tiers.map((tier): FrameRange => ({
+  const tiers = tiersAt(preset, page.density);
+  const frames = tiers.map((tier): FrameRange => ({
     from: tier.minWidth,
     to: tier.maxWidth,
     frame: {
@@ -47,6 +48,6 @@ export function constructAlone(page: Page): Layout {
       rowGap: tier.rowGap, sectionGap: tier.sectionGap, baseline: preset.baseline,
     },
   }));
-  const rows = page.blocks.flatMap((block) => preset.tiers.map((tier) => aloneRow(block, tier, preset)));
+  const rows = page.blocks.flatMap((block) => tiers.map((tier) => aloneRow(block, tier, preset)));
   return { format: 'layout/2', frames, rows };
 }

@@ -47,6 +47,10 @@ export type DisplayWord = string;
  * Hint (SPEC 2.6): the solver's cost profile.
  */
 export type Variant = number;
+/**
+ * Spacing density (SPEC 3.5): margins, gutters and gaps one step down or up the spacing scale. Absent means normal.
+ */
+export type Density = "tight" | "normal" | "roomy";
 
 /**
  * Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids, label widths) are in SPEC.md section 2.4.
@@ -59,6 +63,7 @@ export interface LayoutPage {
    */
   blocks: Block[];
   variant?: Variant;
+  density?: Density;
 }
 export interface GoldenHeuristic {
   kind: "golden";

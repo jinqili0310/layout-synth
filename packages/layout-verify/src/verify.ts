@@ -1,5 +1,5 @@
 /** The verifier: checks a layout against a page at every width (SPEC 6). */
-import { MAX_WIDTH, MIN_WIDTH, imageCapAt, presetFor, tierAt, type Preset, type Tier } from './data';
+import { MAX_WIDTH, MIN_WIDTH, imageCapAt, presetFor, tierAt, tiersAt, type Density, type Preset, type Tier } from './data';
 import { checkFormat } from './checks/format';
 import { checkPageLimits } from './checks/input';
 import { checkRowAt, createGrid, fillGrid, rowState, type RowState } from './checks/geometry';
@@ -35,6 +35,8 @@ interface Sweep {
 interface Context {
   layout: Layout;
   preset: Preset;
+  /** The page's spacing density: the tiers it is checked against (SPEC 3.1). */
+  density: Density;
   blocks: Map<string, Block>;
   order: string[];
   collector: Collector;
@@ -101,10 +103,10 @@ function checkWidth(w: number, sweep: Sweep, ctx: Context): void {
   const owner = owners[0];
   if (!owner) return collector.add('coverage.width', undefined, w, `no frame covers width ${w}`);
   if (owners.length > 1) collector.add('coverage.width', undefined, w, `${owners.length} frames cover width ${w}`);
-  const tier = tierAt(preset, w);
+  const tier = tierAt(preset, w, ctx.density);
   const diff = frameDiff(owner.frame, tier, preset);
   if (diff !== undefined) return collector.add('frame', undefined, w, diff);
-  const index = preset.tiers.indexOf(tier);
+  const index = tiersAt(preset, ctx.density).indexOf(tier);
   const grid = createGrid();
   fillGrid(grid, w, tier, preset.maxContentWidth);
   const width = { w, tier, powers: preset.powers, grid, baseline: preset.baseline, cap: imageCapAt(w) };
@@ -121,7 +123,8 @@ function verifyLayout(page: Page, layout: Layout): Violation[] {
   const order = page.blocks.map((b) => b.id);
   const format = checkFormat(layout, blocks, order);
   if (format.length > 0) return format;
-  const ctx: Context = { layout, preset: presetFor(presetKey(page.heuristic)), blocks, order, collector: new Collector() };
+  const preset = presetFor(presetKey(page.heuristic));
+  const ctx: Context = { layout, preset, density: page.density ?? 'normal', blocks, order, collector: new Collector() };
   checkRanges(layout, ctx.collector);
   const sweep = createSweep(layout.rows);
   for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) checkWidth(w, sweep, ctx);

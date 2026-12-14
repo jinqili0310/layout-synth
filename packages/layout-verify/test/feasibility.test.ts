@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADVANCES, PRESETS, UNITS_PER_EM } from '../src/data';
+import { ADVANCES, DENSITIES, PRESETS, UNITS_PER_EM, type Density } from '../src/data';
 import { verify } from '../src/verify';
 import type { Block, Heuristic, Page } from '../src/types';
 import { constructAlone } from './construct';
@@ -47,7 +47,7 @@ function worstComposites(): Block[] {
   ];
 }
 
-function worstCasePage(heuristic: Heuristic): Page {
+function worstCasePage(heuristic: Heuristic, density?: Density): Page {
   const image = (id: string, aspect: number[], cropTolerance: number): Block => ({ id, kind: 'image', src: `${id}.jpg`, aspect, cropTolerance, minWidth: 224, maxWidth: 720 });
   const blocks: Block[] = [
     { id: 'h1', kind: 'heading', level: 1, text: `${HEADING_WORD} ${HEADING_WORD}` },
@@ -62,10 +62,12 @@ function worstCasePage(heuristic: Heuristic): Page {
     image('odd-terms', [9973, 2500], 10),
     ...worstComposites(),
   ];
-  return { format: 'layout-page/1', heuristic, blocks };
+  return { format: 'layout-page/1', heuristic, ...(density === undefined ? {} : { density }), blocks };
 }
 
 const HEURISTICS: Heuristic[] = [...PRESETS.keys()].map((key) => (key === 'golden' ? { kind: 'golden' } : { kind: 'modular', ratio: key }));
+const name = (h: Heuristic): string => (h.kind === 'golden' ? 'golden' : h.ratio);
+const CASES: [string, Heuristic, Density][] = HEURISTICS.flatMap((h) => DENSITIES.map((d): [string, Heuristic, Density] => [name(h), h, d]));
 
 describe('feasibility (SPEC 8)', () => {
   it('uses words at the input limits', () => {
@@ -80,8 +82,8 @@ describe('feasibility (SPEC 8)', () => {
     expect(verify({ ...worstCasePage({ kind: 'golden' }), blocks: over }, {}).counts['input.limit']).toBe(4);
   });
 
-  it.each(HEURISTICS)('the all-alone layout passes every rule for %o', (heuristic) => {
-    const page = worstCasePage(heuristic);
+  it.each(CASES)('the all-alone layout passes every rule for %s at %s density', (_key, heuristic, density) => {
+    const page = worstCasePage(heuristic, density);
     const report = verify(page, constructAlone(page));
     expect(report.violations).toEqual([]);
   });

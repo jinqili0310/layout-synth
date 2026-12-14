@@ -82,12 +82,37 @@ function tierTable(typeScale: number[], space: number[], baseline: number) {
   });
 }
 
+const DENSITY_OFFSETS = { tight: -1, roomy: 1 } as const;
+const SPACING_FIELDS = ['margin', 'gutter', 'rowGap', 'sectionGap'] as const;
+/** In the 8-column tier only the gaps move with the density (SPEC 3.5): its lanes are pinned by section 8. */
+const PINNED_8: readonly string[] = ['margin', 'gutter'];
+
+type Spacing = Record<(typeof SPACING_FIELDS)[number], number>;
+
+function densityTables(tiers: (Spacing & { columns: number })[], space: number[]) {
+  const out: Record<string, Spacing[]> = {};
+  for (const [name, offset] of Object.entries(DENSITY_OFFSETS)) {
+    out[name] = tiers.map((tier) => {
+      const moved = {} as Spacing;
+      for (const field of SPACING_FIELDS) {
+        const pinned = tier.columns === 8 && PINNED_8.includes(field);
+        const value = space[space.indexOf(tier[field]) + (pinned ? 0 : offset)];
+        if (value === undefined) throw new Error(`${name} ${field} leaves the spacing scale`);
+        moved[field] = value;
+      }
+      return moved;
+    });
+  }
+  return out;
+}
+
 export function buildPresets() {
   const presets: Record<string, unknown> = {};
   for (const [key, def] of Object.entries(RATIOS)) {
     const baseline = def.ratio < 1.4 ? 4 : 8;
     const typeScale = [0, 1, 2, 3, 4].map((k) => roundHalfUp(BODY_SIZE * def.ratio ** k));
     const space = spacingScale(def.ratio, baseline);
+    const tiers = tierTable(typeScale, space, baseline);
     presets[key] = {
       label: def.label,
       ratio: Number(def.ratio.toFixed(6)),
@@ -97,7 +122,8 @@ export function buildPresets() {
       maxContentWidth: def.ratio < 1.4 ? 1280 : 1440,
       typeScale,
       spacingScale: space,
-      tiers: tierTable(typeScale, space, baseline),
+      tiers,
+      densities: densityTables(tiers, space),
     };
   }
   return { format: 'layout-presets/1', presets };

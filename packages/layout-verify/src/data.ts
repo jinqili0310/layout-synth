@@ -6,7 +6,7 @@ import presetsJson from '../../../docs/layout/data/presets.json';
 import devicesJson from '../../../docs/layout/data/devices.json';
 import limitsJson from '../../../docs/layout/data/limits.json';
 import fontJson from '../../../docs/layout/data/font-metrics.json';
-import { scaleProblems, type PresetScales } from './scales';
+import { DENSITIES, scaleProblems, type Density, type DensityTables, type PresetScales, type Spacing } from './scales';
 
 export type LaneName = 'text' | 'wide' | 'full';
 export const LANE_NAMES: readonly LaneName[] = ['text', 'wide', 'full'];
@@ -38,7 +38,10 @@ export interface Preset {
   spacingScale: number[];
   /** P0..P4 of SPEC 3: the ratio's powers in millionths, P0 = 10^6. */
   powers: number[];
+  /** The tiers at normal density, as presets.json lists them. */
   tiers: Tier[];
+  /** The tiers at each density (SPEC 3.5): `tiers` with margin, gutter and gaps replaced; normal is `tiers`. */
+  densities: Record<Density, Tier[]>;
 }
 
 /** P0 (SPEC 3). */
@@ -59,9 +62,19 @@ function range(pair: number[], where: string): ColumnRange {
 }
 
 /** Throws unless the preset's scales, gaps, heading sizes, line heights and ratio powers are those SPEC 3.5 derives. */
-export function checkPresetScales(key: string, preset: PresetScales): void {
+export function checkPresetScales(key: string, preset: PresetScales & { densities?: DensityTables }): void {
   const problems = scaleProblems(key, preset);
   if (problems.length > 0) throw new DataError(`presets.json ${key} does not follow SPEC 3.5: ${problems.join('; ')}`);
+}
+
+/** The tiers at a tabulated density: each tier with its four spacing fields replaced (SPEC 3). */
+function atDensity(tiers: Tier[], table: readonly Spacing[], where: string): Tier[] {
+  if (table.length !== tiers.length) throw new DataError(`${where}: expected ${tiers.length} entries`);
+  return tiers.map((tier, i) => {
+    const entry = table[i];
+    if (!entry) throw new DataError(`${where}[${i}]: missing`);
+    return { ...tier, margin: entry.margin, gutter: entry.gutter, rowGap: entry.rowGap, sectionGap: entry.sectionGap };
+  });
 }
 
 function readPresets(): Map<string, Preset> {
@@ -78,7 +91,12 @@ function readPresets(): Map<string, Preset> {
     }));
     if (raw.ratioPowers.length !== 4) throw new DataError(`${key} ratioPowers: expected four entries`);
     const powers = [MILLION, ...raw.ratioPowers];
-    out.set(key, { baseline: raw.baseline, maxContentWidth: raw.maxContentWidth, typeScale: raw.typeScale, spacingScale: raw.spacingScale, powers, tiers });
+    const densities = {
+      tight: atDensity(tiers, raw.densities.tight, `${key} densities.tight`),
+      normal: tiers,
+      roomy: atDensity(tiers, raw.densities.roomy, `${key} densities.roomy`),
+    };
+    out.set(key, { baseline: raw.baseline, maxContentWidth: raw.maxContentWidth, typeScale: raw.typeScale, spacingScale: raw.spacingScale, powers, tiers, densities });
   }
   return out;
 }
@@ -91,9 +109,16 @@ export function presetFor(key: string): Preset {
   return preset;
 }
 
-/** The tier whose width range contains w (SPEC 3.1). */
-export function tierAt(preset: Preset, w: number): Tier {
-  const tier = preset.tiers.find((t) => t.minWidth <= w && w <= t.maxWidth);
+export { DENSITIES, type Density };
+
+/** The tiers of a preset at a density (SPEC 3.1 and 3.5); normal by default. */
+export function tiersAt(preset: Preset, density: Density = 'normal'): Tier[] {
+  return preset.densities[density];
+}
+
+/** The tier whose width range contains w, at a density (SPEC 3.1); normal by default. */
+export function tierAt(preset: Preset, w: number, density: Density = 'normal'): Tier {
+  const tier = tiersAt(preset, density).find((t) => t.minWidth <= w && w <= t.maxWidth);
   if (!tier) throw new DataError(`no tier contains width ${w}`);
   return tier;
 }

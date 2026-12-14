@@ -146,7 +146,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 12,
+            "gutter": 12,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 36,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 40
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 20,
+            "gutter": 20,
+            "rowGap": 28,
+            "sectionGap": 60
+          },
+          {
+            "margin": 36,
+            "gutter": 24,
+            "rowGap": 28,
+            "sectionGap": 60
+          },
+          {
+            "margin": 60,
+            "gutter": 36,
+            "rowGap": 28,
+            "sectionGap": 60
+          }
+        ]
+      }
     },
     "major-third": {
       "label": "modular scale, major third (5:4)",
@@ -291,7 +333,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 12,
+            "gutter": 12,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 40
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 20,
+            "gutter": 20,
+            "rowGap": 32,
+            "sectionGap": 60
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 60
+          },
+          {
+            "margin": 60,
+            "gutter": 40,
+            "rowGap": 32,
+            "sectionGap": 60
+          }
+        ]
+      }
     },
     "perfect-fourth": {
       "label": "modular scale, perfect fourth (4:3)",
@@ -434,7 +518,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 12,
+            "gutter": 12,
+            "rowGap": 20,
+            "sectionGap": 44
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 44
+          },
+          {
+            "margin": 44,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 44
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 20,
+            "gutter": 20,
+            "rowGap": 32,
+            "sectionGap": 80
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 80
+          },
+          {
+            "margin": 80,
+            "gutter": 44,
+            "rowGap": 32,
+            "sectionGap": 80
+          }
+        ]
+      }
     },
     "augmented-fourth": {
       "label": "modular scale, augmented fourth (sqrt 2)",
@@ -574,7 +700,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 8,
+            "gutter": 8,
+            "rowGap": 16,
+            "sectionGap": 32
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 32
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 32
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 24,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 64
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 64
+          },
+          {
+            "margin": 64,
+            "gutter": 48,
+            "rowGap": 32,
+            "sectionGap": 64
+          }
+        ]
+      }
     },
     "perfect-fifth": {
       "label": "modular scale, perfect fifth (3:2)",
@@ -713,7 +881,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 8,
+            "gutter": 8,
+            "rowGap": 16,
+            "sectionGap": 40
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 40
+          },
+          {
+            "margin": 40,
+            "gutter": 16,
+            "rowGap": 16,
+            "sectionGap": 40
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 24,
+            "gutter": 24,
+            "rowGap": 40,
+            "sectionGap": 88
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 40,
+            "sectionGap": 88
+          },
+          {
+            "margin": 88,
+            "gutter": 40,
+            "rowGap": 40,
+            "sectionGap": 88
+          }
+        ]
+      }
     },
     "golden": {
       "label": "golden ratio",
@@ -852,7 +1062,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 8,
+            "gutter": 8,
+            "rowGap": 16,
+            "sectionGap": 32
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 32
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 32
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 24,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 88
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 88
+          },
+          {
+            "margin": 88,
+            "gutter": 56,
+            "rowGap": 32,
+            "sectionGap": 88
+          }
+        ]
+      }
     }
   }
 }

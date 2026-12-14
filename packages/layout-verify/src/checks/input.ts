@@ -1,5 +1,5 @@
 /** Input limits of SPEC 2.4 that a JSON Schema cannot express (and the numeric ones, again, from limits.json). */
-import { LIMITS, MAX_WIDTH, MIN_WIDTH, UNITS_PER_EM } from '../data';
+import { DENSITIES, LIMITS, MAX_WIDTH, MIN_WIDTH, UNITS_PER_EM } from '../data';
 import { wordAdvance } from '../text';
 import type { Block, CompositeBlock, ImageBlock, Page, Violation } from '../types';
 import { isComposite } from './composite';
@@ -105,6 +105,13 @@ function variantProblem(page: Page): string | undefined {
   return Number.isInteger(variant) && variant >= 0 && variant < variants ? undefined : `variant ${variant} is outside 0..${variants - 1}`;
 }
 
+/** SPEC 2.1: a density is tight, normal or roomy (the schema says so too; this does not trust it). */
+function densityProblem(page: Page): string | undefined {
+  const { density } = page;
+  if (density === undefined || DENSITIES.includes(density)) return undefined;
+  return `density ${String(density)} is not one of ${DENSITIES.join(', ')}`;
+}
+
 function blockProblem(block: Block): string | undefined {
   const hint = hintProblem(block);
   if (hint !== undefined) return hint;
@@ -124,6 +131,8 @@ export function checkPageLimits(page: Page): Violation[] {
   if (page.blocks.length > LIMITS.maxBlocks) out.push(limit(undefined, `more than ${LIMITS.maxBlocks} blocks`));
   const variant = variantProblem(page);
   if (variant !== undefined) out.push(limit(undefined, variant));
+  const density = densityProblem(page);
+  if (density !== undefined) out.push(limit(undefined, density));
   const seen = new Set<string>();
   for (const block of page.blocks) {
     if (seen.has(block.id)) out.push(limit(block.id, `duplicate block id ${block.id}`));

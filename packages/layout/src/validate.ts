@@ -1,5 +1,5 @@
 /** Input validation (SPEC 2): the schema's shape rules and the limits of section 2.4, with one issue per break. */
-import { LIMITS, UNITS_PER_EM, pair } from './data';
+import { DENSITIES, LIMITS, UNITS_PER_EM, pair } from './data';
 import { LayoutError, type PageIssue } from './errors';
 import { wordAdvance } from './text';
 import { COMPOSITE_RULES, compositeIssue } from './validate-composite';
@@ -43,12 +43,13 @@ function heuristicIsValid(value: unknown): boolean {
 
 function pageIssues(input: Record_): PageIssue[] {
   const out: PageIssue[] = [];
-  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant'].includes(k));
+  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant', 'density'].includes(k));
   if (extra.length > 0) out.push(issue('page.shape', `unknown page field ${extra.join(', ')}`));
   if (input.format !== 'layout-page/1') out.push(issue('page.format', 'format must be "layout-page/1"'));
   if (!heuristicIsValid(input.heuristic)) out.push(issue('page.heuristic', 'heuristic must be {"kind":"golden"} or {"kind":"modular","ratio":<a supported ratio>}'));
   const variants = LIMITS.hints.variants;
   if (input.variant !== undefined && !isInt(input.variant, 0, variants - 1)) out.push(issue('page.variant', `variant must be an integer in 0..${variants - 1}`));
+  if (input.density !== undefined && !(DENSITIES as readonly unknown[]).includes(input.density)) out.push(issue('page.density', `density must be one of ${DENSITIES.join(', ')}`));
   if (!Array.isArray(input.blocks)) out.push(issue('page.blocks', 'blocks must be an array'));
   else if (input.blocks.length > LIMITS.maxBlocks) out.push(issue('page.blocks', `at most ${LIMITS.maxBlocks} blocks are allowed, got ${input.blocks.length}`));
   return out;
