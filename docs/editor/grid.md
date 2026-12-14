@@ -56,8 +56,24 @@ a second click, or a double-click, opens it for typing.** Blocks show a grab cur
     up to two thirds at the inner edge, snapped to the nearest column edge or guide (`splitPoint`);
   - into another section: the label names it.
 - Anywhere else the cursor is "not allowed", the label gives the reason ("Nothing can sit beside a heading",
-  "Side by side needs 8 or more columns; widen the page", "It is already here", …) and no target is drawn.
+  "Side by side needs 8 or more columns; widen the page", "It is already here", …), no target is highlighted
+  and nothing is previewed (the legal targets stay faint).
   Letting go there sends the block back with a short animation and changes nothing.
+- **Every legal target is shown when the move starts** (`ui/TargetMap.tsx`). Each target is drawn faintly:
+  - a thin line for every place between blocks (a stronger one between sections);
+  - a dashed outline for every beside spot, at the split it would take there, labelled "6 of 12 columns" or
+    "Golden 62 / 38";
+  - the column grid of every section.
+  The nearest legal target under the pointer is highlighted and the others stay faint. The two places that leave
+  the block where it is are not drawn.
+- **One legality for both.** The list comes from `legalTargets` and the drop from `judgeDrop`
+  (`model/dropJudge.ts`), and both apply the same rules in `model/dropRules.ts`. A unit test checks that every
+  drop the judge allows is in the list, and that each listed target, hit at its own point, judges to itself.
+- **Reflow preview.** After the pointer has rested on a target for 150 ms, the page after that drop
+  (`model/moveDrop.ts`, the same function the drop commits) is solved incrementally on a second worker
+  (`ui/useMovePreview.ts`), and the solved boxes are drawn faintly with the block at its solved size. Replies for
+  a target that is no longer hovered are dropped, so dragging never waits on the solver. In the e2e the preview
+  takes about 20–40 ms after the rest, and the drop gives exactly the previewed boxes.
 - A drop is one undo step; undoing it gives the identical layout.
 - The result is only ever a block order plus span / beside hints, so the solver still places everything.
 
@@ -146,3 +162,12 @@ a second click, or a double-click, opens it for typing.** Blocks show a grab cur
     goes back unchanged. Escape cancels a move.
   - The tab's grip still moves a block; Alt+↓ / Alt+↑ move the selected one.
   - Screenshots go to `docs/layout/e2e-screenshots/builder-05-move/`.
+- **e2e `builder-05-targets.cjs`.**
+  - At rest, after a drop and after Escape there is no target map and no preview.
+  - At the start of a move, the slots, beside spots and section grids drawn equal both the model's count and a
+    count worked out from the drawn page alone. A heading gets no beside spots, and neither does any block at
+    390 px.
+  - Hovering a slot, a beside spot and a slot in another section activates exactly that target. Its preview
+    arrives, and the drop gives the previewed boxes and `Verified: 0 violations`; undo restores the layout.
+  - On an illegal spot nothing is active and nothing is previewed.
+  - Screenshots go to `docs/layout/e2e-screenshots/builder-05-targets/`.

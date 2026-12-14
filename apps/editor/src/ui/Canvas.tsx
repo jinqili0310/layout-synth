@@ -8,7 +8,7 @@
 import type { Block } from '@layout-synth/layout';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { DropContext, DropSubject } from '../model/dropJudge';
-import { judgeDrop } from '../model/dropJudge';
+import { judgeDrop, legalTargets, sectionAreas } from '../model/dropJudge';
 import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
 import type { SectionTone } from '../model/doc';
 import type { Placeholder } from '../model/page';
@@ -17,6 +17,7 @@ import { PAGE_PADDING } from '../export/types';
 import { MoveLayer } from './MoveLayer';
 import { PageBoxes } from './PageBoxes';
 import { useBlockMove } from './useBlockMove';
+import type { MovePreview } from './useMovePreview';
 import { commitMove, useCanvasDrop, type DropActions, type DropJudge } from './useCanvasDrop';
 
 export { PAGE_PADDING };
@@ -49,6 +50,8 @@ export interface CanvasProps {
   dropContext: DropContext | undefined;
   subjectOf(id: string): DropSubject | undefined;
   heuristicKey: string;
+  /** Solves and shows the page a move would give while the pointer rests on a target. */
+  movePreview?: MovePreview;
   onSelect(id: string): void;
   onEdit(id: string): void;
   onBackground(): void;
@@ -108,7 +111,7 @@ export function Canvas(props: CanvasProps) {
   const judge = useJudge(stage, scale, props.dropContext, props.subjectOf);
   const drop = useCanvasDrop(props.drop, judge);
   const { drop: actions } = props;
-  const move = useBlockMove(judge, useCallback((id, target) => commitMove(actions, id, target), [actions]));
+  const move = useBlockMove(judge, useCallback((id, target) => commitMove(actions, id, target), [actions]), props.movePreview);
   const grabbed = useRef<string | undefined>(undefined);
   const { onEdit, onSelect } = props;
   const onGrab = useCallback((e: PointerEvent<HTMLElement>, id: string) => {
@@ -146,7 +149,9 @@ export function Canvas(props: CanvasProps) {
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
           {props.screenLayer}
-          <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after} />
+          <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after}
+            preview={props.movePreview?.shown} range={drawAll ? undefined : { top, bottom }}
+          />
         </div>
       )}
     </div>
@@ -164,6 +169,8 @@ function useJudge(stage: RefObject<HTMLDivElement | null>, scale: number, contex
       local,
       subjectOf,
       empty: (context?.boxes.length ?? 0) === 0,
+      targets: (subject) => (context ? legalTargets(context, subject) : []),
+      sections: () => (context ? sectionAreas(context) : []),
       at: (subject, clientX, clientY) => {
         if (!context) return undefined;
         const p = local(clientX, clientY);

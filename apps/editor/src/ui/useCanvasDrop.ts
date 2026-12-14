@@ -4,7 +4,7 @@
  * pointer shows "not allowed" with the reason, and a drop there does nothing.
  */
 import { useEffect, useState, type DragEvent } from 'react';
-import { besideDrop, type DropSubject, type DropTarget, type DropVerdict } from '../model/dropJudge';
+import { besideDrop, type DropSubject, type DropTarget, type DropVerdict, type LegalTarget, type SectionArea } from '../model/dropJudge';
 import type { BesideDrop } from '../model/hints';
 import type { Insertion } from '../model/insertion';
 import { isAddKind, type AddKind } from '../model/labels';
@@ -43,6 +43,9 @@ export interface DropJudge {
   subjectOf(id: string): DropSubject | undefined;
   /** The page has no blocks yet: a palette item dropped anywhere on it becomes the first. */
   empty: boolean;
+  /** Every legal target for the subject, from the same rules as `at` (model/dropJudge.ts). */
+  targets(subject: DropSubject): LegalTarget[];
+  sections(): SectionArea[];
 }
 
 function dragKind(e: DragEvent): 'move' | 'add' | undefined {

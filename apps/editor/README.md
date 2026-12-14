@@ -33,8 +33,10 @@ The builder has three panes around the page.
 - **Canvas** (centre): the page at the chosen width, scaled to fit the workspace times the zoom. Click a
   block to select it; click it again (or double-click) to type. Enter adds a block below, Backspace on an
   empty block deletes it, "/" in an empty block opens the palette. Press anywhere on a block and drag to move
-  it: only legal spots are offered (above or below a block, beside one on wide pages, into another section),
-  with the row's grid, a snapped ghost and a label; anywhere else says why not and sends the block back.
+  it. When the move starts, every legal spot is shown faintly: above or below each block, beside each one on
+  wide pages (with its split), and into another section, plus each section's column grid. The nearest spot
+  lights up, with a snapped ghost and a label. After a short pause the page is shown as it will be after the
+  drop. Anywhere else, a label says why not, and letting go sends the block back.
   The selected block has a blue tab: its grip moves the block too; its buttons open the settings, move up or
   down (Alt+↑ / Alt+↓), duplicate and delete. The blue "+" on the left and bottom edges set where the next
   block goes (the blue line); the one on the right adds it *beside* the block. Drag the block's side or a

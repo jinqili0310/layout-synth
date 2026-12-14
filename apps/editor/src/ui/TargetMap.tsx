@@ -1,0 +1,82 @@
+/**
+ * Every place a moved block may go, drawn faintly from the moment the move starts (docs/editor/grid.md, "Moving
+ * blocks"): the column grid of each section, a thin line for each place between blocks (a heavier one where a
+ * section starts), and a dashed outline of the columns the block would take beside a block, with its label. The
+ * target under the pointer is highlighted. The list comes from model/dropJudge.ts `legalTargets`, the same rules
+ * that judge the drop, so a target shown always drops and every allowed drop is shown.
+ */
+import type { WidthFrame } from '@layout-synth/layout';
+import type { LegalTarget, SectionArea } from '../model/dropJudge';
+
+export interface TargetMapProps {
+  frame: WidthFrame;
+  scale: number;
+  /** Content pixels to container pixels: the content starts `pad` below the stage's top. */
+  pad: number;
+  targets: readonly LegalTarget[];
+  sections: readonly SectionArea[];
+  active: string | undefined;
+  /** Only targets between these content y are drawn (undefined: all), so long pages stay fast. */
+  range?: { top: number; bottom: number };
+}
+
+const SECTION_REACH = 12;
+
+function inRange(t: LegalTarget, range: TargetMapProps['range']): boolean {
+  if (!range) return true;
+  const [y0, y1] = t.kind === 'slot' ? [t.line.y, t.line.y] : [t.outline.y, t.outline.y + t.outline.height];
+  return y1 >= range.top && y0 <= range.bottom;
+}
+
+function SectionGrid({ frame, scale, pad, area }: Pick<TargetMapProps, 'frame' | 'scale' | 'pad'> & { area: SectionArea }) {
+  const { first, last } = frame.tier.lanes.full;
+  const cols = [];
+  for (let c = first; c <= last; c++) {
+    const x = frame.left[c] ?? 0;
+    cols.push({ x, w: (frame.right[c] ?? x) - x });
+  }
+  const top = (area.top + pad) * scale - SECTION_REACH;
+  return (
+    <div className="cue-band" data-testid="cue-band" data-key={area.key} style={{ top, height: (area.bottom - area.top) * scale + 2 * SECTION_REACH }}>
+      {cols.map((c) => <i key={c.x} className="band-col" style={{ left: c.x * scale, width: c.w * scale }} />)}
+    </div>
+  );
+}
+
+function Target({ t, scale, pad, active }: { t: LegalTarget; scale: number; pad: number; active: boolean }) {
+  const on = active ? ' active' : '';
+  if (t.kind === 'slot') {
+    const { x0, x1, y } = t.line;
+    return (
+      <i
+        className={`drop-slot${t.section ? ' section' : ''}${on}`} data-testid="drop-slot" data-key={t.key} data-active={active} data-section={t.section}
+        data-x0={x0} data-x1={x1} data-y={y} style={{ left: x0 * scale, width: (x1 - x0) * scale, top: (y + pad) * scale }}
+      />
+    );
+  }
+  const { x0, x1, y, height } = t.outline;
+  const z = t.zone;
+  const right = t.target.side === 'right';
+  // The label sits in the drop zone (the block's side quarter), which no other target shares; outlines can overlap.
+  const at = { top: (z.y0 + pad) * scale, maxWidth: (z.x1 - z.x0) * scale, ...(right ? { right: `calc(100% - ${z.x1 * scale}px)` } : { left: z.x0 * scale }) };
+  return (
+    <>
+      <div
+        className={`drop-spot${on}`} data-testid="drop-spot" data-key={t.key} data-active={active} data-label={t.label}
+        data-x0={x0} data-x1={x1} style={{ left: x0 * scale, width: (x1 - x0) * scale, top: (y + pad) * scale, height: height * scale }}
+      />
+      <span className={`drop-spot-label${on}`} style={at}>{t.target.split?.sideLabel[t.target.side ?? 'left']}</span>
+    </>
+  );
+}
+
+export function TargetMap(props: TargetMapProps) {
+  const { scale, pad, active } = props;
+  const shown = props.targets.filter((t) => inRange(t, props.range));
+  return (
+    <div className="target-map" data-testid="target-map" data-total={props.targets.length} data-shown={shown.length} aria-hidden="true">
+      {props.sections.map((area) => <SectionGrid key={area.key} frame={props.frame} scale={scale} pad={pad} area={area} />)}
+      {shown.map((t) => <Target key={t.key} t={t} scale={scale} pad={pad} active={t.key === active} />)}
+    </div>
+  );
+}

@@ -10,6 +10,7 @@ import { insertBlocks, moveBlock, removeBlock, replaceBlock, type EditOutcome } 
 import type { StepId } from '../model/firstSteps';
 import { placeBeside, setBeside, type BesideDrop } from '../model/hints';
 import { insertionIndex, type Insertion } from '../model/insertion';
+import { moveTo } from '../model/moveDrop';
 import type { AddKind } from '../model/labels';
 
 type Change = (update: (doc: EditorDoc) => EditorDoc, coalesce?: string) => void;
@@ -116,14 +117,6 @@ function stepsOf(before: DocBlock | undefined, after: DocBlock): StepId[] {
 function moveBy(d: EditorDoc, id: string, delta: number): EditorDoc {
   const i = indexOf(d, id);
   return i < 0 ? d : moveBlock(d, i, i + delta);
-}
-
-function moveTo(d: EditorDoc, id: string, slot: number, ownRow = false): EditorDoc {
-  const from = indexOf(d, id);
-  const to = Math.min(slot, d.blocks.length);
-  if (from < 0) return d;
-  const moved = moveBlock(d, from, to > from ? to - 1 : to);
-  return ownRow ? { ...moved, blocks: moved.blocks.map((b) => (b.id === id && 'beside' in b && b.beside ? setBeside(b, false) : b)) } : moved;
 }
 
 /** The block the palette adds: beside the insertion point's block when "+" on its right edge chose it. */

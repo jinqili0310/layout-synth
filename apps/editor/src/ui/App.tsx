@@ -36,6 +36,7 @@ import { useEditing, type Editing } from './useEditing';
 import { useExport } from './useExport';
 import { useFirstSteps } from './useFirstSteps';
 import { useLayout } from './useLayout';
+import { useMovePreview } from './useMovePreview';
 import { useSections } from './useSections';
 import { useShortcuts } from './useShortcuts';
 import { useVerify } from './useVerify';
@@ -121,6 +122,7 @@ export function App() {
   };
   const { panels } = ui;
   const { drop, dropContext, subjectOf } = useDrops(doc, editing, cv.placement, addBlock);
+  const movePreview = useMovePreview(doc, cv.placement?.w ?? view.width);
 
   return (
     <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
@@ -156,7 +158,7 @@ export function App() {
           drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
-          drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)}
+          drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} movePreview={movePreview}
           onSelect={editing.select} onEdit={editing.edit} onBackground={() => editing.select(undefined)} onPanelWidth={cv.onPanelWidth}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />

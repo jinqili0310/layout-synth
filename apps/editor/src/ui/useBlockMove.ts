@@ -6,7 +6,7 @@
  * anywhere else (or Escape) sends it back with a short animation.
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
-import type { DropSubject, DropTarget, DropVerdict } from '../model/dropJudge';
+import type { DropSubject, DropTarget, DropVerdict, LegalTarget, SectionArea } from '../model/dropJudge';
 import { SETTLE_MS, snapHintDue, snapHintSeen } from './DragCues';
 import type { DragView, DropJudge } from './useCanvasDrop';
 
@@ -18,6 +18,16 @@ export interface MoveView extends DragView {
   hint: boolean;
   /** How far the pointer has moved since the press (screen pixels): the lifted block follows it at its grab offset. */
   offset: { dx: number; dy: number };
+  /** Every legal target, found when the move starts, and the sections whose grids are drawn. */
+  targets: readonly LegalTarget[];
+  sections: readonly SectionArea[];
+}
+
+/** Told where the move is, so the reflow at the target under the pointer can be previewed (useMovePreview.ts). */
+export interface MoveWatch {
+  begin(): void;
+  hover(id: string, key: string | undefined, target: DropTarget | undefined): void;
+  end(): void;
 }
 
 /** What stays on screen for a moment after a move ends: the cues settling, or the block flying back. */
@@ -31,6 +41,8 @@ interface Press {
   active: boolean;
   verdict: DropVerdict | undefined;
   hint: boolean;
+  targets: readonly LegalTarget[];
+  sections: readonly SectionArea[];
 }
 
 export interface BlockMove {
@@ -46,10 +58,10 @@ function setBodyState(moving: boolean, blocked: boolean): void {
   document.body.classList.toggle('move-blocked', moving && blocked);
 }
 
-export function useBlockMove(judge: DropJudge, commit: (id: string, target: DropTarget) => void): BlockMove {
+export function useBlockMove(judge: DropJudge, commit: (id: string, target: DropTarget) => void, watch?: MoveWatch): BlockMove {
   const press = useRef<Press | undefined>(undefined);
-  const deps = useRef({ judge, commit });
-  deps.current = { judge, commit };
+  const deps = useRef({ judge, commit, watch });
+  deps.current = { judge, commit, watch };
   const [view, setView] = useState<MoveView | undefined>();
   const [after, setAfter] = useState<MoveAfter | undefined>();
   const suppress = useRef(0);
@@ -67,6 +79,7 @@ export function useBlockMove(judge: DropJudge, commit: (id: string, target: Drop
     detach.current();
     setBodyState(false, false);
     if (!p?.active) return;
+    deps.current.watch?.end();
     suppress.current = Date.now();
     if (p.hint) snapHintSeen();
     const current = viewOf(p, deps.current.judge, clientX, clientY);
@@ -84,7 +97,7 @@ export function useBlockMove(judge: DropJudge, commit: (id: string, target: Drop
   const start = useCallback((e: PointerEvent<HTMLElement>, id: string): void => {
     const subject = deps.current.judge.subjectOf(id);
     if (e.button !== 0 || !subject || press.current) return;
-    press.current = { id, subject, x: e.clientX, y: e.clientY, active: false, verdict: undefined, hint: false };
+    press.current = { id, subject, x: e.clientX, y: e.clientY, active: false, verdict: undefined, hint: false, targets: [], sections: [] };
     let last = { x: e.clientX, y: e.clientY };
     const move = (ev: globalThis.PointerEvent): void => {
       const p = press.current;
@@ -94,9 +107,14 @@ export function useBlockMove(judge: DropJudge, commit: (id: string, target: Drop
       if (!p.active) {
         p.active = true;
         p.hint = snapHintDue();
+        p.targets = deps.current.judge.targets(p.subject);
+        p.sections = deps.current.judge.sections();
+        deps.current.watch?.begin();
         window.getSelection()?.removeAllRanges();
       }
       p.verdict = deps.current.judge.at(p.subject, ev.clientX, ev.clientY);
+      const drop = p.verdict?.kind === 'drop' ? p.verdict : undefined;
+      deps.current.watch?.hover(p.id, drop?.key, drop?.target);
       setBodyState(true, p.verdict?.kind !== 'drop');
       setView(viewOf(p, deps.current.judge, ev.clientX, ev.clientY));
     };
@@ -133,5 +151,6 @@ export function useBlockMove(judge: DropJudge, commit: (id: string, target: Drop
 
 function viewOf(p: Press, judge: DropJudge, clientX: number, clientY: number): MoveView | undefined {
   const offset = { dx: clientX - p.x, dy: clientY - p.y };
-  return p.verdict && { id: p.id, subject: p.subject, verdict: p.verdict, pointer: judge.local(clientX, clientY), hint: p.hint, offset };
+  const { targets, sections } = p;
+  return p.verdict && { id: p.id, subject: p.subject, verdict: p.verdict, pointer: judge.local(clientX, clientY), hint: p.hint, offset, targets, sections };
 }
