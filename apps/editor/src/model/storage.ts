@@ -2,6 +2,7 @@
  * Pages in localStorage: an index of pages and one key per page. Every write reports whether it was stored, so
  * the UI can say "not saved" instead of losing work silently when the browser's quota is full.
  */
+import { SPACING_ROLES, spacingProblems, type SpacingOffsets, type SpacingRole } from '@layout-synth/layout';
 import { newId } from '../ids';
 import { isDocComposite } from './compositeDoc';
 import { cleanHints, VARIANTS } from './hints';
@@ -79,9 +80,23 @@ export function readDoc(value: unknown): EditorDoc | undefined {
   const variant = value.variant;
   if (typeof variant === 'number' && Number.isInteger(variant) && variant > 0 && variant < VARIANTS) doc.variant = variant;
   if (value.density === 'tight' || value.density === 'roomy') doc.density = value.density;
+  const spacing = readSpacing(value.spacing, doc);
+  if (spacing) doc.spacing = spacing;
   const tones = readTones(value.tones);
   if (tones) doc.tones = tones;
   return doc;
+}
+
+/** Per-role steps: integers on known roles only, and only when the solver's spacing rules allow them. */
+function readSpacing(value: unknown, doc: EditorDoc): SpacingOffsets | undefined {
+  if (!isRecord(value)) return undefined;
+  const spacing: SpacingOffsets = {};
+  for (const [key, step] of Object.entries(value)) {
+    if (!(SPACING_ROLES as readonly string[]).includes(key) || typeof step !== 'number' || !Number.isInteger(step)) return undefined;
+    if (step !== 0) spacing[key as SpacingRole] = step;
+  }
+  if (Object.keys(spacing).length === 0) return undefined;
+  return spacingProblems(doc.heuristic, doc.density, spacing).length === 0 ? spacing : undefined;
 }
 
 const TONES: ReadonlySet<string> = new Set(['grey', 'dark', 'accent']);

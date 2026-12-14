@@ -3,7 +3,7 @@
  * gets the normalised form, page.ts), so a block can be empty or hold a character the font cannot draw while
  * the user is still typing.
  */
-import type { Heuristic } from '@layout-synth/layout';
+import type { Heuristic, SpacingOffsets } from '@layout-synth/layout';
 import type { DocComposite } from './compositeDoc';
 
 export type { DocComposite } from './compositeDoc';
@@ -55,6 +55,8 @@ export interface EditorDoc {
   variant?: number;
   /** Spacing density (SPEC 2.1); absent means normal, so a normal page's bytes do not change. */
   density?: 'tight' | 'roomy';
+  /** Per-role spacing steps (SPEC 2.1, model/spacing.ts); absent unless they differ from a density preset. */
+  spacing?: SpacingOffsets;
   /** Section colours by section key (sections.ts); white sections are not listed. */
   tones?: Record<string, SectionTone>;
   blocks: DocBlock[];

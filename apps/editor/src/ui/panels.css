@@ -125,3 +125,18 @@
 .seg { flex: 1; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer; }
 .seg.on { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1); }
 .grid-summary { margin: 0; padding: 8px 10px; border-radius: var(--radius); background: var(--bg-2); color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+
+/* The spacing ladder (SpacingLadder.tsx). */
+.ladder { display: flex; flex-direction: column; gap: 4px; }
+.ladder-row { display: grid; grid-template-columns: 76px 1fr auto auto auto; align-items: center; gap: 2px 6px; padding: 4px 6px; border-radius: 6px; font-size: 12px; color: var(--ink-2); }
+.ladder-row.on { background: rgba(236, 72, 153, 0.08); box-shadow: inset 2px 0 0 rgb(219, 39, 119); }
+.ladder-name { font-weight: 500; color: var(--ink); }
+.ladder-bar { height: 6px; border-radius: 3px; background: var(--bg-2); overflow: hidden; }
+.ladder-fill { display: block; height: 100%; border-radius: 3px; background: rgba(236, 72, 153, 0.45); }
+.ladder-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ladder-scale { color: var(--muted); }
+.ladder-step { width: 24px; height: 22px; padding: 0; justify-content: center; }
+.ladder-relation, .ladder-note { grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.35; }
+.ladder-relation { color: rgb(157, 23, 77); }
+.ladder-note.refused { color: #b54708; }
+.seg-custom { align-self: flex-start; margin-top: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(236, 72, 153, 0.1); color: rgb(157, 23, 77); font-size: 11px; font-weight: 500; }

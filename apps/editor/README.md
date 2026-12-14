@@ -47,6 +47,11 @@ The builder has three panes around the page.
   heading): white, grey, dark or accent, drawn as a band behind it, also in Preview and Download. "Try another
   layout" switches the page to the next solver variant (COST 1.3) that lays it out differently; the same page
   always gives the same sequence, and undo goes back.
+- **Gaps** (margins, gutters, row and section gaps): nothing is drawn at rest. Hover a gap to light every gap of
+  its role, with its size, its step on the spacing scale and how it relates to the others. Click it to select it
+  (Alt+↑ / Alt+↓ step it), or drag it to change it in scale steps, with a preview of the page. Refused steps name
+  the rule they would break. The Style tab's ladder shows all four roles, and the Spacing cards read "Custom"
+  when the roles differ from Tight, Normal and Roomy (`docs/editor/spacing.md`).
 - **First steps** (bottom left): six things to try, ticked as you do them; close it with ×.
 - **Right**: *Add* (the palette: click a name to add at the blue line, drag it onto the page, or search and
   press Enter), *Block* (what the block is for; **Turn into…**, which changes any block into any other kind and carries its
@@ -88,6 +93,7 @@ node e2e/builder-01.cjs           # builder shell: ruler ticks, Download, +, tab
 node e2e/builder-02.cjs           # composite blocks: every palette kind, chart numbers, text fit, Download
 node e2e/builder-03.cjs           # beside and resize hints, Try another layout, section colours, First steps
 node e2e/builder-04.cjs           # Turn into… for every kind, words carried over, undo, keyboard; Block tab help
+node e2e/builder-06-spacing.cjs   # gaps as small blocks: hover relations, scale-step drag, refused steps, ladder, undo
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input

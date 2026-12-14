@@ -16,7 +16,7 @@ export interface ScreenRect {
 }
 
 /** A box's rectangle on screen, relative to the canvas stage. */
-export function screenRect(box: PlacedBox, scale: number, padding: number): ScreenRect {
+export function screenRect(box: Pick<PlacedBox, 'x' | 'y' | 'width' | 'height'>, scale: number, padding: number): ScreenRect {
   return { left: box.x * scale, top: (box.y + padding) * scale, width: box.width * scale, height: box.height * scale };
 }
 

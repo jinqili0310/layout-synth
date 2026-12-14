@@ -148,7 +148,7 @@ export function derivePage(doc: EditorDoc): DerivedPage {
     placeholders.set(block.id, status.empty ? 'empty' : 'problem');
     drawn.push(standIn(block, status.empty));
   }
-  const variant = { ...(doc.variant ? { variant: doc.variant } : {}), ...(doc.density ? { density: doc.density } : {}) };
+  const variant = { ...(doc.variant ? { variant: doc.variant } : {}), ...(doc.density ? { density: doc.density } : {}), ...(doc.spacing ? { spacing: doc.spacing } : {}) };
   return {
     page: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks },
     drawn: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks: drawn },

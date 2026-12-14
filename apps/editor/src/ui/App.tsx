@@ -35,6 +35,7 @@ import type { DropActions } from './useCanvasDrop';
 import { useEditing, type Editing } from './useEditing';
 import { useExport } from './useExport';
 import { useFirstSteps } from './useFirstSteps';
+import { useGaps, type Gaps } from './useGaps';
 import { useLayout } from './useLayout';
 import { useMovePreview } from './useMovePreview';
 import { useSections } from './useSections';
@@ -66,15 +67,19 @@ function usePanels() {
 
 type PanelControls = ReturnType<typeof usePanels>;
 
-function useBuilderShortcuts(docs: Documents, editing: Editing) {
+function useBuilderShortcuts(docs: Documents, editing: Editing, gaps: Gaps) {
   const { selectedId, editingId, edits, select } = editing;
   const keys = useMemo(() => ({
     undo: docs.undo,
     redo: docs.redo,
     deleteSelected: () => selectedId && !editingId && edits.remove(selectedId),
-    moveSelected: (delta: number) => selectedId && !editingId && edits.move(selectedId, delta),
-    escape: () => select(undefined),
-  }), [docs.undo, docs.redo, selectedId, editingId, edits, select]);
+    // With a gap selected, Alt+Up makes its role one step larger and Alt+Down one step smaller.
+    moveSelected: (delta: number) => (gaps.selected ? gaps.step(-delta) : selectedId && !editingId && edits.move(selectedId, delta)),
+    escape: () => {
+      select(undefined);
+      gaps.clear();
+    },
+  }), [docs.undo, docs.redo, selectedId, editingId, edits, select, gaps]);
   useShortcuts(keys);
 }
 
@@ -104,7 +109,14 @@ export function App() {
   const ui = usePanels();
   const { verify, runVerify } = useVerify(live, derived.drawn);
   const exporter = useExport(doc, derived, live);
-  useBuilderShortcuts(docs, editing);
+  const gaps = useGaps(doc, change, cv.placement?.w ?? view.width, {
+    blockSelected: editing.selectedId !== undefined,
+    onSelect: useCallback(() => {
+      editing.select(undefined);
+      ui.showTab('style');
+    }, [editing.select, ui.showTab]),
+  });
+  useBuilderShortcuts(docs, editing, gaps);
   const select = useCallback((id: string | undefined) => {
     editing.select(id);
     if (id) ui.reveal(id);
@@ -158,8 +170,8 @@ export function App() {
           drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
-          drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} movePreview={movePreview}
-          onSelect={editing.select} onEdit={editing.edit} onBackground={() => editing.select(undefined)} onPanelWidth={cv.onPanelWidth}
+          drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} movePreview={movePreview} gaps={gaps.props}
+          onSelect={editing.select} onEdit={editing.edit} onBackground={() => { editing.select(undefined); gaps.clear(); }} onPanelWidth={cv.onPanelWidth}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
       </main>
@@ -169,7 +181,7 @@ export function App() {
           {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} />}
           {panels.tab === 'style' && (
             <StyleTab
-              heuristicKey={heuristicKey(doc.heuristic)} density={doc.density ?? 'normal'} frame={cv.placement?.frame}
+              heuristicKey={heuristicKey(doc.heuristic)} steps={gaps.props.steps} selectedRole={gaps.selected?.role} refused={gaps.refused} onStep={(role, delta) => gaps.step(delta, role)} frame={cv.placement?.frame}
               onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} onDensity={(density) => change((d) => setDensity(d, density))}
             />
           )}

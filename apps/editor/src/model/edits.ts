@@ -1,5 +1,5 @@
 /** Document edits as pure functions; each returns a new document, or the reason the edit is refused. */
-import type { Density, Heuristic } from '@layout-synth/layout';
+import { spacingProblems, type Density, type Heuristic } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
 import { LIMITS } from './limits';
 
@@ -29,13 +29,17 @@ export function moveBlock(doc: EditorDoc, from: number, to: number): EditorDoc {
   return { ...doc, blocks: [...rest.slice(0, to), block, ...rest.slice(to)] };
 }
 
+/** Custom spacing steps the new proportion can't take are dropped, back to the density preset. */
 export function setHeuristic(doc: EditorDoc, heuristic: Heuristic): EditorDoc {
-  return { ...doc, heuristic };
+  const next = { ...doc, heuristic };
+  if (!next.spacing || spacingProblems(heuristic, next.density, next.spacing).length === 0) return next;
+  const { spacing: _dropped, ...rest } = next;
+  return rest;
 }
 
-/** Normal is stored as no density at all (SPEC 2.1). */
+/** Normal is stored as no density at all (SPEC 2.1); a preset replaces any custom per-role steps. */
 export function setDensity(doc: EditorDoc, density: Density): EditorDoc {
-  const { density: _old, ...rest } = doc;
+  const { density: _old, spacing: _custom, ...rest } = doc;
   return density === 'normal' ? rest : { ...rest, density };
 }
 

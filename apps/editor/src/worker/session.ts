@@ -34,6 +34,10 @@ interface Expected {
   verify?: (report: Report | Error) => void;
 }
 
+function sameSpacing(a: LayoutPage['spacing'], b: LayoutPage['spacing']): boolean {
+  return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+}
+
 function sameHeuristic(a: Heuristic, b: Heuristic): boolean {
   return a.kind === b.kind && (a.kind === 'golden' || (b.kind === 'modular' && a.ratio === b.ratio));
 }
@@ -62,7 +66,7 @@ export class LayoutSession {
 
   sync(page: LayoutPage): void {
     const sent = this.sent;
-    if (!sent || !sameHeuristic(sent.heuristic, page.heuristic) || sent.variant !== page.variant || sent.density !== page.density) {
+    if (!sent || !sameHeuristic(sent.heuristic, page.heuristic) || sent.variant !== page.variant || sent.density !== page.density || !sameSpacing(sent.spacing, page.spacing)) {
       this.send({ type: 'load', page }, page);
       return;
     }

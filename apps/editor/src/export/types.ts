@@ -1,5 +1,5 @@
 /** What a downloaded page carries: its layout, its blocks, and the pictures it shows. */
-import type { Block, Density, Heuristic, Layout } from '@layout-synth/layout';
+import type { Block, Density, Heuristic, Layout, SpacingOffsets } from '@layout-synth/layout';
 import type { SectionTone } from '../model/doc';
 
 export interface ExportedPage {
@@ -7,6 +7,8 @@ export interface ExportedPage {
   heuristic: Heuristic;
   /** Absent means normal (SPEC 2.1). */
   density?: Density;
+  /** Per-role spacing steps (SPEC 2.1). */
+  spacing?: SpacingOffsets;
   layout: Layout;
   blocks: Block[];
   /** Picture address by block `src`, for pictures kept in the browser (sent as data URLs). */

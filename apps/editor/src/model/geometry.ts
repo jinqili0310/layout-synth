@@ -5,8 +5,8 @@
  */
 import { evaluateLayout, frameAt, frameRecord, placeRow, presetFor, type Block, type LaneName, type Layout, type LayoutPage, type WidthFrame } from '@layout-synth/layout';
 
-/** What picks the frame: the page's heuristic and spacing density (SPEC 2.1). */
-export type PageStyle = Pick<LayoutPage, 'heuristic' | 'density'>;
+/** What picks the frame: the page's heuristic, spacing density and per-role spacing steps (SPEC 2.1). */
+export type PageStyle = Pick<LayoutPage, 'heuristic' | 'density' | 'spacing'>;
 
 export interface PlacedBox {
   id: string;
@@ -55,7 +55,7 @@ function lineHeightOf(block: Block | undefined, frame: WidthFrame): number | und
  * downloaded page all draw from this one object, so they cannot drift from what the solver laid out.
  */
 export function layoutFrame(layout: Layout, style: PageStyle, w: number): WidthFrame {
-  const frame = frameAt(presetFor(style.heuristic, style.density), w);
+  const frame = frameAt(presetFor(style.heuristic, style.density, style.spacing), w);
   const recorded = layout.frames.find((f) => f.from <= w && w <= f.to)?.frame;
   const own = frameRecord(frame);
   if (recorded && (Object.keys(own) as (keyof typeof own)[]).some((key) => own[key] !== recorded[key])) {

@@ -1,0 +1,110 @@
+# Spacing as small blocks
+
+User request: "spacing should also be treated like a small block so we can drag and see, and it will be clearer to
+see its ratio and relations".
+
+The page's gaps can now be hovered, selected and dragged like small blocks:
+
+- the left and right margins;
+- the gutter between boxes side by side;
+- the gap between rows;
+- the gap before a section.
+
+Each gap changes in steps of the spacing scale only, and only to steps that keep every layout rule. Nothing is
+drawn at rest.
+
+## Model (SPEC 2.1, 2.4, 3.5)
+
+- **Per-role steps.** A page has an optional `spacing` object: `{margin?, gutter?, rowGap?, sectionGap?}`.
+  - Each field is an integer in [-8, 8]: how many steps along the preset's `spacingScale` that role moves, on top
+    of the density.
+  - The step of role `f` is `o(density) + spacing[f]`, where o is -1 for tight, 0 for normal and +1 for roomy.
+  - Tight, Normal and Roomy are therefore just all four steps at -1, 0 or +1.
+  - The offsets are page-wide, not per section, so every gap of one role is the same everywhere on the page.
+- **Pinned 8-column window.** In the 8-column tier (560–1023 px) the margin and gutter never move. They are pinned
+  by the image height cap on landscape phones (SPEC 3.5, 8). Dragging them there says so: "Fixed between 560 and
+  1023 px by the 8-column window".
+- **Spacing rules** (SPEC 3.5), checked in every tier by the solver (`spacingProblems`) and, independently, by
+  the verifier (`input.limit`):
+  1. `spacing.scale`: the step stays on the scale.
+  2. `spacing.full`: the full lane at the tier's narrowest width is at least 272 / 480 / 848 px (4, 8 and 12
+     columns).
+  3. `spacing.text`: the text lane is at least 228 px at the narrowest width and at most 712 px at the widest.
+  4. `spacing.columns`: every column is at least one baseline wide.
+  5. `spacing.order`: `rowGap ≤ sectionGap`.
+- **Every value comes from the rules.** Every value is a spacing-scale member, so a multiple of the baseline.
+  There are no free pixel values and nothing per breakpoint by hand.
+- **Normalised storage** (`model/spacing.ts` `withSteps`):
+  - all four steps equal to -1 or +1 are stored as `density: tight` or `density: roomy`;
+  - all four at 0 store nothing;
+  - anything else stores `spacing` with its non-zero fields only, and no density.
+  So existing pages don't change, and the Tight, Normal and Roomy cards stay presets. The cards show **Custom**
+  when the roles differ from every preset.
+- **Loading.**
+  - Stored or pasted `spacing` with unknown keys, non-integers or steps that break a rule is dropped
+    (`model/storage.ts`).
+  - Choosing another proportion keeps the steps only if the new preset accepts them (`setHeuristic`).
+  - Choosing a preset card clears `spacing`.
+
+## UI
+
+- **Hit zones.** Each gap has a transparent hit zone (at least 8 px) over the page:
+  - the margins, full height;
+  - the gutter between boxes side by side;
+  - the band above each row.
+  Nothing is drawn at rest, and the page looks as it will in Preview and Download.
+- **Hover or select.** Hovering or selecting a gap lights it and every other gap of the same role, because they
+  move together. For a gutter, the column gutters of the frame light up too. A label gives the real derived
+  relations, e.g. "Row gap 24 px · step 3 · ≈ 0.4× margin · ¾ gutter · ≈ 0.4× section gap". The step counts from
+  1 at the smallest member of the scale.
+- **Ladder.** The Style tab shows the spacing ladder under the Spacing cards:
+  - margin, gutter, row gap and section gap, each with its value, its scale step and a bar;
+  - − and + buttons, disabled with the reason as their tooltip;
+  - the selected role marked, with its relation line.
+- **Drag** (`ui/useGapDrag.ts`). A press on a gap becomes a drag after 4 px, the same feel as moving a block.
+  - The pointer's travel along the gap's axis asks for a size, and the nearest step on the scale is shown. The
+    chips jump from step to step; they never follow the pointer smoothly.
+  - On a legal step, every gap of the role is drawn at the new size, and after 150 ms of rest the solved page at
+    that step is drawn faintly. The incremental solver does this in the worker, as for block moves.
+  - On a refused step, the label names the rule (e.g. "A section gap can't be smaller than the row gap"), the
+    cursor is "not allowed", and there is no preview.
+  - Letting go on a legal step commits it as one undo step, and undo restores the identical layout. Letting go on
+    a refused step, or pressing Escape, changes nothing.
+- **Keyboard.** With a gap selected, Alt+↑ makes its role one step larger and Alt+↓ one step smaller. A refused
+  step shows its reason under the ladder.
+- **During a block move.** Every gap is drawn faintly while a block moves, so the spacing around the drop spots
+  stays visible.
+
+## No Spacer block
+
+Gaps come only from the rules. A free-standing spacer would bring back free pixel values and break the rule that
+every row fills its lane.
+
+If extra air inside a section is ever needed, the cleanest option is a **Spacer block kind** with these
+properties:
+
+- its height is chosen from the spacing scale (`step` 1–4) and it always takes the full lane;
+- it is solved as a one-row fixed-height box, like a divider;
+- the verifier checks the height is a scale member.
+
+This is not built; it is a proposal only.
+
+## Tests
+
+- **Solver and verifier** (independent code):
+  - `spacingProblems` and the verifier's re-derivation agree for every heuristic × density × random offsets;
+  - red-case fixtures for each rule;
+  - the feasibility test covers every preset at its extreme legal steps;
+  - the fuzz draws random legal offsets.
+- **Editor unit tests** (`apps/editor/test/spacing.test.ts`): normalisation to presets, step refusals with
+  reasons, step options, nearest-step snapping, relations, the gap rectangles of a placement, and storage
+  validation.
+- **e2e** (`e2e/builder-06-spacing.cjs`, part of `yarn editor:e2e`):
+  - nothing is drawn at rest;
+  - hover lights every gap of the role;
+  - a drag shows only scale values, and the drop equals the preview with 0 violations;
+  - undo gives the identical layout;
+  - a refused step names its reason and changes nothing, and so does a pinned margin at 800 px;
+  - Escape cancels;
+  - select, Alt+↑/↓ and the ladder buttons work, and Custom is shown.
+  Screenshots go to `docs/layout/e2e-screenshots/builder-06-spacing/`.

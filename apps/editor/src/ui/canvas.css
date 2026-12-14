@@ -131,3 +131,23 @@ body.moving-block.move-blocked, body.moving-block.move-blocked * { cursor: not-a
 .preview-box { position: absolute; box-sizing: border-box; border: 1px solid rgba(37, 99, 235, 0.3); border-radius: 3px; background: rgba(37, 99, 235, 0.04); }
 .preview-ghost { position: absolute; box-sizing: border-box; border: 2px solid var(--blue); border-radius: 4px; background: rgba(37, 99, 235, 0.12); }
 @keyframes cue-in { from { opacity: 0; } }
+
+/* Gaps as small blocks (GapLayer.tsx): nothing at rest, a tinted chip per gap of the lit role, a label. */
+.gap-layer { position: absolute; inset: 0; pointer-events: none; }
+.gap-hit { position: absolute; pointer-events: auto; }
+.gap-hit[data-role="margin"], .gap-hit[data-role="gutter"] { cursor: ew-resize; }
+.gap-hit[data-role="rowGap"], .gap-hit[data-role="sectionGap"] { cursor: ns-resize; }
+.gap-chip { position: absolute; box-sizing: border-box; border-radius: 2px; background: rgba(236, 72, 153, 0.12); border: 1px solid rgba(236, 72, 153, 0.35); transition: left 120ms ease-out, top 120ms ease-out, width 120ms ease-out, height 120ms ease-out; }
+.gap-chip.related { background: rgba(236, 72, 153, 0.16); }
+.gap-chip.focus { background: rgba(236, 72, 153, 0.3); border-color: rgb(219, 39, 119); }
+.gap-chip.ghost.focus { border-width: 2px; }
+.gap-chip.column { background: rgba(236, 72, 153, 0.06); border-style: dashed; border-color: rgba(236, 72, 153, 0.25); }
+.gap-chip.faint { background: rgba(236, 72, 153, 0.06); border-color: transparent; transition: none; }
+.gap-label {
+  position: absolute; z-index: 6; padding: 3px 7px; border-radius: 4px; white-space: nowrap; pointer-events: none;
+  font: 500 11px/1.4 Inter, system-ui, sans-serif; color: #fff; background: rgb(190, 24, 93); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+.gap-label.blocked { background: #3f3f46; }
+.gap-layer.settling .gap-chip { animation: cue-fade 260ms ease-out forwards; }
+body.dragging-gap, body.dragging-gap * { user-select: none !important; }
+body.dragging-gap.move-blocked, body.dragging-gap.move-blocked * { cursor: not-allowed !important; }

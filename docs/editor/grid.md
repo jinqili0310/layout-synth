@@ -22,7 +22,9 @@ solver still decides every position, and the verifier still re-derives every tab
   | Major third | `major-third` | 5 : 4 (56 / 44) | Gentle steps, for long reading. |
   | Minor third | `minor-third` | 6 : 5 (55 / 45) | The calmest: sizes close together. |
 
-- **Spacing.** A three-way segmented control, Tight / Normal / Roomy. Normal is exactly today's output.
+- **Spacing.** A three-way segmented control, Tight / Normal / Roomy. Normal is exactly today's output. Each gap
+  role can also be stepped on its own, by dragging a gap on the canvas or with the ladder below the cards; the
+  control then reads "Custom" (`docs/editor/spacing.md`).
 - **Live summary** under both, from the frame the layout uses at the current width, e.g. "12 columns ·
   32 px gutters · 56 px margins · 24 px between rows · 56 px before a heading at this width".
 

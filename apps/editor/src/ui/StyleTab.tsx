@@ -2,13 +2,19 @@
  * The Style tab's Grid section (docs/editor/grid.md): one card per proportion, each with a two-column split drawn
  * from its real ratio; Tight / Normal / Roomy spacing; and a live summary of the grid at the current width.
  */
-import { presetFor, type Density, type WidthFrame } from '@layout-synth/layout';
+import { presetFor, type Density, type SpacingRole, type WidthFrame } from '@layout-synth/layout';
 import { heuristicFromKey } from '../model/doc';
 import { DENSITY_CHOICES, PROPORTIONS, gridSummary, hintsApply, narrowShare } from '../model/grid';
+import { presetOf, type Steps } from '../model/spacing';
+import { SpacingLadder, type SpacingLadderProps } from './SpacingLadder';
 
 export interface StyleTabProps {
   heuristicKey: string;
-  density: Density;
+  /** The page's step per spacing role; Tight / Normal / Roomy are all four at -1 / 0 / +1, anything else is custom. */
+  steps: Steps;
+  selectedRole: SpacingRole | undefined;
+  refused: SpacingLadderProps['refused'];
+  onStep(role: SpacingRole, delta: number): void;
   /** The frame the layout uses at the current width (absent until the first solve). */
   frame: WidthFrame | undefined;
   onHeuristic(key: string): void;
@@ -62,7 +68,8 @@ function ProportionCards({ heuristicKey, onHeuristic }: Pick<StyleTabProps, 'heu
   );
 }
 
-function DensityControl({ density, onDensity }: Pick<StyleTabProps, 'density' | 'onDensity'>) {
+function DensityControl({ steps, onDensity }: Pick<StyleTabProps, 'steps' | 'onDensity'>) {
+  const density = presetOf(steps);
   const chosen = DENSITY_CHOICES.find((d) => d.key === density);
   return (
     <>
@@ -73,7 +80,8 @@ function DensityControl({ density, onDensity }: Pick<StyleTabProps, 'density' | 
           </button>
         ))}
       </div>
-      {chosen && <p className="section-help">{chosen.description}</p>}
+      {density === 'custom' && <span className="seg-custom" data-testid="density-custom">Custom</span>}
+      <p className="section-help">{chosen ? chosen.description : 'Your own steps: drag a gap on the page, or use the buttons below.'}</p>
     </>
   );
 }
@@ -89,7 +97,10 @@ export function StyleTab(props: StyleTabProps) {
       </section>
       <section className="block-section">
         <h3 className="section-title">Spacing</h3>
-        <DensityControl density={props.density} onDensity={props.onDensity} />
+        <DensityControl steps={props.steps} onDensity={props.onDensity} />
+        {frame && (
+          <SpacingLadder heuristic={heuristicFromKey(props.heuristicKey)} steps={props.steps} tier={frame.tier} selectedRole={props.selectedRole} refused={props.refused} onStep={props.onStep} />
+        )}
       </section>
       {frame && (
         <p className="grid-summary" data-testid="grid-summary" data-columns={frame.tier.columns} data-gutter={frame.tier.gutter} data-row-gap={frame.tier.rowGap} data-section-gap={frame.tier.sectionGap}>

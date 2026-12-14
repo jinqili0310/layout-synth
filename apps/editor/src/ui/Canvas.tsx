@@ -5,7 +5,7 @@
  * screen size (selection chrome). Blocks move by grabbing them (useBlockMove.ts) to the legal spots only
  * (model/dropJudge.ts); the cues come from MoveLayer.tsx.
  */
-import type { Block } from '@layout-synth/layout';
+import type { Block, Heuristic } from '@layout-synth/layout';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { DropContext, DropSubject } from '../model/dropJudge';
 import { judgeDrop, legalTargets, sectionAreas } from '../model/dropJudge';
@@ -13,10 +13,15 @@ import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
 import type { SectionTone } from '../model/doc';
 import type { Placeholder } from '../model/page';
 import type { Band } from '../model/sections';
+import type { GapRect } from '../model/gaps';
+import type { Steps } from '../model/spacing';
 import { PAGE_PADDING } from '../export/types';
+import { GapLayer } from './GapLayer';
 import { MoveLayer } from './MoveLayer';
 import { PageBoxes } from './PageBoxes';
 import { useBlockMove } from './useBlockMove';
+import { useGapDrag } from './useGapDrag';
+import type { SpacingPreview } from './useSpacingPreview';
 import type { MovePreview } from './useMovePreview';
 import { commitMove, useCanvasDrop, type DropActions, type DropJudge } from './useCanvasDrop';
 
@@ -52,10 +57,21 @@ export interface CanvasProps {
   heuristicKey: string;
   /** Solves and shows the page a move would give while the pointer rests on a target. */
   movePreview?: MovePreview;
+  /** The page's gaps as small blocks (GapLayer.tsx). */
+  gaps: GapProps;
   onSelect(id: string): void;
   onEdit(id: string): void;
   onBackground(): void;
   onPanelWidth(width: number): void;
+}
+
+export interface GapProps {
+  heuristic: Heuristic;
+  steps: Steps;
+  selected: GapRect | undefined;
+  preview: SpacingPreview;
+  onSelect(gap: GapRect): void;
+  onCommit(steps: Steps): void;
 }
 
 function usePanel(onPanelWidth: (width: number) => void) {
@@ -112,6 +128,11 @@ export function Canvas(props: CanvasProps) {
   const drop = useCanvasDrop(props.drop, judge);
   const { drop: actions } = props;
   const move = useBlockMove(judge, useCallback((id, target) => commitMove(actions, id, target), [actions]), props.movePreview);
+  const { gaps } = props;
+  const gapDrag = useGapDrag({
+    heuristic: gaps.heuristic, steps: gaps.steps, width: w, scale, local: judge.local, select: gaps.onSelect, commit: gaps.onCommit,
+    hover: gaps.preview.hover, end: gaps.preview.end,
+  });
   const grabbed = useRef<string | undefined>(undefined);
   const { onEdit, onSelect } = props;
   const onGrab = useCallback((e: PointerEvent<HTMLElement>, id: string) => {
@@ -124,7 +145,7 @@ export function Canvas(props: CanvasProps) {
   };
   const onClickEdit = useCallback((id: string) => grabbed.current === id && onEdit(id), [onEdit]);
   const onBackground = (e: MouseEvent<HTMLElement>): void => {
-    if (!(e.target instanceof Element) || !e.target.closest('.lp-hit, .chrome, .lp-editor')) props.onBackground();
+    if (!(e.target instanceof Element) || !e.target.closest('.lp-hit, .chrome, .lp-editor, .gap-hit')) props.onBackground();
   };
 
   return (
@@ -148,6 +169,9 @@ export function Canvas(props: CanvasProps) {
             {boxes.length === 0 && props.empty}
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
+          <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}
+            drag={gapDrag} preview={gaps.preview.shown} range={drawAll ? undefined : { top, bottom }}
+          />
           {props.screenLayer}
           <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after}
             preview={props.movePreview?.shown} range={drawAll ? undefined : { top, bottom }}
