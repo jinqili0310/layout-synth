@@ -14,13 +14,15 @@ import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
 import { geometryReadout } from '../model/readout';
 import { randomDoc, sampleDoc, websiteDoc } from '../model/samples';
-import { isSiteId, menuLinks } from '../model/site';
+import { isSiteId, menuLinks, sharedBlocks, type Site } from '../model/site';
+import { LIMITS } from '../model/limits';
 import { sectionName } from '../model/sections';
 import { AddTab } from './AddTab';
 import { AllPages } from './AllPages';
 import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
 import { seedStarter } from '../model/starter';
+import { hideFromMenu, missingTestPages } from '../model/testPages';
 import { Canvas } from './Canvas';
 import { FirstSteps } from './FirstSteps';
 import { canvasLayers } from './CanvasLayers';
@@ -110,6 +112,12 @@ function slashHandler(site: SiteState, editing: Editing, ui: PanelControls) {
   };
 }
 
+/** Adds the test pages the site lacks, left out of its menu: one undo step. */
+function addTests(docs: Documents<Site>): void {
+  const added = missingTestPages(docs.pages);
+  docs.addPages(added, (s) => hideFromMenu(s, added.map((d) => d.id)));
+}
+
 export function App() {
   const siteStore = useSiteStore(storage);
   const docs = useDocuments(storage, siteStore.aux);
@@ -167,7 +175,7 @@ export function App() {
           title={doc.title} deviceId={view.deviceId} outlines={view.outlines} verify={verify}
           onSample={() => docs.create({ ...sampleDoc(newId('p')) })}
           onWebsite={() => docs.create(websiteDoc(newId('p')))}
-          onRandom={(n, seed) => docs.create(randomDoc(newId('p'), { seed, blocks: n }))}
+          onRandom={(n, seed) => docs.create(randomDoc(newId('p'), { seed, blocks: Math.min(n, LIMITS.maxBlocks - sharedBlocks(site.site)) }))}
           onDevice={(id) => { view.setFit(false); view.setDevice(id); }}
           onOutlines={view.setOutlines} onVerify={runVerify} onDelete={() => docs.remove(doc.id)}
         />
@@ -221,6 +229,7 @@ export function App() {
         <AllPages
           site={site.site} pages={site.pages} summaries={docs.pages} currentId={doc.id} links={menuLinks(site.site, site.pages)}
           onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
+          missingTests={missingTestPages(site.pages).length} onAddTests={() => addTests(docs)}
         />
       )}
       {exporter.preview !== undefined && <Preview html={exporter.preview} onExit={exporter.closePreview} />}

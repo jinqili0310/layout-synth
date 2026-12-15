@@ -7,6 +7,7 @@ import { composePage } from '../src/model/site';
 import { loadSite } from '../src/model/siteStore';
 import { seedStarter, starterSite, STARTER_HOME } from '../src/model/starter';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
+import { hideFromMenu, testPages } from '../src/model/testPages';
 import { parsePictureSrc, SUBJECT_SCENES } from '../src/theme/pictures';
 
 function memory(): KeyValueStorage {
@@ -43,9 +44,10 @@ describe('seedStarter', () => {
     const storage = memory();
     expect(seedStarter(storage, '')).toBe(true);
     const store = new PageStore(storage);
-    expect(store.index().pages.map((p) => p.title)).toEqual(['Home', 'Shop', 'About', 'Contact', 'Thank you']);
+    const tests = testPages().map((p) => p.title);
+    expect(store.index().pages.map((p) => p.title)).toEqual(['Home', 'Shop', 'About', 'Contact', 'Thank you', ...tests]);
     expect(store.index().current).toBe(STARTER_HOME);
-    expect(loadSite(storage, store)).toEqual(starterSite().site);
+    expect(loadSite(storage, store)).toEqual(hideFromMenu(starterSite().site, testPages().map((p) => p.id)));
     expect(seedStarter(storage, '')).toBe(false);
     store.remove(STARTER_HOME);
     expect(seedStarter(storage, '')).toBe(false);

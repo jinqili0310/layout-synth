@@ -6,13 +6,15 @@ import { sentences } from '../src/model/convertPick';
 import type { DocBlock, EditorDoc } from '../src/model/doc';
 import { replaceBlock } from '../src/model/edits';
 import { emptyHistory, record, undo } from '../src/model/history';
-import { PALETTE, type AddKind } from '../src/model/labels';
+import type { AddKind } from '../src/model/labels';
 import { blockStatus } from '../src/model/page';
 import { placeholderImage, sampleDoc, websiteDoc } from '../src/model/samples';
+import { everyKindDoc, PALETTE_KINDS } from '../src/model/testPages';
 
-const KINDS: AddKind[] = PALETTE.flatMap((group) => group.items.map((item) => item.kind));
+const KINDS: readonly AddKind[] = PALETTE_KINDS;
 const SOURCES: DocBlock[] = [
   ...websiteDoc('w').blocks, ...sampleDoc('s').blocks, ...KINDS.map((kind) => blockOfKind(`n-${kind}`, kind)),
+  ...everyKindDoc('e').blocks.map((block) => ({ ...block, id: `e-${block.id}` })),
 ];
 
 /** All the text a block holds, as one string. */

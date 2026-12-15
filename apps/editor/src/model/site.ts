@@ -34,6 +34,11 @@ const FOOTER_CHARS = limitsJson.composite.kinds.footer.textChars;
 const NOT_LABEL = /[^\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+/g;
 export const DEFAULT_SITE_NAME = 'My site';
 
+/** At most how many blocks the site adds to every page (its top and footer), which count towards a page's limit. */
+export function sharedBlocks(site: Site): number {
+  return (site.top ? 1 : 0) + (site.footer ? 1 : 0);
+}
+
 export function isSiteId(id: string): id is SiteBlockId {
   return id === SITE_TOP || id === SITE_FOOTER;
 }

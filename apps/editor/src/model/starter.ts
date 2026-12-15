@@ -7,8 +7,9 @@ import starterJson from '../../../../docs/editor/starter.json';
 import { pictureFor, pictureSrc, type SubjectScene } from '../theme/pictures';
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
 import type { Site } from './site';
-import { saveSite, SITE_KEY } from './siteStore';
+import { loadSite, saveSite, SITE_KEY } from './siteStore';
 import { PageStore, type KeyValueStorage } from './storage';
+import { hideFromMenu, missingTestPages, testPages } from './testPages';
 
 interface Product {
   id: string;
@@ -117,17 +118,35 @@ export function starterSite(): { site: Site; pages: EditorDoc[] } {
 }
 
 /**
- * Stores the starter site when the storage has no pages and no site yet, with Home open; true when it did.
- * `?sample=engine` in the query keeps the storage empty, so the editor opens its explainer page instead.
+ * Stores the starter site and the test pages (testPages.ts, left out of the menu) when the storage has no pages and
+ * no site yet, with Home open; true when it did. `?sample=engine` in the query keeps the storage empty, so the
+ * editor opens its explainer page instead. `?pages=all` adds any missing test page to a browser that already has
+ * pages, keeping its open page.
  */
 export function seedStarter(storage: KeyValueStorage, search: string): boolean {
-  if (new URLSearchParams(search).get('sample') === 'engine') return false;
+  const query = new URLSearchParams(search);
+  if (query.get('sample') === 'engine') return false;
   const store = new PageStore(storage);
-  if (store.index().pages.length > 0 || storage.getItem(SITE_KEY) !== null) return false;
+  if (store.index().pages.length > 0 || storage.getItem(SITE_KEY) !== null) {
+    if (query.get('pages') === 'all') addTestPages(storage);
+    return false;
+  }
   const { site, pages } = starterSite();
-  for (const doc of pages) {
+  const tests = testPages();
+  for (const doc of [...pages, ...tests]) {
     if (!store.save(doc).ok) return false;
   }
   store.setCurrent(STARTER_HOME);
-  return saveSite(storage, site);
+  return saveSite(storage, hideFromMenu(site, tests.map((d) => d.id)));
+}
+
+/** Stores the test pages this browser lacks, left out of the menu, keeping the open page; how many it added. */
+export function addTestPages(storage: KeyValueStorage): number {
+  const store = new PageStore(storage);
+  const index = store.index();
+  const missing = missingTestPages(index.pages);
+  const added = missing.filter((doc) => store.save(doc).ok);
+  if (index.current !== undefined) store.setCurrent(index.current);
+  saveSite(storage, hideFromMenu(loadSite(storage, store), added.map((d) => d.id)));
+  return added.length;
 }

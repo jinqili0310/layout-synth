@@ -87,9 +87,11 @@ The builder has three panes around the page.
   site also uses subject scenes (a cup, beans, coffee bags, a shopfront), which Shuffle keeps and only reseeds.
 - **First visit**: a browser with nothing saved opens a starter site, Fernwood Coffee, a small roaster with Home,
   Shop, About, Contact and Thank you, built from the local product data in `docs/editor/starter.json`
-  (`docs/editor/starter.md`). `?sample=engine` opens the engine explainer page instead.
+  (`docs/editor/starter.md`), and every page the tests use, out of the menu and grouped under "Test pages" in the
+  sidebar (`docs/editor/test-pages.md`). All pages → "Add the test pages", or `?pages=all`, adds them to a browser
+  that already has pages. `?sample=engine` opens the engine explainer page instead.
 - **Tools** (top right): the sample page, a website sample with the composite blocks, random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
-  generator), the device presets from `docs/layout/data/devices.json`, outlines, **Verify** (runs the
+  generator; the largest leaves room for the site's top and footer), the device presets from `docs/layout/data/devices.json`, outlines, **Verify** (runs the
   independent verifier, `@layout-synth/layout-verify`, on the current layout at every width) and delete page.
 
 Pages are kept in this browser's localStorage ("Saved in this browser" in the top bar); pictures from local
