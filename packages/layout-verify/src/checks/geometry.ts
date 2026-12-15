@@ -1,14 +1,17 @@
 /**
  * Per-width rules (SPEC 5.1 and 6.5): column edges, row heights, and the size rules of every box at one
- * width: align.baseline, default.lane (images), clip.text, clip.word, dead.slack, clip.crop, clip.width, cap.image and ratio.siblings.
+ * width: align.baseline, default.lane (images), clip.text, clip.word, dead.slack, dead.centre, align.needless, clip.crop, clip.width,
+ * cap.image and ratio.siblings.
  */
 import type { PageFontTables, Tier } from '../data';
 import { DEFAULT_PAGE_FONTS, LIMITS } from '../data';
 import { breakLines, measureText } from '../text';
 import type { Block, Box, Row, ViolationCode } from '../types';
+import { checkCentred, isSlack } from './centre';
 import { compositeNeed, isComposite, type PartNeed } from './composite';
+import { drawnWidth } from './composition';
 import { checkDefaultImage } from './defaults';
-import { RATIO_COLUMNS, boxEdges, isPower } from './ratio';
+import { RATIO_COLUMNS, boxEdges, checkBaselines, isPower } from './ratio';
 
 export type Emit = (code: ViolationCode, block: string | undefined, details: string) => void;
 
@@ -37,7 +40,7 @@ export function fillGrid(grid: Grid, w: number, tier: Tier, maxContentWidth: num
 /** Lines a text or composite box needs at a width, of `lineHeight` each (SPEC 4.3 and 2.5). */
 export type Need = (size: number, width: number, lineHeight: number) => PartNeed;
 
-interface BoxState {
+export interface BoxState {
   box: Box;
   block: Block | undefined;
   need: Need | undefined;
@@ -49,7 +52,7 @@ interface BoxState {
 /** The need function of a text, heading or composite block in the page's fonts (SPEC 2.7); undefined for images. */
 export function needOf(block: Block | undefined, fonts: PageFontTables = DEFAULT_PAGE_FONTS): Need | undefined {
   if (!block || block.kind === 'image') return undefined;
-  if (isComposite(block)) return compositeNeed(block, fonts.body);
+  if (isComposite(block)) return compositeNeed(block, fonts);
   const text = measureText(block.text, block.kind === 'heading' ? fonts.display : fonts.body);
   return (size, width) => breakLines(text, size, width);
 }
@@ -59,6 +62,8 @@ export interface RowState {
   ok: boolean;
   boxes: BoxState[];
   cursor: number;
+  /** Every box with a first baseline has the same one (align.firstBaseline, judged even when the row is centred). */
+  baselinesAgree: boolean;
 }
 
 export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, Block>, fonts: PageFontTables): RowState {
@@ -67,7 +72,7 @@ export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, 
     const lineHeight = block?.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
     return { box, block, need: needOf(block, fonts), lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
   });
-  return { row, ok, boxes, cursor: 0 };
+  return { row, ok, boxes, cursor: 0, baselinesAgree: checkBaselines(row, blocks).length === 0 };
 }
 
 /** Row height at w from the row's step function (SPEC 5). Widths are visited in increasing order. */
@@ -89,11 +94,12 @@ function checkText(state: BoxState, width: number, height: number, emit: Emit): 
   if (overflow) emit('clip.word', id, `a word is wider than the measure of a ${width} px box`);
   const needed = lines * state.lineHeight;
   if (needed > height) emit('clip.text', id, `${lines} lines of ${state.lineHeight} px need ${needed} px, the box is ${height} px`);
-  else if (height - needed > state.lineHeight) emit('dead.slack', id, `${height - needed} px below the last line, more than one line of ${state.lineHeight} px`);
 }
 
-function checkImage(block: Block, width: number, height: number, cap: number, emit: Emit): void {
+/** clip.crop against the drawn width W' of a bleeding box (SPEC 5.1), and cap.image. */
+function checkImage(block: Block, size: { width: number; height: number; cap: number }, emit: Emit): void {
   if (block.kind !== 'image') return;
+  const { width, height, cap } = size;
   const an = block.aspect[0] ?? 0;
   const ad = block.aspect[1] ?? 0;
   const t = block.cropTolerance ?? LIMITS.image.cropToleranceDefault;
@@ -126,13 +132,18 @@ export function checkRowAt(state: RowState, ctx: WidthContext, emit: Emit): void
   const widths = edges.map(([left, right]) => right - left);
   if (ctx.tier.columns >= RATIO_COLUMNS) checkSiblings(state.row, widths, ctx.powers, emit);
   if (state.boxes.length === 1) checkDefaultImage(state.row, state.boxes[0]?.block, ctx, emit);
+  const centred = state.row.align !== undefined;
   state.boxes.forEach((box, i) => {
     if (!box.block) return;
     const width = widths[i] ?? 0;
     checkText(box, width, height, emit);
-    checkImage(box.block, width, height, ctx.cap, emit);
+    if (!centred && isSlack(box, height)) {
+      emit('dead.slack', box.box.block, `${height - box.last.lines * box.lineHeight} px below the last line, more than one line of ${box.lineHeight} px`);
+    }
+    checkImage(box.block, { width: drawnWidth(box.box, width, ctx.tier.margin), height, cap: ctx.cap }, emit);
     checkWidth(box.block, width, emit);
   });
+  if (centred) checkCentred(state, height, emit);
 }
 
 function checkSiblings(row: Row, widths: number[], powers: readonly number[], emit: Emit): void {

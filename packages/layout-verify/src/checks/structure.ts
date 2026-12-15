@@ -1,10 +1,11 @@
 /**
  * Rules that depend only on the rows present at a width and their structure, not on the width itself
- * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row, alone.row, default.lane, snap.font, ratio.split and
- * align.firstBaseline.
+ * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row, alone.row, default.lane, snap.font, ratio.split,
+ * align.firstBaseline, align.centre, image.bleed and image.slant.
  */
 import type { Tier } from '../data';
-import type { Block, Row, ViolationCode } from '../types';
+import type { Block, Composition, Row, ViolationCode } from '../types';
+import { checkCentre, checkPictures } from './composition';
 import { checkDefaultLane } from './defaults';
 import { checkBaselines, checkSplit } from './ratio';
 
@@ -100,7 +101,14 @@ function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Findi
   }
 }
 
-export function rowFacts(row: Row, tier: Tier, blocks: Map<string, Block>, powers: readonly number[]): RowFacts {
+/** What the structural rules read from the page and its preset. */
+export interface PageRules {
+  blocks: Map<string, Block>;
+  powers: readonly number[];
+  composition: Composition;
+}
+
+export function rowFacts(row: Row, tier: Tier, { blocks, powers, composition }: PageRules): RowFacts {
   const structure: Finding[] = [];
   const ok = checkColumns(row, tier.columns, structure);
   // SPEC 6.4: after align.column fails, the rest of the row is not checked.
@@ -109,6 +117,8 @@ export function rowFacts(row: Row, tier: Tier, blocks: Map<string, Block>, power
   checkKinds(row, tier, blocks, structure);
   structure.push(...checkDefaultLane(row, tier, blocks));
   structure.push(...checkSplit(row, tier, powers));
-  structure.push(...checkBaselines(row, blocks));
+  if (row.align === undefined) structure.push(...checkBaselines(row, blocks));
+  structure.push(...checkCentre(row, tier, blocks, composition));
+  structure.push(...checkPictures(row, tier, blocks, composition));
   return { structure, ok };
 }

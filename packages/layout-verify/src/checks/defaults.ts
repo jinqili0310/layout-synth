@@ -14,7 +14,7 @@ export const DEFAULT_LANE_COLUMNS = 8;
 
 /** SPEC 3.7, kept as lane lists: every kind not named here takes the `text` lane. */
 const FULL_KINDS: ReadonlySet<string> = new Set(['divider', 'banner', 'heading', 'menu', 'footer']);
-const WIDE_KINDS: ReadonlySet<string> = new Set(['image', 'chart', 'form', 'steps', 'buttons']);
+const WIDE_KINDS: ReadonlySet<string> = new Set(['image', 'chart', 'form', 'steps', 'buttons', 'hero']);
 
 /**
  * Kinds with a stand-alone rule of their own (heading.row, alone.row); default.lane does not judge them. A divider

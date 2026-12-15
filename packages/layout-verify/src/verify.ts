@@ -6,7 +6,7 @@ import { checkRowAt, createGrid, fillGrid, rowState, type RowState } from './che
 import { checkOrder, rowFacts, type Finding, type RowFacts } from './checks/structure';
 import { Collector, buildReport } from './report';
 import { parseLayout, parsePage } from './schema';
-import { presetKey, type Block, type Frame, type Layout, type Page, type Report, type Row, type Violation } from './types';
+import { presetKey, type Block, type Composition, type Frame, type Layout, type Page, type Report, type Row, type Violation } from './types';
 
 export interface VerifyOptions {
   /** Most violations listed in the report (default 1000); counts are always complete. */
@@ -40,6 +40,8 @@ interface Context {
   blocks: Map<string, Block>;
   /** The page's fonts: every text is measured in its own (SPEC 2.7). */
   fonts: PageFontTables;
+  /** The page's composition (SPEC 2.8), calm when absent. */
+  composition: Composition;
   order: string[];
   collector: Collector;
 }
@@ -87,7 +89,7 @@ function advance(sweep: Sweep, w: number, order: string[]): void {
 function tierState(instance: Instance, index: number, tier: Tier, ctx: Context, powers: readonly number[]): TierState {
   const existing = instance.tiers[index];
   if (existing) return existing;
-  const facts = rowFacts(instance.row, tier, ctx.blocks, powers);
+  const facts = rowFacts(instance.row, tier, { blocks: ctx.blocks, powers, composition: ctx.composition });
   const created = { facts, state: rowState(instance.row, facts.ok, tier, ctx.blocks, ctx.fonts) };
   instance.tiers[index] = created;
   return created;
@@ -127,7 +129,9 @@ function verifyLayout(page: Page, layout: Layout): Violation[] {
   if (format.length > 0) return format;
   const preset = presetFor(presetKey(page.heuristic));
   const tiers = tiersAt(preset, page.density, page.spacing);
-  const ctx: Context = { layout, preset, tiers, blocks, fonts: pageFontTables(page.fonts), order, collector: new Collector() };
+  const fonts = pageFontTables(page.fonts);
+  const composition = page.composition ?? 'calm';
+  const ctx: Context = { layout, preset, tiers, blocks, fonts, composition, order, collector: new Collector() };
   checkRanges(layout, ctx.collector);
   const sweep = createSweep(layout.rows);
   for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) checkWidth(w, sweep, ctx);

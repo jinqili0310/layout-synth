@@ -233,4 +233,38 @@ export const VARIANTS: Variant[] = [
     expect: { code: 'ratio.siblings', block: 'tB', from: 560 },
     apply: edit((f) => { delete rowAt(f.layout, 1, 2).split; }),
   },
+  {
+    name: 'a centred row in the 4-column tier',
+    expect: { code: 'align.centre', block: 'tA', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks = f.page.blocks.map((b) => (b.id === 'tB' ? { id: 'tB', kind: 'buttons', labels: ['Go'], beside: true } : b));
+      for (let tier = 0; tier < 3; tier++) Object.assign(rowAt(f.layout, tier, 2), { align: 'centre', height: [[rowAt(f.layout, tier, 2).from, 48]] });
+    }),
+  },
+  {
+    name: 'a centred row that fits drawn from the top',
+    expect: { code: 'align.needless', block: 'tA', from: 560 },
+    apply: edit((f) => {
+      setBlock(f, 'tB', { beside: true });
+      rowAt(f.layout, 1, 2).align = 'centre';
+    }),
+  },
+  {
+    name: 'a centred row of two text boxes with more than a line of space each',
+    expect: { code: 'dead.centre', block: 'tA', from: 560 },
+    apply: edit((f) => {
+      setBlock(f, 'tB', { beside: true });
+      Object.assign(rowAt(f.layout, 1, 2), { align: 'centre', height: [[560, 56]] });
+    }),
+  },
+  {
+    name: 'a bleeding image at the left edge without its bleed',
+    expect: { code: 'image.bleed', block: 'i2', from: 560 },
+    apply: edit((f) => setBlock(f, 'i2', { bleed: true })),
+  },
+  {
+    name: 'a slanted image beside another without its slant',
+    expect: { code: 'image.slant', block: 'i3', from: 560 },
+    apply: edit((f) => setBlock(f, 'i3', { slant: true })),
+  },
 ];

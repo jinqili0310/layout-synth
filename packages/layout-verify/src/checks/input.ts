@@ -56,11 +56,11 @@ function compositeProblem(block: CompositeBlock): string | undefined {
   const [ln, ld] = terms(composite.labelEm);
   const [dn, dd] = terms(composite.displayEm);
   for (const [field, value] of Object.entries(block)) {
-    if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span') continue;
+    if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span' || field === 'variant') continue;
     for (const [kind, text] of compositeTexts(tagOf(block.kind, field), value)) {
       const adv = widestAdvance(text);
-      if (kind === 'words') {
-        const problem = wordProblem(text, composite.maxWordEm);
+      if (kind === 'words' || kind === 'title') {
+        const problem = wordProblem(text, kind === 'title' ? composite.titleWordEm : composite.maxWordEm);
         if (problem !== undefined) return `${field}: ${problem}`;
       } else if (adv < 0) return `${field} "${text}" has a character the font data does not cover`;
       else if (kind === 'label' && adv * ld > ln * UNITS_PER_EM) return `${field} "${text}" is wider than ${ln}/${ld} em`;
@@ -70,7 +70,7 @@ function compositeProblem(block: CompositeBlock): string | undefined {
   return undefined;
 }
 
-type TextRule = 'words' | 'label' | 'display';
+type TextRule = 'words' | 'title' | 'label' | 'display';
 
 const LABEL_FIELDS = new Set(['labels', 'brand', 'links', 'steps', 'fields', 'submit']);
 const DISPLAY_FIELDS = new Set(['value', 'amount']);
@@ -78,6 +78,7 @@ const DISPLAY_FIELDS = new Set(['value', 'amount']);
 /** The rule a composite field's strings follow (SPEC 2.5 kinds table). */
 function tagOf(kind: string, field: string): TextRule {
   if (DISPLAY_FIELDS.has(field)) return 'display';
+  if (kind === 'hero' && field === 'title') return 'title';
   return LABEL_FIELDS.has(field) || (kind === 'banner' && field === 'items') ? 'label' : 'words';
 }
 
@@ -92,18 +93,26 @@ function compositeTexts(tag: TextRule, value: unknown): [TextRule, string][] {
   });
 }
 
-/** SPEC 2.6: a preferred span is a whole number of twelfths; headings take no hints. */
+function variantProblem({ variant }: { variant?: number }): string | undefined {
+  if (variant === undefined) return undefined;
+  const { variants } = LIMITS.hints;
+  return Number.isInteger(variant) && variant >= 0 && variant < variants ? undefined : `variant ${variant} is outside 0..${variants - 1}`;
+}
+
+/** SPEC 2.6: a preferred span is a whole number of twelfths; headings take no span; every block may take a variant. */
 function hintProblem(block: Block): string | undefined {
-  if (block.kind === 'heading' || block.span === undefined) return undefined;
+  const variant = variantProblem(block);
+  if (variant !== undefined || block.kind === 'heading' || block.span === undefined) return variant;
   const { spanColumns } = LIMITS.hints;
   return Number.isInteger(block.span) && block.span >= 1 && block.span <= spanColumns ? undefined : `span ${block.span} is outside 1..${spanColumns}`;
 }
 
-function variantProblem(page: Page): string | undefined {
-  const { variant } = page;
-  if (variant === undefined) return undefined;
-  const { variants } = LIMITS.hints;
-  return Number.isInteger(variant) && variant >= 0 && variant < variants ? undefined : `variant ${variant} is outside 0..${variants - 1}`;
+const COMPOSITIONS: readonly string[] = ['calm', 'lively', 'daring'];
+
+/** SPEC 2.8: the schema says the same, and this does not trust it. */
+function compositionProblem({ composition }: Page): string | undefined {
+  if (composition === undefined || COMPOSITIONS.includes(composition)) return undefined;
+  return `composition ${String(composition)} is not one of ${COMPOSITIONS.join(', ')}`;
 }
 
 /** SPEC 2.1: a density is tight, normal or roomy (the schema says so too; this does not trust it). */
@@ -130,8 +139,9 @@ function blockProblem(block: Block): string | undefined {
 export function checkPageLimits(page: Page): Violation[] {
   const out: Violation[] = [];
   if (page.blocks.length > LIMITS.maxBlocks) out.push(limit(undefined, `more than ${LIMITS.maxBlocks} blocks`));
-  const variant = variantProblem(page);
-  if (variant !== undefined) out.push(limit(undefined, variant));
+  for (const problem of [variantProblem(page), compositionProblem(page)]) {
+    if (problem !== undefined) out.push(limit(undefined, problem));
+  }
   const density = densityProblem(page);
   if (density !== undefined) out.push(limit(undefined, density));
   else for (const problem of spacingProblems(page)) out.push(limit(undefined, problem));

@@ -45,7 +45,7 @@ export function firstBaseline(block: Block | undefined): number | undefined {
   return isComposite(block) ? compositeBaseline(block) : undefined;
 }
 
-/** align.firstBaseline: two boxes of a row that both draw text start it at different offsets. */
+/** align.firstBaseline: two boxes of a row that both draw text start it at different offsets (rows without `align`). */
 export function checkBaselines(row: Row, blocks: Map<string, Block>): Finding[] {
   let reference: { id: string; beta: number } | undefined;
   const out: Finding[] = [];

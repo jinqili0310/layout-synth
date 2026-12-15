@@ -45,12 +45,13 @@ function sameFrame(a: Frame, b: Frame): boolean {
     && a.rowGap === b.rowGap && a.sectionGap === b.sectionGap && a.baseline === b.baseline;
 }
 
-/** True when two row instances hold the same row (lane and boxes), whatever their widths and heights. */
+/** True when two row instances hold the same row (SPEC 5.2 rule 3), whatever their widths and heights. */
 export function sameRow(a: Row, b: Row): boolean {
-  return a.lane === b.lane && a.split === b.split && a.boxes.length === b.boxes.length && a.boxes.every((box, i) => {
+  if (a.lane !== b.lane || a.split !== b.split || a.align !== b.align || a.boxes.length !== b.boxes.length) return false;
+  return a.boxes.every((box, i) => {
     const other = b.boxes[i];
-    return other !== undefined && box.block === other.block && box.col === other.col
-      && box.span === other.span && box.fontSize === other.fontSize;
+    return other !== undefined && box.block === other.block && box.col === other.col && box.span === other.span
+      && box.fontSize === other.fontSize && box.bleed === other.bleed && box.slant === other.slant;
   });
 }
 

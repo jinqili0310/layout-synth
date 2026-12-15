@@ -75,11 +75,11 @@ describe('composite blocks in the verifier', () => {
   });
 
   it('starts the first line of text where SPEC 2.5 says, in half lines', () => {
-    const kinds = ['list', 'quote', 'qa', 'menu', 'number', 'price', 'chart', 'rating', 'form', 'buttons', 'footer', 'card', 'divider', 'banner', 'image', 'text'];
+    const kinds = ['list', 'quote', 'qa', 'menu', 'number', 'price', 'chart', 'rating', 'form', 'buttons', 'footer', 'card', 'divider', 'banner', 'hero', 'image', 'text'];
     const beta = Object.fromEntries(kinds.map((kind) => [kind, firstBaseline({ kind } as Block)]));
     expect(beta).toEqual({
       list: 0, quote: 0, qa: 0, menu: 0, number: 0, price: 0, chart: 0, rating: 0, form: 0,
-      buttons: 1, footer: 2, card: 4, divider: undefined, banner: undefined, image: undefined, text: 0,
+      buttons: 1, footer: 2, card: 4, divider: undefined, banner: undefined, hero: undefined, image: undefined, text: 0,
     });
     expect(firstBaseline({ kind: 'steps', title: 'Book', steps: ['A'] } as Block)).toBe(0);
     expect(firstBaseline({ kind: 'steps', steps: ['A'] } as Block)).toBe(1);

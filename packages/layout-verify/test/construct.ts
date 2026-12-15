@@ -3,13 +3,20 @@
  * footers and un-resized dividers and banners in the full lane; in tiers of 8 or more columns every other block without a span in its default lane (3.7),
  * an image whose default is wide in the text lane at widths where it cannot fit the wide lane; everything else in the
  * text lane. Text and composites take their need, images the smallest baseline-snapped height the crop band allows,
- * all at the page's density. It stands in for a solver so the feasibility argument can be checked.
+ * all at the page's density. Each slanted image is alone in its row, so its slant is "bottom"; no box of L* reaches an
+ * outer column with an image, so none bleeds. It stands in for a solver so the feasibility argument can be checked.
  */
 import { LIMITS, imageCapAt, pageFontTables, presetFor, tiersAt, type LaneName, type PageFontTables, type Preset, type Tier } from '../src/data';
 import { DEFAULT_LANE_COLUMNS, laneOfKind } from '../src/checks/defaults';
 import { createGrid, fillGrid, needOf, type Grid, type Need } from '../src/checks/geometry';
 import { expectedFontSize } from '../src/checks/structure';
-import { presetKey, type Block, type FrameRange, type Layout, type Page, type Row } from '../src/types';
+import { presetKey, type Block, type Box, type Composition, type FrameRange, type Layout, type Page, type Row } from '../src/types';
+
+/** What L* reads from the page besides its blocks. */
+interface PageStyle {
+  fonts: PageFontTables;
+  composition: Composition;
+}
 
 function boxHeight(block: Block, need: Need | undefined, width: number, tier: Tier, baseline: number): number {
   if (block.kind === 'image') {
@@ -48,11 +55,21 @@ function imageFits(block: Block, width: number, w: number, tier: Tier, baseline:
   return h <= imageCapAt(w) && (100 - t) * (block.aspect[0] ?? 1) * h <= 100 * (block.aspect[1] ?? 1) * width;
 }
 
-/** Rows of one block in one tier: one per run of widths in the same lane. */
-function aloneRows(block: Block, tier: Tier, preset: Preset, fonts: PageFontTables): Row[] {
+/** The box of a block alone in a row spanning a lane; a slanted image there slants at its bottom (SPEC 5). */
+function aloneBox(block: Block, tier: Tier, lane: LaneName, composition: Composition): Box {
+  const { first, last } = tier.lanes[lane];
   const fontSize = expectedFontSize(block, tier);
+  const slanted = block.kind === 'image' && tier.columns >= 8 && (block.slant ?? composition === 'daring');
+  return {
+    block: block.id, col: first, span: last - first + 1,
+    ...(fontSize === undefined ? {} : { fontSize }), ...(slanted ? { slant: 'bottom' as const } : {}),
+  };
+}
+
+/** Rows of one block in one tier: one per run of widths in the same lane. */
+function aloneRows(block: Block, tier: Tier, preset: Preset, style: PageStyle): Row[] {
   const grid = createGrid();
-  const need = needOf(block, fonts);
+  const need = needOf(block, style.fonts);
   const rows: Row[] = [];
   for (let w = tier.minWidth; w <= tier.maxWidth; w++) {
     fillGrid(grid, w, tier, preset.maxContentWidth);
@@ -65,9 +82,7 @@ function aloneRows(block: Block, tier: Tier, preset: Preset, fonts: PageFontTabl
       if (row.height.at(-1)?.[1] !== h) row.height.push([w, h]);
       continue;
     }
-    const { first, last } = tier.lanes[lane];
-    const box = { block: block.id, col: first, span: last - first + 1, ...(fontSize === undefined ? {} : { fontSize }) };
-    rows.push({ from: w, to: w, lane, height: [[w, h]], boxes: [box] });
+    rows.push({ from: w, to: w, lane, height: [[w, h]], boxes: [aloneBox(block, tier, lane, style.composition)] });
   }
   return rows;
 }
@@ -83,7 +98,7 @@ export function constructAlone(page: Page): Layout {
       rowGap: tier.rowGap, sectionGap: tier.sectionGap, baseline: preset.baseline,
     },
   }));
-  const fonts = pageFontTables(page.fonts);
-  const rows = page.blocks.flatMap((block) => tiers.flatMap((tier) => aloneRows(block, tier, preset, fonts)));
+  const style = { fonts: pageFontTables(page.fonts), composition: page.composition ?? 'calm' };
+  const rows = page.blocks.flatMap((block) => tiers.flatMap((tier) => aloneRows(block, tier, preset, style)));
   return { format: 'layout/2', frames, rows };
 }

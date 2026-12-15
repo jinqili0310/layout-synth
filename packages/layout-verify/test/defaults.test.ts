@@ -26,12 +26,13 @@ const EVERY_KIND: Block[] = [
   { id: 'form', kind: 'form', title: 'Write to us', fields: ['Name'], submit: 'Send' },
   { id: 'footer', kind: 'footer', text: 'Made here.', links: ['Terms'] },
   { id: 'banner', kind: 'banner', items: ['Free shipping'] },
+  { id: 'hero', kind: 'hero', title: 'Make it neat', labels: ['Start'] },
 ];
 
 /** SPEC 3.7, as the reader of the spec writes it down for the test. */
 const EXPECTED: Record<string, LaneName> = {
   text: 'text', list: 'text', quote: 'text', qa: 'text', rating: 'text', card: 'text', price: 'text', number: 'text',
-  image: 'wide', chart: 'wide', form: 'wide', steps: 'wide', buttons: 'wide',
+  image: 'wide', chart: 'wide', form: 'wide', steps: 'wide', buttons: 'wide', hero: 'wide',
   heading: 'full', menu: 'full', footer: 'full', divider: 'full', banner: 'full',
 };
 

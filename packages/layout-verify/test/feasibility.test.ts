@@ -28,6 +28,7 @@ interface Words {
   part: string;
   label: string;
   display: string;
+  title: string;
 }
 
 function wordsIn(font: FontTable): Words {
@@ -37,16 +38,22 @@ function wordsIn(font: FontTable): Words {
     part: widestWord(8 * UNITS_PER_EM, font),
     label: widestWord(9 * UNITS_PER_EM, font),
     display: widestWord((9 * UNITS_PER_EM) / 2, font),
+    title: widestWord((13 * UNITS_PER_EM) / 2, font),
   };
 }
 
 const DEFAULT_FONT = FONT_TABLES[0] ?? ((): never => { throw new Error('no fonts'); })();
 const WORDS = new Map(FONT_TABLES.map((font) => [font.id, wordsIn(font)]));
 const wordsOf = (font: FontTable): Words => WORDS.get(font.id) ?? wordsIn(font);
-const { text: TEXT_WORD, part: PART_WORD, label: LABEL, display: DISPLAY } = wordsOf(DEFAULT_FONT);
+const { text: TEXT_WORD, part: PART_WORD, label: LABEL, display: DISPLAY, title: TITLE } = wordsOf(DEFAULT_FONT);
+
+/** As many copies of `word` as fit in `chars` characters, separated by spaces. */
+function repeated(word: string, chars: number): string {
+  return Array.from({ length: Math.floor((chars + 1) / (word.length + 1)) }, () => word).join(' ');
+}
 
 /** Composites at their limits: the widest words, labels and display words, and the most parts (SPEC 2.5). */
-function worstComposites({ part: PART_WORD, label: LABEL, display: DISPLAY }: Words): Block[] {
+function worstComposites({ part: PART_WORD, label: LABEL, display: DISPLAY, title: TITLE }: Words): Block[] {
   const words = (count: number) => Array.from({ length: count }, () => PART_WORD).join(' ');
   const labels = (count: number) => Array.from({ length: count }, () => LABEL);
   return [
@@ -65,6 +72,7 @@ function worstComposites({ part: PART_WORD, label: LABEL, display: DISPLAY }: Wo
     { id: 'form', kind: 'form', title: PART_WORD, fields: labels(8), submit: LABEL },
     { id: 'footer', kind: 'footer', text: words(2), links: labels(6) },
     { id: 'banner', kind: 'banner', items: labels(8) },
+    { id: 'hero', kind: 'hero', title: repeated(TITLE, 120), text: repeated(PART_WORD, 600), labels: labels(3) },
   ];
 }
 
@@ -155,8 +163,14 @@ describe('feasibility (SPEC 8)', () => {
       { id: 'l', kind: 'buttons', labels: [`${LABEL}M`] },
       { id: 'd', kind: 'number', value: `${DISPLAY}M`, label: 'x' },
       { id: 'b', kind: 'chart', title: 'x', bars: [{ label: `${LABEL}M`, value: 1 }] },
+      { id: 't', kind: 'hero', title: `${TITLE}M`, labels: [] },
     ];
-    expect(verify({ ...worstCasePage({ kind: 'golden' }), blocks: over }, {}).counts['input.limit']).toBe(4);
+    expect(verify({ ...worstCasePage({ kind: 'golden' }), blocks: over }, {}).counts['input.limit']).toBe(5);
+  });
+
+  it.each(HEURISTICS.map((h) => [name(h), h] as const))('the all-alone layout passes every rule for %s in a daring composition', (_key, heuristic) => {
+    const page: Page = { ...worstCasePage(heuristic), composition: 'daring' };
+    expect(verify(page, constructAlone(page)).violations).toEqual([]);
   });
 
   it.each(CASES)('the all-alone layout passes every rule for %s at %s density', (_key, heuristic, density) => {

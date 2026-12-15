@@ -9,6 +9,8 @@ import type { Density } from './scales';
 export interface Hints {
   beside?: boolean;
   span?: number;
+  /** The cost profile of the rows the block starts (SPEC 2.6); 0..3. */
+  variant?: number;
 }
 
 export interface TextBlock extends Hints {
@@ -22,6 +24,7 @@ export interface TextBlock extends Hints {
 export interface HeadingBlock {
   id: string;
   kind: 'heading';
+  variant?: number;
   level: number;
   text: string;
 }
@@ -35,6 +38,9 @@ export interface ImageBlock extends Hints {
   cropTolerance?: number;
   minWidth?: number;
   maxWidth?: number;
+  /** SPEC 2.8: absent means true in a daring composition, false otherwise. */
+  bleed?: boolean;
+  slant?: boolean;
 }
 
 /** The builder blocks of SPEC 2.5; each is drawn as a stack of parts measured with the text model. */
@@ -53,9 +59,13 @@ export type CompositeBlock = Hints & (
   | { id: string; kind: 'steps'; title?: string; steps: string[] }
   | { id: string; kind: 'form'; title: string; fields: string[]; submit: string }
   | { id: string; kind: 'footer'; text: string; links: string[] }
-  | { id: string; kind: 'banner'; items: string[] });
+  | { id: string; kind: 'banner'; items: string[] }
+  | { id: string; kind: 'hero'; title: string; text?: string; labels: string[] });
 
 export type Block = TextBlock | HeadingBlock | ImageBlock | CompositeBlock;
+
+/** SPEC 2.8; absent means calm. */
+export type Composition = 'calm' | 'lively' | 'daring';
 
 export type Heuristic = { kind: 'golden' } | { kind: 'modular'; ratio: string };
 
@@ -69,6 +79,7 @@ export interface Page {
   variant?: number;
   /** The page's fonts (SPEC 2.7); absent fields are the default font. */
   fonts?: { display?: string; body?: string };
+  composition?: Composition;
   blocks: Block[];
 }
 
@@ -86,6 +97,10 @@ export interface Box {
   col: number;
   span: number;
   fontSize?: number;
+  /** Image boxes only (SPEC 2.8, 5.1): the sides drawn one margin wider. */
+  bleed?: 'left' | 'right' | 'both';
+  /** Image boxes only (SPEC 2.8, 5.1): the edge cut on a slant. */
+  slant?: 'left' | 'right' | 'bottom';
 }
 
 /** A row instance (SPEC 5): one row that exists unchanged at every width from `from` to `to`. */
@@ -95,6 +110,8 @@ export interface Row {
   lane: LaneName;
   /** A ratio row (SPEC 3.6): its two boxes meet at the guide for r^|split|. */
   split?: number;
+  /** A centred row (SPEC 2.8, 5.1): its boxes draw their content in the middle of its height. */
+  align?: 'centre';
   height: number[][];
   boxes: Box[];
 }
@@ -116,7 +133,8 @@ export const VIOLATION_CODES = [
   'input.schema', 'input.limit', 'layout.schema', 'layout.format',
   'coverage.width', 'coverage.blocks', 'frame', 'snap.font',
   'align.column', 'overlap', 'fill.lane', 'heading.row', 'alone.row', 'default.lane', 'ratio.split', 'align.firstBaseline',
-  'align.baseline', 'clip.text', 'clip.word', 'dead.slack', 'clip.crop', 'clip.width', 'cap.image', 'ratio.siblings',
+  'align.centre', 'image.bleed', 'image.slant',
+  'align.baseline', 'clip.text', 'clip.word', 'dead.slack', 'dead.centre', 'align.needless', 'clip.crop', 'clip.width', 'cap.image', 'ratio.siblings',
 ] as const;
 
 export type ViolationCode = (typeof VIOLATION_CODES)[number];

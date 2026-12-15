@@ -2,7 +2,7 @@
  * Height need of the composite blocks of SPEC 2.5, computed from the spec's parts table with the
  * verifier's own text measurement. A part is a function from box width to its height in lines.
  */
-import { DEFAULT_FONT_TABLE, LIMITS, UNITS_PER_EM, type FontTable } from '../data';
+import { DEFAULT_PAGE_FONTS, LIMITS, UNITS_PER_EM, type FontTable, type PageFontTables } from '../data';
 import { breakLines, fits, measureText, wordAdvance } from '../text';
 import type { CompositeBlock } from '../types';
 
@@ -45,6 +45,15 @@ function displayPartIn(word: string, insetEm: number, font: FontTable): PartFn {
   return (size, width) => ({ lines: 2, overflow: !fits(doubled, size, width - insetEm * size) });
 }
 
+/** `title(x, i)`: x in the display font, broken greedily at twice the text size; each line is two lines tall. */
+function titlePartIn(text: string, insetEm: number, font: FontTable): PartFn {
+  const measured = measureText(text, font);
+  return (size, width) => {
+    const broken = breakLines(measured, 2 * size, width - insetEm * size);
+    return { lines: 2 * broken.lines, overflow: broken.overflow };
+  };
+}
+
 function blank(lines: number): PartFn {
   return () => ({ lines, overflow: false });
 }
@@ -57,8 +66,12 @@ const plot: PartFn = (_size, width, lineHeight) => {
   return { lines: Math.min(PLOT_HI ?? 0, Math.max(PLOT_LO ?? 0, lines)), overflow: false };
 };
 
-/** The parts of SPEC 2.5's table for a block, every text measured in the page's body font (SPEC 2.7). */
-function partsOf(block: CompositeBlock, font: FontTable): PartFn[] {
+/**
+ * The parts of SPEC 2.5's table for a block, every text measured in the page's body font (SPEC 2.7) except a
+ * hero's title, which is in the display font.
+ */
+function partsOf(block: CompositeBlock, fonts: PageFontTables): PartFn[] {
+  const font = fonts.body;
   const textPart = (text: string, insetEm: number): PartFn => textPartIn(text, insetEm, font);
   const chipPart = (labels: readonly string[], padEm: number): PartFn => chipPartIn(labels, padEm, font);
   const displayPart = (word: string, insetEm: number): PartFn => displayPartIn(word, insetEm, font);
@@ -80,12 +93,13 @@ function partsOf(block: CompositeBlock, font: FontTable): PartFn[] {
     case 'form': return [textPart(block.title, 0), ...block.fields.map(() => blank(3)), chipPart([block.submit], 1)];
     case 'footer': return [blank(1), textPart(block.text, 2), chipPart(block.links, 0), blank(1)];
     case 'banner': return [blank(2)];
+    case 'hero': return [titlePartIn(block.title, 0, fonts.display), ...maybe(block.text, 0), blank(1), chipPart(block.labels, 1)];
   }
 }
 
 /** The block's need at a box width, in lines of `lineHeight`, as a function of (size, width, lineHeight). */
-export function compositeNeed(block: CompositeBlock, font: FontTable = DEFAULT_FONT_TABLE): PartFn {
-  const parts = partsOf(block, font);
+export function compositeNeed(block: CompositeBlock, fonts: PageFontTables = DEFAULT_PAGE_FONTS): PartFn {
+  const parts = partsOf(block, fonts);
   return (size, width, lineHeight) => {
     let lines = 0;
     let overflow = false;
@@ -100,13 +114,14 @@ export function compositeNeed(block: CompositeBlock, font: FontTable = DEFAULT_F
 
 /**
  * How far down a composite box its first line of text starts, in half lines (SPEC 2.5 "First baseline"), or
- * undefined for kinds that draw no text. Read off the parts table: the padding lines above the first text
- * part, twice, plus a chip's padding when the first text sits in chips.
+ * undefined for kinds that draw no text and for a hero, whose title reads as a heading. Read off the parts
+ * table: the padding lines above the first text part, twice, plus a chip's padding when the first text sits in chips.
  */
 export function compositeBaseline(block: CompositeBlock): number | undefined {
   switch (block.kind) {
     case 'divider':
     case 'banner':
+    case 'hero':
       return undefined;
     case 'buttons': return 1;
     case 'steps': return block.title === undefined ? 1 : 0;
