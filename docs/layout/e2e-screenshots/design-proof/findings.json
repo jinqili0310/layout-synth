@@ -1733,7 +1733,7 @@
    }
   },
   {
-   "name": "whole page: w0 ends 1 px past the full lane (950 → 1260); w1 still fills it",
+   "name": "whole page: w1 ends 1 px past the full lane (1259 → 1260); w0 still fills it",
    "want": false,
    "got": "margins 56 | 55 measured; x₀ = 56, w − x₀ − C = 56 ✗",
    "ok": true,
@@ -1746,7 +1746,26 @@
    }
   },
   {
-   "name": "no full-lane row (9 rows): margins hold",
+   "name": "whole page: w1 1 px narrower; w0 still fills the full lane, so margins hold",
+   "want": true,
+   "got": "margins 56 | 56 measured; x₀ = 56, w − x₀ − C = 56 ✓",
+   "ok": true,
+   "kind": "right-unreachable",
+   "held": true,
+   "guard": {
+    "exact": true,
+    "tol1": true,
+    "noRight": true
+   }
+  },
+  {
+   "name": "whole page: w1 1 px narrower: its row's edges",
+   "want": false,
+   "got": "✗ edges 56..1258 not on columns or this row's lane guide",
+   "ok": true
+  },
+  {
+   "name": "no full-lane row (7 rows): margins hold",
    "want": true,
    "got": "margins 261 | 262 measured; widest lane used (wide) 261 | 262 ✓",
    "ok": true,
@@ -1817,7 +1836,7 @@
    "ok": true
   },
   {
-   "name": "text-lane rows only (7 rows): margins hold",
+   "name": "text-lane rows only (5 rows): margins hold",
    "want": true,
    "got": "margins 364 | 365 measured; widest lane used (text) 364 | 365 ✓",
    "ok": true,
@@ -1856,7 +1875,7 @@
    }
   },
   {
-   "name": "text-lane rows only: w4 ends 1 px past the text lane (950 → 951); w0 still fills it",
+   "name": "text-lane rows only: w7 ends 1 px past the text lane (950 → 951); w4 still fills it",
    "want": false,
    "got": "margins 364 | 364 measured; widest lane used (text) 364 | 365 ✗",
    "ok": true,
@@ -1869,7 +1888,7 @@
    }
   },
   {
-   "name": "text-lane rows only: w4 1 px narrower; w0 still fills the text lane, so margins hold",
+   "name": "text-lane rows only: w7 1 px narrower; w4 still fills the text lane, so margins hold",
    "want": true,
    "got": "margins 364 | 365 measured; widest lane used (text) 364 | 365 ✓",
    "ok": true,
@@ -1882,7 +1901,7 @@
    }
   },
   {
-   "name": "text-lane rows only: w4 1 px narrower: its row's edges",
+   "name": "text-lane rows only: w7 1 px narrower: its row's edges",
    "want": false,
    "got": "✗ edges 364..949 not on columns or this row's lane guide",
    "ok": true
@@ -1904,14 +1923,14 @@
   {
    "name": "column row w0 ends on the text k=1 guide 706",
    "want": false,
-   "got": "✗ edges 364..706 not on columns or this row's lane guide",
+   "got": "✗ edges 56..706 not on columns or this row's lane guide",
    "ok": true,
    "poolPasses": true
   },
   {
    "name": "box w0 shifted 3 px in the DOM is drawn red",
    "want": false,
-   "got": "outline before green, after red (rgb(220, 38, 38)); own checks pass; ✗ edges 367..953 not on columns or this row's lane guide",
+   "got": "outline before green, after red (rgb(220, 38, 38)); own checks pass; ✗ edges 59..1262 not on columns or this row's lane guide",
    "ok": true
   },
   {
@@ -1959,14 +1978,14 @@
   {
    "name": "w0 alone in its row: share holds",
    "want": true,
-   "got": "w0 alone: W 586 = text lane 364..950 of the model ✓",
+   "got": "w0 alone: W 1203 = full lane 56..1259 of the model ✓",
    "ok": true,
    "old": true
   },
   {
    "name": "w0 alone in its row, 1 px narrower: share",
    "want": false,
-   "got": "w0 alone: 364..949 is no lane of the model ✗",
+   "got": "w0 alone: 56..1258 is no lane of the model ✗",
    "ok": true,
    "old": true
   },
@@ -2020,7 +2039,7 @@
  "edit": {
   "file": "insert-delete.webm",
   "before": "710a2b4e9f32cef5",
-  "inserted": "fc98b959d8891c6d",
+  "inserted": "182cb70916016a62",
   "after": "710a2b4e9f32cef5",
   "boxesBefore": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34",
   "boxesAfter": "dea867a3bb4d4420-b9d718c59aa97f44-a3d28b03e92e7ca9-2eb5d2242a64bd34"
