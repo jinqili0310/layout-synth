@@ -7,17 +7,19 @@ type Record_ = Record<string, unknown>;
 type FieldRule =
   | { type: 'words'; chars: number; optional?: boolean }
   | { type: 'title'; chars: number }
-  | { type: 'label' }
+  | { type: 'label'; optional?: boolean }
+  | { type: 'enum'; values: readonly string[]; optional?: boolean }
   | { type: 'display' }
   | { type: 'words[]'; count: readonly number[]; chars: number }
-  | { type: 'label[]'; count: readonly number[] }
+  | { type: 'label[]'; count: readonly number[]; optional?: boolean }
   | { type: 'style' }
   | { type: 'bars'; count: readonly number[] };
 
 const C = LIMITS.composite;
 const K = C.kinds;
 const words = (chars: number, optional = false): FieldRule => ({ type: 'words', chars, optional });
-const labels = (count: readonly number[]): FieldRule => ({ type: 'label[]', count });
+const labels = (count: readonly number[], optional = false): FieldRule => ({ type: 'label[]', count, optional });
+const optionalLabel: FieldRule = { type: 'label', optional: true };
 
 export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, FieldRule>>>> = {
   list: { style: { type: 'style' }, items: { type: 'words[]', count: K.list.items, chars: K.list.itemChars } },
@@ -26,7 +28,7 @@ export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, Fi
   divider: {},
   buttons: { labels: labels(K.buttons.labels) },
   menu: { brand: { type: 'label' }, links: labels(K.menu.links) },
-  card: { title: words(K.card.titleChars), text: words(K.card.textChars) },
+  card: { title: words(K.card.titleChars), text: words(K.card.textChars), icon: { type: 'enum', values: K.card.icons, optional: true } },
   number: { value: { type: 'display' }, label: words(K.number.labelChars) },
   price: {
     plan: words(K.price.planChars), amount: { type: 'display' }, period: words(K.price.periodChars, true),
@@ -36,7 +38,10 @@ export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, Fi
   rating: { question: words(K.rating.questionChars) },
   steps: { title: words(K.steps.titleChars, true), steps: labels(K.steps.steps) },
   form: { title: words(K.form.titleChars), fields: labels(K.form.fields), submit: { type: 'label' } },
-  footer: { text: words(K.footer.textChars), links: labels(K.footer.links) },
+  footer: {
+    brand: optionalLabel, text: words(K.footer.textChars), linksTitle: optionalLabel, links: labels(K.footer.links),
+    helpTitle: optionalLabel, help: labels(K.footer.help, true), note: words(K.footer.noteChars, true),
+  },
   banner: { items: labels(K.banner.items) },
   hero: { title: { type: 'title', chars: K.hero.titleChars }, text: words(K.hero.textChars, true), labels: labels(K.hero.labels) },
 };
@@ -101,10 +106,12 @@ function barIssue(value: unknown, i: number): Issue | undefined {
 }
 
 function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | undefined {
+  if ('optional' in rule && rule.optional && value === undefined) return undefined;
   switch (rule.type) {
-    case 'words': return rule.optional && value === undefined ? undefined : wordsIssue(name, value, rule.chars);
+    case 'words': return wordsIssue(name, value, rule.chars);
     case 'title': return titleIssue(name, value, rule.chars);
     case 'label': return labelIssue(name, value);
+    case 'enum': return typeof value === 'string' && rule.values.includes(value) ? undefined : ['composite.enum', `${name} must be one of ${rule.values.join(', ')}`];
     case 'display': return displayIssue(name, value);
     case 'style': return value === 'bulleted' || value === 'numbered' ? undefined : ['composite.style', 'style must be "bulleted" or "numbered"'];
     case 'words[]': return arrayIssue(name, value, rule.count, (v, i) => wordsIssue(`${name} ${i}`, v, rule.chars));

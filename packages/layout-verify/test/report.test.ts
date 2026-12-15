@@ -13,7 +13,7 @@ function specCodes(): string[] {
 
 describe('report', () => {
   it('orders codes as the SPEC 6 tables do, in the code and in report.schema.json', () => {
-    expect(specCodes()).toHaveLength(29);
+    expect(specCodes()).toHaveLength(30);
     expect([...VIOLATION_CODES]).toEqual(specCodes());
     expect(reportSchema.properties.violations.items.properties.code.enum).toEqual(specCodes());
   });

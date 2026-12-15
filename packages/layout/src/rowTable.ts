@@ -5,9 +5,31 @@ import { fitBox, sidesOf, type BoxFit } from './fit';
 import { boxWidth, type WidthFrame } from './frame';
 import { lanePlans, type Composition, type LanePlan } from './plans';
 import type { Prepared } from './prepare';
-import { boxWidths, finishRow, hintCost, pairCost, rowModes, rowProfile, type RowChoice, type RowModes } from './row';
+import { finishRow, type RowModes } from './height';
+import { boxWidths, hintCost, pairCost, rowModes, rowProfile, type RowChoice } from './row';
+import { RunSpans, runKind, spansMatch } from './runs';
 
 const SLOTS = 13;
+
+const TABLES = new WeakMap<readonly Prepared[], WeakMap<WidthFrame, RowTable>>();
+
+/** The spans run members of blocks start..end-1 must take (runs.ts), for the plain path; undefined when none is bound. */
+export function boundSpans(frame: WidthFrame, items: readonly Prepared[], start: number, end: number): number[] | undefined {
+  let member = false;
+  for (let i = start; i < end; i++) if (runKind(items[i]) !== undefined) member = true;
+  if (!member) return undefined;
+  let tables = TABLES.get(items);
+  if (!tables) {
+    tables = new WeakMap();
+    TABLES.set(items, tables);
+  }
+  let table = tables.get(frame);
+  if (!table) {
+    table = new RowTable(frame, items);
+    tables.set(frame, table);
+  }
+  return table.boundSpans(start, end);
+}
 
 /**
  * Row evaluation at one width for the search: each block's fit in each (column, span) is computed once, and
@@ -25,23 +47,36 @@ export class RowTable {
   private fits: (BoxFit | null | undefined)[];
   private readonly splitFits = new Map<number, BoxFit | null>();
   private readonly widths = new Map<Composition, readonly number[] | null>();
+  private readonly runs: RunSpans;
 
   constructor(frame: WidthFrame, items: readonly Prepared[], origin = 0) {
     this.frame = frame;
     this.items = items;
     this.lanes = lanePlans(frame);
     this.origin = origin;
+    this.runs = new RunSpans(frame, items, (start, end, bound) => this.best(start, end, bound));
     const blocks = items.length - origin;
     this.fits = new Array<BoxFit | null | undefined>((origin === 0 ? blocks : Math.min(blocks, 16)) * SLOTS * SLOTS);
   }
 
+  /** The spans of blocks start..end-1 that belong to runs (SPEC 3.7, `run.span`), or undefined when none does. */
+  boundSpans(start: number, end: number): number[] | undefined {
+    return this.runs.range(start, end);
+  }
+
   private fitAt(i: number, col: number, span: number): BoxFit | null {
+    const sides = sidesOf(col, span, this.frame.tier.columns);
+    // A run before the table's origin is solved once, uncached: only its own rows ask for it.
+    if (i < this.origin) {
+      const item = this.items[i];
+      return (item && fitBox(item, boxWidth(this.frame, col, span), this.frame, sides)) ?? null;
+    }
     const key = ((i - this.origin) * SLOTS + col) * SLOTS + span;
     if (key >= this.fits.length) this.grow(i);
     const known = this.fits[key];
     if (known !== undefined) return known;
     const item = this.items[i];
-    const fit = (item && fitBox(item, boxWidth(this.frame, col, span), this.frame, sidesOf(col, span, this.frame.tier.columns))) ?? null;
+    const fit = (item && fitBox(item, boxWidth(this.frame, col, span), this.frame, sides)) ?? null;
     this.fits[key] = fit;
     return fit;
   }
@@ -106,13 +141,14 @@ export class RowTable {
     const modes = rowModes(this.frame, this.items, start, end);
     if (!modes.top && !modes.centre) return undefined;
     const pair = pairCost(this.items, start, end, this.frame);
+    const required = this.runs.range(start, end);
     let best: RowChoice | undefined;
     let limit = bound;
     for (const plan of this.plansFor(this.items[start])) {
       if (count > plan.columns || (plan.leastFixed[count] ?? 0) + pair >= limit) continue;
       if (!laneAllowed(this.frame, this.items[start], count, plan.lane)) continue;
       for (const place of plan.byCount[count] ?? []) {
-        if (place.fixed + pair >= limit) continue;
+        if (place.fixed + pair >= limit || !spansMatch(required, place.spans, place.split)) continue;
         const found = this.evaluate(start, end, plan, place, place.fixed + pair, limit, modes);
         if (found) {
           best = found;

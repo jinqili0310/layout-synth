@@ -288,7 +288,8 @@
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
-        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 500 }] }
+        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 500 }] },
+        "icon": { "description": "Optional line icon at the start of the title (SPEC 2.5); none when absent.", "enum": ["cup", "bean", "leaf", "truck", "gift", "clock", "heart", "star", "pin", "mail"] }
       }
     },
     "NumberBlock": {
@@ -406,8 +407,13 @@
         "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
+        "brand": { "$ref": "#/definitions/Label" },
         "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 500 }] },
-        "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } }
+        "linksTitle": { "$ref": "#/definitions/Label" },
+        "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } },
+        "helpTitle": { "$ref": "#/definitions/Label" },
+        "help": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } },
+        "note": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] }
       }
     },
     "BannerBlock": {

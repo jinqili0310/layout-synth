@@ -17,7 +17,7 @@ export { layoutAt, serializeLayout } from './serialize';
 export { requireValidPage, validatePage } from './validate';
 export type * from './types.generated';
 export {
-  COMPOSITE_KINDS, breakChips, compositeNeed, compositeParts, isComposite, partLayout, plotLines,
-  type CompositeBlock, type CompositeKind, type Part, type PartBox,
+  COMPOSITE_KINDS, breakChips, columnSlots, compositeNeed, compositeParts, isComposite, partLayout, plotLines,
+  type CompositeBlock, type CompositeKind, type Part, type PartBox, type PartGrid,
 } from './composite';
 export { SECTION_STYLES, STYLE_LABELS, applyStyle, isFixedBlock, isSectionStyle, stylesFor, type SectionStyle, type StyleBlock } from './styles';

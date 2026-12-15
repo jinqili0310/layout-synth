@@ -5,14 +5,9 @@
 import { DEFAULT_PAGE_FONTS, LIMITS, UNITS_PER_EM, type FontTable, type PageFontTables } from '../data';
 import { breakLines, fits, measureText, wordAdvance } from '../text';
 import type { CompositeBlock } from '../types';
+import { surfaceNeed, surfaceParts, type PartFn } from './surface';
 
-/** Height of a part in lines of textLineHeight, and whether something in it is wider than its measure. */
-export interface PartNeed {
-  lines: number;
-  overflow: boolean;
-}
-
-type PartFn = (size: number, width: number, lineHeight: number) => PartNeed;
+export type { PartGrid, PartNeed } from './surface';
 
 /** `lines(x, i)`: x broken greedily at measure W - i*s - 1. */
 function textPartIn(text: string, insetEm: number, font: FontTable): PartFn {
@@ -83,22 +78,21 @@ function partsOf(block: CompositeBlock, fonts: PageFontTables): PartFn[] {
     case 'divider': return [blank(1)];
     case 'buttons': return [chipPart(block.labels, 1)];
     case 'menu': return [chipPart([block.brand, ...block.links], 0), blank(1)];
-    case 'card': return [blank(2), textPart(block.title, 2), textPart(block.text, 2), blank(1)];
     case 'number': return [textPart(block.label, 0), displayPart(block.value, 0)];
-    case 'price': return [textPart(block.plan, 2), displayPart(block.amount, 2), ...maybe(block.period, 2),
-      ...block.features.map((feature) => textPart(feature, 2)), blank(1)];
     case 'chart': return [textPart(block.title, 0), plot, blank(1)];
     case 'rating': return [textPart(block.question, 0), blank(2)];
     case 'steps': return [...maybe(block.title, 0), chipPart(block.steps, 1), blank(6)];
     case 'form': return [textPart(block.title, 0), ...block.fields.map(() => blank(3)), chipPart([block.submit], 1)];
-    case 'footer': return [blank(1), textPart(block.text, 2), chipPart(block.links, 0), blank(1)];
     case 'banner': return [blank(2)];
     case 'hero': return [titlePartIn(block.title, 0, fonts.display), ...maybe(block.text, 0), blank(1), chipPart(block.labels, 1)];
+    default: return [];
   }
 }
 
 /** The block's need at a box width, in lines of `lineHeight`, as a function of (size, width, lineHeight). */
 export function compositeNeed(block: CompositeBlock, fonts: PageFontTables = DEFAULT_PAGE_FONTS): PartFn {
+  const surface = surfaceParts(block, fonts.body);
+  if (surface) return surfaceNeed(surface);
   const parts = partsOf(block, fonts);
   return (size, width, lineHeight) => {
     let lines = 0;
@@ -125,8 +119,10 @@ export function compositeBaseline(block: CompositeBlock): number | undefined {
       return undefined;
     case 'buttons': return 1;
     case 'steps': return block.title === undefined ? 1 : 0;
-    case 'card': return 2 * 2;
-    case 'footer': return 2 * 1;
+    case 'card':
+    case 'price':
+      return 2 * 1;
+    case 'footer': return 2 * 2;
     default: return 0;
   }
 }

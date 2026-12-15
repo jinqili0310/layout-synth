@@ -133,6 +133,17 @@ is that font's. `U` is `unitsPerEm` (4.1). A part is one of:
 | `title(x, i)` | The words of `x`, measured in the page's **display** font, broken as in 4.3 at size `2s` and measure `W - i*s - 1`: `lines * 2L`. | A word overflows that measure. |
 | `space(k)` | `k * L`. | Never. |
 | `plot` | `k * L` with `k = min(12, max(4, floor(W / (3L))))`. | Never. |
+| `columns(C1, C2, C3)` | Three lists of parts, laid side by side on the grid when they fit, else stacked; see below. | Only when stacked and a part overflows. |
+
+**Columns.** Only the footer has a `columns` part, and a footer always fills the `full` lane (3.3), so its box
+is the whole grid. In a tier of `n >= 8` columns with gutter `g`, write `sh = W - (n - 1) * g` and, for grid
+column `i`, `S(i) = i*g + floor(i * sh / n)` and `E(i) = i*g + floor((i + 1) * sh / n)`: its left and exclusive
+right edge from the box's left (3.2). Column `C1` takes grid columns `0 .. n/2 - 1`, `C2` takes `n/2 .. 3n/4 - 1`
+and `C3` takes `3n/4 .. n - 1` (6, 3 and 3 of 12; 4, 2 and 2 of 8), each of width `E(last) - S(first)`. Side by
+side, the height is the largest of the three columns' heights, each the sum of its parts' heights at its own
+width. When `n = 4`, or a part of any column overflows its column, the columns are **stacked** instead: the
+non-empty ones in order, each at the box width `W`, with `space(1)` between consecutive ones; the height is the
+sum. An empty column (no parts) keeps its grid columns side by side and takes no room stacked.
 
 A part listed with `?` is present only when its optional field is. The **need** of the box is the sum of its
 parts' heights; it is a multiple of `L`. Fields and parts (counts and lengths are inclusive; "words" are 2.2
@@ -146,20 +157,28 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 | `divider` | none | `space(1)` |
 | `buttons` | `labels`: 1 to 3 labels | `chips(labels, 1)` |
 | `menu` | `brand`: label; `links`: 0 to 6 labels | `chips([brand, ...links], 0)`, `space(1)` |
-| `card` | `title`: words, at most 100; `text`: words, at most 500 | `space(2)`, `lines(title, 2)`, `lines(text, 2)`, `space(1)` |
+| `card` | `title`: words, at most 100; `text`: words, at most 500; optional `icon`: one of `cup`, `bean`, `leaf`, `truck`, `gift`, `clock`, `heart`, `star`, `pin`, `mail` | `space(1)`, `lines(title, 3)` (`lines(title, 5)` with an `icon`), `lines(text, 3)`, `space(1)` |
 | `number` | `value`: display word; `label`: words, at most 200 | `lines(label, 0)`, `display(value, 0)` |
-| `price` | `plan`: words, at most 60; `amount`: display word; optional `period`: words, at most 30; `features`: 0 to 8 words of at most 120 | `lines(plan, 2)`, `display(amount, 2)`, `lines(period, 2)?`, `lines(feature, 2)` for each feature, `space(1)` |
+| `price` | `plan`: words, at most 60; `amount`: display word; optional `period`: words, at most 30; `features`: 0 to 8 words of at most 120 | `space(1)`, `lines(plan, 3)`, `display(amount, 3)`, `lines(period, 3)?`, `space(1)` when there is a feature, `lines(feature, 4)` for each feature, `space(1)` |
 | `chart` | `title`: words, at most 100; `bars`: 1 to 12 of `{label, value}`, `label` a label, `value` an integer in `[0, 10^9]` | `lines(title, 0)`, `plot`, `space(1)` |
 | `rating` | `question`: words, at most 200 | `lines(question, 0)`, `space(2)` |
 | `steps` | optional `title`: words, at most 100; `steps`: 2 to 6 labels | `lines(title, 0)?`, `chips(steps, 1)`, `space(6)` |
 | `form` | `title`: words, at most 100; `fields`: 1 to 8 labels; `submit`: label | `lines(title, 0)`, `space(3)` for each field, `chips([submit], 1)` |
-| `footer` | `text`: words, at most 500; `links`: 0 to 6 labels | `space(1)`, `lines(text, 2)`, `chips(links, 0)`, `space(1)` |
+| `footer` | optional `brand`: label; `text`: words, at most 500; `links`: 0 to 6 labels; optional `linksTitle`: label; optional `help`: 0 to 6 labels; optional `helpTitle`: label; optional `note`: words, at most 100 | `space(2)`, `columns(C1, C2, C3)`, `space(1)` and `lines(note, 0)` when there is a `note`, `space(2)`; `C1` is `lines(brand, 0)?`, `lines(text, 0)`; `C2` is `lines(linksTitle, 0)?` and `lines(link, 0)` for each link, and is empty when there are no links; `C3` is the same for `helpTitle` and `help` |
 | `banner` | `items`: 1 to 8 labels | `space(2)` (the items scroll sideways and are clipped, so they never overflow) |
 | `hero` | `title`: title words, at most 120; optional `text`: words, at most 600; `labels`: 0 to 3 labels | `title(title, 0)`, `lines(text, 0)?`, `space(1)`, `chips(labels, 1)` |
 
 Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
 icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines
 computed above, as in 4.4.
+
+**Surfaces.** `card` and `price` boxes are drawn as *surfaces*: a panel filling the box. Their `space(1)` first
+and last parts are the top and bottom padding, and their text parts are inset 3 em and drawn from 1.5 em, so all
+four sides are padded alike (`L = 24` and `1.5 * s = 24` px in every tier, a step of every spacing scale). A
+price's features are inset 4 em: a marker in the em after the padding, the text from 2.5 em. A card's `icon`
+sits at the start of the title's first line, `L` square, and the title is drawn from 3.5 em. The footer's
+surface is its section: its `space(2)` parts pad the top and the bottom alike (48 px), a `space(1)` holds the
+divider above the `note`, and its columns start at the box's left edge, the content's.
 
 **First baseline.** Every box that draws text has a *first baseline*: where the first line of text sits,
 measured from the box's top. All text in a row is set at `textSize` on `textLineHeight` `L` (3.4; headings are
@@ -168,17 +187,18 @@ lines. That offset `beta` (an integer number of half lines) is:
 
 - a text box: 0;
 - a composite box: walk its parts from the top, adding `2k` for each `space(k)` and skipping a `chips` part with
-  no labels; at the first `lines` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
+  no labels; at the first `lines` or `columns` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
   is centred in its `(p + 1) * L` line). No kind's first text-bearing part is a `display` or a `plot`. Kinds
   without text (`divider`, `banner`) have no first baseline, and neither has `hero`, whose first part is a
   `title` at twice the text size: it reads as a heading, not along its siblings' line;
 - an image box: none.
 
-So `beta` is 0 for `list`, `quote`, `qa`, `menu`, `number`, `price`, `chart`, `rating`, `form` and `steps` with
-a title; 1 for `buttons` and `steps` without a title; 2 for `footer`; 4 for `card`. Two boxes of a row that
+So `beta` is 0 for `list`, `quote`, `qa`, `menu`, `number`, `chart`, `rating`, `form` and `steps` with
+a title; 1 for `buttons` and `steps` without a title; 2 for `card` and `price`; 4 for `footer`. Two boxes of a row that
 both have a first baseline must have equal `beta` (6.4, `align.firstBaseline`): siblings read along one line.
 This is why `number` puts its label above its value (a `2s` display line cannot share a baseline with body
-text) and draws its accent rule inside the label's line, and why `price` has no padding band on top.
+text) and draws its accent rule inside the label's line, and why cards and prices share a row with each other
+but not with text.
 
 ### 2.6 Hints
 
@@ -427,6 +447,15 @@ make the block resized. Rows of several boxes are not bound by a default lane; t
 block with a `span` of its own (resized in the editor) keeps the lane and span its hint prefers. Pages saved
 before this rule keep every stored `span`; their blocks without one take the new defaults.
 
+**Runs (`run.span`).** A *run* is a sequence of two or more consecutive blocks (2.3) of the same kind, `card`,
+`price` or `number`, none with a `span` of its own. At every width, every member of a run has the same box
+`span`, and none sits in a ratio row (3.6): a set of matching cards keeps one width, including a member alone on
+a wrapped row. A lone member is in the `text` lane (`default.lane`), so a run that wraps a lone member has the
+`text` lane's span; otherwise its rows are balanced on one span (three across, or two and two). The solver picks
+each run's span before the row search: for each span that splits some lane's columns evenly into one to four
+boxes, it solves the run alone with every member held to that span, and keeps the cheapest (ties go to the
+wider span). Runs are a structural rule, not a cost.
+
 ## 4. Text measurement
 
 ### 4.1 Fonts
@@ -650,6 +679,7 @@ Gaps and margins are scale members by construction once `frame` holds: positions
 | `ratio.split` | A row has `split` but does not have exactly two boxes, is in a tier of fewer than 8 columns, or its boxes' `col` and `span` are not the nominal columns of 3.6. |
 | `align.firstBaseline` | In a row without `align`, two boxes both have a first baseline (2.5) and their offsets `beta` differ. Reported for the second box. |
 | `align.centre` | A row has `align` but is in a tier of fewer than 8 columns or is not centrable (2.8) under the page's `composition`. Reported for the first box. |
+| `run.span` | At a width, a member of a run (3.7) has a box `span` other than the run's first member's, or sits in a row with `split`. Checked on the rows present at the width, like `coverage.blocks`; reported for the member. |
 | `image.bleed` | An image box's `bleed` is not the one 5 derives (present on a box that may not bleed, absent or naming the wrong sides on one that does), or `bleed` is on a non-image box. |
 | `image.slant` | An image box's `slant` is not the one 5 derives, or `slant` is on a non-image box. |
 
@@ -666,7 +696,7 @@ construction: its outer edges are the lane's, and its boxes are one gutter apart
 | `align.baseline` | `H mod b != 0` for a row, so its bottom (and the next row's top) is off the baseline grid. Row tops are `0` plus heights plus gaps, and gaps are multiples of `b`, so this is the only way a row top leaves the grid. |
 | `clip.text` | A text or heading box has `lines * lineHeight > H`, or a composite box has `need > H` (2.5). |
 | `clip.word` | A text or heading box contains a word that overflows its measure (4.3), a part of a composite box overflows (2.5), or an image's caption contains a word that overflows the measure of its box (3.4). |
-| `dead.slack` | In a row without `align`: a text or heading box has `H - lines * lineHeight > lineHeight` (more than one empty line below its last line), or a composite box has `H - need > textLineHeight`. |
+| `dead.slack` | In a row without `align`: a text or heading box has `H - lines * lineHeight > lineHeight` (more than one empty line below its last line), or a composite box has `H - need > textLineHeight`; in a row of two or more boxes that are all `card` or `price` surfaces (2.5), `H - need > 2 * textLineHeight`, so matching surfaces can share a height. |
 | `dead.centre` | A row with `align` has no image box and `H - need > lineHeight` for each of its boxes (`need` and `lineHeight` as in `dead.slack`): it is more than one line taller than its tallest content. Reported for the first box. |
 | `align.needless` | A row with `align`, at this width, would pass `align.firstBaseline` and `dead.slack` as a row without `align`: it did not need to be centred (2.8). Reported for the first box. |
 | `clip.crop` | An image box's picture aspect `W' / P` is outside `[A * (1 - t), A * (1 + t)]` with `A = an / ad`, `t` = tolerance / 100, `W'` its drawn width (5.1) and `P = H - c` its picture height (3.4). Exactly: it passes when `(100 - t) * an * P <= 100 * ad * W' <= (100 + t) * an * P` (so never when `P <= 0`). |
@@ -721,7 +751,8 @@ where consecutive heights are equal.
   and hold trivially for one box per row; `L*` has no `align`, so `align.centre`, `align.needless` and
   `dead.centre` hold. `image.bleed`: no image of `L*` touches the first or last column, because in tiers of 8 or
   more columns the `text` and `wide` lanes never do (3.3), so no box bleeds and `W' = W` below; `image.slant`:
-  each slanted image is alone, so its `slant` is `"bottom"`, which `L*` writes.
+  each slanted image is alone, so its `slant` is `"bottom"`, which `L*` writes. `run.span`: every run member is alone in a row of the `text` lane, so
+  all members of a run have that lane's span, and no row has `split`.
 - `align.baseline`: every `lineHeight` in `presets.json` is a multiple of `b`, and image heights are rounded up
   to a multiple of `b` (a caption adds `lines * L`, a multiple of `b`).
 - `clip.text`, `dead.slack`: `H = lines * lineHeight` exactly (`H = need` for a composite box; `need` is a
@@ -734,8 +765,10 @@ where consecutive heights are equal.
   roomy 24 px margin at 320 px), so a 7.5 em heading word (at most 270, 338 and 510 px) fits every measure.
   The word and label limits hold in every font (2.4), so this is true in whichever fonts the page names.
   A composite part's widest unit plus its inset is at most 13 em (a 9 em label with 2 em of padding, a 4.5 em
-  display word at `2s` plus 2 em of inset, an 8 em word plus 2 em of inset, or a hero's 6.5 em title word at
-  `2s`), and a caption word is at most 8 em; `textSize` is 16 px in every tier, so that is at most 208 px, inside the 227 px measure (a composite in the `wide` or `full` lane, a menu bar
+  display word at `2s` plus 3 em of inset, an 8 em word plus 4 em of inset, a card title's 8 em word plus
+  the 5 em of an icon, or a hero's 6.5 em title word at `2s`), and a caption word is at most 8 em; `textSize` is 16 px in every tier, so that is at
+  most 208 px, inside the 227 px measure. A footer's `columns` part stacks at the box width whenever a column
+  overflows, so it needs no more than that (a composite in the `wide` or `full` lane, a menu bar
   or footer among them, is in a lane that contains the `text` lane, so its measure is at least as wide).
 - `clip.width`: the text lane is between 228 and 712 px wide at every width in every preset, density and valid
   spacing (`spacing.text`; 712 is the perfect-fifth tight 12-column tier at 2560 px), and limits require

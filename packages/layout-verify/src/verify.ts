@@ -3,6 +3,7 @@ import { MAX_WIDTH, MIN_WIDTH, imageCapAt, pageFontTables, presetFor, tierIn, ti
 import { checkFormat } from './checks/format';
 import { checkPageLimits } from './checks/input';
 import { checkRowAt, createGrid, fillGrid, rowState, type RowState } from './checks/geometry';
+import { checkRuns, pageRuns } from './checks/runs';
 import { checkOrder, rowFacts, type Finding, type RowFacts } from './checks/structure';
 import { Collector, buildReport } from './report';
 import { parseLayout, parsePage } from './schema';
@@ -30,6 +31,8 @@ interface Sweep {
   changes: Uint8Array;
   active: Instance[];
   coverage: Finding[];
+  /** run.span findings of the active rows: checked only where the frame is right. */
+  runs: Finding[];
 }
 
 interface Context {
@@ -43,6 +46,8 @@ interface Context {
   /** The page's composition (SPEC 2.8), calm when absent. */
   composition: Composition;
   order: string[];
+  /** The page's runs of matching surfaces (SPEC 3.7). */
+  runs: string[][];
   collector: Collector;
 }
 
@@ -76,14 +81,16 @@ function createSweep(rows: Row[]): Sweep {
     changes[Math.min(Math.max(row.from, MIN_WIDTH), MAX_WIDTH + 1)] = 1;
     changes[Math.min(Math.max(row.to + 1, MIN_WIDTH), MAX_WIDTH + 1)] = 1;
   }
-  return { instances: rows.map((row) => ({ row, tiers: [] })), changes, active: [], coverage: [] };
+  return { instances: rows.map((row) => ({ row, tiers: [] })), changes, active: [], coverage: [], runs: [] };
 }
 
 /** Recomputes the rows present at w and their coverage, only at widths where some row starts or ends. */
-function advance(sweep: Sweep, w: number, order: string[]): void {
+function advance(sweep: Sweep, w: number, ctx: Context): void {
   if (w !== MIN_WIDTH && sweep.changes[w] !== 1) return;
   sweep.active = sweep.instances.filter((i) => i.row.from <= w && w <= i.row.to);
-  sweep.coverage = checkOrder(sweep.active.map((i) => i.row), order);
+  const rows = sweep.active.map((i) => i.row);
+  sweep.coverage = checkOrder(rows, ctx.order);
+  sweep.runs = checkRuns(ctx.runs, rows);
 }
 
 function tierState(instance: Instance, index: number, tier: Tier, ctx: Context, powers: readonly number[]): TierState {
@@ -101,7 +108,7 @@ function emitAll(collector: Collector, findings: Finding[], w: number): void {
 
 function checkWidth(w: number, sweep: Sweep, ctx: Context): void {
   const { collector, preset } = ctx;
-  advance(sweep, w, ctx.order);
+  advance(sweep, w, ctx);
   emitAll(collector, sweep.coverage, w);
   const owners = ctx.layout.frames.filter((f) => f.from <= w && w <= f.to);
   const owner = owners[0];
@@ -115,6 +122,7 @@ function checkWidth(w: number, sweep: Sweep, ctx: Context): void {
   fillGrid(grid, w, tier, preset.maxContentWidth);
   const width = { w, tier, powers: preset.powers, grid, baseline: preset.baseline, cap: imageCapAt(w) };
   const emit = (code: Violation['code'], block: string | undefined, details: string) => collector.add(code, block, w, details);
+  emitAll(collector, sweep.runs, w);
   for (const instance of sweep.active) {
     const { facts, state } = tierState(instance, index, tier, ctx, preset.powers);
     emitAll(collector, facts.structure, w);
@@ -131,7 +139,7 @@ function verifyLayout(page: Page, layout: Layout): Violation[] {
   const tiers = tiersAt(preset, page.density, page.spacing);
   const fonts = pageFontTables(page.fonts);
   const composition = page.composition ?? 'calm';
-  const ctx: Context = { layout, preset, tiers, blocks, fonts, composition, order, collector: new Collector() };
+  const ctx: Context = { layout, preset, tiers, blocks, fonts, composition, order, runs: pageRuns(page.blocks), collector: new Collector() };
   checkRanges(layout, ctx.collector);
   const sweep = createSweep(layout.rows);
   for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) checkWidth(w, sweep, ctx);

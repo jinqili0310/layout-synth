@@ -26,7 +26,14 @@ export type Part =
   | { kind: 'chips'; role: string; labels: readonly string[]; units: Int32Array; pad: number }
   | { kind: 'display'; role: string; advance: number; inset: number }
   | { kind: 'space'; role: string; lines: number }
-  | { kind: 'plot'; role: string };
+  | { kind: 'plot'; role: string }
+  | { kind: 'columns'; role: string; columns: readonly (readonly Part[])[] };
+
+/** The grid a box sits on: the tier's column count and gutter (only `columns` parts read it, SPEC 2.5). */
+export interface PartGrid {
+  columns: number;
+  gutter: number;
+}
 
 const space = (role: string, count: number): Part => ({ kind: 'space', role, lines: count });
 
@@ -43,9 +50,33 @@ function builders(font: FontData, displayFont: FontData) {
   return { title, lines, display, chips, optional };
 }
 
+type Builders = ReturnType<typeof builders>;
+
+function priceParts(block: Extract<CompositeBlock, { kind: 'price' }>, { lines, display, optional }: Builders): Part[] {
+  const features = block.features.map((f, i) => lines(`feature-${i}`, f, 4));
+  return [
+    space('pad', 1), lines('plan', block.plan, 3), display('amount', block.amount, 3), ...optional('period', block.period, 3),
+    ...(features.length > 0 ? [space('rule', 1)] : []), ...features, space('pad', 1),
+  ];
+}
+
+/** A footer link column: its title, then one line per link; empty when it has no links. */
+function linkColumn(role: string, title: string | undefined, links: readonly string[], { lines, optional }: Builders): Part[] {
+  if (links.length === 0) return [];
+  return [...optional(`${role}-title`, title, 0), ...links.map((link, i) => lines(`${role}-${i}`, link, 0))];
+}
+
+function footerParts(block: Extract<CompositeBlock, { kind: 'footer' }>, b: Builders): Part[] {
+  const brand = [...b.optional('brand', block.brand, 0), b.lines('text', block.text, 0)];
+  const columns: Part = { kind: 'columns', role: 'columns', columns: [brand, linkColumn('link', block.linksTitle, block.links, b), linkColumn('help', block.helpTitle, block.help ?? [], b)] };
+  const note = block.note === undefined ? [] : [space('rule', 1), b.lines('note', block.note, 0)];
+  return [space('pad', 2), columns, ...note, space('pad', 2)];
+}
+
 /** The parts of SPEC 2.5's table, top to bottom, measured in the body `font` (titles in `displayFont`). */
 export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_FONT, displayFont: FontData = font): Part[] {
-  const { title, lines, display, chips, optional } = builders(font, displayFont);
+  const b = builders(font, displayFont);
+  const { title, lines, display, chips, optional } = b;
   switch (block.kind) {
     case 'list': return block.items.map((item, i) => lines(`item-${i}`, item, 2));
     case 'quote': return [lines('text', block.text, 2), ...optional('cite', block.cite, 2)];
@@ -53,17 +84,14 @@ export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_F
     case 'divider': return [space('rule', 1)];
     case 'buttons': return [chips('buttons', block.labels, 1)];
     case 'menu': return [chips('menu', [block.brand, ...block.links], 0), space('pad', 1)];
-    case 'card': return [space('icon', 2), lines('title', block.title, 2), lines('text', block.text, 2), space('rule', 1)];
+    case 'card': return [space('pad', 1), lines('title', block.title, block.icon ? 5 : 3), lines('text', block.text, 3), space('pad', 1)];
     case 'number': return [lines('label', block.label, 0), display('value', block.value, 0)];
-    case 'price': return [
-      lines('plan', block.plan, 2), display('amount', block.amount, 2), ...optional('period', block.period, 2),
-      ...block.features.map((f, i) => lines(`feature-${i}`, f, 2)), space('pad', 1),
-    ];
+    case 'price': return priceParts(block, b);
     case 'chart': return [lines('title', block.title, 0), { kind: 'plot', role: 'plot' }, space('labels', 1)];
     case 'rating': return [lines('question', block.question, 0), space('stars', 2)];
     case 'steps': return [...optional('title', block.title, 0), chips('steps', block.steps, 1), space('fields', 6)];
     case 'form': return [lines('title', block.title, 0), ...block.fields.map((_, i) => space(`field-${i}`, 3)), chips('submit', [block.submit], 1)];
-    case 'footer': return [space('pad', 1), lines('text', block.text, 2), chips('links', block.links, 0), space('pad', 1)];
+    case 'footer': return footerParts(block, b);
     case 'banner': return [space('banner', 2)];
     case 'hero': return [title('title', block.title, 0), ...optional('text', block.text, 0), space('pad', 1), chips('buttons', block.labels, 1)];
   }
@@ -77,7 +105,7 @@ export function firstBaseline(parts: readonly Part[]): number {
   let beta = 0;
   for (const part of parts) {
     if (part.kind === 'space') beta += 2 * part.lines;
-    else if (part.kind === 'lines') return beta;
+    else if (part.kind === 'lines' || part.kind === 'columns') return beta;
     else if (part.kind === 'title') return -1;
     else if (part.kind === 'chips') {
       if (part.labels.length > 0) return beta + part.pad;
@@ -112,8 +140,40 @@ export function breakChips(units: Int32Array, size: number, width: number): { st
   return { starts, overflow };
 }
 
+/** Left offset and width of each of a footer's three columns in a box of `width` on the grid, or undefined when stacked (SPEC 2.5). */
+export function columnSlots(width: number, grid: PartGrid | undefined): { left: number; width: number }[] | undefined {
+  if (!grid || grid.columns < 8) return undefined;
+  const { columns: n, gutter: g } = grid;
+  const shared = width - (n - 1) * g;
+  const start = (i: number): number => i * g + Math.floor((i * shared) / n);
+  const end = (i: number): number => i * g + Math.floor(((i + 1) * shared) / n);
+  return [[0, n / 2], [n / 2, (3 * n) / 4], [(3 * n) / 4, n]].map(([a = 0, z = 0]) => ({ left: start(a), width: end(z - 1) - start(a) }));
+}
+
+/** Where each column of a `columns` part goes: side by side on the grid when every column fits, else stacked. */
+function placeColumns(part: Extract<Part, { kind: 'columns' }>, size: number, lineHeight: number, width: number, grid: PartGrid | undefined): { left: number; top: number; width: number; height: number }[] | undefined {
+  const slots = columnSlots(width, grid);
+  if (slots) {
+    const placed = part.columns.map((column, i) => {
+      const slot = slots[i] ?? { left: 0, width };
+      return { left: slot.left, top: 0, width: slot.width, height: compositeNeed(column, size, lineHeight, slot.width) };
+    });
+    if (placed.every((p) => p.height >= 0)) return placed;
+  }
+  let top = 0;
+  const stacked = [];
+  for (const column of part.columns) {
+    const height = column.length === 0 ? 0 : compositeNeed(column, size, lineHeight, width);
+    if (height < 0) return undefined;
+    if (height > 0 && top > 0) top += lineHeight;
+    stacked.push({ left: 0, top, width, height });
+    top += height;
+  }
+  return stacked;
+}
+
 /** Height of one part at box width `width`, or -1 when it overflows. */
-export function partHeight(part: Part, size: number, lineHeight: number, width: number): number {
+export function partHeight(part: Part, size: number, lineHeight: number, width: number, grid?: PartGrid): number {
   switch (part.kind) {
     case 'lines': {
       const counted = countLines(part.text, size, width - part.inset * size);
@@ -130,14 +190,18 @@ export function partHeight(part: Part, size: number, lineHeight: number, width: 
     case 'display': return 2 * part.advance * size > (width - part.inset * size - 1) * UNITS_PER_EM ? -1 : 2 * lineHeight;
     case 'space': return part.lines * lineHeight;
     case 'plot': return plotLines(width, lineHeight) * lineHeight;
+    case 'columns': {
+      const placed = placeColumns(part, size, lineHeight, width, grid);
+      return placed ? Math.max(0, ...placed.map((p) => p.top + p.height)) : -1;
+    }
   }
 }
 
 /** The box's need (SPEC 2.5), or -1 when a part overflows. */
-export function compositeNeed(parts: readonly Part[], size: number, lineHeight: number, width: number): number {
+export function compositeNeed(parts: readonly Part[], size: number, lineHeight: number, width: number, grid?: PartGrid): number {
   let need = 0;
   for (const part of parts) {
-    const height = partHeight(part, size, lineHeight, width);
+    const height = partHeight(part, size, lineHeight, width, grid);
     if (height < 0) return -1;
     need += height;
   }
@@ -151,17 +215,22 @@ export interface PartBox {
   height: number;
   /** First word (lines) or first label (chips) of each line. */
   starts: number[];
+  /** A `columns` part's columns: offsets from the part's top left, width, and their own parts. */
+  columns?: { left: number; top: number; width: number; boxes: PartBox[] }[];
 }
 
-export function partLayout(parts: readonly Part[], size: number, lineHeight: number, width: number): PartBox[] {
+export function partLayout(parts: readonly Part[], size: number, lineHeight: number, width: number, grid?: PartGrid): PartBox[] {
   let top = 0;
   return parts.map((part) => {
-    const height = Math.max(0, partHeight(part, size, lineHeight, width));
+    const height = Math.max(0, partHeight(part, size, lineHeight, width, grid));
     let starts: number[] = [];
     if (part.kind === 'lines') starts = breakLines(part.text, size, width - part.inset * size);
     if (part.kind === 'title') starts = breakLines(part.text, 2 * size, width - part.inset * size);
     if (part.kind === 'chips') starts = breakChips(part.units, size, width).starts;
-    const box = { part, top, height, starts };
+    const box: PartBox = { part, top, height, starts };
+    if (part.kind === 'columns') {
+      box.columns = (placeColumns(part, size, lineHeight, width, grid) ?? []).map((p, i) => ({ ...p, boxes: partLayout(part.columns[i] ?? [], size, lineHeight, p.width) }));
+    }
     top += height;
     return box;
   });

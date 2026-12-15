@@ -229,6 +229,20 @@ export const VARIANTS: Variant[] = [
     }),
   },
   {
+    name: 'two big numbers in a run, one column and three wide on a phone',
+    expect: { code: 'run.span', block: 'i3', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks = f.page.blocks.map((b) => (b.id === 'i2' || b.id === 'i3' ? { id: b.id, kind: 'number', value: '9', label: 'x' } : b));
+      for (let tier = 0; tier < 3; tier++) {
+        const row = rowAt(f.layout, tier, 4);
+        row.height = [[row.from, 72]];
+        for (const box of row.boxes) box.fontSize = 16;
+      }
+      Object.assign(boxAt(f.layout, 0, 4, 0), { span: 1 });
+      Object.assign(boxAt(f.layout, 0, 4, 1), { col: 1, span: 3 });
+    }),
+  },
+  {
     name: 'a 2 + 4 column row at 8 columns, whose widths are not a power of the ratio',
     expect: { code: 'ratio.siblings', block: 'tB', from: 560 },
     apply: edit((f) => { delete rowAt(f.layout, 1, 2).split; }),

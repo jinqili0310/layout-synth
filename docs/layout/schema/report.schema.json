@@ -22,7 +22,7 @@
             "enum": [
               "input.schema", "input.limit", "layout.schema", "layout.format",
               "coverage.width", "coverage.blocks", "frame", "snap.font",
-              "align.column", "overlap", "fill.lane", "heading.row", "alone.row", "default.lane", "ratio.split", "align.firstBaseline", "align.centre", "image.bleed", "image.slant",
+              "align.column", "overlap", "fill.lane", "heading.row", "alone.row", "default.lane", "ratio.split", "align.firstBaseline", "align.centre", "run.span", "image.bleed", "image.slant",
               "align.baseline", "clip.text", "clip.word", "dead.slack", "dead.centre", "align.needless", "clip.crop", "clip.width", "cap.image", "ratio.siblings"
             ]
           },

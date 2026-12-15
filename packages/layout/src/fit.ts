@@ -73,7 +73,7 @@ function fitImage(item: PreparedImage, width: number, frame: WidthFrame, sides: 
 /** A composite box (SPEC 2.5): like text, need to need + one line; it pays the image comfort cost and its longest text's measure cost. */
 function fitComposite(item: PreparedComposite, width: number, frame: WidthFrame): BoxFit | undefined {
   const { size, lineHeight } = textStyle(item, frame);
-  const need = needAt(item, size, lineHeight, width);
+  const need = needAt(item, size, lineHeight, width, { columns: frame.tier.columns, gutter: frame.tier.gutter });
   if (need < 0) return undefined;
   let fixed = imageComfortCost(width, frame.contentWidth);
   const longest = item.longest;

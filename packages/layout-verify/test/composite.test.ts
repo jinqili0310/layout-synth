@@ -78,8 +78,8 @@ describe('composite blocks in the verifier', () => {
     const kinds = ['list', 'quote', 'qa', 'menu', 'number', 'price', 'chart', 'rating', 'form', 'buttons', 'footer', 'card', 'divider', 'banner', 'hero', 'image', 'text'];
     const beta = Object.fromEntries(kinds.map((kind) => [kind, firstBaseline({ kind } as Block)]));
     expect(beta).toEqual({
-      list: 0, quote: 0, qa: 0, menu: 0, number: 0, price: 0, chart: 0, rating: 0, form: 0,
-      buttons: 1, footer: 2, card: 4, divider: undefined, banner: undefined, hero: undefined, image: undefined, text: 0,
+      list: 0, quote: 0, qa: 0, menu: 0, number: 0, price: 2, chart: 0, rating: 0, form: 0,
+      buttons: 1, footer: 4, card: 2, divider: undefined, banner: undefined, hero: undefined, image: undefined, text: 0,
     });
     expect(firstBaseline({ kind: 'steps', title: 'Book', steps: ['A'] } as Block)).toBe(0);
     expect(firstBaseline({ kind: 'steps', steps: ['A'] } as Block)).toBe(1);
@@ -109,11 +109,11 @@ describe('composite blocks in the verifier', () => {
       expect(needPx(chart, width)).toBe(px);
     });
 
-    // lines('Pro', 2) 1, display('$9', 2) 2, lines('per month', 2)?, lines(feature, 2) 1 each, space(1) 1.
-    // 'per month' = 3219 + 576 + 6113 = 9908 units = 77.4 px, against a measure of W - 2*16 - 1:
-    // W = 300: one line, 1+2+1+1+1+1 = 7 lines. W = 100 (measure 67): two lines, 8. '$9' at 2s is 40.4 px, fits both.
+    // space(1), lines('Pro', 3) 1, display('$9', 3) 2, lines('per month', 3)?, space(1) before the features,
+    // lines(feature, 4) 1 each, space(1). 'per month' = 9908 units = 77.4 px, against a measure of W - 3*16 - 1:
+    // W = 300: one line, 1+1+2+1+1+1+1+1 = 9 lines. W = 120 (measure 71): two lines, 10. '$9' at 2s is 40.4 px, fits both.
     const price: Block = { id: 'p', kind: 'price', plan: 'Pro', amount: '$9', period: 'per month', features: ['Email', 'Name'] };
-    it.each([[300, 168], [100, 192]])('price at W = %i needs %i px', (width, px) => {
+    it.each([[300, 216], [120, 240]])('price at W = %i needs %i px', (width, px) => {
       expect(needPx(price, width)).toBe(px);
     });
 

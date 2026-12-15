@@ -1,5 +1,5 @@
 /** Blocks prepared once per page: measured text, image terms and width bounds, with per-width line caches. */
-import { compositeNeed, compositeParts, firstBaseline, isComposite, type CompositeKind, type Part } from './composite';
+import { compositeNeed, compositeParts, firstBaseline, isComposite, type CompositeKind, type Part, type PartGrid } from './composite';
 import { LIMITS, MAX_WIDTH, UNITS_PER_EM, type LaneName } from './data';
 import { defaultLane, defaultSpan } from './defaults';
 import { pageFonts, type PageFonts } from './fonts';
@@ -54,7 +54,7 @@ export interface PreparedComposite extends Bounds {
   parts: readonly Part[];
   /** The `lines` part with the most characters (the first on ties): its measure is what the cost judges. */
   longest: Extract<Part, { kind: 'lines' }> | undefined;
-  /** Need per (font size, line height) key, indexed by box width: 0 = not yet computed, -1 = overflow. */
+  /** Need per (font size, line height, grid) key, indexed by box width: 0 = not yet computed, -1 = overflow. */
   need: Map<number, Int32Array>;
   /** Line count of `longest` per font size, indexed by box width; 0 = not yet counted. */
   longestLines: Map<number, Int32Array>;
@@ -134,10 +134,10 @@ export function captionLinesAt(item: PreparedImage, size: number, width: number)
   return item.caption ? cachedLines(item.caption, item.captionLines, size, width) : { lines: 0, overflow: false };
 }
 
-/** A composite box's need at a font size, line height and width (SPEC 2.5), cached; -1 when a part overflows. */
-export function needAt(item: PreparedComposite, size: number, lineHeight: number, width: number): number {
-  if (width < 1 || width > MAX_WIDTH) return compositeNeed(item.parts, size, lineHeight, width);
-  const key = size * 4096 + lineHeight;
+/** A composite box's need at a font size, line height, width and grid (SPEC 2.5), cached; -1 when a part overflows. */
+export function needAt(item: PreparedComposite, size: number, lineHeight: number, width: number, grid?: PartGrid): number {
+  if (width < 1 || width > MAX_WIDTH) return compositeNeed(item.parts, size, lineHeight, width, grid);
+  const key = ((size * 4096 + lineHeight) * 1024 + (grid?.gutter ?? 0)) * 16 + (grid?.columns ?? 0);
   let table = item.need.get(key);
   if (!table) {
     table = new Int32Array(MAX_WIDTH + 1);
@@ -145,7 +145,7 @@ export function needAt(item: PreparedComposite, size: number, lineHeight: number
   }
   let need = table[width] ?? 0;
   if (need === 0) {
-    need = compositeNeed(item.parts, size, lineHeight, width);
+    need = compositeNeed(item.parts, size, lineHeight, width, grid);
     table[width] = need;
   }
   return need;

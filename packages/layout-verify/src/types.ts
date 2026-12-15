@@ -53,14 +53,17 @@ export type CompositeBlock = Hints & (
   | { id: string; kind: 'divider' }
   | { id: string; kind: 'buttons'; labels: string[] }
   | { id: string; kind: 'menu'; brand: string; links: string[] }
-  | { id: string; kind: 'card'; title: string; text: string }
+  | { id: string; kind: 'card'; title: string; text: string; icon?: string }
   | { id: string; kind: 'number'; value: string; label: string }
   | { id: string; kind: 'price'; plan: string; amount: string; period?: string; features: string[] }
   | { id: string; kind: 'chart'; title: string; bars: { label: string; value: number }[] }
   | { id: string; kind: 'rating'; question: string }
   | { id: string; kind: 'steps'; title?: string; steps: string[] }
   | { id: string; kind: 'form'; title: string; fields: string[]; submit: string }
-  | { id: string; kind: 'footer'; text: string; links: string[] }
+  | {
+    id: string; kind: 'footer'; brand?: string; text: string; linksTitle?: string; links: string[];
+    helpTitle?: string; help?: string[]; note?: string;
+  }
   | { id: string; kind: 'banner'; items: string[] }
   | { id: string; kind: 'hero'; title: string; text?: string; labels: string[] });
 
@@ -135,7 +138,7 @@ export const VIOLATION_CODES = [
   'input.schema', 'input.limit', 'layout.schema', 'layout.format',
   'coverage.width', 'coverage.blocks', 'frame', 'snap.font',
   'align.column', 'overlap', 'fill.lane', 'heading.row', 'alone.row', 'default.lane', 'ratio.split', 'align.firstBaseline',
-  'align.centre', 'image.bleed', 'image.slant',
+  'align.centre', 'run.span', 'image.bleed', 'image.slant',
   'align.baseline', 'clip.text', 'clip.word', 'dead.slack', 'dead.centre', 'align.needless', 'clip.crop', 'clip.width', 'cap.image', 'ratio.siblings',
 ] as const;
 

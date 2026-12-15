@@ -65,7 +65,7 @@ function compositeProblem(block: CompositeBlock): string | undefined {
   const [ln, ld] = terms(composite.labelEm);
   const [dn, dd] = terms(composite.displayEm);
   for (const [field, value] of Object.entries(block)) {
-    if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span' || field === 'variant') continue;
+    if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span' || field === 'variant' || field === 'icon') continue;
     for (const [kind, text] of compositeTexts(tagOf(block.kind, field), value)) {
       const adv = widestAdvance(text);
       if (kind === 'words' || kind === 'title') {
@@ -81,7 +81,7 @@ function compositeProblem(block: CompositeBlock): string | undefined {
 
 type TextRule = 'words' | 'title' | 'label' | 'display';
 
-const LABEL_FIELDS = new Set(['labels', 'brand', 'links', 'steps', 'fields', 'submit']);
+const LABEL_FIELDS = new Set(['labels', 'brand', 'links', 'steps', 'fields', 'submit', 'help', 'linksTitle', 'helpTitle']);
 const DISPLAY_FIELDS = new Set(['value', 'amount']);
 
 /** The rule a composite field's strings follow (SPEC 2.5 kinds table). */

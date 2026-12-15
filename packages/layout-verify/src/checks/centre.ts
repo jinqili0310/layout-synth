@@ -16,10 +16,10 @@ export function slackBelow(box: Measured, height: number): number | undefined {
   return box.need === undefined ? undefined : height - box.last.lines * box.lineHeight;
 }
 
-/** True when a box with content has more than one of its lines empty below it (dead.slack, drawn from the top). */
-export function isSlack(box: Measured, height: number): boolean {
+/** True when a box with content has more than `lines` of its lines empty below it (dead.slack, drawn from the top). */
+export function isSlack(box: Measured, height: number, lines = 1): boolean {
   const slack = slackBelow(box, height);
-  return slack !== undefined && slack > box.lineHeight;
+  return slack !== undefined && slack > lines * box.lineHeight;
 }
 
 /** dead.centre and align.needless for a row with `align`, once its boxes are measured at this width. */

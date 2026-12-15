@@ -61,8 +61,8 @@ describe('first baselines', () => {
   it('start each composite kind\'s first line where SPEC 2.5 lists it, in half lines', () => {
     const beta = Object.fromEntries(everyComposite('x').filter(isComposite).map((b: CompositeBlock) => [b.kind, firstBaseline(compositeParts(b))]));
     expect(beta).toEqual({
-      list: 0, quote: 0, qa: 0, menu: 0, number: 0, price: 0, chart: 0, rating: 0, form: 0, steps: 0,
-      buttons: 1, footer: 2, card: 4, divider: -1, banner: -1,
+      list: 0, quote: 0, qa: 0, menu: 0, number: 0, price: 2, chart: 0, rating: 0, form: 0, steps: 0,
+      buttons: 1, footer: 4, card: 2, divider: -1, banner: -1,
     });
   });
 });

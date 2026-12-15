@@ -8,7 +8,7 @@ import { DEFAULT_PAGE_FONTS, LIMITS } from '../data';
 import { breakLines, measureText } from '../text';
 import type { Block, Box, Row, ViolationCode } from '../types';
 import { checkCentred, isSlack } from './centre';
-import { compositeNeed, isComposite, type PartNeed } from './composite';
+import { compositeNeed, isComposite, type PartGrid, type PartNeed } from './composite';
 import { drawnWidth } from './composition';
 import { checkDefaultImage } from './defaults';
 import { RATIO_COLUMNS, boxEdges, checkBaselines, isPower } from './ratio';
@@ -38,7 +38,7 @@ export function fillGrid(grid: Grid, w: number, tier: Tier, maxContentWidth: num
 }
 
 /** Lines a text or composite box needs at a width, of `lineHeight` each (SPEC 4.3 and 2.5). */
-export type Need = (size: number, width: number, lineHeight: number) => PartNeed;
+export type Need = (size: number, width: number, lineHeight: number, grid?: PartGrid) => PartNeed;
 
 export interface BoxState {
   box: Box;
@@ -73,7 +73,11 @@ export interface RowState {
   cursor: number;
   /** Every box with a first baseline has the same one (align.firstBaseline, judged even when the row is centred). */
   baselinesAgree: boolean;
+  /** Lines of slack a box may leave: two in a row of two or more cards and prices (SPEC 6.5), else one. */
+  slack: number;
 }
+
+const SURFACES: ReadonlySet<string> = new Set(['card', 'price']);
 
 export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, Block>, fonts: PageFontTables): RowState {
   const boxes = row.boxes.map((box): BoxState => {
@@ -81,7 +85,8 @@ export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, 
     const lineHeight = block?.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
     return { box, block, need: needOf(block, fonts), caption: captionOf(block, fonts), lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
   });
-  return { row, ok, boxes, cursor: 0, baselinesAgree: checkBaselines(row, blocks).length === 0 };
+  const surfaces = boxes.length >= 2 && boxes.every((box) => SURFACES.has(box.block?.kind ?? ''));
+  return { row, ok, boxes, cursor: 0, baselinesAgree: checkBaselines(row, blocks).length === 0, slack: surfaces ? 2 : 1 };
 }
 
 /** Row height at w from the row's step function (SPEC 5). Widths are visited in increasing order. */
@@ -92,10 +97,10 @@ export function heightAt(state: RowState, w: number): number {
   return steps[state.cursor]?.[1] ?? 0;
 }
 
-function checkText(state: BoxState, width: number, height: number, emit: Emit): void {
+function checkText(state: BoxState, width: number, height: number, grid: PartGrid, emit: Emit): void {
   if (!state.need) return;
   if (state.lastWidth !== width) {
-    state.last = state.need(state.box.fontSize ?? 0, width, state.lineHeight);
+    state.last = state.need(state.box.fontSize ?? 0, width, state.lineHeight, grid);
     state.lastWidth = width;
   }
   const { lines, overflow } = state.last;
@@ -150,12 +155,14 @@ export function checkRowAt(state: RowState, ctx: WidthContext, emit: Emit): void
   if (ctx.tier.columns >= RATIO_COLUMNS) checkSiblings(state.row, widths, ctx.powers, emit);
   if (state.boxes.length === 1) checkDefaultImage(state.row, state.boxes[0]?.block, ctx, emit);
   const centred = state.row.align !== undefined;
+  const grid = { columns: ctx.tier.columns, gutter: ctx.tier.gutter };
   state.boxes.forEach((box, i) => {
     if (!box.block) return;
     const width = widths[i] ?? 0;
-    checkText(box, width, height, emit);
-    if (!centred && isSlack(box, height)) {
-      emit('dead.slack', box.box.block, `${height - box.last.lines * box.lineHeight} px below the last line, more than one line of ${box.lineHeight} px`);
+    checkText(box, width, height, grid, emit);
+    if (!centred && isSlack(box, height, state.slack)) {
+      const lines = state.slack === 1 ? 'one line' : `${state.slack} lines`;
+      emit('dead.slack', box.box.block, `${height - box.last.lines * box.lineHeight} px below the last line, more than ${lines} of ${box.lineHeight} px`);
     }
     const picture = height - captionHeight(box, width, ctx.tier, emit);
     checkImage(box.block, { width: drawnWidth(box.box, width, ctx.tier.margin), height: picture, cap: ctx.cap }, emit);

@@ -31,7 +31,7 @@ function boxHeight(block: Block, need: Need | undefined, width: number, tier: Ti
   if (block.kind === 'image') return pictureHeight(block, width, baseline);
   const size = expectedFontSize(block, tier) ?? 0;
   const lineHeight = block.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
-  return need ? need(size, width, lineHeight).lines * lineHeight : 0;
+  return need ? need(size, width, lineHeight, { columns: tier.columns, gutter: tier.gutter }).lines * lineHeight : 0;
 }
 
 /** The lane L* gives a block in a tier, before the per-width image fallback. */

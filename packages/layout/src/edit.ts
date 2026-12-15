@@ -10,6 +10,7 @@ import { buildGroups, type Instance, type InstanceSource } from './instances';
 import { emptyState, markPath, rowCount, step, type KeyState, type KeyTable } from './keyed';
 import type { Prepared } from './prepare';
 import { RowTable } from './rowTable';
+import { chainAt, runKind } from './runs';
 
 export interface Splice {
   /** First replaced block, number replaced, number inserted. */
@@ -101,6 +102,20 @@ function joinPath(next: KeyState, old: KeyState, x: number, q: number, o: number
   markPath(next, q, x);
 }
 
+/**
+ * The edit grown to whole runs (SPEC 3.7, `run.span`): a run's span depends on all its members, so the blocks of the
+ * runs through the blocks just before and just after the edit are re-solved as if replaced. They are the same blocks
+ * in both pages, so the old runs that met the edit are inside the grown one.
+ */
+function widenSplice(edit: Splice): Splice {
+  const { p, d, m, items } = edit;
+  const back = p > 0 && runKind(items[p - 1]) !== undefined ? p - chainAt(items, p - 1)[0] : 0;
+  const after = p + m;
+  const ahead = after < items.length && runKind(items[after]) !== undefined ? chainAt(items, after)[1] - after : 0;
+  if (back === 0 && ahead === 0) return edit;
+  return { p: p - back, d: d + back + ahead, m: m + back + ahead, items };
+}
+
 export interface GroupEdit {
   states: KeyState[];
   groups: Instance[][];
@@ -113,7 +128,8 @@ export interface GroupEdit {
  * Re-solves every key and rebuilds the instance groups whose rows may have changed. The old states and
  * groups are left as they were, so a failed edit leaves the solver unchanged.
  */
-export function applySplice(keys: KeyTable, old: readonly KeyState[], groups: readonly Instance[][], edit: Splice): GroupEdit {
+export function applySplice(keys: KeyTable, old: readonly KeyState[], groups: readonly Instance[][], given: Splice): GroupEdit {
+  const edit = widenSplice(given);
   let a = edit.p;
   let b = edit.p + edit.m;
   const states = old.map((state, key) => {

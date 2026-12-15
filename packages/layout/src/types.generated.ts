@@ -231,6 +231,10 @@ export interface CardBlock {
   span?: Span;
   title: Words;
   text: Words;
+  /**
+   * Optional line icon at the start of the title (SPEC 2.5); none when absent.
+   */
+  icon?: "cup" | "bean" | "leaf" | "truck" | "gift" | "clock" | "heart" | "star" | "pin" | "mail";
 }
 /**
  * Composite block (SPEC 2.5).
@@ -335,12 +339,21 @@ export interface FooterBlock {
   variant?: Variant;
   beside?: Beside;
   span?: Span;
+  brand?: Label;
   text: Words;
+  linksTitle?: Label;
   /**
    * @minItems 0
    * @maxItems 6
    */
   links: Label[];
+  helpTitle?: Label;
+  /**
+   * @minItems 0
+   * @maxItems 6
+   */
+  help?: Label[];
+  note?: Words;
 }
 /**
  * Composite block (SPEC 2.5).
@@ -493,6 +506,7 @@ export interface VerifierReport {
       | "align.centre"
       | "image.bleed"
       | "image.slant"
+      | "run.span"
       | "align.baseline"
       | "clip.text"
       | "clip.word"
