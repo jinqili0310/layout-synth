@@ -34,6 +34,8 @@ export interface GapLayerProps {
   view?: { top: number; bottom: number };
   /** The selected block, whose chrome no gap reaches under. */
   chromeOf: string | undefined;
+  /** More page areas no gap reaches into (the selected section, page pixels). */
+  keepOut?: readonly Area[];
   onSelect(gap: GapRect): void;
 }
 
@@ -133,7 +135,7 @@ export function GapLayer(props: GapLayerProps) {
   const { placement: p, scale, heuristic, drag, range } = props;
   const hover = useGapHover();
   const chrome = p.boxes.find((b) => b.id === props.chromeOf);
-  const keepOut = chrome ? chromeArea(chrome, scale) : [];
+  const keepOut = [...(chrome ? chromeArea(chrome, scale) : []), ...(props.keepOut ?? [])];
   const obstacles = [...p.boxes, ...keepOut];
   const gaps = pageGaps(p).filter((g) => inRange(g, range)).flatMap((g) => outside(g, keepOut));
   const view = drag.view ?? drag.after?.view;

@@ -29,6 +29,7 @@ import { StyleTab } from './StyleTab';
 import { themeCss } from '../theme/css';
 import { packById } from '../theme/packs';
 import { SectionBar } from './SectionBar';
+import { sectionLayer } from './SectionChrome';
 import { SitePanel } from './SitePanel';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
@@ -43,6 +44,7 @@ import { useFirstSteps } from './useFirstSteps';
 import { useGaps, type Gaps } from './useGaps';
 import { useLayout } from './useLayout';
 import { useMovePreview } from './useMovePreview';
+import { useSectionSelect, type SectionSelect } from './useSectionSelect';
 import { useSections } from './useSections';
 import { useShortcuts } from './useShortcuts';
 import { useSite, useSiteStore, type SiteState } from './useSite';
@@ -73,7 +75,7 @@ function usePanels() {
 
 type PanelControls = ReturnType<typeof usePanels>;
 
-function useBuilderShortcuts(docs: Documents, editing: Editing, gaps: Gaps) {
+function useBuilderShortcuts(docs: Documents, editing: Editing, gaps: Gaps, section: SectionSelect) {
   const { editingId, edits, select } = editing;
   // The site's top and footer stay where they are on every page: no delete or move from the keyboard.
   const selectedId = editing.selectedId !== undefined && !isSiteId(editing.selectedId) ? editing.selectedId : undefined;
@@ -86,8 +88,9 @@ function useBuilderShortcuts(docs: Documents, editing: Editing, gaps: Gaps) {
     escape: () => {
       select(undefined);
       gaps.clear();
+      section.clear();
     },
-  }), [docs.undo, docs.redo, selectedId, editingId, edits, select, gaps]);
+  }), [docs.undo, docs.redo, selectedId, editingId, edits, select, gaps, section]);
   useShortcuts(keys);
 }
 
@@ -117,7 +120,6 @@ export function App() {
   const editing = useEditing(doc, change, steps.tick);
   const view = useView();
   const cv = useCanvasView(view, live);
-  const sections = useSections({ doc, derived, change, placement: cv.placement, selectedId: editing.selectedId, onStep: steps.tick });
   const ui = usePanels();
   const { verify, runVerify } = useVerify(live, derived.drawn);
   const exporter = useExport(doc, derived, live);
@@ -128,7 +130,12 @@ export function App() {
       ui.showTab('style');
     }, [editing.select, ui.showTab]),
   });
-  useBuilderShortcuts(docs, editing, gaps);
+  const section = useSectionSelect({ doc, editing, gapSelected: gaps.selected !== undefined, clearGap: gaps.clear, showAdd: useCallback(() => ui.showTab('add'), [ui.showTab]), reveal: ui.reveal });
+  const sections = useSections({ doc, derived, change, placement: cv.placement, selectedId: editing.selectedId, selectedSection: section.key, onStep: steps.tick });
+  const sectionChrome = sectionLayer({
+    width: cv.placement?.w, scale: cv.scale, spans: sections.spans, groups: section.groups, selected: section.key, name: sections.name, onAdd: section.addTo, onOpen: section.open,
+  });
+  useBuilderShortcuts(docs, editing, gaps, section);
   const select = useCallback((id: string | undefined) => {
     editing.select(id);
     if (id) ui.reveal(id);
@@ -166,8 +173,11 @@ export function App() {
       {panels.left && (
         <Sidebar
           siteName={site.site.name} onAllPages={() => setAllPages(true)}
-          pages={docs.pages} currentId={doc.id} title={doc.title} blocks={doc.blocks} problems={derived.problems} selectedId={editing.selectedId}
-          onOpen={docs.open} onNew={() => docs.create()} onSelect={select} onMove={editing.edits.moveToSlot}
+          pages={docs.pages} currentId={doc.id} title={doc.title} onOpen={docs.open} onNew={() => docs.create()}
+          outline={{
+            blocks: doc.blocks, tones: doc.tones, pack, problems: derived.problems, selectedId: editing.selectedId, selectedSection: section.key,
+            onSelect: select, onSelectSection: section.select, onAddToSection: section.addTo, onMove: editing.edits.moveToSlot,
+          }}
           footer={<FirstSteps state={steps.state} onClose={steps.close} />}
         />
       )}
@@ -179,14 +189,14 @@ export function App() {
       />
       <main className="workspace">
         {(editing.notice ?? exporter.error) && <div className="banner" role="alert">{editing.notice ?? exporter.error}</div>}
-        {doc.blocks.length > 0 && <SectionBar tone={sections.tone} pack={pack} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
+        {doc.blocks.length > 0 && <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
         <Canvas
           placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
           drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
-          pageLayer={layers.pageLayer} screenLayer={layers.screenLayer}
+          pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
           drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} movePreview={movePreview} gaps={gaps.props}
-          onSelect={editing.select} onEdit={editing.edit} onBackground={() => { editing.select(undefined); gaps.clear(); }} onPanelWidth={cv.onPanelWidth}
+          onSelect={editing.select} onEdit={editing.edit} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
       </main>

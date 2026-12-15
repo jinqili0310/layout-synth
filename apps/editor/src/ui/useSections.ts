@@ -5,15 +5,20 @@ import type { StepId } from '../model/firstSteps';
 import type { Placement } from '../model/geometry';
 import { anotherVariant, setVariant } from '../model/hints';
 import type { DerivedPage } from '../model/page';
-import { blockTones, sectionBands, sectionKeys, sectionOf, setSectionTone, type Band } from '../model/sections';
+import { blockTones, sectionBands, sectionKeys, sectionName, sectionOf, sectionSpans, setSectionTone, type Band, type SectionSpan } from '../model/sections';
 import { PAGE_PADDING } from '../export/types';
 
 type Change = (update: (doc: EditorDoc) => EditorDoc, coalesce?: string) => void;
 
 export interface Sections {
-  /** The colour of the selected block's section (the first section when nothing is selected). */
+  /** The section the bar acts on: the selected section, else the selected block's (the first when nothing is). */
+  key: string;
+  name: string;
+  /** Its colour. */
   tone: SectionTone;
   bands: readonly Band[];
+  /** Every laid-out section's stretch of the page. */
+  spans: readonly SectionSpan[];
   tones: ReadonlyMap<string, SectionTone>;
   canTry: boolean;
   setTone(tone: SectionTone): void;
@@ -26,15 +31,21 @@ export interface SectionsInput {
   change: Change;
   placement: Placement | undefined;
   selectedId: string | undefined;
+  /** The section selected in the outline, which wins over the selected block's. */
+  selectedSection?: string;
   onStep(step: StepId): void;
 }
 
-export function useSections({ doc, derived, change, placement, selectedId, onStep }: SectionsInput): Sections {
+export function useSections({ doc, derived, change, placement, selectedId, selectedSection, onStep }: SectionsInput): Sections {
   const keys = useMemo(() => sectionKeys(doc.blocks), [doc.blocks]);
   const tones = useMemo(() => blockTones(keys, doc.tones), [keys, doc.tones]);
   const bands = useMemo(() => (placement ? sectionBands(placement.boxes, keys, doc.tones, PAGE_PADDING) : []), [placement, keys, doc.tones]);
-  const key = sectionOf(doc.blocks, selectedId);
+  const spans = useMemo(() => (placement ? sectionSpans(placement.boxes, keys, PAGE_PADDING) : []), [placement, keys]);
+  const key = selectedSection ?? sectionOf(doc.blocks, selectedId);
   return {
+    key,
+    name: sectionName(key, doc.blocks),
+    spans,
     tone: doc.tones?.[key] ?? 'background',
     bands,
     tones,

@@ -16,6 +16,22 @@
 .outline-item.drop-before { box-shadow: inset 0 2px 0 var(--blue); }
 .outline-item.drop-after { box-shadow: inset 0 -2px 0 var(--blue); }
 .outline-warn { color: #b54708; display: inline-flex; }
+.outline-blocks { list-style: none; margin: 0 0 0 11px; padding: 0 0 0 4px; border-left: 1px solid var(--line); }
+.outline-blocks .outline-item { padding-left: 10px; }
+.outline-group { margin-bottom: 4px; }
+.outline-section {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--ink); font-weight: 600; font-size: 12px; text-align: left; cursor: pointer;
+}
+.outline-section:hover { background: var(--bg-2); }
+.outline-section.on { background: var(--blue-soft); color: var(--blue); box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.35); }
+.tone-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
+.outline-count { margin-left: auto; color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
+.outline-add {
+  display: flex; align-items: center; gap: 6px; width: calc(100% - 15px); height: 24px; margin: 2px 0 0 15px; padding: 0 8px; border: 1px dashed var(--line);
+  border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;
+}
+.outline-add:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
 
 .rightpanel { grid-area: panel; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--bg); overflow: hidden; }
 .tabs { display: flex; gap: 4px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }

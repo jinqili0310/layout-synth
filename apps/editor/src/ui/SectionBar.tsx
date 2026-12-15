@@ -5,6 +5,8 @@ import { schemeColours, type Pack } from '../theme/packs';
 import { Icon } from './icons';
 
 export interface SectionBarProps {
+  /** The section's name, as the outline shows it. */
+  name: string;
   tone: SectionTone;
   pack: Pack;
   canTry: boolean;
@@ -18,10 +20,10 @@ export function toneLabel(tone: SectionTone, pack: Pack): string {
   return { background: 'Page background', soft: 'Soft', accent: 'Accent' }[tone];
 }
 
-export function SectionBar({ tone, pack, canTry, onTone, onAnother }: SectionBarProps) {
+export function SectionBar({ name, tone, pack, canTry, onTone, onAnother }: SectionBarProps) {
   return (
     <div className="section-bar" data-testid="section-bar">
-      <span className="section-label">Section</span>
+      <span className="section-label" data-testid="section-bar-name" title={name}>{`Section · ${name}`}</span>
       <div className="swatches" role="radiogroup" aria-label="Section colour">
         {SECTION_TONES.map((t) => (
           <button

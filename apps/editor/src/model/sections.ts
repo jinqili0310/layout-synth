@@ -4,7 +4,9 @@
  * text colours on its boxes. Nothing about positions or sizes changes.
  */
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
-import { isSiteId } from './site';
+import type { Insertion } from './insertion';
+import { contentLabel } from './labels';
+import { isSiteId, SITE_FOOTER, SITE_TOP } from './site';
 
 export const START_SECTION = 'start';
 export const SECTION_TONES: readonly SectionTone[] = ['background', 'soft', 'accent', 'inverse'];
@@ -91,22 +93,83 @@ function extents(boxes: readonly BandBox[], keys: ReadonlyMap<string, string>): 
   return [...byKey.values()].sort((a, b) => a.top - b.top);
 }
 
+/** A section's stretch of the page, in page pixels from the top of the content. */
+export interface SectionSpan {
+  key: string;
+  top: number;
+  height: number;
+}
+
 /**
- * The coloured bands of a placement: each section from halfway between it and the section above to halfway
- * between it and the section below; the first reaches up by `pad` and the last down by `pad` (the page padding).
+ * Every laid-out section's stretch of the page: from halfway between it and the section above to halfway between
+ * it and the section below; the first reaches up by `pad` and the last down by `pad` (the page padding).
  */
-export function sectionBands(boxes: readonly BandBox[], keys: ReadonlyMap<string, string>, tones: Readonly<Record<string, SectionTone>> | undefined, pad: number): Band[] {
-  if (!tones || Object.keys(tones).length === 0) return [];
+export function sectionSpans(boxes: readonly BandBox[], keys: ReadonlyMap<string, string>, pad: number): SectionSpan[] {
   const list = extents(boxes, keys);
-  const bands: Band[] = [];
-  list.forEach((e, i) => {
-    const tone = tones[e.key];
-    if (!tone || tone === 'background') return;
+  return list.map((e, i) => {
     const prev = list[i - 1];
     const next = list[i + 1];
     const top = prev ? Math.round((prev.bottom + e.top) / 2) : -pad;
     const bottom = next ? Math.round((e.bottom + next.top) / 2) : e.bottom + pad;
-    bands.push({ key: e.key, tone, top, height: bottom - top });
+    return { key: e.key, top, height: bottom - top };
   });
-  return bands;
+}
+
+/** The coloured bands of a placement: the spans (`sectionSpans`) of the sections with a colour. */
+export function sectionBands(boxes: readonly BandBox[], keys: ReadonlyMap<string, string>, tones: Readonly<Record<string, SectionTone>> | undefined, pad: number): Band[] {
+  if (!tones || Object.keys(tones).length === 0) return [];
+  return sectionSpans(boxes, keys, pad).flatMap((span) => {
+    const tone = tones[span.key];
+    return tone && tone !== 'background' ? [{ ...span, tone }] : [];
+  });
+}
+
+/** A section and its blocks, in page order. `shared` sections are the site's top and footer (site.ts). */
+export interface SectionGroup {
+  key: string;
+  shared: boolean;
+  ids: string[];
+}
+
+export function sectionGroups(blocks: readonly SectionBlock[]): SectionGroup[] {
+  const keys = sectionKeys(blocks);
+  const groups: SectionGroup[] = [];
+  for (const block of blocks) {
+    const key = keys.get(block.id) ?? START_SECTION;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.ids.push(block.id);
+    else groups.push({ key, shared: isSiteId(key), ids: [block.id] });
+  }
+  return groups;
+}
+
+/** What the outline and the canvas call a section: its heading's text. */
+export function sectionName(key: string, blocks: readonly DocBlock[]): string {
+  if (key === SITE_TOP) return 'Top of every page';
+  if (key === SITE_FOOTER) return 'Footer';
+  if (key === START_SECTION) return 'Intro';
+  const heading = blocks.find((b) => b.id === key);
+  return (heading && contentLabel(heading)) || 'Untitled section';
+}
+
+/** Where "Add block" at the end of a section puts the new block: after the section's last block. */
+export function sectionEnd(group: SectionGroup): Insertion | undefined {
+  const last = group.ids[group.ids.length - 1];
+  return last === undefined ? undefined : { id: last, where: 'after' };
+}
+
+/** A place "+ New section" can open a section: above a section (`before`, its key), or after the last one. */
+export interface NewSectionSpot {
+  at: Insertion;
+  before: string | undefined;
+}
+
+/** Above every section of the page itself, and after the last one (above the site's footer, when there is one). */
+export function newSectionSpots(groups: readonly SectionGroup[]): NewSectionSpot[] {
+  const own = groups.filter((g) => !g.shared);
+  const spots = own.flatMap((g): NewSectionSpot[] => (g.ids[0] === undefined ? [] : [{ at: { id: g.ids[0], where: 'before' }, before: g.key }]));
+  const last = own[own.length - 1];
+  const end = groups.some((g) => g.key === SITE_FOOTER) ? { id: SITE_FOOTER, where: 'before' as const } : last && sectionEnd(last);
+  if (end) spots.push({ at: end, before: undefined });
+  return spots;
 }

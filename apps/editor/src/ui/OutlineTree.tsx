@@ -1,0 +1,123 @@
+/**
+ * "On this page": the open page's blocks grouped by section (model/sections.ts). A section row selects the section
+ * (its colour then applies to it); its blocks are nested under it and drag to reorder; "Add block" at the end of a
+ * section opens the palette with the insertion point after the section's last block. The site's top and footer are
+ * sections of their own, tagged "every page", and are not dragged.
+ */
+import { memo, useMemo, useState, type DragEvent } from 'react';
+import type { DocBlock, SectionTone } from '../model/doc';
+import { blockName } from '../model/labels';
+import { sectionGroups, sectionName, type SectionGroup } from '../model/sections';
+import { isSiteId } from '../model/site';
+import { schemeColours, type Pack } from '../theme/packs';
+import { Icon } from './icons';
+import { BLOCK_DRAG_TYPE } from './useCanvasDrop';
+
+export interface OutlineTreeProps {
+  blocks: readonly DocBlock[];
+  tones: Readonly<Record<string, SectionTone>> | undefined;
+  pack: Pack;
+  problems: ReadonlyMap<string, { empty: boolean; message: string }>;
+  selectedId: string | undefined;
+  selectedSection: string | undefined;
+  onSelect(id: string): void;
+  onSelectSection(key: string): void;
+  onAddToSection(group: SectionGroup): void;
+  /** Moves a block to just before the block now at `slot` (or last). */
+  onMove(id: string, slot: number): void;
+}
+
+const OUTLINE_MAX = 400;
+
+function slotOf(index: number, e: DragEvent<HTMLElement>): number {
+  const rect = e.currentTarget.getBoundingClientRect();
+  return e.clientY > rect.top + rect.height / 2 ? index + 1 : index;
+}
+
+interface ItemProps {
+  block: DocBlock;
+  index: number;
+  last: boolean;
+  drop: number | undefined;
+  props: OutlineTreeProps;
+  setDrop(slot: number | undefined): void;
+}
+
+function Item({ block, index, last, drop, props, setDrop }: ItemProps) {
+  const problem = props.problems.get(block.id);
+  const shared = isSiteId(block.id);
+  const classes = ['outline-item', block.id === props.selectedId ? 'on' : '', drop === index ? 'drop-before' : '', last && drop === index + 1 ? 'drop-after' : ''].filter(Boolean).join(' ');
+  const onDrop = (e: DragEvent<HTMLElement>): void => {
+    const id = e.dataTransfer.getData(BLOCK_DRAG_TYPE);
+    setDrop(undefined);
+    if (id) {
+      e.preventDefault();
+      props.onMove(id, slotOf(index, e));
+    }
+  };
+  return (
+    <li
+      className={classes} data-testid="outline-item" data-block-id={block.id} data-shared={shared || undefined} draggable={!shared}
+      onDragStart={(e) => { e.dataTransfer.setData(BLOCK_DRAG_TYPE, block.id); e.dataTransfer.effectAllowed = 'move'; }}
+      onDragOver={(e) => { e.preventDefault(); setDrop(slotOf(index, e)); }}
+      onDragLeave={() => setDrop(undefined)}
+      onDrop={onDrop}
+      onClick={() => props.onSelect(block.id)}
+    >
+      <span className="ellipsis">{blockName(block)}</span>
+      {problem && !problem.empty && <span className="outline-warn" title={problem.message}><Icon name="warning" size={13} /></span>}
+    </li>
+  );
+}
+
+function SectionRow({ group, props, count }: { group: SectionGroup; props: OutlineTreeProps; count: number }) {
+  const tone = props.tones?.[group.key] ?? 'background';
+  const name = sectionName(group.key, props.blocks);
+  const on = props.selectedSection === group.key;
+  return (
+    <button
+      type="button" className={on ? 'outline-section on' : 'outline-section'} data-testid="outline-section-row" aria-pressed={on}
+      title={`Select the section "${name}"`} onClick={() => props.onSelectSection(group.key)}
+    >
+      <span className="tone-dot" data-tone={tone} style={{ background: schemeColours(props.pack, tone).bg }} />
+      <span className="ellipsis">{name}</span>
+      {group.shared ? <span className="outline-tag">every page</span> : <span className="outline-count">{count}</span>}
+    </button>
+  );
+}
+
+export const OutlineTree = memo(function OutlineTree(props: OutlineTreeProps) {
+  const [drop, setDrop] = useState<number | undefined>();
+  const groups = useMemo(() => sectionGroups(props.blocks), [props.blocks]);
+  const byId = useMemo(() => new Map(props.blocks.map((b, i) => [b.id, { block: b, index: i }])), [props.blocks]);
+  const lastIndex = Math.min(props.blocks.length, OUTLINE_MAX) - 1;
+  return (
+    <section className="side-section outline">
+      <div className="side-head"><span>On this page</span></div>
+      {props.blocks.length === 0 && <p className="side-empty">No blocks yet. Add one from the panel on the right.</p>}
+      <ul className="outline-list" data-testid="outline">
+        {groups.map((group) => {
+          const items = group.ids.flatMap((id) => {
+            const at = byId.get(id);
+            return at && at.index <= lastIndex ? [at] : [];
+          });
+          if (items.length === 0) return null;
+          return (
+            <li key={group.key} className="outline-group" data-testid="outline-section" data-section={group.key} data-shared={group.shared || undefined}>
+              <SectionRow group={group} props={props} count={group.ids.length} />
+              <ul className="outline-blocks">
+                {items.map(({ block, index }) => <Item key={block.id} block={block} index={index} last={index === lastIndex} drop={drop} props={props} setDrop={setDrop} />)}
+              </ul>
+              {!group.shared && (
+                <button type="button" className="outline-add" data-testid="section-add" data-section={group.key} onClick={() => props.onAddToSection(group)}>
+                  <Icon name="plus" size={12} />Add block
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {props.blocks.length > OUTLINE_MAX && <p className="side-empty">{`and ${props.blocks.length - OUTLINE_MAX} more`}</p>}
+    </section>
+  );
+});

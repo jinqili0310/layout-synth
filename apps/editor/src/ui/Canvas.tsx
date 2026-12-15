@@ -14,7 +14,7 @@ import type { SectionTone } from '../model/doc';
 import type { Pack } from '../theme/packs';
 import type { Placeholder } from '../model/page';
 import type { Band } from '../model/sections';
-import type { GapRect } from '../model/gaps';
+import type { Area, GapRect } from '../model/gaps';
 import type { Steps } from '../model/spacing';
 import { PAGE_PADDING } from '../export/types';
 import { GapLayer } from './GapLayer';
@@ -53,6 +53,9 @@ export interface CanvasProps {
   empty: ReactNode;
   pageLayer: ReactNode;
   screenLayer: ReactNode;
+  /** Section chrome (SectionChrome.tsx), drawn under the selection chrome; `sectionArea` keeps gaps out of it. */
+  sectionLayer?: ReactNode;
+  sectionArea?: Area;
   drop: DropActions;
   /** Where blocks may be dropped (undefined before the page is laid out), and what a block is as a drop. */
   dropContext: DropContext | undefined;
@@ -175,8 +178,9 @@ export function Canvas(props: CanvasProps) {
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
           <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}
-            drag={gapDrag} preview={gaps.preview.shown} range={drawAll ? undefined : { top, bottom }} view={seen} chromeOf={props.selectedId} onSelect={gaps.onSelect}
+            drag={gapDrag} preview={gaps.preview.shown} range={drawAll ? undefined : { top, bottom }} view={seen} chromeOf={props.selectedId} keepOut={props.sectionArea && [props.sectionArea]} onSelect={gaps.onSelect}
           />
+          {props.sectionLayer}
           {props.screenLayer}
           <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after}
             preview={props.movePreview?.shown} range={drawAll ? undefined : { top, bottom }}

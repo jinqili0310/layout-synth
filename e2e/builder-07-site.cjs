@@ -5,7 +5,7 @@
  *   node e2e/builder-07-site.cjs
  *
  * What it checks:
- *   1. Turning on "Menu bar on every page" puts the site's top first on the page, tagged "every page" in the
+ *   1. Turning on "Menu bar on every page" puts the site's top first on the page, tagged "every page" (its section row) in the
  *      outline, with one link per page.
  *   2. The top is on a new page too; renaming the page renames its link; deleting it removes the link.
  *   3. The site name, edited once, is the brand on every page and in the sidebar.
@@ -44,7 +44,7 @@ async function stepTop(page) {
   await settled(page);
   const ids = await outlineIds(page);
   expect(ids[0] === TOP, `first block ${ids[0]}`);
-  const tag = await page.locator(`[data-testid=outline-item][data-block-id=${TOP}] .outline-tag`).innerText();
+  const tag = await page.locator(`[data-testid=outline-section][data-section=${TOP}] .outline-tag`).innerText();
   expect(tag === 'every page', `tag ${tag}`);
   const links = await page.getByTestId('site-links').locator('li').allInnerTexts();
   const titles = await pageNames(page);
