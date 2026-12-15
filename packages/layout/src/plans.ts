@@ -77,9 +77,8 @@ export interface LanePlan {
 
 const LANE_PLANS = new WeakMap<CostProfile, WeakMap<WidthFrame['tier'], readonly LanePlan[]>>();
 
-function placements(frame: WidthFrame, lane: LaneName, columns: number, count: number): Composition[] {
+function placements(frame: WidthFrame, profile: CostProfile, lane: LaneName, columns: number, count: number): Composition[] {
   if (count > columns) return [];
-  const { profile } = frame;
   const list = compositions(columns, count).map((spans) => ({ spans, split: 0, fixed: placementCost(profile, lane, spans, 0, frame) }));
   if (count !== 2 || !ratioTier(frame.tier.columns)) return list;
   for (const split of SPLITS) {
@@ -93,8 +92,7 @@ function placements(frame: WidthFrame, lane: LaneName, columns: number, count: n
  * Per cost profile and tier (each tier belongs to one preset, so its split and ratio are fixed): every
  * candidate placement and its static cost.
  */
-export function lanePlans(frame: WidthFrame): readonly LanePlan[] {
-  const { profile } = frame;
+export function lanePlans(frame: WidthFrame, profile: CostProfile = frame.profile): readonly LanePlan[] {
   const byTier = LANE_PLANS.get(profile) ?? new WeakMap<WidthFrame['tier'], readonly LanePlan[]>();
   LANE_PLANS.set(profile, byTier);
   const cached = byTier.get(frame.tier);
@@ -105,7 +103,7 @@ export function lanePlans(frame: WidthFrame): readonly LanePlan[] {
     const byCount: Composition[][] = [[]];
     const leastFixed = [Number.POSITIVE_INFINITY];
     for (let k = 1; k <= MAX_ROW_BOXES; k++) {
-      const list = placements(frame, lane, columns, k);
+      const list = placements(frame, profile, lane, columns, k);
       byCount.push(list);
       leastFixed.push(list.reduce((least, c) => Math.min(least, c.fixed), Number.POSITIVE_INFINITY));
     }

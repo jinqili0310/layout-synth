@@ -1,7 +1,7 @@
 /**
  * Seeded composite blocks (SPEC 2.5) across their input space: every kind, counts from the least to the most,
  * texts up to each field's character limit with words up to 8 em, labels up to 9 em and display words up to
- * 4.5 em (the widest ones are built glyph by glyph), and bar values from 0 to the limit.
+ * 4.5 em, hero title words up to 6.5 em (the widest ones are built glyph by glyph), and bar values from 0 to the limit.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
 import { widestTextUnits, widestWordAdvance, type Block } from '../../src/index';
@@ -34,17 +34,20 @@ function wide(next: Random, limit: readonly number[], chars: number, measure: (s
 
 const word = (next: Random): string => (next() < 0.9 ? pick(next, COMMON) : wide(next, C.maxWordEm, int(next, 1, 30), widestWordAdvance));
 
-function words(next: Random, maxChars: number): string {
+function words(next: Random, maxChars: number, make: (next: Random) => string = word): string {
   const roll = next();
   const count = roll < 0.5 ? int(next, 1, 6) : roll < 0.9 ? int(next, 6, 40) : int(next, 40, 400);
-  let out = word(next);
+  let out = make(next);
   for (let i = 1; i < count; i++) {
-    const w = word(next);
+    const w = make(next);
     if (out.length + 1 + w.length > maxChars) break;
     out += ` ${w}`;
   }
   return out;
 }
+
+/** A hero title word: within the title's own em limit (SPEC 2.5), as it is set at twice the size. */
+const titleWord = (next: Random): string => (next() < 0.9 ? pick(next, COMMON) : wide(next, C.titleWordEm, int(next, 1, 20), widestWordAdvance));
 
 const LABELS = ['Home', 'About us', 'Prices', 'Get started', 'Contact', 'Send', 'Ok', 'Book a table'];
 
@@ -91,6 +94,7 @@ export function randomComposite(next: Random, id: string): Block {
     () => ({ id, kind: 'form', title: words(next, K.form.titleChars), fields: some(next, K.form.fields, () => label(next)), submit: label(next) }),
     () => ({ id, kind: 'footer', text: words(next, K.footer.textChars), links: list(next, K.footer.links, () => label(next)) }),
     () => ({ id, kind: 'banner', items: some(next, K.banner.items, () => label(next)) }),
+    () => ({ id, kind: 'hero', title: words(next, K.hero.titleChars, titleWord), ...maybe(next, 'text', () => words(next, K.hero.textChars)), labels: list(next, K.hero.labels, () => label(next)) }),
   ];
   return pick(next, makers)();
 }

@@ -15,6 +15,7 @@ export interface BoxFit {
   fixed: number;
   /** Text: the height its lines need (slack is measured from it). Image: 0. */
   need: number;
+  /** The drawn width (SPEC 5.1): the box width, plus the margins an image bleeds into. */
   width: number;
   image: PreparedImage | undefined;
 }
@@ -34,12 +35,33 @@ function fitText(item: PreparedText, width: number, frame: WidthFrame): BoxFit |
   return { lo: need, hi: need + lineHeight, fixed, need, width, image: undefined };
 }
 
-function fitImage(item: PreparedImage, width: number, frame: WidthFrame): BoxFit | undefined {
+/** Whether pictures may bleed and slant here (SPEC 2.8): only in tiers of 8 or more columns. */
+export function composes(frame: WidthFrame): boolean {
+  return frame.tier.columns >= 8;
+}
+
+/** The image's effective bleed in this frame (SPEC 2.8). */
+export function bleeds(item: PreparedImage, frame: WidthFrame): boolean {
+  return composes(frame) && (item.bleed ?? frame.composition === 'daring');
+}
+
+/** The image's effective slant in this frame (SPEC 2.8). */
+export function slants(item: PreparedImage, frame: WidthFrame): boolean {
+  return composes(frame) && (item.slant ?? frame.composition === 'daring');
+}
+
+/** The sides a box on columns col..col+span-1 touches (SPEC 5): bit 1 the first column, bit 2 the last. */
+export function sidesOf(col: number, span: number, columns: number): number {
+  return (col === 0 ? 1 : 0) | (col + span === columns ? 2 : 0);
+}
+
+function fitImage(item: PreparedImage, width: number, frame: WidthFrame, sides: number): BoxFit | undefined {
   const { an, ad, tolerance: t } = item;
-  const lo = ceilDiv(100 * ad * width, (100 + t) * an);
-  const hi = Math.min(floorDiv(100 * ad * width, (100 - t) * an), frame.cap);
+  const drawn = bleeds(item, frame) ? width + frame.tier.margin * ((sides & 1) + (sides >> 1)) : width;
+  const lo = ceilDiv(100 * ad * drawn, (100 + t) * an);
+  const hi = Math.min(floorDiv(100 * ad * drawn, (100 - t) * an), frame.cap);
   if (lo > hi) return undefined;
-  return { lo, hi, fixed: imageComfortCost(width, frame.contentWidth), need: 0, width, image: item };
+  return { lo, hi, fixed: imageComfortCost(width, frame.contentWidth), need: 0, width: drawn, image: item };
 }
 
 /** A composite box (SPEC 2.5): like text, need to need + one line; it pays the image comfort cost and its longest text's measure cost. */
@@ -56,8 +78,9 @@ function fitComposite(item: PreparedComposite, width: number, frame: WidthFrame)
   return { lo: need, hi: need + lineHeight, fixed, need, width, image: undefined };
 }
 
-export function fitBox(item: Prepared, width: number, frame: WidthFrame): BoxFit | undefined {
+/** The block in a box of `width`; `sides` (sidesOf) widens a bleeding image's drawn width. */
+export function fitBox(item: Prepared, width: number, frame: WidthFrame, sides = 0): BoxFit | undefined {
   if (width < item.minWidth || width > item.maxWidth) return undefined;
-  if (item.kind === 'image') return fitImage(item, width, frame);
+  if (item.kind === 'image') return fitImage(item, width, frame, sides);
   return item.kind === 'composite' ? fitComposite(item, width, frame) : fitText(item, width, frame);
 }

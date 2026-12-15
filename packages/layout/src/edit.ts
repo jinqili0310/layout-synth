@@ -9,7 +9,7 @@ import { LayoutError } from './errors';
 import { buildGroups, type Instance, type InstanceSource } from './instances';
 import { emptyState, markPath, rowCount, step, type KeyState, type KeyTable } from './keyed';
 import type { Prepared } from './prepare';
-import { RowTable } from './row';
+import { RowTable } from './rowTable';
 
 export interface Splice {
   /** First replaced block, number replaced, number inserted. */

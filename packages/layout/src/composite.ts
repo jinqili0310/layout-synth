@@ -11,7 +11,7 @@ export type CompositeBlock = Exclude<Block, TextBlock | HeadingBlock | ImageBloc
 export type CompositeKind = CompositeBlock['kind'];
 
 export const COMPOSITE_KINDS: readonly CompositeKind[] = [
-  'list', 'quote', 'qa', 'divider', 'buttons', 'menu', 'card', 'number', 'price', 'chart', 'rating', 'steps', 'form', 'footer', 'banner',
+  'list', 'quote', 'qa', 'divider', 'buttons', 'menu', 'card', 'number', 'price', 'chart', 'rating', 'steps', 'form', 'footer', 'banner', 'hero',
 ];
 
 export function isComposite(block: Block): block is CompositeBlock {
@@ -21,6 +21,8 @@ export function isComposite(block: Block): block is CompositeBlock {
 /** One part of a composite box; `role` names the field it draws, for renderers. */
 export type Part =
   | { kind: 'lines'; role: string; text: MeasuredText; inset: number }
+  /** Text at twice the size and line height, measured in the page's display font. */
+  | { kind: 'title'; role: string; text: MeasuredText; inset: number }
   | { kind: 'chips'; role: string; labels: readonly string[]; units: Int32Array; pad: number }
   | { kind: 'display'; role: string; advance: number; inset: number }
   | { kind: 'space'; role: string; lines: number }
@@ -28,8 +30,9 @@ export type Part =
 
 const space = (role: string, count: number): Part => ({ kind: 'space', role, lines: count });
 
-/** Part builders measuring in one font (the page's body font, SPEC 2.7). */
-function builders(font: FontData) {
+/** Part builders measuring in the page's body font, and titles in its display font (SPEC 2.7). */
+function builders(font: FontData, displayFont: FontData) {
+  const title = (role: string, text: string, inset: number): Part => ({ kind: 'title', role, text: measureText(text, displayFont), inset });
   const lines = (role: string, text: string, inset: number): Part => ({ kind: 'lines', role, text: measureText(text, font), inset });
   const display = (role: string, word: string, inset: number): Part => ({ kind: 'display', role, advance: wordAdvance(word, font), inset });
   const chips = (role: string, labels: readonly string[], pad: number): Part => {
@@ -37,12 +40,12 @@ function builders(font: FontData) {
     return { kind: 'chips', role, labels, units, pad };
   };
   const optional = (role: string, text: string | undefined, inset: number): Part[] => (text === undefined ? [] : [lines(role, text, inset)]);
-  return { lines, display, chips, optional };
+  return { title, lines, display, chips, optional };
 }
 
-/** The parts of SPEC 2.5's table, top to bottom, measured in `font`. */
-export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_FONT): Part[] {
-  const { lines, display, chips, optional } = builders(font);
+/** The parts of SPEC 2.5's table, top to bottom, measured in the body `font` (titles in `displayFont`). */
+export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_FONT, displayFont: FontData = font): Part[] {
+  const { title, lines, display, chips, optional } = builders(font, displayFont);
   switch (block.kind) {
     case 'list': return block.items.map((item, i) => lines(`item-${i}`, item, 2));
     case 'quote': return [lines('text', block.text, 2), ...optional('cite', block.cite, 2)];
@@ -62,6 +65,7 @@ export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_F
     case 'form': return [lines('title', block.title, 0), ...block.fields.map((_, i) => space(`field-${i}`, 3)), chips('submit', [block.submit], 1)];
     case 'footer': return [space('pad', 1), lines('text', block.text, 2), chips('links', block.links, 0), space('pad', 1)];
     case 'banner': return [space('banner', 2)];
+    case 'hero': return [title('title', block.title, 0), ...optional('text', block.text, 0), space('pad', 1), chips('buttons', block.labels, 1)];
   }
 }
 
@@ -74,6 +78,7 @@ export function firstBaseline(parts: readonly Part[]): number {
   for (const part of parts) {
     if (part.kind === 'space') beta += 2 * part.lines;
     else if (part.kind === 'lines') return beta;
+    else if (part.kind === 'title') return -1;
     else if (part.kind === 'chips') {
       if (part.labels.length > 0) return beta + part.pad;
     } else return -1;
@@ -114,6 +119,10 @@ export function partHeight(part: Part, size: number, lineHeight: number, width: 
       const counted = countLines(part.text, size, width - part.inset * size);
       return counted.overflow ? -1 : counted.lines * lineHeight;
     }
+    case 'title': {
+      const counted = countLines(part.text, 2 * size, width - part.inset * size);
+      return counted.overflow ? -1 : counted.lines * 2 * lineHeight;
+    }
     case 'chips': {
       const { starts, overflow } = breakChips(part.units, size, width);
       return overflow ? -1 : starts.length * (part.pad + 1) * lineHeight;
@@ -150,6 +159,7 @@ export function partLayout(parts: readonly Part[], size: number, lineHeight: num
     const height = Math.max(0, partHeight(part, size, lineHeight, width));
     let starts: number[] = [];
     if (part.kind === 'lines') starts = breakLines(part.text, size, width - part.inset * size);
+    if (part.kind === 'title') starts = breakLines(part.text, 2 * size, width - part.inset * size);
     if (part.kind === 'chips') starts = breakChips(part.units, size, width).starts;
     const box = { part, top, height, starts };
     top += height;

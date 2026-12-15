@@ -13,7 +13,7 @@
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
 import {
   DENSITIES, SPACING_ROLES, spacingProblems, validatePage, widestWordAdvance, FONTS,
-  type Block, type Density, type Fonts, type Heuristic, type LayoutPage, type SpacingOffsets,
+  type Block, type Composition, type Density, type Fonts, type Heuristic, type LayoutPage, type SpacingOffsets,
 } from '../../src/index';
 import { randomComposite } from './composites';
 
@@ -109,7 +109,15 @@ function image(next: Random, id: string, boundShare: number): Block {
   // Square crop (SPEC 2.4): an * (100 + t) >= 100 * ad.
   const tMin = Math.max(tLo, Math.ceil((100 * ad) / an - 100));
   const tolerance = next() < 0.4 && tMin <= LIMITS.image.cropToleranceDefault ? {} : { cropTolerance: next() < 0.3 ? tMin : int(next, tMin, tHi) };
-  return { id, kind: 'image', src: `https://img.example/${id}.jpg`, aspect: [an, ad], ...tolerance, ...bounds(next, boundShare) };
+  return { id, kind: 'image', src: `https://img.example/${id}.jpg`, aspect: [an, ad], ...tolerance, ...bounds(next, boundShare), ...edges(next) };
+}
+
+/** An image's `bleed` and `slant` (SPEC 2.8): each absent (the composition decides), true or false. */
+function edges(next: Random): { bleed?: boolean; slant?: boolean } {
+  const flag = (): boolean | undefined => [undefined, undefined, true, false][int(next, 0, 3)];
+  const bleed = flag();
+  const slant = flag();
+  return { ...(bleed === undefined ? {} : { bleed }), ...(slant === undefined ? {} : { slant }) };
 }
 
 /**
@@ -133,10 +141,11 @@ export interface PageShape extends BlockMix {
   variant: number | undefined;
 }
 
-/** Random `beside` and `span` hints (SPEC 2.6), each present about half the time. */
-function hints(next: Random): { beside?: boolean; span?: number } {
+/** Random `beside` and `span` hints (SPEC 2.6), each present about half the time, and a `variant` (SPEC 2.8) a quarter of it. */
+function hints(next: Random): { beside?: boolean; span?: number; variant?: number } {
   const beside = next() < 0.5 ? { beside: next() < 0.8 } : {};
-  return next() < 0.5 ? { ...beside, span: int(next, 1, LIMITS.hints.spanColumns) } : beside;
+  const span = next() < 0.5 ? { span: int(next, 1, LIMITS.hints.spanColumns) } : {};
+  return next() < 0.25 ? { ...beside, ...span, variant: int(next, 0, LIMITS.hints.variants - 1) } : { ...beside, ...span };
 }
 
 export function randomBlock(next: Random, id: string, mix: BlockMix): Block {
@@ -213,13 +222,20 @@ function pageFonts(seed: number, index: number): { fonts?: Fonts } {
   return Object.keys(fonts).length === 0 ? {} : { fonts };
 }
 
+/** The page's composition (SPEC 2.8), from a stream of its own: absent (calm) on about half the pages. */
+function pageComposition(seed: number, index: number): { composition?: Composition } {
+  const next = seededRandom(Math.imul(seed ^ 0x165667b1, 1_000_039) + index);
+  const composition = ([undefined, undefined, 'calm', 'lively', 'daring'] as const)[int(next, 0, 4)];
+  return composition === undefined ? {} : { composition };
+}
+
 export function fuzzPage(seed: number, index: number, maxBlocks: number = LIMITS.maxBlocks): LayoutPage {
   const next = seededRandom(Math.imul(seed, 1_000_003) + index);
   const shape = pageShape(next, index, maxBlocks);
   const blocks = Array.from({ length: shape.blocks }, (_, i) => randomBlock(next, `p${index}b${i}`, shape));
   const page: LayoutPage = {
     format: 'layout-page/1', heuristic: shape.heuristic, ...(shape.density === 'normal' ? {} : { density: shape.density }),
-    ...pageSpacing(seed, index, shape), ...pageFonts(seed, index), ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
+    ...pageSpacing(seed, index, shape), ...pageFonts(seed, index), ...pageComposition(seed, index), ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
   };
   const issues = validatePage(page);
   if (issues.length > 0) throw new Error(`fuzz page ${seed}/${index} is invalid: ${JSON.stringify(issues.slice(0, 3))}`);

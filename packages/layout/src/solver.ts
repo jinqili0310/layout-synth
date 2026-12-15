@@ -13,15 +13,19 @@ import { buildFrames, buildGroups, layoutOf, type Instance } from './instances';
 import { buildKeyTable, solveKey, type KeyState, type KeyTable } from './keyed';
 import { pageFonts } from './fonts';
 import { prepareBlocks, type Prepared } from './prepare';
-import { RowTable, evaluateRow, type RowChoice } from './row';
+import { evaluateRow, type RowChoice } from './row';
+import { RowTable } from './rowTable';
+import { boxDecor } from './decor';
 import { searchRows, type RowPlan } from './search';
-import type { Block, Box, Layout, LayoutPage, Row } from './types.generated';
+import type { Block, Box, Composition, Layout, LayoutPage, Row } from './types.generated';
 import { requireValidPage, requireValidSplice } from './validate';
 
 export interface SolvedRow {
   lane: LaneName;
   /** Present on a ratio row (SPEC 3.6). */
   split?: number;
+  /** True on a centred row (SPEC 2.8). */
+  align?: boolean;
   height: number;
   boxes: Row['boxes'];
   cost: number;
@@ -88,11 +92,11 @@ function boxesOf(plan: RowPlan, frame: WidthFrame, items: readonly Prepared[]): 
   });
   const [first, ...rest] = boxes;
   if (!first) throw new LayoutError('layout.infeasible', `row at block index ${plan.start} is empty`);
-  return [first, ...rest];
+  return boxDecor([first, ...rest], items.slice(plan.start, plan.end), frame);
 }
 
-function solveAll(preset: PresetData, profile: CostProfile, items: readonly Prepared[]): Solved {
-  const keys = buildKeyTable(preset, profile);
+function solveAll(preset: PresetData, profile: CostProfile, composition: Composition, items: readonly Prepared[]): Solved {
+  const keys = buildKeyTable(preset, profile, composition);
   const states = keys.frames.map((frame) => solveKey(new RowTable(frame, items), items.length));
   const groups = buildGroups({ items, keys, states }, 0, items.length);
   const frames = buildFrames(keys);
@@ -109,11 +113,12 @@ export function createSolver(input: unknown): Solver {
   let page = requireValidPage(input);
   const preset = presetFor(page.heuristic, page.density, page.spacing);
   const profile = profileFor(page.variant);
+  const composition = page.composition ?? 'calm';
   const fonts = pageFonts(page.fonts);
   let items = prepareBlocks(page.blocks, fonts);
   let solved: Solved | undefined;
   const full = (): Solved => {
-    solved ??= solveAll(preset, profile, items);
+    solved ??= solveAll(preset, profile, composition, items);
     return solved;
   };
 
@@ -139,17 +144,18 @@ export function createSolver(input: unknown): Solver {
   return {
     get page() { return page; },
     at(w) {
-      const frame = frameAt(preset, w, profile);
+      const frame = frameAt(preset, w, profile, composition);
       const rows = searchRows(frame, items).map((plan): SolvedRow => {
         const row: SolvedRow = { lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost };
         if (plan.choice.split !== 0) row.split = plan.choice.split;
+        if (plan.choice.align) row.align = true;
         return row;
       });
       return { w, frame, rows, cost: rows.reduce((sum, row) => sum + row.cost, 0) };
     },
     layout: () => full().layout,
     rowAt(w, start, end, placement) {
-      return evaluateRow({ frame: frameAt(preset, w, profile), items, start, end }, placement.lane, placement.spans, Number.POSITIVE_INFINITY, placement.split ?? 0);
+      return evaluateRow({ frame: frameAt(preset, w, profile, composition), items, start, end }, placement.lane, placement.spans, Number.POSITIVE_INFINITY, placement.split ?? 0);
     },
     splice,
     insert: (index, block) => splice(index, 0, [block]),

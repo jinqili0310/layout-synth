@@ -6,6 +6,7 @@ type Record_ = Record<string, unknown>;
 
 type FieldRule =
   | { type: 'words'; chars: number; optional?: boolean }
+  | { type: 'title'; chars: number }
   | { type: 'label' }
   | { type: 'display' }
   | { type: 'words[]'; count: readonly number[]; chars: number }
@@ -37,6 +38,7 @@ export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, Fi
   form: { title: words(K.form.titleChars), fields: labels(K.form.fields), submit: { type: 'label' } },
   footer: { text: words(K.footer.textChars), links: labels(K.footer.links) },
   banner: { items: labels(K.banner.items) },
+  hero: { title: { type: 'title', chars: K.hero.titleChars }, text: words(K.hero.textChars, true), labels: labels(K.hero.labels) },
 };
 
 const WORDS = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+( [\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+)*$/;
@@ -44,6 +46,7 @@ const WORD = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+$/;
 const [WORD_EM_N, WORD_EM_D] = pair(C.maxWordEm, 'limits composite.maxWordEm');
 const [LABEL_EM_N, LABEL_EM_D] = pair(C.labelEm, 'limits composite.labelEm');
 const [DISPLAY_EM_N, DISPLAY_EM_D] = pair(C.displayEm, 'limits composite.displayEm');
+const [TITLE_EM_N, TITLE_EM_D] = pair(C.titleWordEm, 'limits composite.titleWordEm');
 
 type Issue = [string, string];
 
@@ -52,6 +55,14 @@ function wordsIssue(name: string, value: unknown, chars: number): Issue | undefi
   if (value.length > chars) return ['text.length', `${name} has ${value.length} characters, the limit is ${chars}`];
   const wide = value.split(' ').find((word) => widestWordAdvance(word) * WORD_EM_D > WORD_EM_N * UNITS_PER_EM);
   return wide === undefined ? undefined : ['text.word-width', `word "${wide.slice(0, 40)}" in ${name} is wider than ${WORD_EM_N}/${WORD_EM_D} em`];
+}
+
+/** A hero title (SPEC 2.4): words, each a title word (`2 * advance <= 13 U` in every font). */
+function titleIssue(name: string, value: unknown, chars: number): Issue | undefined {
+  const words_ = wordsIssue(name, value, chars);
+  if (words_ || typeof value !== 'string') return words_;
+  const wide = value.split(' ').find((word) => widestWordAdvance(word) * TITLE_EM_D > TITLE_EM_N * UNITS_PER_EM);
+  return wide === undefined ? undefined : ['composite.title-width', `word "${wide.slice(0, 40)}" in ${name} is wider than ${TITLE_EM_N}/${TITLE_EM_D} em`];
 }
 
 function labelIssue(name: string, value: unknown): Issue | undefined {
@@ -92,6 +103,7 @@ function barIssue(value: unknown, i: number): Issue | undefined {
 function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | undefined {
   switch (rule.type) {
     case 'words': return rule.optional && value === undefined ? undefined : wordsIssue(name, value, rule.chars);
+    case 'title': return titleIssue(name, value, rule.chars);
     case 'label': return labelIssue(name, value);
     case 'display': return displayIssue(name, value);
     case 'style': return value === 'bulleted' || value === 'numbered' ? undefined : ['composite.style', 'style must be "bulleted" or "numbered"'];

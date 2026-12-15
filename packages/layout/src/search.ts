@@ -6,7 +6,8 @@ import { MAX_ROW_BOXES } from './cost';
 import { LayoutError } from './errors';
 import type { WidthFrame } from './frame';
 import type { Prepared } from './prepare';
-import { RowTable, aloneRow, type RowChoice } from './row';
+import { aloneRow, type RowChoice } from './row';
+import { RowTable } from './rowTable';
 
 export interface RowPlan {
   start: number;

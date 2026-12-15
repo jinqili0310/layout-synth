@@ -22,6 +22,8 @@ interface Bounds {
   beta: number;
   /** Headings, menu bars and footers have a full-lane row of their own (SPEC 3.3): hard breaks of the search. */
   alone: boolean;
+  /** The block's own variant (SPEC 2.6): the profile of the rows it starts; undefined uses the page's. */
+  variant: number | undefined;
 }
 
 export interface PreparedText extends Bounds {
@@ -38,6 +40,9 @@ export interface PreparedImage extends Bounds {
   an: number;
   ad: number;
   tolerance: number;
+  /** The block's own bleed and slant (SPEC 2.8); undefined takes the composition's default. */
+  bleed: boolean | undefined;
+  slant: boolean | undefined;
 }
 
 export interface PreparedComposite extends Bounds {
@@ -64,14 +69,15 @@ function standsAlone(block: Exclude<Block, { kind: 'heading' }>): boolean {
   return ALONE_UNRESIZED.has(block.kind) && block.span === undefined;
 }
 
-function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | 'resized' | 'lane' | 'beta' | 'alone'> {
+function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | 'resized' | 'lane' | 'beta' | 'alone' | 'variant'> {
   const lane = defaultLane(block.kind);
-  if (block.kind === 'heading' || standsAlone(block)) return { beside: false, span: undefined, resized: false, lane, beta, alone: true };
-  return { beside: block.beside ?? false, span: block.span ?? defaultSpan(block.kind), resized: block.span !== undefined, lane, beta, alone: false };
+  const { variant } = block;
+  if (block.kind === 'heading' || standsAlone(block)) return { beside: false, span: undefined, resized: false, lane, beta, alone: true, variant };
+  return { beside: block.beside ?? false, span: block.span ?? defaultSpan(block.kind), resized: block.span !== undefined, lane, beta, alone: false, variant };
 }
 
 function prepareComposite(block: Block & { kind: CompositeKind }, fonts: PageFonts): PreparedComposite {
-  const parts = compositeParts(block, fonts.body);
+  const parts = compositeParts(block, fonts.body, fonts.display);
   let longest: PreparedComposite['longest'];
   for (const part of parts) {
     if (part.kind === 'lines' && (!longest || part.text.chars > longest.text.chars)) longest = part;
@@ -85,6 +91,7 @@ function prepareBlock(block: Block, fonts: PageFonts): Prepared {
     return {
       kind: 'image', id: block.id, ...hintsOf(block, -1), minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
       an: block.aspect[0], ad: block.aspect[1], tolerance: block.cropTolerance ?? LIMITS.image.cropToleranceDefault,
+      bleed: block.bleed, slant: block.slant,
     };
   }
   const bounds = block.kind === 'text' ? { minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY } : { minWidth: 0, maxWidth: Number.POSITIVE_INFINITY };

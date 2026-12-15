@@ -10,12 +10,12 @@ type Kind = Block['kind'];
 
 const DEFAULT_LANE: Readonly<Record<Kind, LaneName>> = {
   text: 'text', list: 'text', quote: 'text', qa: 'text', rating: 'text', card: 'text', price: 'text', number: 'text',
-  image: 'wide', chart: 'wide', form: 'wide', steps: 'wide', buttons: 'wide',
+  image: 'wide', hero: 'wide', chart: 'wide', form: 'wide', steps: 'wide', buttons: 'wide',
   heading: 'full', menu: 'full', footer: 'full', divider: 'full', banner: 'full',
 };
 
-/** Default span hints in twelfths (SPEC 3.7): a third for cards and prices, a quarter for big numbers. */
-const DEFAULT_SPAN: Readonly<Partial<Record<Kind, number>>> = { card: 4, price: 4, number: 3 };
+/** Default span hints in twelfths (SPEC 3.7): a third for cards and prices, a quarter for big numbers, half a hero. */
+const DEFAULT_SPAN: Readonly<Partial<Record<Kind, number>>> = { card: 4, price: 4, number: 3, hero: 6 };
 
 export function defaultLane(kind: Kind): LaneName {
   return DEFAULT_LANE[kind];

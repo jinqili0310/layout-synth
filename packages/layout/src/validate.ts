@@ -14,12 +14,13 @@ const RATIOS = new Set(['minor-third', 'major-third', 'perfect-fourth', 'augment
 const ID = new RegExp(LIMITS.idPattern);
 const WORDS = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+( [\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+)*$/;
 const FIELDS: Readonly<Record<string, readonly string[]>> = {
-  text: ['id', 'kind', 'text', 'minWidth', 'maxWidth', 'beside', 'span'],
-  heading: ['id', 'kind', 'level', 'text'],
-  image: ['id', 'kind', 'src', 'alt', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth', 'beside', 'span'],
-  ...Object.fromEntries(Object.entries(COMPOSITE_RULES).map(([kind, rules]) => [kind, ['id', 'kind', ...Object.keys(rules), 'beside', 'span']])),
+  text: ['id', 'kind', 'text', 'minWidth', 'maxWidth', 'beside', 'span', 'variant'],
+  heading: ['id', 'kind', 'level', 'text', 'variant'],
+  image: ['id', 'kind', 'src', 'alt', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth', 'beside', 'span', 'variant', 'bleed', 'slant'],
+  ...Object.fromEntries(Object.entries(COMPOSITE_RULES).map(([kind, rules]) => [kind, ['id', 'kind', ...Object.keys(rules), 'beside', 'span', 'variant']])),
 };
 const MAX_WIDTH_BOUND = 100000;
+const COMPOSITIONS: readonly unknown[] = ['calm', 'lively', 'daring'];
 
 function isRecord(value: unknown): value is Record_ {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -83,13 +84,14 @@ function fontsIssue(value: unknown): PageIssue | undefined {
 
 function pageIssues(input: Record_): PageIssue[] {
   const out: PageIssue[] = [];
-  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant', 'density', 'spacing', 'fonts'].includes(k));
+  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant', 'density', 'spacing', 'fonts', 'composition'].includes(k));
   if (extra.length > 0) out.push(issue('page.shape', `unknown page field ${extra.join(', ')}`));
   if (input.format !== 'layout-page/1') out.push(issue('page.format', 'format must be "layout-page/1"'));
   const heuristicOk = heuristicIsValid(input.heuristic);
   if (!heuristicOk) out.push(issue('page.heuristic', 'heuristic must be {"kind":"golden"} or {"kind":"modular","ratio":<a supported ratio>}'));
   const variants = LIMITS.hints.variants;
   if (input.variant !== undefined && !isInt(input.variant, 0, variants - 1)) out.push(issue('page.variant', `variant must be an integer in 0..${variants - 1}`));
+  if (input.composition !== undefined && !COMPOSITIONS.includes(input.composition)) out.push(issue('page.composition', 'composition must be "calm", "lively" or "daring"'));
   out.push(...spacingIssues(input, heuristicOk));
   const fonts = fontsIssue(input.fonts);
   if (fonts) out.push(fonts);
@@ -122,6 +124,7 @@ function imageIssue(block: Record_): [string, string] | undefined {
   const [tLo, tHi] = pair(image.cropToleranceRange, 'limits cropToleranceRange');
   if (!isInt(t, tLo, tHi)) return ['image.crop-tolerance', `cropTolerance must be an integer percent in ${tLo}..${tHi}`];
   const [sqN, sqD] = pair(image.minCroppedAspect, 'limits minCroppedAspect');
+  if ((block.bleed !== undefined && typeof block.bleed !== 'boolean') || (block.slant !== undefined && typeof block.slant !== 'boolean')) return ['image.composition', 'bleed and slant must be true or false'];
   if (an * (100 + t) * sqD < 100 * ad * sqN) return ['image.square-crop', `aspect ${an}:${ad} cannot be cropped to ${sqN}:${sqD} or wider within ${t}%`];
   return undefined;
 }
@@ -137,6 +140,8 @@ function hintIssue(block: Record_): [string, string] | undefined {
   const columns = LIMITS.hints.spanColumns;
   if (block.beside !== undefined && typeof block.beside !== 'boolean') return ['block.beside', 'beside must be true or false'];
   if (block.span !== undefined && !isInt(block.span, 1, columns)) return ['block.span', `span must be an integer in 1..${columns}`];
+  const variants = LIMITS.hints.variants;
+  if (block.variant !== undefined && !isInt(block.variant, 0, variants - 1)) return ['block.variant', `variant must be an integer in 0..${variants - 1}`];
   return undefined;
 }
 
