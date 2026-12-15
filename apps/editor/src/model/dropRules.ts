@@ -11,6 +11,11 @@ import type { BesideDrop } from './hints';
 import type { Insertion } from './insertion';
 import { START_SECTION } from './sections';
 
+/** Kinds with a full-lane row of their own (SPEC 3.3). */
+export function standsAlone(kind: string): boolean {
+  return kind === 'heading' || kind === 'menu' || kind === 'footer';
+}
+
 /** A drop point; a beside drop also carries its side and the split it snapped to. */
 export interface DropTarget extends Insertion {
   side?: BesideDrop['side'];
@@ -27,7 +32,8 @@ export type SplitAt = (box: PlacedBox, x: number) => SplitTarget | undefined;
 /** What is being dragged: a block on the page (with its id), or a new or unknown block. */
 export interface DropSubject {
   id?: string;
-  heading: boolean;
+  /** A heading, menu bar or footer: it always has a full-width row of its own (SPEC 3.3). */
+  alone: boolean;
   /** The block already asks to sit beside the one before it. */
   beside?: boolean;
 }
@@ -54,8 +60,9 @@ export const REASONS = {
   offPage: 'Drop it on the page',
   here: 'It is already here',
   narrow: 'Side by side needs 8 or more columns; widen the page',
-  headingBeside: 'A heading always takes the full width',
+  aloneBeside: 'Headings, menu bars and footers take the full width',
   besideHeading: 'Nothing can sit beside a heading',
+  besideBar: 'Nothing can sit beside a menu bar or footer',
   noSplit: 'No column edge to split this row at',
 } as const;
 
@@ -70,8 +77,9 @@ export function slotRule(ctx: DropContext, subject: DropSubject, slot: number): 
 export function besideRule(ctx: DropContext, subject: DropSubject, box: PlacedBox): string | undefined {
   if (subject.id === box.id) return REASONS.here;
   if (!ctx.hintsApply) return REASONS.narrow;
-  if (subject.heading) return REASONS.headingBeside;
-  return box.kind === 'heading' ? REASONS.besideHeading : undefined;
+  if (subject.alone) return REASONS.aloneBeside;
+  if (box.kind === 'heading') return REASONS.besideHeading;
+  return standsAlone(box.kind) ? REASONS.besideBar : undefined;
 }
 
 /** Near its top and bottom edges a box always means above or below, even in its side quarters. */

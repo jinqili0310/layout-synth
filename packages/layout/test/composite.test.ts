@@ -79,6 +79,21 @@ describe('composite layouts', () => {
     });
   }, 60_000);
 
+  it('give a menu bar and a footer a full-lane row of their own, whatever their hints (SPEC 3.3)', () => {
+    const input = page([
+      { id: 't', kind: 'text', text: 'Short.' },
+      { id: 'm', kind: 'menu', brand: 'Acme', links: ['Shop'], beside: true, span: 3 },
+      { id: 'i', kind: 'image', src: 'i.jpg', aspect: [4, 3], beside: true },
+      { id: 'f', kind: 'footer', text: 'Made here.', links: [], beside: true, span: 4 },
+    ]);
+    const solver = createSolver(input);
+    for (let w = 320; w <= 2560; w += 37) {
+      const bars = solver.at(w).rows.filter((row) => row.boxes.some((box) => box.block === 'm' || box.block === 'f'));
+      expect(bars.map((row) => [row.lane, row.boxes.length]), `width ${w}`).toEqual([['full', 1], ['full', 1]]);
+    }
+    expect(verify(input, solve(input)).violations).toEqual([]);
+  });
+
   it('lay out every kind together and give composite boxes the text font size', () => {
     const input = page(everyComposite());
     const at = createSolver(input).at(1280);

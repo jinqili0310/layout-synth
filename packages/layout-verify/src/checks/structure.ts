@@ -1,6 +1,6 @@
 /**
  * Rules that depend only on the rows present at a width and their structure, not on the width itself
- * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row, snap.font, ratio.split and
+ * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row, alone.row, snap.font, ratio.split and
  * align.firstBaseline.
  */
 import type { Tier } from '../data';
@@ -78,8 +78,12 @@ function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Findi
   for (const box of row.boxes) {
     const block = blocks.get(box.block);
     if (!block) continue;
-    if (block.kind === 'heading' && (row.boxes.length > 1 || row.lane !== 'full')) {
+    const alone = row.boxes.length === 1 && row.lane === 'full';
+    if (block.kind === 'heading' && !alone) {
       out.push(finding('heading.row', box.block, `heading shares its row or is in the ${row.lane} lane`));
+    }
+    if ((block.kind === 'menu' || block.kind === 'footer') && !alone) {
+      out.push(finding('alone.row', box.block, `${block.kind} shares its row or is in the ${row.lane} lane`));
     }
     const expected = expectedFontSize(block, tier);
     if (expected !== undefined && box.fontSize !== expected) {

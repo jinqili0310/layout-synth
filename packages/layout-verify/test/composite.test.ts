@@ -51,6 +51,16 @@ describe('composite blocks in the verifier', () => {
     expect(codes(buttons, narrow)).toContain('clip.word');
   });
 
+  it('keeps menu bars and footers alone in the full lane (alone.row)', () => {
+    const bars = page([
+      { id: 'm', kind: 'menu', brand: 'Acme', links: ['Home', 'About'] },
+      { id: 'f', kind: 'footer', text: 'Made here.', links: ['Terms'] },
+    ]);
+    const layout = constructAlone(bars);
+    expect(codes(bars, layout)).toEqual([]);
+    expect(codes(bars, withRows(layout, (row) => { row.lane = 'text'; }))).toContain('alone.row');
+  });
+
   it('expects the text size on composite boxes', () => {
     expect(codes(list, withRows(alone, (row) => { const box = row.boxes[0]; if (box) box.fontSize = 20; }))).toEqual(['snap.font']);
     expect(codes(list, withRows(alone, (row) => { const box = row.boxes[0]; if (box) delete box.fontSize; }))).toEqual(['layout.format']);

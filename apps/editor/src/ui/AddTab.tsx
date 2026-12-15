@@ -7,7 +7,7 @@ import { PictureCard } from './PictureCard';
 
 export const ADD_DRAG_TYPE = 'application/x-layout-add';
 /** Also set when the dragged palette item is a heading, so a drag can be judged before it is dropped. */
-const HEADING_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['h1', 'h2', 'h3']);
+const HEADING_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['h1', 'h2', 'h3', 'menu', 'footer']);
 export const ADD_HEADING_TYPE = 'application/x-layout-add-heading';
 
 export interface AddTabProps {

@@ -86,7 +86,7 @@ export function useCanvasDrop(actions: DropActions, judge: DropJudge): DropHandl
       const kind = dragKind(e);
       if (!kind) return;
       e.preventDefault();
-      const subject: DropSubject = { heading: kind === 'add' && e.dataTransfer.types.includes(ADD_HEADING_TYPE) };
+      const subject: DropSubject = { alone: kind === 'add' && e.dataTransfer.types.includes(ADD_HEADING_TYPE) };
       const verdict = judge.at(subject, e.clientX, e.clientY);
       if (judge.empty && kind === 'add') {
         e.dataTransfer.dropEffect = 'copy';
@@ -115,7 +115,7 @@ export function useCanvasDrop(actions: DropActions, judge: DropJudge): DropHandl
       const added = e.dataTransfer.getData(ADD_DRAG_TYPE);
       if (!isAddKind(added)) return;
       if (judge.empty) return actions.add(added, 0);
-      const verdict = judge.at({ heading: added === 'h1' || added === 'h2' || added === 'h3' }, e.clientX, e.clientY);
+      const verdict = judge.at({ alone: added === 'h1' || added === 'h2' || added === 'h3' || added === 'menu' || added === 'footer' }, e.clientX, e.clientY);
       if (verdict?.kind === 'drop') commitAdd(actions, added, verdict.target);
     },
   };

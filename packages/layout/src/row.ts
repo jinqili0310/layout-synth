@@ -260,3 +260,16 @@ export function headingRow(frame: WidthFrame, item: PreparedText): RowChoice {
   const spans = compositions(last - first + 1, 1)[0] ?? [last - first + 1];
   return { lane: 'full', spans, split: 0, height: lines * lineHeight, cost: 0 };
 }
+
+/**
+ * The forced row of a block that stands alone (SPEC 3.3): a heading's, or for a menu bar or footer the one box
+ * filling the full lane at its cheapest height; undefined when that box is infeasible.
+ */
+export function aloneRow(frame: WidthFrame, items: readonly Prepared[], i: number): RowChoice | undefined {
+  const item = items[i];
+  if (item?.kind === 'text' || item?.kind === 'heading') return headingRow(frame, item);
+  const { first, last } = frame.tier.lanes.full;
+  // The canonical spans array: rows are told apart by the identity of their spans (keyed.ts).
+  const spans = compositions(last - first + 1, 1)[0] ?? [last - first + 1];
+  return evaluateRow({ frame, items, start: i, end: i + 1 }, 'full', spans);
+}

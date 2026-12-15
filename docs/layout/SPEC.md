@@ -176,8 +176,8 @@ invariants (6) do not mention them, and the verifier only checks that their valu
 
 | Field | On | Value | Meaning |
 | --- | --- | --- | --- |
-| `beside` | every block except headings | `true` or `false` (default `false`) | The block would rather not start a row: it sits beside the block before it when that is not too costly. |
-| `span` | every block except headings | integer 1 to `hints.spanColumns` (12) | Preferred width, in twelfths of the content width. |
+| `beside` | every block except headings (no effect on menu bars and footers, 3.3) | `true` or `false` (default `false`) | The block would rather not start a row: it sits beside the block before it when that is not too costly. |
+| `span` | every block except headings (no effect on menu bars and footers, 3.3) | integer 1 to `hints.spanColumns` (12) | Preferred width, in twelfths of the content width. |
 | `variant` | the page | integer 0 to `hints.variants - 1` (0 to 3, default 0) | Which cost profile the page uses: the editor's "try another layout". |
 
 Hints count only in tiers of 8 or more columns; on phones blocks stack as the other costs decide. A span hint
@@ -238,6 +238,10 @@ A lane is a centred, contiguous range of columns `[first, last]` (`tiers[].lanes
 | 12 | 3 to 8 | 2 to 9 | 0 to 11 |
 
 Every row is in exactly one lane and fills it (section 6, `fill.lane`). Space beside a narrower lane is margin.
+
+A heading, a menu bar (`menu`) or a footer (`footer`) **stands alone**: its box is the only box of its row and
+the row is in the `full` lane (section 6, `heading.row` and `alone.row`). A menu bar or footer is the bar across
+the top or bottom of a site page, so it never shares a row with content.
 
 ### 3.4 Type, line heights and gaps
 
@@ -502,6 +506,7 @@ Gaps and margins are scale members by construction once `frame` holds: positions
 | `overlap` | Two boxes of a row share a column. (Rows cannot overlap each other: heights are at least 1 and gaps at least 0.) |
 | `fill.lane` | The union of the row's box columns is not exactly the lane's columns: a box lies outside the lane or a lane column is uncovered. |
 | `heading.row` | A heading box is not the only box of its row, or its row's lane is not `full`. |
+| `alone.row` | A menu bar or footer box is not the only box of its row, or its row's lane is not `full` (3.3). |
 | `ratio.split` | A row has `split` but does not have exactly two boxes, is in a tier of fewer than 8 columns, or its boxes' `col` and `span` are not the nominal columns of 3.6. |
 | `align.firstBaseline` | Two boxes of a row both have a first baseline (2.5) and their offsets `beta` differ. Reported for the second box. |
 
@@ -555,14 +560,14 @@ The ranges together cover every width from 320 to 2560. The tightest caps are la
 layout that passes every rule of section 6.
 
 **Construction `L*`.** One `frames` entry per tier (`[320, 559]`, `[560, 1023]`, `[1024, 2560]`), with the
-tier as `frame`. In each tier, each block gets a row instance of its own covering the tier: a heading in the `full` lane, a text or image block in the `text`
-lane (a composite block too), one box spanning the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
+tier as `frame`. In each tier, each block gets a row instance of its own covering the tier: a heading, menu bar or footer in the `full` lane, a text or image block in the `text`
+lane (any other composite block too), one box spanning the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
 `lines * lineHeight`; a composite box gets its `need`; an image box gets `H = ceilTo(100 * ad * W / (an * (100 + t)), b)`. Steps are merged
 where consecutive heights are equal.
 
 **Proof, rule by rule.**
 
-- `coverage.*`, `frame`, `snap.font`, `heading.row`, `fill.lane`, `overlap`, `align.column`, `layout.format`:
+- `coverage.*`, `frame`, `snap.font`, `heading.row`, `alone.row`, `fill.lane`, `overlap`, `align.column`, `layout.format`:
   by construction. `ratio.split`, `align.firstBaseline` and `ratio.siblings` concern rows of two or more boxes
   and hold trivially for one box per row.
 - `align.baseline`: every `lineHeight` in `presets.json` is a multiple of `b`, and image heights are rounded up
@@ -577,7 +582,8 @@ where consecutive heights are equal.
   roomy 24 px margin at 320 px), so a 7.5 em heading word (at most 270, 338 and 510 px) fits every measure.
   A composite part's widest unit plus its inset is at most 11 em (a 9 em label with 2 em of padding, a 4.5 em
   display word at `2s` plus 2 em of inset, or an 8 em word plus 2 em of inset); `textSize` is 16 px in every
-  tier, so that is at most 176 px, inside the 227 px measure.
+  tier, so that is at most 176 px, inside the 227 px measure (a menu bar or footer is in the `full` lane, which
+  contains the `text` lane, so its measure is at least as wide).
 - `clip.width`: the text lane is between 228 and 712 px wide at every width in every preset, density and valid
   spacing (`spacing.text`; 712 is the perfect-fifth tight 12-column tier at 2560 px), and limits require
   `minWidth <= 224` and `maxWidth >= 720`.

@@ -409,6 +409,7 @@ export interface VerifierReport {
       | "overlap"
       | "fill.lane"
       | "heading.row"
+      | "alone.row"
       | "ratio.split"
       | "align.firstBaseline"
       | "align.baseline"

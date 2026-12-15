@@ -109,6 +109,18 @@ export const VARIANTS: Variant[] = [
     apply: edit((f) => { rowAt(f.layout, 0, 0).lane = 'text'; }),
   },
   {
+    name: 'a menu bar in the text lane',
+    expect: { code: 'alone.row', block: 'm', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks.push({ id: 'm', kind: 'menu', brand: 'Acme', links: [] });
+      const lanes: [number, number, number][] = [[320, 0, 4], [560, 2, 4], [1024, 3, 6]];
+      for (const [from, col, span] of lanes) {
+        const to = f.layout.frames.find((r) => r.from === from)?.to ?? from;
+        f.layout.rows.push({ from, to, lane: 'text', height: [[from, 48]], boxes: [{ block: 'm', col, span, fontSize: 16 }] });
+      }
+    }),
+  },
+  {
     name: 'a row that leaves a lane column uncovered',
     expect: { code: 'fill.lane', block: 'i1', from: 1024 },
     apply: edit((f) => { boxAt(f.layout, 2, 3, 0).span = 5; }),

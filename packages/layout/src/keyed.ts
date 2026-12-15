@@ -3,8 +3,8 @@
  * searchKey is equal share one dynamic program over the whole page. Its state is kept so an edit can resume
  * it (edit.ts) instead of starting again.
  *
- * Over the whole page, best[i] is the least cost of blocks 0..i-1; a heading's row is forced (best[i] =
- * best[i - 1]) and no row crosses a heading. This is the per-run search of search.ts with every value of a
+ * Over the whole page, best[i] is the least cost of blocks 0..i-1; the row of a block that stands alone (a
+ * heading, menu bar or footer) is forced (best[i] = best[i - 1] + its cost) and no row crosses one. This is the per-run search of search.ts with every value of a
  * run shifted by the same integer, so comparisons, tie-breaks and choices are the same.
  */
 import { LANE_ORDER, MAX_WIDTH, MIN_WIDTH, type LaneName, type PresetData } from './data';
@@ -12,7 +12,7 @@ import { MAX_ROW_BOXES, type CostProfile } from './cost';
 import { LayoutError } from './errors';
 import { frameAt, searchKey, type WidthFrame } from './frame';
 import type { Prepared } from './prepare';
-import { headingRow, type RowChoice, type RowTable } from './row';
+import { aloneRow, type RowChoice, type RowTable } from './row';
 
 /** Consecutive widths that share a search key. */
 export interface WidthRun {
@@ -110,16 +110,18 @@ function record(state: KeyState, i: number, k: number, row: RowChoice): void {
 export function step(state: KeyState, i: number, table: RowTable): void {
   const { items } = table;
   const last = items[i - 1];
-  if (last?.kind === 'heading') {
-    state.best[i] = state.best[i - 1] ?? Number.POSITIVE_INFINITY;
-    record(state, i, 1, headingRow(table.frame, last));
+  if (last?.alone) {
+    const row = aloneRow(table.frame, items, i - 1);
+    state.best[i] = row ? (state.best[i - 1] ?? Number.POSITIVE_INFINITY) + row.cost : Number.POSITIVE_INFINITY;
+    if (row) record(state, i, 1, row);
+    else state.meta[i] = 0;
     return;
   }
   let best = Number.POSITIVE_INFINITY;
   let chosen: RowChoice | undefined;
   let chosenK = 0;
   for (let k = 1; k <= MAX_ROW_BOXES && i - k >= 0; k++) {
-    if (k > 1 && items[i - k]?.kind === 'heading') break;
+    if (k > 1 && items[i - k]?.alone) break;
     const before = state.best[i - k] ?? Number.POSITIVE_INFINITY;
     if (before === Number.POSITIVE_INFINITY || before >= best) continue;
     const row = table.best(i - k, i, best - before);

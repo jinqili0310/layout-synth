@@ -1,6 +1,6 @@
 /**
- * The all-alone layout L* of SPEC 8, built for tests: every block in a row of its own, headings in the
- * full lane, everything else (composites included, at their need) in the text lane, images at the smallest baseline-snapped height the crop
+ * The all-alone layout L* of SPEC 8, built for tests: every block in a row of its own, headings, menu bars and
+ * footers in the full lane, everything else (composites included, at their need) in the text lane, images at the smallest baseline-snapped height the crop
  * band allows, all at the page's density. It stands in for a solver so the feasibility argument can be checked.
  */
 import { LIMITS, presetFor, tiersAt, type Preset, type Tier } from '../src/data';
@@ -22,7 +22,7 @@ function boxHeight(block: Block, need: Need | undefined, width: number, tier: Ti
 }
 
 function aloneRow(block: Block, tier: Tier, preset: Preset): Row {
-  const lane = block.kind === 'heading' ? 'full' : 'text';
+  const lane = block.kind === 'heading' || block.kind === 'menu' || block.kind === 'footer' ? 'full' : 'text';
   const { first, last } = tier.lanes[lane];
   const fontSize = expectedFontSize(block, tier);
   const grid = createGrid();

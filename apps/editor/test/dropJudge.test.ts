@@ -19,24 +19,24 @@ function ctx(over: Partial<DropContext> = {}): DropContext {
 
 describe('judgeDrop', () => {
   it('drops above or below the nearest block by which half the pointer is in', () => {
-    expect(judgeDrop(ctx(), { id: 'c', heading: false }, 200, 125)).toMatchObject({ kind: 'drop', target: { id: 'b', where: 'before' }, label: 'Above #b · into section h' });
-    expect(judgeDrop(ctx(), { heading: false }, 200, 155)).toMatchObject({ kind: 'drop', target: { id: 'b', where: 'after' }, label: 'Below #b' });
+    expect(judgeDrop(ctx(), { id: 'c', alone: false }, 200, 125)).toMatchObject({ kind: 'drop', target: { id: 'b', where: 'before' }, label: 'Above #b · into section h' });
+    expect(judgeDrop(ctx(), { alone: false }, 200, 155)).toMatchObject({ kind: 'drop', target: { id: 'b', where: 'after' }, label: 'Below #b' });
   });
 
   it('goes beside a block on its outer quarters, labelled with the snapped split', () => {
-    const right = judgeDrop(ctx(), { id: 'c', heading: false }, 390, 70);
+    const right = judgeDrop(ctx(), { id: 'c', alone: false }, 390, 70);
     expect(right).toMatchObject({ kind: 'drop', target: { id: 'a', where: 'after', beside: true, side: 'right', split }, label: 'Beside #a · 6 of 12 columns' });
-    const left = judgeDrop(ctx(), { heading: false }, 10, 70);
+    const left = judgeDrop(ctx(), { alone: false }, 10, 70);
     expect(left.kind === 'drop' && left.target.side).toBe('left');
   });
 
   it('blocks beside drops the solver would ignore, with a reason and no target', () => {
-    const at = (c: DropContext, subject: { id?: string; heading: boolean }, x: number, y: number) => judgeDrop(c, subject, x, y);
-    expect(at(ctx({ hintsApply: false }), { id: 'c', heading: false }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.narrow, near: 'a' });
-    expect(at(ctx(), { id: 'k', heading: true }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.headingBeside, near: 'a' });
-    expect(at(ctx(), { id: 'c', heading: false }, 390, 10)).toEqual({ kind: 'blocked', reason: REASONS.besideHeading, near: 'h' });
-    expect(at(ctx({ splitAt: () => undefined }), { id: 'c', heading: false }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.noSplit, near: 'a' });
-    expect(at(ctx(), { id: 'a', heading: false }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.here, near: 'a' });
+    const at = (c: DropContext, subject: { id?: string; alone: boolean }, x: number, y: number) => judgeDrop(c, subject, x, y);
+    expect(at(ctx({ hintsApply: false }), { id: 'c', alone: false }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.narrow, near: 'a' });
+    expect(at(ctx(), { id: 'k', alone: true }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.aloneBeside, near: 'a' });
+    expect(at(ctx(), { id: 'c', alone: false }, 390, 10)).toEqual({ kind: 'blocked', reason: REASONS.besideHeading, near: 'h' });
+    expect(at(ctx({ splitAt: () => undefined }), { id: 'c', alone: false }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.noSplit, near: 'a' });
+    expect(at(ctx(), { id: 'a', alone: false }, 390, 70)).toEqual({ kind: 'blocked', reason: REASONS.here, near: 'a' });
   });
 
   it('splits by depth into the side quarter: a quarter of the row at the outer edge, two thirds at the inner', () => {
@@ -46,32 +46,32 @@ describe('judgeDrop', () => {
     expect(splitPoint(b, 'left', 100)).toBeCloseTo(800 / 3);
     expect(splitPoint(b, 'right', 300)).toBeCloseTo(400 / 3);
     const seen: number[] = [];
-    judgeDrop(ctx({ splitAt: (_b, x) => (seen.push(x), split) }), { id: 'c', heading: false }, 400, 70);
+    judgeDrop(ctx({ splitAt: (_b, x) => (seen.push(x), split) }), { id: 'c', alone: false }, 400, 70);
     expect(seen).toEqual([300]);
   });
 
   it('takes the top and bottom edges of a box as above and below, even in its side quarters', () => {
-    expect(judgeDrop(ctx(), { id: 'c', heading: false }, 390, 62)).toMatchObject({ kind: 'drop', target: { id: 'a', where: 'before' } });
-    expect(judgeDrop(ctx(), { id: 'c', heading: false }, 10, 98)).toMatchObject({ kind: 'drop', target: { id: 'a', where: 'after' } });
-    expect(judgeDrop(ctx(), { id: 'c', heading: false }, 10, 2)).toMatchObject({ kind: 'drop', target: { id: 'h', where: 'before' } });
+    expect(judgeDrop(ctx(), { id: 'c', alone: false }, 390, 62)).toMatchObject({ kind: 'drop', target: { id: 'a', where: 'before' } });
+    expect(judgeDrop(ctx(), { id: 'c', alone: false }, 10, 98)).toMatchObject({ kind: 'drop', target: { id: 'a', where: 'after' } });
+    expect(judgeDrop(ctx(), { id: 'c', alone: false }, 10, 2)).toMatchObject({ kind: 'drop', target: { id: 'h', where: 'before' } });
   });
 
   it('calls a drop that leaves the order unchanged "already here", unless it ends a beside hint', () => {
-    expect(judgeDrop(ctx(), { id: 'b', heading: false }, 200, 100)).toEqual({ kind: 'blocked', reason: REASONS.here, near: 'a' });
-    expect(judgeDrop(ctx(), { id: 'b', heading: false }, 200, 125)).toEqual({ kind: 'blocked', reason: REASONS.here, near: 'b' });
-    expect(judgeDrop(ctx(), { id: 'b', heading: false, beside: true }, 200, 100).kind).toBe('drop');
+    expect(judgeDrop(ctx(), { id: 'b', alone: false }, 200, 100)).toEqual({ kind: 'blocked', reason: REASONS.here, near: 'a' });
+    expect(judgeDrop(ctx(), { id: 'b', alone: false }, 200, 125)).toEqual({ kind: 'blocked', reason: REASONS.here, near: 'b' });
+    expect(judgeDrop(ctx(), { id: 'b', alone: false, beside: true }, 200, 100).kind).toBe('drop');
   });
 
   it('names the section a block moves into; before a heading it joins the section above', () => {
-    expect(judgeDrop(ctx(), { id: 'a', heading: false }, 200, 250)).toMatchObject({ kind: 'drop', label: 'Above #c · into section k' });
-    expect(judgeDrop(ctx(), { id: 'c', heading: false }, 200, 185)).toMatchObject({ kind: 'drop', target: { id: 'k', where: 'before' }, label: 'Above #k · into section h' });
-    expect(judgeDrop(ctx(), { id: 'a', heading: false }, 200, 5)).toMatchObject({ kind: 'drop', label: 'Above #h · into section start' });
+    expect(judgeDrop(ctx(), { id: 'a', alone: false }, 200, 250)).toMatchObject({ kind: 'drop', label: 'Above #c · into section k' });
+    expect(judgeDrop(ctx(), { id: 'c', alone: false }, 200, 185)).toMatchObject({ kind: 'drop', target: { id: 'k', where: 'before' }, label: 'Above #k · into section h' });
+    expect(judgeDrop(ctx(), { id: 'a', alone: false }, 200, 5)).toMatchObject({ kind: 'drop', label: 'Above #h · into section start' });
   });
 
   it('blocks a drop off the page', () => {
-    expect(judgeDrop(ctx(), { heading: false }, -5, 70)).toEqual({ kind: 'blocked', reason: REASONS.offPage });
-    expect(judgeDrop(ctx(), { heading: false }, 200, 400)).toEqual({ kind: 'blocked', reason: REASONS.offPage });
-    expect(judgeDrop(ctx({ boxes: [] }), { heading: false }, 200, 10)).toEqual({ kind: 'blocked', reason: REASONS.offPage });
+    expect(judgeDrop(ctx(), { alone: false }, -5, 70)).toEqual({ kind: 'blocked', reason: REASONS.offPage });
+    expect(judgeDrop(ctx(), { alone: false }, 200, 400)).toEqual({ kind: 'blocked', reason: REASONS.offPage });
+    expect(judgeDrop(ctx({ boxes: [] }), { alone: false }, 200, 10)).toEqual({ kind: 'blocked', reason: REASONS.offPage });
   });
 });
 
@@ -79,17 +79,17 @@ describe('legalTargets', () => {
   const ids = (c: DropContext, s: DropSubject) => legalTargets(c, s).map((t) => t.key);
 
   it('lists every slot except the two that leave the block where it is, and both sides of every non-heading block', () => {
-    expect(ids(ctx(), { id: 'b', heading: false })).toEqual([
+    expect(ids(ctx(), { id: 'b', alone: false })).toEqual([
       'slot:0', 'slot:1', 'slot:4', 'slot:5', 'beside:a:left', 'beside:a:right', 'beside:c:left', 'beside:c:right',
     ]);
-    expect(ids(ctx(), { id: 'b', heading: false, beside: true })).toHaveLength(6 + 4);
-    expect(ids(ctx({ hintsApply: false }), { id: 'b', heading: false })).toEqual(['slot:0', 'slot:1', 'slot:4', 'slot:5']);
-    expect(ids(ctx(), { id: 'k', heading: true }).every((k) => k.startsWith('slot:'))).toBe(true);
-    expect(ids(ctx({ splitAt: () => undefined }), { heading: false }).every((k) => k.startsWith('slot:'))).toBe(true);
+    expect(ids(ctx(), { id: 'b', alone: false, beside: true })).toHaveLength(6 + 4);
+    expect(ids(ctx({ hintsApply: false }), { id: 'b', alone: false })).toEqual(['slot:0', 'slot:1', 'slot:4', 'slot:5']);
+    expect(ids(ctx(), { id: 'k', alone: true }).every((k) => k.startsWith('slot:'))).toBe(true);
+    expect(ids(ctx({ splitAt: () => undefined }), { alone: false }).every((k) => k.startsWith('slot:'))).toBe(true);
   });
 
   it('draws a slot above the next block, the last below the last block, and marks section starts', () => {
-    const [first, ...rest] = legalTargets(ctx(), { heading: false });
+    const [first, ...rest] = legalTargets(ctx(), { alone: false });
     expect(first).toMatchObject({ kind: 'slot', line: { y: 0 }, section: true, target: { id: 'h', where: 'before' } });
     expect(rest.find((t) => t.key === 'slot:3')).toMatchObject({ line: { y: 180 }, section: true });
     expect(rest.find((t) => t.key === 'slot:5')).toMatchObject({ line: { y: 280 }, section: false, target: { id: 'c', where: 'after' } });
@@ -97,7 +97,7 @@ describe('legalTargets', () => {
   });
 
   it('agrees with judgeDrop everywhere: every drop is a listed target, and each listed target drops as itself', () => {
-    for (const subject of [{ id: 'b', heading: false }, { id: 'k', heading: true }, { heading: false }, { id: 'c', heading: false, beside: true }]) {
+    for (const subject of [{ id: 'b', alone: false }, { id: 'k', alone: true }, { alone: false }, { id: 'c', alone: false, beside: true }]) {
       for (const c of [ctx(), ctx({ hintsApply: false })]) {
         const targets = legalTargets(c, subject);
         const keys = new Set(targets.map((t) => t.key));

@@ -13,13 +13,14 @@ the page and the width, which sessions 3 and 4 rely on.
 
 ## 1. A row
 
-A row is a run of 1 to 4 consecutive non-heading blocks (`MAX_ROW_BOXES`), a lane, and a composition of the
+A row is a run of 1 to 4 consecutive blocks none of which stands alone (SPEC 3.3: headings, menu bars, footers) (`MAX_ROW_BOXES`), a lane, and a composition of the
 lane's columns into one span per block (left to right, in page order). Its boxes sit on consecutive columns
 from the lane's first column, so the row fills its lane by construction (`fill.lane`, `overlap`,
 `align.column`). At 8 and 12 columns a row of two boxes may instead be a *ratio row* (SPEC 3.6): `split = k`
 in `{1, -1, 2, -2}`, its boxes divided at the lane's guide for `r^|k|`, with nominal spans for the span hint.
 A heading always has a row of its own: the `full` lane, one box, height
-`lines * lineHeight`, cost 0.
+`lines * lineHeight`, cost 0. A menu bar or footer also has a row of its own in the `full` lane, one box; its
+height and cost are those of any one-box row in that lane (its cheapest feasible height).
 
 ### 1.1 Feasibility
 
@@ -87,7 +88,8 @@ is set so two such paragraphs still stack rather than sit in two 57-character co
 
 ## 2. Search
 
-Headings are hard breaks: the page splits into runs of non-heading blocks, and each run is solved alone.
+Blocks that stand alone are hard breaks: the page splits into runs of the other blocks, and each run is solved
+alone.
 For a run of `n` blocks:
 
 ```
@@ -96,7 +98,7 @@ best[i] = min over k = 1 .. min(4, i) of best[i - k] + rowCost(blocks i - k .. i
 rowCost  = min over lanes, then over compositions of the lane's columns into k spans
 ```
 
-The cost of a layout is the sum of its rows' costs (headings cost 0).
+The cost of a layout is the sum of its rows' costs (headings cost 0; a menu bar or footer costs its forced row).
 
 **Tie-break (fixed).** Every minimum keeps the first candidate and replaces it only with a strictly cheaper
 one, in this order:
@@ -203,8 +205,8 @@ almost every pixel, so intervals of constant cost would be about one pixel long;
 was simpler and faster than tracking cost events.
 
 **One programme per key over the whole page.** `step` (`keyed.ts`) runs the recurrence of section 2 across the
-whole page instead of per run: `best[i]` is the least cost of blocks `0..i-1`, a heading's row is forced
-(`best[i] = best[i - 1]`), and no row of more than one box crosses a heading. Within a run every value is the
+whole page instead of per run: `best[i]` is the least cost of blocks `0..i-1`, the row of a block that stands
+alone is forced (`best[i] = best[i - 1] + its cost`), and no row of more than one box crosses one. Within a run every value is the
 per-run value plus one integer (the cost of everything before the run), and the bound, every comparison and
 the tie-break use differences only, so the choices are those of `searchRows`; `search.test.ts` and
 `solve.test.ts` check it against `at(w)`. The state per key (`best`, the chosen row ending at each node, its
@@ -234,7 +236,7 @@ unchanged blocks) keep their values. For each key, `resolveKey` (`edit.ts`) resu
 and stops at the first node `i >= p + m` where everything later rows read equals the old state shifted:
 
 - Every node a later row can start from (`D(i)`: `i` and the up to three nodes before it not separated from it
-  by a heading) is at or after `p + m`, so it is a prefix of unchanged blocks, and its value is the old value at
+  by a block that stands alone) is at or after `p + m`, so it is a prefix of unchanged blocks, and its value is the old value at
   `j - o` plus one constant `c`.
 - The scan of `D(i)` must stay inside the unchanged blocks after the edit. A heading before the edit, or the
   start of the page, may end the new scan where the old page's scan would continue into blocks the edit

@@ -7,6 +7,7 @@ import type { EditorDoc } from './doc';
 import type { DropContext, DropSubject, DropTarget } from './dropJudge';
 import type { Placement } from './geometry';
 import { besideSplit, hintsApply, splitTargets } from './grid';
+import { standsAlone } from './dropRules';
 import { blockName, contentLabel } from './labels';
 import { sectionKeys, START_SECTION } from './sections';
 
@@ -63,5 +64,5 @@ export function besideCues(placement: Placement, key: string, target: DropTarget
 export function dropSubjectOf(doc: EditorDoc, id: string): DropSubject | undefined {
   const block = doc.blocks.find((b) => b.id === id);
   if (!block) return undefined;
-  return { id, heading: block.kind === 'heading', beside: 'beside' in block && block.beside === true };
+  return { id, alone: standsAlone(block.kind), beside: 'beside' in block && block.beside === true };
 }

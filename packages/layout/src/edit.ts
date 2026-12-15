@@ -22,11 +22,11 @@ export interface Splice {
 
 /**
  * Whether the search may stop after node i: every node a later row can start from (i itself, and the up to
- * three before it not separated from i by a heading) lies after the inserted blocks and holds the old value
+ * three before it not separated from i by a block that stands alone) lies after the inserted blocks and holds the old value
  * plus one constant c. Costs are integers and the tie-break compares differences only, so every later choice
  * is then the old one and every later value the old one plus c. The scan must end inside the blocks after
  * the edit, which are the same in both pages, so that the old page's scan from i - o sees the same nodes: a
- * heading before the edit, or the start of the page, may end the new scan where the old one would continue
+ * block that stands alone before the edit, or the start of the page, may end the new scan where the old one would continue
  * into blocks the edit replaced. So the region test comes first and the scan is not clamped at node 0.
  */
 function shiftAt(next: KeyState, old: KeyState, items: readonly Prepared[], i: number, edit: Splice): number | undefined {
@@ -34,7 +34,7 @@ function shiftAt(next: KeyState, old: KeyState, items: readonly Prepared[], i: n
   let shift: number | undefined;
   for (let j = i; j > i - MAX_ROW_BOXES; j--) {
     if (j < edit.p + edit.m) return undefined;
-    if (j < i && items[j]?.kind === 'heading') break;
+    if (j < i && items[j]?.alone) break;
     const delta = (next.best[j] ?? Number.NaN) - (old.best[j - o] ?? Number.NaN);
     if (!Number.isFinite(delta) || (shift !== undefined && delta !== shift)) return undefined;
     shift = delta;

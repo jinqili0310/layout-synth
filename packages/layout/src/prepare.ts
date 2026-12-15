@@ -14,6 +14,8 @@ interface Bounds {
   span: number | undefined;
   /** First baseline offset in half lines (SPEC 2.5), -1 when the box has none. */
   beta: number;
+  /** Headings, menu bars and footers have a full-lane row of their own (SPEC 3.3): hard breaks of the search. */
+  alone: boolean;
 }
 
 export interface PreparedText extends Bounds {
@@ -46,9 +48,12 @@ export interface PreparedComposite extends Bounds {
 
 export type Prepared = PreparedText | PreparedImage | PreparedComposite;
 
-function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | 'beta'> {
-  if (block.kind === 'heading') return { beside: false, span: undefined, beta };
-  return { beside: block.beside ?? false, span: block.span, beta };
+/** Kinds that always stand alone in the full lane (SPEC 3.3); their hints have no effect (2.6). */
+const ALONE: ReadonlySet<Block['kind']> = new Set(['menu', 'footer']);
+
+function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | 'beta' | 'alone'> {
+  if (block.kind === 'heading' || ALONE.has(block.kind)) return { beside: false, span: undefined, beta, alone: true };
+  return { beside: block.beside ?? false, span: block.span, beta, alone: false };
 }
 
 function prepareComposite(block: Block & { kind: CompositeKind }): PreparedComposite {
