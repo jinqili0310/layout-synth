@@ -11,6 +11,7 @@ import { sectionGroups, sectionName, type SectionGroup } from '../model/sections
 import { isSiteId } from '../model/site';
 import { schemeColours, type Pack } from '../theme/packs';
 import { Icon } from './icons';
+import { revealInScroller } from './reveal';
 import { BLOCK_DRAG_TYPE } from './useCanvasDrop';
 
 export interface OutlineTreeProps {
@@ -100,35 +101,37 @@ export const OutlineTree = memo(function OutlineTree(props: OutlineTreeProps) {
   const lastIndex = Math.min(props.blocks.length, OUTLINE_MAX) - 1;
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    list.current?.querySelector('.outline-section.current')?.scrollIntoView?.({ block: 'nearest' });
+    revealInScroller(list.current?.querySelector('.outline-section.current'));
   }, [props.currentSection]);
   return (
     <section className="side-section outline">
       <div className="side-head"><span>On this page</span></div>
-      {props.blocks.length === 0 && <p className="side-empty">No blocks yet. Add one from the panel on the right.</p>}
-      <ul className="outline-list" data-testid="outline" ref={list}>
-        {groups.map((group) => {
-          const items = group.ids.flatMap((id) => {
-            const at = byId.get(id);
-            return at && at.index <= lastIndex ? [at] : [];
-          });
-          if (items.length === 0) return null;
-          return (
-            <li key={group.key} className="outline-group" data-testid="outline-section" data-section={group.key} data-shared={group.shared || undefined}>
-              <SectionRow group={group} props={props} count={group.ids.length} />
-              <ul className="outline-blocks">
-                {items.map(({ block, index }) => <Item key={block.id} block={block} index={index} last={index === lastIndex} drop={drop} props={props} setDrop={setDrop} />)}
-              </ul>
-              {!group.shared && (
-                <button type="button" className="outline-add" data-testid="section-add" data-section={group.key} onClick={() => props.onAddToSection(group)}>
-                  <Icon name="plus" size={12} />Add block
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {props.blocks.length > OUTLINE_MAX && <p className="side-empty">{`and ${props.blocks.length - OUTLINE_MAX} more`}</p>}
+      <div className="side-scroll">
+        {props.blocks.length === 0 && <p className="side-empty">No blocks yet. Add one from the panel on the right.</p>}
+        <ul className="outline-list" data-testid="outline" ref={list}>
+          {groups.map((group) => {
+            const items = group.ids.flatMap((id) => {
+              const at = byId.get(id);
+              return at && at.index <= lastIndex ? [at] : [];
+            });
+            if (items.length === 0) return null;
+            return (
+              <li key={group.key} className="outline-group" data-testid="outline-section" data-section={group.key} data-shared={group.shared || undefined}>
+                <SectionRow group={group} props={props} count={group.ids.length} />
+                <ul className="outline-blocks">
+                  {items.map(({ block, index }) => <Item key={block.id} block={block} index={index} last={index === lastIndex} drop={drop} props={props} setDrop={setDrop} />)}
+                </ul>
+                {!group.shared && (
+                  <button type="button" className="outline-add" data-testid="section-add" data-section={group.key} onClick={() => props.onAddToSection(group)}>
+                    <Icon name="plus" size={12} />Add block
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {props.blocks.length > OUTLINE_MAX && <p className="side-empty">{`and ${props.blocks.length - OUTLINE_MAX} more`}</p>}
+      </div>
     </section>
   );
 });

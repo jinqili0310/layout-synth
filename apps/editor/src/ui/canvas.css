@@ -1,5 +1,5 @@
 /* The workspace: the scaled page on grey, the selection chrome, the text editor, the hint bar and Preview. */
-.workspace { grid-area: work; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--work); }
+.workspace { grid-area: work; position: relative; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--work); }
 .canvas-panel { position: relative; flex: 1 1 auto; overflow: auto; min-height: 0; padding: 32px; }
 .canvas-stage { position: relative; margin: 0 auto; }
 .canvas-stage { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.06); }
@@ -63,13 +63,17 @@
 /* Section bar: the selected section's colour and "Try another layout", floating over the workspace. */
 .section-bar {
   position: absolute; top: 12px; right: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px;
+  max-width: calc(100% - 32px); box-sizing: border-box;
   border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); font-size: 12px;
 }
-.section-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 500; }
+.section-label { flex: 0 1 auto; min-width: 24px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 500; }
 .swatches { display: flex; gap: 4px; }
 .swatch { width: 20px; height: 20px; padding: 0; border: 1px solid #d4d4d8; border-radius: 50%; cursor: pointer; }
 .swatch.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue); }
 .section-sep { width: 1px; height: 20px; background: var(--line); }
+.swatches, .section-bar .btn { flex: none; }
+/* A narrow workspace keeps the bar inside it (R30): the button keeps only its icon. */
+@container (max-width: 480px) { .section-bar .try-label { display: none; } }
 
 /* Hint bar */
 .hintbar { flex: none; display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 14px; border-top: 1px solid var(--line); background: var(--bg); color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; }

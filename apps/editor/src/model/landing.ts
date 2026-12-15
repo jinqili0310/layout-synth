@@ -2,8 +2,9 @@
  * Moves a browser that has an older landing site to the current one (R27, docs/editor/test-pages.md): the test
  * pages that R26 put on it go, but only those still exactly as the tests build them (a page the user edited stays),
  * and the starter's ecommerce pages it lacks are added. Version 3 (G4) then rewrites starter text that is too wide
- * in one of the Look fonts, but only where it is still the starter's own text. It runs once per browser, decided by
- * the starter version, and the editor applies it as one undo step (useDocuments `replacePages`).
+ * in one of the Look fonts, but only where it is still the starter's own text. The text fixes run once per browser,
+ * decided by the starter version; the test-page clean-up once per browser, decided by its own marker (R30). The
+ * editor applies a plan as one undo step (useDocuments `replacePages`).
  */
 import type { EditorDoc } from './doc';
 import type { Site } from './site';
@@ -27,6 +28,7 @@ function asStored(doc: EditorDoc): string {
 
 /** The stored test pages that are still exactly their fixture. */
 export function unchangedTestPages(store: PageStore): string[] {
+  if (!store.index().pages.some((p) => isTestPage(p.id))) return [];
   const fixtures = new Map(testPages().map((doc) => [doc.id, doc]));
   return store.index().pages.flatMap((summary) => {
     const fixture = fixtures.get(summary.id);
@@ -47,21 +49,30 @@ function nextSite(removed: readonly string[], added: readonly EditorDoc[]) {
   };
 }
 
+/** Set once the test-page clean-up has been offered, so a reload after undoing it does not run it again. */
+export const CLEANUP_KEY = 'layout-editor:test-cleanup';
+
 /**
- * What to change in this browser, or undefined when nothing: once the starter version is current, and in a browser
- * that never had the starter (an engine sample, or the user's own site from before it). Marks the version either way.
+ * What to change in this browser, or undefined when nothing. The test-page clean-up is keyed on its own marker, not
+ * the starter version (R30: test pages stored after a newer tab had marked the version were never cleaned up), and
+ * brings the merchant pages a browser lacks. A browser that never had the starter or the test pages (an engine
+ * sample, or the user's own site from before it) is left alone. Marks the version and the clean-up.
  */
 export function landingPlan(storage: KeyValueStorage, search: string): LandingPlan | undefined {
   const query = new URLSearchParams(search);
+  if (query.get('seed') === 'r26') return undefined;
   const version = storage.getItem(STARTER_KEY);
-  if (query.get('seed') === 'r26' || version === STARTER_VERSION) return undefined;
+  const current = version === STARTER_VERSION;
+  const cleaned = storage.getItem(CLEANUP_KEY) !== null;
+  if (current && cleaned) return undefined;
   const store = new PageStore(storage);
   const ids = store.index().pages.map((p) => p.id);
   storage.setItem(STARTER_KEY, STARTER_VERSION);
+  storage.setItem(CLEANUP_KEY, '1');
   if (!ids.some((id) => FIRST_STARTER_IDS.includes(id) || isTestPage(id))) return undefined;
-  const merchant = version === null || version < '2';
-  const removed = merchant ? unchangedTestPages(store) : [];
-  const fixed = fixedStarterPages(store);
+  const removed = cleaned ? [] : unchangedTestPages(store);
+  const merchant = removed.length > 0 || version === null || version < '2';
+  const fixed = current ? [] : fixedStarterPages(store);
   const added = [...(merchant ? starterPages().filter((doc) => !ids.includes(doc.id)) : []), ...fixed];
   if (removed.length === 0 && added.length === 0) return undefined;
   const left = ids.filter((id) => !removed.includes(id));

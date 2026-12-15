@@ -36,6 +36,14 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
 ## UI
 
 - Sidebar: the site's name at the top; **All pages** next to the page count.
+- Sidebar scrolling (R30): two fixed regions, each with a heading that stays put and one `.side-scroll` list
+  under it. The page list is capped at `min(38%, 240px)` and does not depend on the outline's length; "On this
+  page" takes the rest. Both lists have the same inset and `scrollbar-gutter: stable`, so their tracks share one
+  right edge with classic and overlay scroll bars alike. Revealing the current row (R25) scrolls only its own list
+  (`ui/reveal.ts`), and a ticked First steps item keeps its hint's space, so nothing in the sidebar resizes on
+  scroll, hover, selection, section change or page switch. In a narrow workspace the section bar shrinks to fit
+  (its "Try another layout" label folds into the icon) instead of covering the sidebar. `e2e/builder-07-scrollbars.cjs`
+  measures this at 1440 and 820 px, with classic and overlay scroll bars.
 - All pages: a card per page (Home badge on the first, title, block count, "In the menu", Open, Delete), New
   page, and the site's settings.
 - The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The

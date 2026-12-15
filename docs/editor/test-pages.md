@@ -31,7 +31,8 @@ pages" button are gone, and so is `?pages=all`.
 
 ## Browsers that got the test pages from R26
 
-On the first load after R27 (`apps/editor/src/model/landing.ts`), once per browser:
+On the first load after R27 (`apps/editor/src/model/landing.ts`), once per browser (since R30, keyed on its own
+marker `layout-editor:test-cleanup` rather than on the starter version):
 
 - every test page that is still **identical to its fixture** is removed; a test page the user edited (renamed, or
   any block changed) is kept, as their own page;
@@ -45,12 +46,22 @@ exactly; redo applies it again. The marker `layout-editor:starter` = `2` is set 
 after undo does not run it again. A fresh browser, a browser with only its own pages and `?sample=engine` are not
 touched.
 
+**Why the clean-up has its own marker (R30).** Until R30 it ran only while `layout-editor:starter` was older than 2.
+A browser that had an R26 tab still open could store the test pages again after a newer tab had already marked the
+version, and the clean-up then never ran: the user's browser kept Engine explainer and Website sample. The fixtures
+themselves had not changed (every test page, read back through `readDoc`, hashes the same under R26 and now). Now
+the clean-up runs once in every browser that has not yet had it, whatever the version, still removing only
+unedited pages as one undo step. A test page stays when it was edited, and that includes the per-page settings an
+`EditorDoc` stores: picking a Look, a section colour, "Try another" or a spacing step while that page was open
+counts as an edit. Such a page is the user's to delete (All pages, or the page's menu).
+
 ## Tests
 
 - `apps/editor/test/testPages.test.ts`: each fixture equals what its builder makes; the landing site is the
   merchant pages only, with the shop pages in the menu; no query but `?seed=r26` stores a test page.
 - `apps/editor/test/landing.test.ts`: the clean-up removes unedited test pages, keeps edited ones, adds the
-  missing shop pages and hides the right ones, runs once, and leaves fresh, own-page and engine browsers alone.
+  missing shop pages and hides the right ones, runs once, and leaves fresh, own-page and engine browsers alone;
+  it also cleans up a browser whose starter version was already current (R30), and not again after undo.
 - `e2e/builder-07-merchant.cjs`: a fresh browser lists only the 11 merchant pages; every new page verifies with 0
   violations; an R26 browser with one edited test page loses only the unedited ones, as one undo step. Screenshots
   in `docs/layout/e2e-screenshots/builder-07-merchant/`.

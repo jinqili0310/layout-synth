@@ -20,6 +20,12 @@ function r26(): { storage: KeyValueStorage; store: PageStore } {
 
 const NEW_PAGES = ['ridge', 'gifts', 'club', 'guide', 'faq', 'shipping'];
 
+/** Stores what a plan changes, as the editor's `replacePages` does. */
+function apply(store: PageStore, plan: ReturnType<typeof landingPlan>): void {
+  for (const id of plan?.removed ?? []) store.remove(id);
+  for (const doc of plan?.added ?? []) store.save(doc);
+}
+
 describe('landingPlan', () => {
   it('removes the unedited test pages, keeps an edited one, and adds the missing merchant pages', () => {
     const { storage, store } = r26();
@@ -38,7 +44,25 @@ describe('landingPlan', () => {
     const site = plan?.site(loadSite(storage, store));
     expect(site?.hidden).toEqual(['test-engine', 'test-website', 'home', 'ridge', 'faq', 'shipping']);
     expect(storage.getItem(STARTER_KEY)).toBe(STARTER_VERSION);
+    apply(store, plan);
     expect(landingPlan(storage, '')).toBeUndefined();
+  });
+
+  it('cleans up test pages stored after the version was marked, once, keeping edited ones, not again after undo (R30)', () => {
+    const { storage, store } = r26();
+    for (const id of ['home', 'shop', 'about', 'contact', 'thanks']) store.remove(id);
+    store.save({ id: 'p-1', title: 'Sample page', heuristic: { kind: 'golden' }, blocks: [] });
+    const engine = store.load('test-engine');
+    if (engine) store.save({ ...engine, theme: 'orchard' });
+    storage.setItem(STARTER_KEY, STARTER_VERSION);
+    const plan = landingPlan(storage, '');
+    expect(plan?.removed).toEqual(testPages().map((p) => p.id).filter((id) => id !== 'test-engine'));
+    expect(plan?.added.map((d) => d.id)).toEqual(starterPages().map((d) => d.id));
+    const removed = (plan?.removed ?? []).flatMap((id) => store.load(id) ?? []);
+    apply(store, plan);
+    expect(landingPlan(storage, '')).toBeUndefined();
+    for (const doc of removed) store.save(doc);
+    expect(landingPlan(storage, ''), 'a reload after undo runs it again').toBeUndefined();
   });
 
   it('finds a stored test page unchanged only while it equals its fixture', () => {

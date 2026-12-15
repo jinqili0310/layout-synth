@@ -34,8 +34,8 @@ export function SectionBar({ name, tone, pack, canTry, onTone, onAnother }: Sect
         ))}
       </div>
       <span className="section-sep" />
-      <button type="button" className="btn ghost" data-testid="try-another" disabled={!canTry} onClick={onAnother}>
-        <Icon name="shuffle" size={14} />Try another layout
+      <button type="button" className="btn ghost" data-testid="try-another" aria-label="Try another layout" title="Try another layout" disabled={!canTry} onClick={onAnother}>
+        <Icon name="shuffle" size={14} /><span className="try-label">Try another layout</span>
       </button>
     </div>
   );

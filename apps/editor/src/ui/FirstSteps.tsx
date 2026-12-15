@@ -28,7 +28,8 @@ export function FirstSteps({ state, onClose }: FirstStepsProps) {
               <span className="first-step-tick">{ticked && <Icon name="check" size={10} />}</span>
               <span>
                 <span className="first-step-label">{step.label}</span>
-                {!ticked && <span className="first-step-hint">{step.hint}</span>}
+                {/* Kept, hidden, once ticked: the card keeps its height (R30). */}
+                <span className="first-step-hint" aria-hidden={ticked || undefined}>{step.hint}</span>
               </span>
             </li>
           );

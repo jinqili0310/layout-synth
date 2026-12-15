@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { PageSummary } from '../model/storage';
 import { Icon } from './icons';
 import { OutlineTree, type OutlineTreeProps } from './OutlineTree';
+import { revealInScroller } from './reveal';
 
 export interface SidebarProps {
   siteName: string;
@@ -21,7 +22,7 @@ function PageItem({ page, home, currentId, title, onOpen }: { page: PageSummary;
   const on = page.id === currentId;
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (on) ref.current?.scrollIntoView({ block: 'nearest' });
+    if (on) revealInScroller(ref.current);
   }, [on]);
   return (
     <li>
@@ -44,7 +45,7 @@ function PageList({ pages, currentId, title, onOpen, onNew, onAllPages }: Pick<S
         <button type="button" className="tool small text" data-testid="all-pages-open" title="All pages and the site's settings" onClick={onAllPages}>All pages</button>
         <button type="button" className="tool small" aria-label="New page" title="New page" onClick={onNew}><Icon name="plus" size={14} /></button>
       </div>
-      <ul className="page-list">{listed.map(item)}</ul>
+      <ul className="page-list side-scroll">{listed.map(item)}</ul>
     </section>
   );
 }
