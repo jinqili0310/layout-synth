@@ -11,7 +11,7 @@ import type { LiveData } from '../export/types';
 import type { EditorDoc } from '../model/doc';
 import { derivePage } from '../model/page';
 import { sectionKeys } from '../model/sections';
-import { composePage, type Site, type SitePage } from '../model/site';
+import { composePage, menuEntries, type Site, type SitePage } from '../model/site';
 
 export function coloursOf(doc: EditorDoc): Colours {
   return {
@@ -20,13 +20,13 @@ export function coloursOf(doc: EditorDoc): Colours {
   };
 }
 
-export function liveData(self: SitePage, page: LayoutPage, pages: readonly SitePage[]): LiveData {
+export function liveData(self: SitePage, page: LayoutPage, pages: readonly SitePage[], site?: Site): LiveData {
   const thanks = thanksPage(pages);
   return {
     id: self.id,
     files: Object.fromEntries(pages.map((p) => [p.id, fileNameFor(p.title)])),
     ...(thanks ? { thanks } : {}),
-    ...pageTargets(self, page.blocks, pages),
+    ...pageTargets(self, page.blocks, pages, site && menuEntries(site, pages).map((e) => e.page)),
   };
 }
 
@@ -36,9 +36,9 @@ function selfOf(doc: EditorDoc, pages: readonly SitePage[]): SitePage {
 }
 
 /** The open page, already composed and derived by the editor; `layout` when the canvas's layout is its own. */
-export function openSource(doc: EditorDoc, page: LayoutPage, pages: readonly SitePage[], layout?: PageSource['layout']): PageSource {
+export function openSource(doc: EditorDoc, page: LayoutPage, site: Site, pages: readonly SitePage[], layout?: PageSource['layout']): PageSource {
   const self = selfOf(doc, pages);
-  return { title: doc.title || 'Untitled', page, ...(layout ? { layout } : {}), colours: coloursOf(doc), live: liveData(self, page, pages) };
+  return { title: doc.title || 'Untitled', page, ...(layout ? { layout } : {}), colours: coloursOf(doc), live: liveData(self, page, pages, site) };
 }
 
 /** The site's other pages, as stored, in the site's order; a page that cannot be read is left out. */
@@ -50,7 +50,7 @@ export function otherSources(openId: string, site: Site, pages: readonly SitePag
     if (!stored) continue;
     const doc = composePage(stored, site, pages);
     const { page } = derivePage(doc);
-    sources.push({ title: self.title, page, colours: coloursOf(doc), live: liveData(self, page, pages) });
+    sources.push({ title: self.title, page, colours: coloursOf(doc), live: liveData(self, page, pages, site) });
   }
   return sources;
 }

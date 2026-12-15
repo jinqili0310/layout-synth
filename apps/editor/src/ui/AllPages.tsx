@@ -3,7 +3,8 @@
  * to open, rename, keep in or leave out of the menu, or delete. The first page is the home page.
  */
 import { useEffect } from 'react';
-import type { Site, SitePage } from '../model/site';
+import { inMenu, pagesOffMenu, setInMenu } from '../model/menu';
+import { MAX_LINKS, type Site, type SitePage } from '../model/site';
 import type { PageSummary } from '../model/storage';
 import { Icon } from './icons';
 import { SitePanel } from './SitePanel';
@@ -13,21 +14,12 @@ export interface AllPagesProps {
   pages: readonly SitePage[];
   summaries: readonly PageSummary[];
   currentId: string;
-  links: readonly string[];
   onSite(update: (site: Site) => Site, coalesce?: string): void;
   onOpen(id: string): void;
   onRename(id: string, title: string): void;
   onDelete(id: string): void;
   onNew(): void;
   onClose(): void;
-}
-
-function toggleHidden(site: Site, id: string, inMenu: boolean): Site {
-  const hidden = (site.hidden ?? []).filter((h) => h !== id);
-  if (!inMenu) hidden.push(id);
-  const next: Site = { ...site, hidden };
-  if (hidden.length === 0) delete next.hidden;
-  return next;
 }
 
 interface CardProps {
@@ -38,7 +30,9 @@ interface CardProps {
 }
 
 function PageCard({ page, index, blocks, props }: CardProps) {
-  const inMenu = !(props.site.hidden ?? []).includes(page.id);
+  const { site, pages } = props;
+  const checked = site.menu ? inMenu(site, pages, page.id) : !(site.hidden ?? []).includes(page.id);
+  const full = !checked && pagesOffMenu(site, pages).length === 0;
   const current = page.id === props.currentId;
   return (
     <li className={current ? 'page-card on' : 'page-card'} data-testid="page-card" data-page-id={page.id}>
@@ -50,9 +44,10 @@ function PageCard({ page, index, blocks, props }: CardProps) {
       <input className="input" aria-label="Page title" data-testid="page-card-title" value={page.title} onChange={(e) => props.onRename(page.id, e.target.value)} />
       <p className="hint">{blocks === undefined ? 'Not saved yet' : blocks === 1 ? '1 block' : `${blocks} blocks`}</p>
       <label className="check-row">
-        <input type="checkbox" data-testid="page-card-menu" checked={inMenu} onChange={(e) => props.onSite((s) => toggleHidden(s, page.id, e.target.checked))} />
+        <input type="checkbox" data-testid="page-card-menu" checked={checked} disabled={full} onChange={(e) => props.onSite((s) => setInMenu(s, pages, page.id, e.target.checked))} />
         In the menu
       </label>
+      {full && <p className="hint" data-testid="page-card-menu-full">{`The menu is full (${MAX_LINKS} links).`}</p>}
       <div className="page-card-actions">
         <button type="button" className="btn" data-testid="page-card-open" disabled={current} onClick={() => { props.onOpen(page.id); props.onClose(); }}>Open</button>
         <button type="button" className="btn ghost danger" data-testid="page-card-delete" disabled={props.pages.length < 2} onClick={() => props.onDelete(page.id)}>
@@ -86,7 +81,7 @@ export function AllPages(props: AllPagesProps) {
           <ul className="page-cards">
             {props.pages.map((page, i) => <PageCard key={page.id} page={page} index={i} blocks={counts.get(page.id)} props={props} />)}
           </ul>
-          <SitePanel site={props.site} links={props.links} onSite={props.onSite} />
+          <SitePanel site={props.site} pages={props.pages} onSite={props.onSite} />
         </div>
       </div>
     </div>

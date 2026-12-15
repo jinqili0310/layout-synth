@@ -60,6 +60,7 @@ export function testPages(): EditorDoc[] {
 
 /** The site with these pages left out of its menu. */
 export function hideFromMenu(site: Site, ids: readonly string[]): Site {
+  if (site.menu) return site;
   const hidden = [...(site.hidden ?? [])];
   for (const id of ids) if (!hidden.includes(id)) hidden.push(id);
   return hidden.length === (site.hidden ?? []).length ? site : { ...site, hidden };

@@ -124,6 +124,7 @@ node e2e/builder-06-spacing.cjs   # gaps as small blocks: hover relations, scale
 node e2e/theme-check/selftest.cjs # the independent colour check's red and green cases
 node e2e/builder-06-theme.cjs     # Look cards, colour check on canvas and Download under every pack, section pictures, fuzz
 node e2e/builder-07-preview.cjs   # Preview as a working site: links, Back, options, bag, checkout, form, Escape; device presets
+node e2e/builder-07-menu.cjs      # menu bar links: add, remove, reorder, relabel, six at most, pages, undo, Preview, reload
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input

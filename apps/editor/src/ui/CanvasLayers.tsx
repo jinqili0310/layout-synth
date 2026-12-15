@@ -5,9 +5,10 @@ import type { PlacedBox, Placement } from '../model/geometry';
 import { canHint, setSpan } from '../model/hints';
 import type { Insertion } from '../model/insertion';
 import { kindLabel } from '../model/labels';
-import { SITE_FOOTER, SITE_TOP } from '../model/site';
+import { SITE_FOOTER, SITE_TOP, type Site, type SitePage } from '../model/site';
 import { PAGE_PADDING } from '../export/types';
 import { InlineEditor, type InlineEditorProps } from './InlineEditor';
+import { MenuChrome } from './MenuChrome';
 import type { ResizeSpec } from './ResizeHandles';
 import { InsertLine, screenRect, SelectionChrome } from './SelectionChrome';
 import type { Editing } from './useEditing';
@@ -20,6 +21,8 @@ export interface LayersInput {
   onSettings(): void;
   onPlus(insertion: Insertion): void;
   onSlash(id: string): void;
+  /** The site, for the menu bar's link controls. */
+  site: { site: Site; pages: readonly SitePage[]; updateSite(update: (site: Site) => Site, coalesce?: string): void };
 }
 
 type EditorBox = InlineEditorProps['box'];
@@ -87,6 +90,7 @@ function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, s
           shared={selected.id === SITE_TOP ? 'top' : selected.id === SITE_FOOTER ? 'footer' : undefined}
         />
       )}
+      {selected?.id === SITE_TOP && box && <MenuChrome rect={screenRect(box, scale, PAGE_PADDING)} site={input.site.site} pages={input.site.pages} onSite={input.site.updateSite} />}
       {anchor && anchorBox && <InsertLine rect={screenRect(anchorBox, scale, PAGE_PADDING)} where={anchor.where} beside={anchor.beside === true} testId="insert-line" />}
     </>
   );

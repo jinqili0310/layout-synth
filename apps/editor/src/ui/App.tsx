@@ -14,7 +14,7 @@ import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
 import { geometryReadout } from '../model/readout';
 import { randomDoc, sampleDoc, websiteDoc } from '../model/samples';
-import { isSiteId, menuLinks, sharedBlocks, type Site } from '../model/site';
+import { isSiteId, sharedBlocks, type Site } from '../model/site';
 import { LIMITS } from '../model/limits';
 import { sectionName } from '../model/sections';
 import { AddTab } from './AddTab';
@@ -160,7 +160,7 @@ export function App() {
     placement: cv.placement, scale: cv.scale, doc, editing,
     onSettings: () => ui.showTab('block'),
     onPlus: (at) => { editing.setInsertion(at); ui.showTab('add'); },
-    onSlash: slashHandler(site, editing, ui),
+    onSlash: slashHandler(site, editing, ui), site,
   }, cv.byId);
   const selected = doc.blocks.find((b) => b.id === editing.selectedId);
   const addBlock = (kind: AddKind, slot?: number, picture?: string): void => {
@@ -170,7 +170,7 @@ export function App() {
   const { panels } = ui;
   const { drop, dropContext, subjectOf } = useDrops(doc, editing, cv.placement, addBlock);
   const movePreview = useMovePreview(doc, cv.placement?.w ?? view.width);
-  const sitePanel = <SitePanel site={site.site} links={menuLinks(site.site, site.pages)} onSite={site.updateSite} />;
+  const sitePanel = <SitePanel site={site.site} pages={site.pages} onSite={site.updateSite} />;
 
   return (
     <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
@@ -232,7 +232,7 @@ export function App() {
       )}
       {allPages && (
         <AllPages
-          site={site.site} pages={site.pages} summaries={docs.pages} currentId={doc.id} links={menuLinks(site.site, site.pages)}
+          site={site.site} pages={site.pages} summaries={docs.pages} currentId={doc.id}
           onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
         />
       )}

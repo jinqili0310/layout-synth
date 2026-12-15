@@ -34,7 +34,7 @@ export function useExport(doc: EditorDoc, derived: DerivedPage, live: LiveLayout
   // The live layout is the layout of `drawn`; it is the page's own layout only when nothing is a stand-in.
   const reusable = derived.placeholders.size === 0 && live.state.page === derived.drawn ? live.state.layout : undefined;
   const { site, pages, load } = ctx;
-  const start = useCallback(() => openSource(doc, derived.page, pages, reusable), [doc, derived.page, pages, reusable]);
+  const start = useCallback(() => openSource(doc, derived.page, site, pages, reusable), [doc, derived.page, site, pages, reusable]);
   const fail = (e: unknown): void => setError(e instanceof Error ? e.message : String(e));
   const openPreview = (): void => {
     const n = ++opening.current;

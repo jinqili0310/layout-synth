@@ -1,8 +1,9 @@
 /**
  * The site: a name, and a shared top (a menu bar) and footer shown on every page and edited once. A page's
  * document never stores them: `composePage` adds them to the page the editor shows, and `splitPage` takes them
- * back out of an edited page, sending a changed name or footer text to the site. Menu links are not edited: they
- * are the titles of the site's pages, in page order, so they follow pages being added, renamed and deleted.
+ * back out of an edited page, sending a changed name or footer text to the site. Until the merchant edits the menu,
+ * its links are the titles of the site's pages, in page order, so they follow pages being added, renamed and
+ * deleted; the first edit (model/menu.ts) turns them into the site's own list, `menu`.
  */
 import limitsJson from '../../../../docs/layout/data/limits.json';
 import { fitsLabel } from './convertBuild';
@@ -18,10 +19,25 @@ export interface Site {
   top: boolean;
   /** The footer at the bottom of every page, when there is one. */
   footer?: { text: string };
-  /** Pages left out of the menu. */
+  /** Pages left out of the menu, while it follows the pages (no `menu`). */
   hidden?: string[];
+  /** The menu's links in order, once the merchant has edited it; a link to a deleted page is not shown. */
+  menu?: MenuLink[];
   /** Colours of the top and footer sections, as role names. */
   tones?: Partial<Record<SiteBlockId, SectionTone>>;
+}
+
+/** A menu link: a page, and the label shown instead of its title. */
+export interface MenuLink {
+  page: string;
+  label?: string;
+}
+
+/** A link as the menu shows it: the label in use, and the merchant's own label when there is one. */
+export interface MenuEntry {
+  page: string;
+  label: string;
+  custom?: string;
 }
 
 export interface SitePage {
@@ -29,7 +45,9 @@ export interface SitePage {
   title: string;
 }
 
-const MAX_LINKS = limitsJson.composite.kinds.menu.links[1] ?? 6;
+/** At most how many links a menu bar takes (SPEC 2.5). */
+export const MAX_LINKS = limitsJson.composite.kinds.menu.links[1] ?? 6;
+const LABEL_CHARS = limitsJson.composite.labelChars;
 const FOOTER_CHARS = limitsJson.composite.kinds.footer.textChars;
 const NOT_LABEL = /[^\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+/g;
 export const DEFAULT_SITE_NAME = 'My site';
@@ -71,10 +89,37 @@ export function linkLabel(title: string): string {
   return 'Page';
 }
 
-/** The menu's links: the titles of the pages not left out, in page order, at most as many as a menu bar takes. */
-export function menuLinks(site: Site, pages: readonly SitePage[]): string[] {
+/** Why a label can't be a menu label (the solver's rules, SPEC 2.5); undefined when it can. */
+export function labelProblem(label: string): string | undefined {
+  const words = label.replace(NOT_LABEL, ' ').trim().split(/ +/).filter(Boolean).join(' ');
+  if (words.length === 0) return 'Write a label, or leave it empty to use the page title.';
+  if (words.length > LABEL_CHARS) return `A label is too long: at most ${LABEL_CHARS} characters.`;
+  return fitsLabel(words) ? undefined : 'A label is too wide: labels may be at most 9 em wide.';
+}
+
+function shownLabel(link: MenuLink, title: string): string {
+  const custom = link.label?.replace(NOT_LABEL, ' ').trim().split(/ +/).filter(Boolean).join(' ');
+  return custom && labelProblem(custom) === undefined ? custom : linkLabel(title || 'Untitled');
+}
+
+/**
+ * The menu's links: the site's own list without links to deleted pages, or, before it has one, the pages not
+ * left out, in page order; at most as many as a menu bar takes.
+ */
+export function menuEntries(site: Site, pages: readonly SitePage[]): MenuEntry[] {
+  const titles = new Map(pages.map((p) => [p.id, p.title]));
   const hidden = new Set(site.hidden);
-  return pages.filter((p) => !hidden.has(p.id)).slice(0, MAX_LINKS).map((p) => linkLabel(p.title || 'Untitled'));
+  const links: MenuLink[] = site.menu ? site.menu.filter((l) => titles.has(l.page)) : pages.filter((p) => !hidden.has(p.id)).map((p) => ({ page: p.id }));
+  return links.slice(0, MAX_LINKS).map((link) => {
+    const entry: MenuEntry = { page: link.page, label: shownLabel(link, titles.get(link.page) ?? '') };
+    if (link.label !== undefined) entry.custom = link.label;
+    return entry;
+  });
+}
+
+/** The labels of the menu's links. */
+export function menuLinks(site: Site, pages: readonly SitePage[]): string[] {
+  return menuEntries(site, pages).map((e) => e.label);
 }
 
 /** A site name that a menu bar's brand can hold; undefined when it can't. */

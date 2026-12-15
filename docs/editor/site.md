@@ -6,19 +6,31 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
 
 ## Model
 
-- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones? }`. Pages never store the site's
+- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones?, menu? }`. Pages never store the site's
   blocks. `composePage` adds the top (id `site-top`) first and the footer (id `site-footer`) last to the page the
   editor shows; `splitPage` takes them out of an edited page again. A changed brand becomes the site's name, a
   changed footer text the site's footer, and a section colour on either is kept on the site.
 - **Undo.** The site is part of the page's history (`useDocuments.ts`, its `Aux` state): every undo step holds the
   page and the site before the edit, so a site edit (the name, the top or footer on or off, the footer text, a
-  page left out of the menu) is one undo step, and undo gives back the identical site and so the identical layout.
+  page left out of the menu, a menu link added, removed, moved, relabelled or pointed at another page) is one undo step, and undo gives back the identical site and so the identical layout.
   Renaming another page from All pages is a step too; it also holds that page's old title. Typing into the name,
   the footer text or a page title is one step per run of typing, like typing into a block. Switching pages starts
   a new history, as before.
-- **Links follow the pages.** The menu's links and the footer's links are the titles of the pages not left out of
-  the menu ("In the menu" on each page's card), in page order, at most six (the menu bar's limit, SPEC 2.5). A
-  title too long for a label (SPEC 2.5: 40 characters, 9 em) loses words from its end until it fits.
+- **Menu links (R33).** The menu bar's links, and the footer's links that repeat them, come from one list:
+  `menuEntries(site, pages)` in `site.ts`, at most six (the menu bar's limit, SPEC 2.5).
+  - Until the user first edits the menu, the list *follows the pages*: the titles of the pages not left out of the
+    menu (`hidden`, "In the menu" on each page's card), in page order. A new page joins it. Sites saved before
+    R33 therefore load, lay out and export byte for byte as before.
+  - The first menu edit (in the Block tab, on the canvas, or "In the menu" on a card) writes the list it showed
+    into `site.menu`, an ordered list of `{ page, label? }`, and drops `hidden` (`model/menu.ts`). From then on
+    the list is explicit: a new page is not added (its card's "In the menu" still adds it), deleting a page drops
+    its link, and renaming a page renames each link to it that has no label of its own.
+  - A link's label is the page title, or its own label when the user typed one. A label must fit the menu bar's
+    rules (SPEC 2.5: 40 characters, 9 em); one that doesn't is kept as typed with the same warning as elsewhere
+    ("A label is too long…", "…too wide…"), and the menu shows the page title until it fits. A title too long for
+    a label loses words from its end until it fits.
+  - Removing the last link is allowed; the menu bar then shows only the brand.
+  - Links point at pages only. Outside URLs are a possible follow-up.
 - `site-top` and `site-footer` are reserved: a pasted or loaded block with either id gets a fresh one.
 - **Stored** in localStorage under `layout-editor:site`, next to the pages. A browser with pages saved before
   sites existed gets a site named after the first saved menu bar's brand (else "My site") with the top and footer
@@ -52,9 +64,15 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   under `layout-editor:pages-height`, applied before the first paint. Only a drag, a key or a reset changes it; every
   R30 guarantee still holds. `e2e/builder-07-sidebar-resize.cjs` checks it at 1440 and 820 px.
 - All pages: a card per page (Home badge on the first, title, block count, "In the menu", Open, Delete), New
-  page, and the site's settings.
+  page, and the site's settings. "In the menu" is off for a page not in the menu once it holds six links.
+- Editing the menu (R33): with the menu bar selected, its Block tab lists the links. Each row has a label field
+  (empty means the page title, shown as the placeholder), a page picker, ↑/↓ and ×; "+ Add link" picks a page not
+  yet in the menu. On the canvas, the selected menu bar shows a × on each link (on hover, and on keyboard focus)
+  and a "+" after the last link that opens the same page picker. Preview and Download follow the list: a menu or
+  footer link goes to its page.
 - The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The
   selected top or footer shows a tab reading "Menu bar · every page".
 
-Tests: `apps/editor/test/site.test.ts`, `e2e/builder-07-site.cjs` (screenshots in
-`docs/layout/e2e-screenshots/builder-07-site/`).
+Tests: `apps/editor/test/site.test.ts`, `apps/editor/test/menu.test.ts`, `e2e/builder-07-site.cjs` and
+`e2e/builder-07-menu.cjs` (screenshots in `docs/layout/e2e-screenshots/builder-07-site/` and `builder-07-menu/`,
+the latter with `before-*` shots of the read-only list and `after-*` shots of the editable one).

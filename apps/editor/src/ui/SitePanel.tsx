@@ -1,12 +1,13 @@
 /**
- * The site's settings: its name, the menu bar across the top of every page (its links are the pages, so they
- * are shown, not edited) and the footer at the bottom of every page.
+ * The site's settings: its name, the menu bar across the top of every page with its links (MenuList.tsx) and the
+ * footer at the bottom of every page.
  */
-import { cleanFooter, cleanName, footerText, type Site } from '../model/site';
+import { cleanFooter, cleanName, footerText, type Site, type SitePage } from '../model/site';
+import { MenuList } from './MenuList';
 
 export interface SitePanelProps {
   site: Site;
-  links: readonly string[];
+  pages: readonly SitePage[];
   onSite(update: (site: Site) => Site, coalesce?: string): void;
 }
 
@@ -16,7 +17,7 @@ function withoutFooter(site: Site): Site {
   return next;
 }
 
-function TopFields({ site, links, onSite }: SitePanelProps) {
+function TopFields({ site, pages, onSite }: SitePanelProps) {
   return (
     <fieldset className="fieldset" data-testid="site-top-fields">
       <legend>Top of every page</legend>
@@ -24,15 +25,12 @@ function TopFields({ site, links, onSite }: SitePanelProps) {
         <input type="checkbox" data-testid="site-top" checked={site.top} onChange={(e) => onSite((s) => ({ ...s, top: e.target.checked }))} />
         Show the menu bar on every page
       </label>
-      <p className="section-help">Links follow your pages: add, rename or delete a page and the menu changes with it.</p>
-      <ul className="site-links" data-testid="site-links">
-        {links.map((link, i) => <li key={`${i}-${link}`}>{link}</li>)}
-      </ul>
+      <MenuList site={site} pages={pages} onSite={onSite} />
     </fieldset>
   );
 }
 
-function FooterFields({ site, onSite }: Omit<SitePanelProps, 'links'>) {
+function FooterFields({ site, onSite }: Omit<SitePanelProps, 'pages'>) {
   const text = site.footer?.text;
   return (
     <fieldset className="fieldset" data-testid="site-footer-fields">
@@ -55,7 +53,7 @@ function FooterFields({ site, onSite }: Omit<SitePanelProps, 'links'>) {
   );
 }
 
-export function SitePanel({ site, links, onSite }: SitePanelProps) {
+export function SitePanel({ site, pages, onSite }: SitePanelProps) {
   return (
     <section className="block-section site-panel" data-testid="site-panel">
       <h3 className="section-title">Site</h3>
@@ -64,7 +62,7 @@ export function SitePanel({ site, links, onSite }: SitePanelProps) {
         <input className="input" data-testid="site-name-input" value={site.name} onChange={(e) => onSite((s) => ({ ...s, name: e.target.value }), 'site:name')} />
         {cleanName(site.name) === undefined && <span className="hint warn">A short name of a few words, as a menu bar shows it.</span>}
       </label>
-      <TopFields site={site} links={links} onSite={onSite} />
+      <TopFields site={site} pages={pages} onSite={onSite} />
       <FooterFields site={site} onSite={onSite} />
     </section>
   );

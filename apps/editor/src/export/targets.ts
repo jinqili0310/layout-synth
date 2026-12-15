@@ -1,11 +1,11 @@
 /**
  * Where each menu item, button, form and product card of a page goes in Preview and in a download
- * (docs/editor/preview.md). Nothing is stored: the targets follow from the labels and the site's pages, so every
- * page works as a visitor's page without the merchant setting anything, and the same page always gives the same
- * targets.
+ * (docs/editor/preview.md). Nothing is stored: the targets follow from the labels and the site's pages (the menu's
+ * links from the pages they link to), so every page works as a visitor's page without the merchant setting
+ * anything, and the same page always gives the same targets.
  */
 import type { Block } from '@layout-synth/layout';
-import { linkLabel, type SitePage } from '../model/site';
+import { linkLabel, SITE_FOOTER, SITE_TOP, type SitePage } from '../model/site';
 
 /** Another page, a block of this page, or an action of the in-page cart. */
 export type Target = { page: string } | { anchor: string } | { action: 'add' | 'choose' | 'submit' };
@@ -90,14 +90,22 @@ function coverTarget(block: Block, pages: readonly SitePage[], self: string): Ta
   return page ? { page: page.id } : undefined;
 }
 
-function itemTargets(block: Block, blocks: readonly Block[], pages: readonly SitePage[], self: string, product: boolean): (Target | null)[] | undefined {
+/** The site's menu links (model/site.ts menuEntries) go to their own pages, whatever their labels say. */
+function siteLinks(block: Block, menu: readonly string[] | undefined): (Target | null)[] | undefined {
+  if (!menu || (block.id !== SITE_TOP && block.id !== SITE_FOOTER)) return undefined;
+  if (block.kind !== 'menu' && block.kind !== 'footer') return undefined;
+  return block.links.map((_, i) => (menu[i] === undefined ? null : { page: menu[i] }));
+}
+
+function itemTargets(block: Block, blocks: readonly Block[], pages: readonly SitePage[], self: string, product: boolean, menu?: readonly string[]): (Target | null)[] | undefined {
   const go = (label: string): Target | null => {
     const page = pageFor(label, pages);
     return page ? { page } : null;
   };
+  const shared = siteLinks(block, menu);
   switch (block.kind) {
-    case 'menu': return [pages[0] ? { page: pages[0].id } : null, ...block.links.map(go)];
-    case 'footer': return block.links.map(go);
+    case 'menu': return [pages[0] ? { page: pages[0].id } : null, ...(shared ?? block.links.map(go))];
+    case 'footer': return shared ?? block.links.map(go);
     case 'buttons': return buttonTargets(block.labels, blocks, pages, self, product);
     case 'form': return [{ action: 'submit' }];
     default: {
@@ -107,12 +115,15 @@ function itemTargets(block: Block, blocks: readonly Block[], pages: readonly Sit
   }
 }
 
-/** Every target of a page (its blocks as laid out, the site's top and footer included). */
-export function pageTargets(self: SitePage, blocks: readonly Block[], pages: readonly SitePage[]): PageTargets {
+/**
+ * Every target of a page (its blocks as laid out, the site's top and footer included); `menu` is the pages of the
+ * site's menu links, in order.
+ */
+export function pageTargets(self: SitePage, blocks: readonly Block[], pages: readonly SitePage[], menu?: readonly string[]): PageTargets {
   const product = productOf(blocks, self.title);
   const links: PageTargets['links'] = {};
   blocks.forEach((block, i) => {
-    const targets = itemTargets(block, blocks, pages, self.id, product !== undefined);
+    const targets = itemTargets(block, blocks, pages, self.id, product !== undefined, menu);
     if (targets) links[block.id] = targets;
     const next = blocks[i + 1];
     // A picture with its card beside it goes where the card goes.

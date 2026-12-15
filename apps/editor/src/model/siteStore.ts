@@ -4,7 +4,7 @@
  * pages until the user turns the shared top or footer on, so no saved page changes.
  */
 import { isSectionColour } from '../theme/packs';
-import { DEFAULT_SITE_NAME, defaultSite, SITE_FOOTER, SITE_TOP, type Site, type SiteBlockId } from './site';
+import { DEFAULT_SITE_NAME, defaultSite, SITE_FOOTER, SITE_TOP, type MenuLink, type Site, type SiteBlockId } from './site';
 import type { KeyValueStorage, PageStore } from './storage';
 import type { SectionTone } from './doc';
 
@@ -24,6 +24,13 @@ function readTones(value: unknown): Partial<Record<SiteBlockId, SectionTone>> | 
   return Object.keys(tones).length > 0 ? tones : undefined;
 }
 
+function readMenu(value: readonly unknown[]): MenuLink[] {
+  return value.flatMap((link): MenuLink[] => {
+    if (!isRecord(link) || typeof link.page !== 'string') return [];
+    return [typeof link.label === 'string' ? { page: link.page, label: link.label } : { page: link.page }];
+  });
+}
+
 /** A stored site, or undefined when the value does not have a site's shape. */
 export function readSite(value: unknown): Site | undefined {
   if (!isRecord(value) || typeof value.name !== 'string' || typeof value.top !== 'boolean') return undefined;
@@ -35,6 +42,8 @@ export function readSite(value: unknown): Site | undefined {
   }
   const tones = readTones(value.tones);
   if (tones) site.tones = tones;
+  // After the tones: the order a menu edit writes them in (menu.ts), so a reload stores the same JSON.
+  if (Array.isArray(value.menu)) site.menu = readMenu(value.menu);
   return site;
 }
 
