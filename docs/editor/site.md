@@ -44,6 +44,13 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   scroll, hover, selection, section change or page switch. In a narrow workspace the section bar shrinks to fit
   (its "Try another layout" label folds into the icon) instead of covering the sidebar. `e2e/builder-07-scrollbars.cjs`
   measures this at 1440 and 820 px, with classic and overlay scroll bars.
+- Page list height (R31): a divider between the two regions (`ui/pagesSplit.ts`, a focusable `role="separator"`
+  with `aria-valuenow/min/max`) sets the page list's height. Drag it, or focus it and use ↑/↓ (one page row),
+  Page Up/Down (three rows), Home/End (the clamps); a double-click or Enter returns to the R30 default. The value is
+  a max-height, so the list never grows past its last page; it is clamped so each region keeps its heading and two
+  rows, re-clamped when the sidebar resizes (a taller window gives the chosen height back), and saved per browser
+  under `layout-editor:pages-height`, applied before the first paint. Only a drag, a key or a reset changes it; every
+  R30 guarantee still holds. `e2e/builder-07-sidebar-resize.cjs` checks it at 1440 and 820 px.
 - All pages: a card per page (Home badge on the first, title, block count, "In the menu", Open, Delete), New
   page, and the site's settings.
 - The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The

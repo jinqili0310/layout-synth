@@ -6,11 +6,20 @@
  * The sidebar is split once and the split never moves (R30): the page list takes its content's height up to
  * min(38%, 240px), "On this page" takes the rest, and neither size depends on the other's content. Each region scrolls
  * in a .side-scroll under its heading; both span the sidebar's full width and keep a stable gutter, so their scroll
- * bars share one right edge and inset whether bars are classic or overlay.
+ * bars share one right edge and inset whether bars are classic or overlay. The divider between them (R31, pagesSplit.ts)
+ * replaces that 38% cap with the user's height, inline, still a max-height so the list never outgrows its pages.
  */
 .side-section { display: flex; flex-direction: column; min-height: 0; padding: 6px 0; }
 .side-section.pages { flex: none; max-height: min(38%, 240px); }
 .side-section.outline { flex: 1 1 0; }
+.side-split { flex: none; position: relative; height: 9px; margin: -3px 8px; cursor: row-resize; touch-action: none; outline: none; z-index: 1; }
+.side-split::before { content: ''; position: absolute; left: 8px; right: 8px; top: 4px; height: 1px; background: var(--line-2); }
+.side-split::after { content: ''; position: absolute; left: 50%; top: 2px; width: 28px; height: 5px; margin-left: -14px; border-radius: 3px; background: var(--faint); opacity: 0; }
+.side-split:hover::before, .side-split:active::before { background: var(--line); }
+.side-split:hover::after, .side-split:active::after { opacity: 0.7; }
+.side-split:focus-visible::before { background: var(--blue); }
+.side-split:focus-visible::after { opacity: 1; background: var(--blue); }
+@media (prefers-reduced-motion: no-preference) { .side-split::after, .side-split::before { transition: opacity 120ms, background-color 120ms; } }
 .side-section .side-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 0 2px 0 8px; }
 .side-head { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 0 8px; padding: 6px 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .side-empty { margin: 4px 8px; color: var(--faint); font-size: 12px; }

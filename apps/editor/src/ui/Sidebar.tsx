@@ -1,9 +1,10 @@
 /** The left sidebar: the site's name and pages, and "On this page", the open page's sections and blocks (OutlineTree.tsx). */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PageSummary } from '../model/storage';
 import { Icon } from './icons';
 import { OutlineTree, type OutlineTreeProps } from './OutlineTree';
 import { revealInScroller } from './reveal';
+import { usePagesSplit, type PagesSplit } from './pagesSplit';
 
 export interface SidebarProps {
   siteName: string;
@@ -35,26 +36,46 @@ function PageItem({ page, home, currentId, title, onOpen }: { page: PageSummary;
 }
 
 /** The site's pages, Home first. */
-function PageList({ pages, currentId, title, onOpen, onNew, onAllPages }: Pick<SidebarProps, 'pages' | 'currentId' | 'title' | 'onOpen' | 'onNew' | 'onAllPages'>) {
-  const listed = pages.some((p) => p.id === currentId) ? pages : [...pages, { id: currentId, title, blocks: 0 }];
+function listedPages({ pages, currentId, title }: Pick<SidebarProps, 'pages' | 'currentId' | 'title'>): readonly PageSummary[] {
+  return pages.some((p) => p.id === currentId) ? pages : [...pages, { id: currentId, title, blocks: 0 }];
+}
+
+function PageList({ currentId, title, onOpen, onNew, onAllPages, listed, style }: Pick<SidebarProps, 'currentId' | 'title' | 'onOpen' | 'onNew' | 'onAllPages'> & { listed: readonly PageSummary[]; style: CSSProperties | undefined }) {
   const item = (p: PageSummary) => <PageItem key={p.id} page={p} home={p === listed[0]} currentId={currentId} title={title} onOpen={onOpen} />;
   return (
-    <section className="side-section pages">
+    <section className="side-section pages" style={style}>
       <div className="side-head">
         <span>{listed.length === 1 ? '1 page' : `${listed.length} pages`}</span>
         <button type="button" className="tool small text" data-testid="all-pages-open" title="All pages and the site's settings" onClick={onAllPages}>All pages</button>
         <button type="button" className="tool small" aria-label="New page" title="New page" onClick={onNew}><Icon name="plus" size={14} /></button>
       </div>
-      <ul className="page-list side-scroll">{listed.map(item)}</ul>
+      <ul id="page-list" className="page-list side-scroll">{listed.map(item)}</ul>
     </section>
   );
 }
 
-export function Sidebar(props: SidebarProps) {
+/** The divider under the page list (R31, pagesSplit.ts): drag it, or focus it and use the arrow, Page, Home and End keys; a double-click or Enter resets it. */
+function PagesDivider({ split }: { split: PagesSplit }) {
+  const { bounds } = split;
   return (
-    <aside className="sidebar" data-testid="sidebar">
+    <div
+      className="side-split" data-testid="pages-split" role="separator" aria-orientation="horizontal" tabIndex={0}
+      aria-label="Page list height" aria-controls="page-list" title="Drag to resize the page list; double-click to reset"
+      aria-valuemin={bounds?.min} aria-valuemax={bounds?.max} aria-valuenow={bounds?.now}
+      onPointerDown={split.onPointerDown} onKeyDown={split.onKeyDown} onDoubleClick={split.reset}
+    />
+  );
+}
+
+export function Sidebar(props: SidebarProps) {
+  const side = useRef<HTMLElement>(null);
+  const listed = listedPages(props);
+  const split = usePagesSplit(side, listed.length);
+  return (
+    <aside className="sidebar" data-testid="sidebar" ref={side}>
       <div className="site-name" data-testid="site-name"><span className="brand-mark" aria-hidden="true" /><span className="ellipsis">{props.siteName}</span></div>
-      <PageList pages={props.pages} currentId={props.currentId} title={props.title} onOpen={props.onOpen} onNew={props.onNew} onAllPages={props.onAllPages} />
+      <PageList listed={listed} currentId={props.currentId} title={props.title} onOpen={props.onOpen} onNew={props.onNew} onAllPages={props.onAllPages} style={split.height === undefined ? undefined : { maxHeight: split.height }} />
+      <PagesDivider split={split} />
       <OutlineTree {...props.outline} />
       {props.footer}
     </aside>
