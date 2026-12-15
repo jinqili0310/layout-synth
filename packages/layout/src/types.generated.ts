@@ -19,8 +19,13 @@ export type Block =
   | StepsBlock
   | FormBlock
   | FooterBlock
-  | BannerBlock;
+  | BannerBlock
+  | HeroBlock;
 export type BlockId = string;
+/**
+ * Hint (SPEC 2.6): the solver's cost profile, for the page or, on a block, for the rows it starts.
+ */
+export type Variant = number;
 /**
  * Hint (SPEC 2.6): prefer sharing a row with the previous block.
  */
@@ -44,10 +49,6 @@ export type Label = Words;
  */
 export type DisplayWord = string;
 /**
- * Hint (SPEC 2.6): the solver's cost profile.
- */
-export type Variant = number;
-/**
  * Spacing density (SPEC 3.5): margins, gutters and gaps one step down or up the spacing scale. Absent means normal.
  */
 export type Density = "tight" | "normal" | "roomy";
@@ -59,6 +60,10 @@ export type SpacingStep = number;
  * A font of docs/layout/data/font-metrics.json (SPEC 4.1).
  */
 export type FontId = "inter" | "dm-serif-display" | "lora" | "space-grotesk" | "fraunces" | "dm-sans";
+/**
+ * SPEC 2.8: which rows may centre their boxes and whether pictures bleed and slant by default. Absent means calm.
+ */
+export type Composition = "calm" | "lively" | "daring";
 
 /**
  * Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids, label widths) are in SPEC.md section 2.4.
@@ -74,6 +79,7 @@ export interface LayoutPage {
   density?: Density;
   spacing?: Spacing;
   fonts?: Fonts;
+  composition?: Composition;
 }
 export interface GoldenHeuristic {
   kind: "golden";
@@ -85,6 +91,7 @@ export interface ModularHeuristic {
 export interface TextBlock {
   id: BlockId;
   kind: "text";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   text: Words;
@@ -94,12 +101,14 @@ export interface TextBlock {
 export interface HeadingBlock {
   id: BlockId;
   kind: "heading";
+  variant?: Variant;
   level: number;
   text: Words;
 }
 export interface ImageBlock {
   id: BlockId;
   kind: "image";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   src: string;
@@ -115,6 +124,14 @@ export interface ImageBlock {
    * Percent; default 15.
    */
   cropTolerance?: number;
+  /**
+   * SPEC 2.8: the picture may run into the page margin at the content's edge; absent means the composition's default.
+   */
+  bleed?: boolean;
+  /**
+   * SPEC 2.8: the picture's edge facing its neighbour (or its bottom) is cut on a slant; absent means the composition's default.
+   */
+  slant?: boolean;
   minWidth?: MinWidth;
   maxWidth?: MaxWidth;
 }
@@ -124,6 +141,7 @@ export interface ImageBlock {
 export interface ListBlock {
   id: BlockId;
   kind: "list";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   style: "bulleted" | "numbered";
@@ -139,6 +157,7 @@ export interface ListBlock {
 export interface QuoteBlock {
   id: BlockId;
   kind: "quote";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   text: Words;
@@ -150,6 +169,7 @@ export interface QuoteBlock {
 export interface QaBlock {
   id: BlockId;
   kind: "qa";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   question: Words;
@@ -161,6 +181,7 @@ export interface QaBlock {
 export interface DividerBlock {
   id: BlockId;
   kind: "divider";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
 }
@@ -170,6 +191,7 @@ export interface DividerBlock {
 export interface ButtonsBlock {
   id: BlockId;
   kind: "buttons";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   /**
@@ -184,6 +206,7 @@ export interface ButtonsBlock {
 export interface MenuBlock {
   id: BlockId;
   kind: "menu";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   brand: Label;
@@ -199,6 +222,7 @@ export interface MenuBlock {
 export interface CardBlock {
   id: BlockId;
   kind: "card";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   title: Words;
@@ -210,6 +234,7 @@ export interface CardBlock {
 export interface NumberBlock {
   id: BlockId;
   kind: "number";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   value: DisplayWord;
@@ -221,6 +246,7 @@ export interface NumberBlock {
 export interface PriceBlock {
   id: BlockId;
   kind: "price";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   plan: Words;
@@ -238,6 +264,7 @@ export interface PriceBlock {
 export interface ChartBlock {
   id: BlockId;
   kind: "chart";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   title: Words;
@@ -257,6 +284,7 @@ export interface Bar {
 export interface RatingBlock {
   id: BlockId;
   kind: "rating";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   question: Words;
@@ -267,6 +295,7 @@ export interface RatingBlock {
 export interface StepsBlock {
   id: BlockId;
   kind: "steps";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   title?: Words;
@@ -282,6 +311,7 @@ export interface StepsBlock {
 export interface FormBlock {
   id: BlockId;
   kind: "form";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   title: Words;
@@ -298,6 +328,7 @@ export interface FormBlock {
 export interface FooterBlock {
   id: BlockId;
   kind: "footer";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   text: Words;
@@ -313,6 +344,7 @@ export interface FooterBlock {
 export interface BannerBlock {
   id: BlockId;
   kind: "banner";
+  variant?: Variant;
   beside?: Beside;
   span?: Span;
   /**
@@ -320,6 +352,23 @@ export interface BannerBlock {
    * @maxItems 8
    */
   items: [Label, ...Label[]];
+}
+/**
+ * Composite block (SPEC 2.5): a title at twice the text size, an optional line of text and up to three buttons.
+ */
+export interface HeroBlock {
+  id: BlockId;
+  kind: "hero";
+  variant?: Variant;
+  beside?: Beside;
+  span?: Span;
+  title: Words;
+  text?: Words;
+  /**
+   * @minItems 0
+   * @maxItems 3
+   */
+  labels: Label[];
 }
 /**
  * Per-role spacing steps (SPEC 2.1 and 3.5): each field moves its role that many members along the spacing scale, on top of the density. Absent fields are 0. The spacing rules of SPEC 3.5 are checked separately.
@@ -377,6 +426,10 @@ export interface Row {
    */
   split?: 1 | -1 | 2 | -2;
   /**
+   * Present on a centred row (SPEC 2.8, 5.1): each box's content is centred in the row's height instead of starting at its top.
+   */
+  align?: "centre";
+  /**
    * Step function of the viewport width: [[w, h], ...]. The first w equals the instance's from; w strictly increases and stays within the instance; h applies from its w until the next step.
    *
    * @minItems 1
@@ -395,6 +448,14 @@ export interface Box {
    * Required for text and heading boxes, absent for images.
    */
   fontSize?: number;
+  /**
+   * Image boxes only (SPEC 2.8, 5.1): the sides on which the picture runs one margin into the page margin.
+   */
+  bleed?: "left" | "right" | "both";
+  /**
+   * Image boxes only (SPEC 2.8, 5.1): the side cut on a slant.
+   */
+  slant?: "left" | "right" | "bottom";
 }
 
 /**

@@ -26,6 +26,7 @@ its own copy in `packages/layout-verify/src/checks/defaults.ts`.
 | Card | span 4 (a third), text lane alone | Cards come in threes beside each other; a lone card keeps a readable width. |
 | Price | span 4 (a third), text lane alone | Price plans compare side by side in threes. |
 | Big number | span 3 (a quarter), text lane alone | Key figures sit four abreast. |
+| Hero | span 6 (a half), wide lane alone | A big title meant to sit beside a large picture, half and half; alone it lines up with pictures. |
 
 What the rules mean in practice:
 

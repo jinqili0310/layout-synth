@@ -20,6 +20,7 @@
     "labelChars": 40,
     "displayEm": [9, 2],
     "displayChars": 12,
+    "titleWordEm": [13, 2],
     "plotLines": [4, 12],
     "plotWidthLines": 3,
     "barValueMax": 1000000000,
@@ -37,7 +38,8 @@
       "steps": { "titleChars": 100, "steps": [2, 6] },
       "form": { "titleChars": 100, "fields": [1, 8] },
       "footer": { "textChars": 500, "links": [0, 6] },
-      "banner": { "items": [1, 8] }
+      "banner": { "items": [1, 8] },
+      "hero": { "titleChars": 120, "textChars": 600, "labels": [0, 3] }
     }
   },
   "hints": { "spanColumns": 12, "variants": 4 }

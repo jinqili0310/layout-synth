@@ -38,8 +38,8 @@ documents how the numbers were chosen; the JSON it writes is what counts.
 ## 2. Page input
 
 A page (`page.schema.json`, `"format": "layout-page/1"`) is a heuristic, an optional spacing `density` and
-optional per-role `spacing` offsets (2.1), an optional `variant` (2.6), optional `fonts` (2.7) and an ordered
-list of blocks.
+optional per-role `spacing` offsets (2.1), an optional `variant` (2.6), optional `fonts` (2.7), an optional
+`composition` (2.8) and an ordered list of blocks.
 
 ### 2.1 Heuristic
 
@@ -68,8 +68,8 @@ Every block has an `id` (unique within the page) and a `kind`:
 | --- | --- | --- |
 | `text` | `text`, optional `minWidth`, `maxWidth` | A paragraph. |
 | `heading` | `level` (1 to 3), `text` | A heading. Headings have no width bounds: they always take the full lane. |
-| `image` | `src`, optional `alt`, `aspect` `[an, ad]`, optional `cropTolerance`, `minWidth`, `maxWidth` | An image with intrinsic aspect `an / ad` (width / height). |
-| composite | see 2.5 | A list, quote, question and answer, divider, buttons, menu bar, card, big number, price, chart, rating, step-by-step form, form, footer or moving banner. |
+| `image` | `src`, optional `alt`, `aspect` `[an, ad]`, optional `cropTolerance`, `minWidth`, `maxWidth`, `bleed`, `slant` | An image with intrinsic aspect `an / ad` (width / height). `bleed` and `slant` are booleans (2.8). |
+| composite | see 2.5 | A list, quote, question and answer, divider, buttons, menu bar, card, big number, price, chart, rating, step-by-step form, form, footer, moving banner or hero. |
 
 Defaults: `minWidth` = 0, `maxWidth` = unbounded, `cropTolerance` = 15 (percent).
 
@@ -113,8 +113,9 @@ is needed.
 Composite blocks (2.5) have their own limits, in `limits.json` under `composite`, each in every font `f`: every
 word of their text is at most 8 em (`advance_f(word) <= 8 * U`); a **label** is words with
 `advance_f(label) <= 9 * U` (spaces included) and at most 40 characters; a **display word** is a single word
-with `2 * advance_f(word) <= 9 * U` (4.5 em) and at most 12 characters; the lengths and counts of the table in
-2.5.
+with `2 * advance_f(word) <= 9 * U` (4.5 em) and at most 12 characters; a **title word** is a word with
+`2 * advance_f(word) <= 13 * U` (6.5 em, so at most 13 em at the title's `2s`), and every word of a hero's
+`title` is one; the lengths and counts of the table in 2.5.
 
 ### 2.5 Composite blocks
 
@@ -127,6 +128,7 @@ is that font's. `U` is `unitsPerEm` (4.1). A part is one of:
 | `lines(x, i)` | The words of `x` broken as in 4.3 at size `s` with measure `W - i*s - 1` (inset `i` em): `lines * L`. | A word overflows that measure. |
 | `chips(X, p)` | The labels `X` broken as in 4.3 at size `s` and measure `W - 1`, where each label is one unit of advance `advance(label) + 2*p*U` and the space between units is `U` (one em): `lines * (p + 1) * L`; 0 when `X` is empty. | A unit overflows the measure. |
 | `display(x, i)` | One line of the word `x` at size `2s`: `2L`. | `2 * advance(x) * s > (W - i*s - 1) * U`. |
+| `title(x, i)` | The words of `x`, measured in the page's **display** font, broken as in 4.3 at size `2s` and measure `W - i*s - 1`: `lines * 2L`. | A word overflows that measure. |
 | `space(k)` | `k * L`. | Never. |
 | `plot` | `k * L` with `k = min(12, max(4, floor(W / (3L))))`. | Never. |
 
@@ -151,6 +153,7 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 | `form` | `title`: words, at most 100; `fields`: 1 to 8 labels; `submit`: label | `lines(title, 0)`, `space(3)` for each field, `chips([submit], 1)` |
 | `footer` | `text`: words, at most 500; `links`: 0 to 6 labels | `space(1)`, `lines(text, 2)`, `chips(links, 0)`, `space(1)` |
 | `banner` | `items`: 1 to 8 labels | `space(2)` (the items scroll sideways and are clipped, so they never overflow) |
+| `hero` | `title`: title words, at most 120; optional `text`: words, at most 600; `labels`: 0 to 3 labels | `title(title, 0)`, `lines(text, 0)?`, `space(1)`, `chips(labels, 1)` |
 
 Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
 icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines
@@ -165,7 +168,8 @@ lines. That offset `beta` (an integer number of half lines) is:
 - a composite box: walk its parts from the top, adding `2k` for each `space(k)` and skipping a `chips` part with
   no labels; at the first `lines` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
   is centred in its `(p + 1) * L` line). No kind's first text-bearing part is a `display` or a `plot`. Kinds
-  without text (`divider`, `banner`) have no first baseline;
+  without text (`divider`, `banner`) have no first baseline, and neither has `hero`, whose first part is a
+  `title` at twice the text size: it reads as a heading, not along its siblings' line;
 - an image box: none.
 
 So `beta` is 0 for `list`, `quote`, `qa`, `menu`, `number`, `price`, `chart`, `rating`, `form` and `steps` with
@@ -187,6 +191,7 @@ a hint is a rule: a block with a `span` of its own has been resized, so the defa
 | `beside` | every block except headings (no effect on menu bars and footers, 3.3) | `true` or `false` (default `false`) | The block would rather not start a row: it sits beside the block before it when that is not too costly. |
 | `span` | every block except headings (no effect on menu bars and footers, 3.3) | integer 1 to `hints.spanColumns` (12) | Preferred width, in twelfths of the content width. When unset, the kind's default span (3.7) is the preference, if it has one. |
 | `variant` | the page | integer 0 to `hints.variants - 1` (0 to 3, default 0) | Which cost profile the page uses: the editor's "try another layout". |
+| `variant` | every block | integer 0 to 3 (default: the page's `variant`) | Which cost profile the rows this block starts use: the editor's "try another" for one section, which sets it on each block of the section. A row's profile is its first block's. |
 
 Hints count only in tiers of 8 or more columns; on phones blocks stack as the other costs decide. A span hint
 of `s` twelfths prefers `max(1, floor((2 s n + 12) / 24))` columns in a tier of `n` columns (`s n / 12`
@@ -203,6 +208,34 @@ font (3.4). Unlike hints, fonts are part of the geometry: a heading or a paragra
 of lines in another font, so boxes may change height and the solver may choose other rows. A page without
 `fonts` lays out exactly as before fonts existed. The width limits of 2.4 hold in every font, so any `fonts` is
 valid for any valid page.
+
+### 2.8 Composition
+
+`composition` is one of `"calm"`, `"lively"` and `"daring"`; absent is `"calm"`. It changes no cost and no size
+rule. It decides three things, and only in tiers of 8 or more columns (on phones blocks stack as before):
+
+1. **Which rows may be centred.** A row of two or more boxes is **centrable** when
+   - `calm`: a box other than the first is a block with `beside: true` (2.6);
+   - `lively`: as `calm`, or a box is an image;
+   - `daring`: always.
+
+   A centrable row may be **centred** (`align: "centre"`, 5): each text, heading or composite box draws its
+   content in the middle of the row's height instead of at its top, and images fill the height as always. A
+   row is centred only when it has to be: at its height `H` its boxes would break `align.firstBaseline` or
+   `dead.slack` drawn from the top (6.4, 6.5). A centred row with no image is at most one text line taller
+   than its tallest content (`dead.centre`); with an image its height is bounded by the image rules as usual.
+   This is how a picture and a short text, or two composites of different heights, sit side by side as the
+   author asked, without empty space under the shorter one.
+2. **Whether pictures bleed.** An image's `bleed`, when absent, is `true` in `daring` and `false` otherwise.
+   An image box that bleeds and touches the first or last column of the tier is drawn one margin `m` wider on
+   that side (5.1): at `w <= Cmax + 2m` that is exactly to the edge of the viewport; above it, where the
+   content is centred in wider space, it reaches `m` into the space beside the content.
+3. **Whether pictures are slanted.** An image's `slant`, when absent, is `true` in `daring` and `false`
+   otherwise. A slanted image box has one edge cut on a slant (5.1): the edge facing its neighbour in the row,
+   or its bottom edge when it is alone.
+
+Bleed and slant are drawing only: the row's heights and the image rules are evaluated on the drawn width (6.5),
+so the picture is never cropped or capped more than the rules allow, and nothing else moves.
 
 ## 3. Frame
 
@@ -366,9 +399,11 @@ lane of 3.3 or a span hint of 2.6; there are no free sizes. The editor's reasons
 | `full` | heading, menu bar, footer, and divider and moving banner until resized (they stand alone, 3.3) |
 | `wide` | image, chart, form, step-by-step form, buttons |
 | `text` | text, bulleted and numbered list, quote, question and answer, rating question, card, price, big number |
+| `wide` | hero |
 
 | Default span (twelfths) | Kinds |
 | --- | --- |
+| 6 (a half) | hero |
 | 4 (a third) | card, price |
 | 3 (a quarter) | big number |
 
@@ -487,6 +522,12 @@ columns would leave the grid or its lane on one side.)
 - `fontSize` is present on text, heading and composite boxes and absent on image boxes.
 - `split` (optional, after `lane`) marks a ratio row (3.6): an integer in `{1, -1, 2, -2}`. Rows on columns
   omit it.
+- `align` (optional, after `split`) is `"centre"` on a centred row (2.8); other rows omit it.
+- `bleed` and `slant` (optional, after `fontSize`, on image boxes only) are present exactly when the picture
+  bleeds or is slanted (2.8): `bleed` is `"left"`, `"right"` or `"both"`, the sides on which the box touches
+  the tier's first or last column (`col = 0`, `col + span = n`) while its block's effective `bleed` is true in a
+  tier of 8 or more columns; `slant` is `"left"` when another box of the row is to its left, else `"right"`
+  when one is to its right, else `"bottom"`, while its block's effective `slant` is true in such a tier.
 - `height` is a step function: `[[w0, h0], [w1, h1], ...]` with `w0 = from`, `w0 < w1 < ... <= to`. The row
   height at `w` is `hk` for the last `k` with `wk <= w`.
 - The **first block** of an instance is its first box's `block`, and its **position** is that block's index in
@@ -515,6 +556,20 @@ box y      = y_r of its row;  box height = H_r(w)
 Every box in a row has the same top and the same height. `y` is relative to the top of the laid-out content;
 the page's own top and bottom padding are the renderer's.
 
+**Centred rows.** In a row with `align: "centre"`, a text, heading or composite box of content height `need`
+(`lines * lineHeight`, or 2.5's `need`) draws its content from `top + floorDiv(H - need, 2)`; the box itself is
+still `y` to `y + H`. Without `align` content starts at the box's top.
+
+**Bleed.** An image box with `bleed` is drawn on `[x - m*left, x + W + m*right)`, where `left` and `right` are 1
+on the sides `bleed` names and `m` is the tier's margin; its **drawn width** is `W' = W + m * (left + right)`.
+Other boxes, and images without `bleed`, have `W' = W`. Since `x0 >= m` and `w - x0 - C >= m` (3.2), the drawn
+rect stays inside `[0, w]`.
+
+**Slant.** A slanted image box is clipped to a polygon inside its drawn rect, with depth
+`d = floorDiv(min(W', H), 6)` and, relative to the drawn rect's top-left corner:
+`left`: `(d, 0) (W', 0) (W', H) (0, H)`; `right`: `(0, 0) (W', 0) (W' - d, H) (0, H)`;
+`bottom`: `(0, 0) (W', 0) (W', H - d) (0, H)`. The cut only removes picture; nothing is drawn outside the box.
+
 ### 5.2 Canonical form
 
 So that equal layouts are equal byte for byte (an insert followed by a delete must return the identical
@@ -524,8 +579,8 @@ layout):
    writes exactly one entry per tier).
 2. `rows` are sorted by the position of their first block, then by `from`: of two consecutive instances `A`
    and `B`, either `A`'s position is smaller, or the positions are equal and `A.to < B.from`.
-3. Two instances with the same first block, where `A.to + 1 = B.from`, never have identical `lane`, `split`
-   and `boxes` (`block`, `col`, `span`, `fontSize`): they would be one instance. Each instance is therefore a
+3. Two instances with the same first block, where `A.to + 1 = B.from`, never have identical `lane`, `split`,
+   `align` and `boxes` (`block`, `col`, `span`, `fontSize`, `bleed`, `slant`): they would be one instance. Each instance is therefore a
    maximal interval in which its row exists unchanged.
 4. Two consecutive steps of a step function never have the same height.
 5. The JSON is written with keys in the order shown above, no insignificant whitespace and integers only.
@@ -579,7 +634,10 @@ Gaps and margins are scale members by construction once `frame` holds: positions
 | `alone.row` | A menu bar or footer box, or a divider or moving banner box whose block has no `span`, is not the only box of its row, or its row's lane is not `full` (3.3). |
 | `default.lane` | In a tier of 8 or more columns, a row's only box is a block with no `span`, other than a block that stands alone (3.3), and the row is not in the kind's default lane (3.7). An image whose default is `wide` may be in the `text` lane; that part is checked per width (3.7): it is a violation at each width where the image fits the `wide` lane alone. |
 | `ratio.split` | A row has `split` but does not have exactly two boxes, is in a tier of fewer than 8 columns, or its boxes' `col` and `span` are not the nominal columns of 3.6. |
-| `align.firstBaseline` | Two boxes of a row both have a first baseline (2.5) and their offsets `beta` differ. Reported for the second box. |
+| `align.firstBaseline` | In a row without `align`, two boxes both have a first baseline (2.5) and their offsets `beta` differ. Reported for the second box. |
+| `align.centre` | A row has `align` but is in a tier of fewer than 8 columns or is not centrable (2.8) under the page's `composition`. Reported for the first box. |
+| `image.bleed` | An image box's `bleed` is not the one 5 derives (present on a box that may not bleed, absent or naming the wrong sides on one that does), or `bleed` is on a non-image box. |
+| `image.slant` | An image box's `slant` is not the one 5 derives, or `slant` is on a non-image box. |
 
 Because boxes sit on column edges and adjacent spans are one gutter apart, a row that passes `fill.lane` and
 `overlap` covers its lane exactly with spans and gutters. A ratio row (3.6) covers it the same way by
@@ -594,14 +652,16 @@ construction: its outer edges are the lane's, and its boxes are one gutter apart
 | `align.baseline` | `H mod b != 0` for a row, so its bottom (and the next row's top) is off the baseline grid. Row tops are `0` plus heights plus gaps, and gaps are multiples of `b`, so this is the only way a row top leaves the grid. |
 | `clip.text` | A text or heading box has `lines * lineHeight > H`, or a composite box has `need > H` (2.5). |
 | `clip.word` | A text or heading box contains a word that overflows its measure (4.3), or a part of a composite box overflows (2.5). |
-| `dead.slack` | A text or heading box has `H - lines * lineHeight > lineHeight` (more than one empty line below its last line), or a composite box has `H - need > textLineHeight`. |
-| `clip.crop` | An image box's aspect `W / H` is outside `[A * (1 - t), A * (1 + t)]` with `A = an / ad`, `t` = tolerance / 100. Exactly: it passes when `(100 - t) * an * H <= 100 * ad * W <= (100 + t) * an * H`. |
+| `dead.slack` | In a row without `align`: a text or heading box has `H - lines * lineHeight > lineHeight` (more than one empty line below its last line), or a composite box has `H - need > textLineHeight`. |
+| `dead.centre` | A row with `align` has no image box and `H - need > lineHeight` for each of its boxes (`need` and `lineHeight` as in `dead.slack`): it is more than one line taller than its tallest content. Reported for the first box. |
+| `align.needless` | A row with `align`, at this width, would pass `align.firstBaseline` and `dead.slack` as a row without `align`: it did not need to be centred (2.8). Reported for the first box. |
+| `clip.crop` | An image box's aspect `W' / H` is outside `[A * (1 - t), A * (1 + t)]` with `A = an / ad`, `t` = tolerance / 100 and `W'` its drawn width (5.1). Exactly: it passes when `(100 - t) * an * H <= 100 * ad * W' <= (100 + t) * an * H`. |
 | `clip.width` | A text or image box has `W < minWidth` or `W > maxWidth`. |
 | `cap.image` | An image box has `H > cap(w)` (section 7). |
 | `ratio.siblings` | In a tier of 8 or more columns, two adjacent boxes of a row, of widths `hi >= lo`, have no `k` in `0..4` with `50 * abs(P0 * hi - Pk * lo) <= Pk * lo` (3, `ratioPowers`): their ratio is not a power of `r` within 2% (3.6). |
 
-An image is drawn with `object-fit: cover` centred in its box, so it always covers its box; `clip.crop`
-bounds how much of it is cut away. Text may be taller than any viewport; only images are capped.
+An image is drawn with `object-fit: cover` centred in its drawn rect, so it always covers it; `clip.crop`
+bounds how much of it is cut away. `clip.width` and `ratio.siblings` judge the box's `W`, not `W'`. Text may be taller than any viewport; only images are capped.
 
 ## 7. Device table and the image height cap
 
@@ -644,7 +704,10 @@ where consecutive heights are equal.
   by construction. Only text blocks, which have `minWidth` and `maxWidth`, keep the `text` lane in every tier, and
   an image leaves it only where the `wide` lane passes its size rules; so the bullets below need the `text` lane
   for those, and the `wide` and `full` lanes, which contain it, only for composites. `ratio.split`, `align.firstBaseline` and `ratio.siblings` concern rows of two or more boxes
-  and hold trivially for one box per row.
+  and hold trivially for one box per row; `L*` has no `align`, so `align.centre`, `align.needless` and
+  `dead.centre` hold. `image.bleed`: no image of `L*` touches the first or last column, because in tiers of 8 or
+  more columns the `text` and `wide` lanes never do (3.3), so no box bleeds and `W' = W` below; `image.slant`:
+  each slanted image is alone, so its `slant` is `"bottom"`, which `L*` writes.
 - `align.baseline`: every `lineHeight` in `presets.json` is a multiple of `b`, and image heights are rounded up
   to a multiple of `b`.
 - `clip.text`, `dead.slack`: `H = lines * lineHeight` exactly (`H = need` for a composite box; `need` is a
@@ -656,9 +719,9 @@ where consecutive heights are equal.
   and the full lane at each tier's narrowest width is at least 272, 480 and 848 px (`spacing.full`; 272 is a
   roomy 24 px margin at 320 px), so a 7.5 em heading word (at most 270, 338 and 510 px) fits every measure.
   The word and label limits hold in every font (2.4), so this is true in whichever fonts the page names.
-  A composite part's widest unit plus its inset is at most 11 em (a 9 em label with 2 em of padding, a 4.5 em
-  display word at `2s` plus 2 em of inset, or an 8 em word plus 2 em of inset); `textSize` is 16 px in every
-  tier, so that is at most 176 px, inside the 227 px measure (a composite in the `wide` or `full` lane, a menu bar
+  A composite part's widest unit plus its inset is at most 13 em (a 9 em label with 2 em of padding, a 4.5 em
+  display word at `2s` plus 2 em of inset, an 8 em word plus 2 em of inset, or a hero's 6.5 em title word at
+  `2s`); `textSize` is 16 px in every tier, so that is at most 208 px, inside the 227 px measure (a composite in the `wide` or `full` lane, a menu bar
   or footer among them, is in a lane that contains the `text` lane, so its measure is at least as wide).
 - `clip.width`: the text lane is between 228 and 712 px wide at every width in every preset, density and valid
   spacing (`spacing.text`; 712 is the perfect-fifth tight 12-column tier at 2560 px), and limits require
@@ -719,6 +782,10 @@ more exist.
 - **Builder blocks.** Composite blocks (2.5) give the builder lists, quotes, cards, charts, forms and the rest
   with the same exact height model as text: each is a stack of measured lines, label flows and fixed bands, so
   the solver and the verifier compute the same `need` independently and section 8 still holds.
+- **Composition (G3).** `composition` (2.8) adds centred rows, bleeding and slanted pictures, and the `hero`
+  composite. None of them adds a size rule that `L*` could break: centring only applies to rows of two or
+  more boxes, bleed only to boxes on the tier's outer columns, and a slant only cuts picture inside its box.
+  Each block's `variant` (2.6) lets one section try another arrangement without touching the rest.
 
 ## 11. Which relationships each heuristic governs
 

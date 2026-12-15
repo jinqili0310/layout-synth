@@ -13,7 +13,8 @@
     "variant": { "$ref": "#/definitions/Variant" },
     "density": { "$ref": "#/definitions/Density" },
     "spacing": { "$ref": "#/definitions/Spacing" },
-    "fonts": { "$ref": "#/definitions/Fonts" }
+    "fonts": { "$ref": "#/definitions/Fonts" },
+    "composition": { "$ref": "#/definitions/Composition" }
   },
   "definitions": {
     "Heuristic": {
@@ -73,7 +74,8 @@
       }
     },
     "FontId": { "description": "A font of docs/layout/data/font-metrics.json (SPEC 4.1).", "enum": ["inter", "dm-serif-display", "lora", "space-grotesk", "fraunces", "dm-sans"] },
-    "Variant": { "description": "Hint (SPEC 2.6): the solver's cost profile.", "type": "integer", "minimum": 0, "maximum": 3 },
+    "Composition": { "description": "SPEC 2.8: which rows may centre their boxes and whether pictures bleed and slant by default. Absent means calm.", "enum": ["calm", "lively", "daring"] },
+    "Variant": { "description": "Hint (SPEC 2.6): the solver's cost profile, for the page or, on a block, for the rows it starts.", "type": "integer", "minimum": 0, "maximum": 3 },
     "Block": {
       "title": "Block",
       "oneOf": [
@@ -94,7 +96,8 @@
         { "$ref": "#/definitions/StepsBlock" },
         { "$ref": "#/definitions/FormBlock" },
         { "$ref": "#/definitions/FooterBlock" },
-        { "$ref": "#/definitions/BannerBlock" }
+        { "$ref": "#/definitions/BannerBlock" },
+        { "$ref": "#/definitions/HeroBlock" }
       ]
     },
     "TextBlock": {
@@ -105,6 +108,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "text" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 5000 }] },
@@ -120,6 +124,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "heading" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "level": { "type": "integer", "minimum": 1, "maximum": 3 },
         "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] }
       }
@@ -132,6 +137,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "image" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "src": { "type": "string", "minLength": 1, "maxLength": 2048 },
@@ -144,6 +150,8 @@
           "items": { "type": "integer", "minimum": 1, "maximum": 10000 }
         },
         "cropTolerance": { "description": "Percent; default 15.", "type": "integer", "minimum": 10, "maximum": 50 },
+        "bleed": { "description": "SPEC 2.8: the picture may run into the page margin at the content's edge; absent means the composition's default.", "type": "boolean" },
+        "slant": { "description": "SPEC 2.8: the picture's edge facing its neighbour (or its bottom) is cut on a slant; absent means the composition's default.", "type": "boolean" },
         "minWidth": { "$ref": "#/definitions/MinWidth" },
         "maxWidth": { "$ref": "#/definitions/MaxWidth" }
       }
@@ -177,6 +185,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "list" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "style": { "enum": ["bulleted", "numbered"] },
@@ -197,6 +206,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "quote" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 1000 }] },
@@ -212,6 +222,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "qa" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "question": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] },
@@ -227,6 +238,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "divider" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" }
       }
@@ -240,6 +252,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "buttons" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "labels": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/definitions/Label" } }
@@ -254,6 +267,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "menu" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "brand": { "$ref": "#/definitions/Label" },
@@ -269,6 +283,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "card" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
@@ -284,6 +299,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "number" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "value": { "$ref": "#/definitions/DisplayWord" },
@@ -299,6 +315,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "price" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "plan": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 60 }] },
@@ -321,6 +338,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "chart" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
@@ -336,6 +354,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "rating" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "question": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] }
@@ -350,6 +369,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "steps" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
@@ -365,6 +385,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "form" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
@@ -381,6 +402,7 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "footer" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 500 }] },
@@ -396,9 +418,27 @@
       "properties": {
         "id": { "$ref": "#/definitions/BlockId" },
         "kind": { "const": "banner" },
+        "variant": { "$ref": "#/definitions/Variant" },
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "items": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/definitions/Label" } }
+      }
+    },
+    "HeroBlock": {
+      "title": "HeroBlock",
+      "description": "Composite block (SPEC 2.5): a title at twice the text size, an optional line of text and up to three buttons.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "title", "labels"],
+      "properties": {
+        "id": { "$ref": "#/definitions/BlockId" },
+        "kind": { "const": "hero" },
+        "variant": { "$ref": "#/definitions/Variant" },
+        "beside": { "$ref": "#/definitions/Beside" },
+        "span": { "$ref": "#/definitions/Span" },
+        "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 120 }] },
+        "text": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 600 }] },
+        "labels": { "type": "array", "minItems": 0, "maxItems": 3, "items": { "$ref": "#/definitions/Label" } }
       }
     }
   }

@@ -41,6 +41,18 @@ boxes whose first baselines differ (`align.firstBaseline`, SPEC 2.5). A feasible
 `align.baseline`, `clip.text`, `clip.word`, `dead.slack`, `clip.crop`, `clip.width`, `cap.image`,
 `ratio.siblings` and `align.firstBaseline`.
 
+An image that bleeds (SPEC 2.8, 5.1) takes its interval from its drawn width `W' = W + m * sides`, where `sides`
+counts the first box of a full-lane row and the last box of one in a tier of 8 or more columns; its comfort cost
+still uses `W`.
+
+**Centred rows (SPEC 2.8).** When the interval above is empty, or first baselines differ, and the row is
+centrable under the page's `composition` in a tier of 8 or more columns, the row is evaluated once more as a
+centred row: `lo` is the largest box `lo`; `hi` is the least image `hi` when the row has an image, and otherwise
+the largest text or composite `hi` (`need + lineHeight`), so the tallest content ends within a line of the
+bottom (`dead.centre`). Text and composite `hi` do not bound a centred row. The same height cost applies (slack
+is still measured from each box's own `need`), so a centred row pays for the space around its shorter content.
+Because a row is centred only when it cannot be top-aligned, `align.needless` holds by construction.
+
 ### 1.2 Height
 
 Within the interval the row takes the height with the least *height cost* (slack plus crop, below). That
@@ -74,6 +86,10 @@ table above, and the others give "try another layout" distinct, still optimal, a
 | 1 | 1000 | 150 / 0 / 150 (wide first) |
 | 2 | 3000 | 0 / 150 / 300 (more blocks side by side) |
 | 3 | 3000 | 300 / 150 / 0 (full first, side by side) |
+
+A block's own `variant` (SPEC 2.6) overrides the page's for the rows that block starts: such a row's row and lane
+weights come from its first block's profile. The editor's "try another" for one section sets it on every block
+of the section, so only rows starting in that section change their weights.
 
 Hint costs depend only on a row's own blocks and spans, like every other term, so the search's bounds, its
 width keys (2) and incremental edits (6) are unchanged; the beside cost at the first row of a run is the same
