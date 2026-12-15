@@ -178,7 +178,7 @@ export function App() {
           siteName={site.site.name} onAllPages={() => setAllPages(true)}
           pages={docs.pages} currentId={doc.id} title={doc.title} onOpen={docs.open} onNew={() => docs.create()}
           outline={{
-            blocks: doc.blocks, tones: doc.tones, pack, problems: derived.problems, selectedId: editing.selectedId, selectedSection: section.key,
+            blocks: doc.blocks, tones: doc.tones, pack, problems: derived.problems, selectedId: editing.selectedId, selectedSection: section.key, currentSection: sections.key,
             onSelect: select, onSelectSection: section.select, onAddToSection: section.addTo, onMove: editing.edits.moveToSlot,
           }}
           footer={<FirstSteps state={steps.state} onClose={steps.close} />}

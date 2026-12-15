@@ -46,6 +46,13 @@ The section bar always names the section its name, swatches and "Try another lay
 - Scroll is read once per animation frame from the canvas's scroll listener, in screen px through the current zoom;
   the editor's state changes only when the named section or the selection's visibility changes.
 
+This is the editor's one **current section** (`useSections` `key`). Everything that shows "which section you are
+on" reads it and none computes its own: the section bar names it, and the "On this page" outline marks its row
+"you are here" (a ringed dot and a short bar at the row's left edge, `aria-current="location"`), apart from the
+selection's blue fill, so both can show at once. When the current section changes, its outline row is scrolled
+into the sidebar's view if the outline overflows. Clicking a section row selects the section and scrolls the canvas
+to it; the same selection and hysteresis rules then apply, so the click and the scroll never disagree.
+
 ## New section
 
 A **"+"** in the canvas's left gutter sits at every section boundary and after the last section of the page
@@ -55,6 +62,12 @@ typed becomes the section's name. It goes through the editor's insert path, so i
 solver places it like any other heading (no geometry is set by hand).
 
 ## Checks
+
+- `e2e/builder-07-current.cjs` (screenshots in `docs/layout/e2e-screenshots/builder-07-current/`): sweeping Home
+  at 1440 and 390 px, the bar and the outline's marked row name the same section at every stop; a red case where
+  only one of them is left on the previous section is caught; clicking a section row scrolls there and both
+  follow; in a short window the marked row stays in the sidebar's view. `e2e/builder-07-section-bar.cjs` asserts
+  the outline's marker alongside the bar in its scroll and selection cases.
 
 - `apps/editor/test/sections.test.ts`: groups, names, the end of a section, the new-section spots and spans.
 - `e2e/builder-07-outline.cjs` (screenshots in `docs/layout/e2e-screenshots/builder-07-outline/`): the outline's

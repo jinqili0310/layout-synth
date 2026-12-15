@@ -4,7 +4,7 @@
  * section opens the palette with the insertion point after the section's last block. The site's top and footer are
  * sections of their own, tagged "every page", and are not dragged.
  */
-import { memo, useMemo, useState, type DragEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { DocBlock, SectionTone } from '../model/doc';
 import { blockName } from '../model/labels';
 import { sectionGroups, sectionName, type SectionGroup } from '../model/sections';
@@ -20,6 +20,11 @@ export interface OutlineTreeProps {
   problems: ReadonlyMap<string, { empty: boolean; message: string }>;
   selectedId: string | undefined;
   selectedSection: string | undefined;
+  /**
+   * The section the editor is on (useSections `key`, the one source the section bar also names): marked
+   * "you are here", apart from the selection.
+   */
+  currentSection: string | undefined;
   onSelect(id: string): void;
   onSelectSection(key: string): void;
   onAddToSection(group: SectionGroup): void;
@@ -74,10 +79,12 @@ function SectionRow({ group, props, count }: { group: SectionGroup; props: Outli
   const tone = props.tones?.[group.key] ?? 'background';
   const name = sectionName(group.key, props.blocks);
   const on = props.selectedSection === group.key;
+  const current = props.currentSection === group.key;
+  const classes = ['outline-section', on ? 'on' : '', current ? 'current' : ''].filter(Boolean).join(' ');
   return (
     <button
-      type="button" className={on ? 'outline-section on' : 'outline-section'} data-testid="outline-section-row" aria-pressed={on}
-      title={`Select the section "${name}"`} onClick={() => props.onSelectSection(group.key)}
+      type="button" className={classes} data-testid="outline-section-row" aria-pressed={on} aria-current={current ? 'location' : undefined}
+      data-current={current || undefined} title={`Select the section "${name}"`} onClick={() => props.onSelectSection(group.key)}
     >
       <span className="tone-dot" data-tone={tone} style={{ background: schemeColours(props.pack, tone).bg }} />
       <span className="ellipsis">{name}</span>
@@ -91,11 +98,15 @@ export const OutlineTree = memo(function OutlineTree(props: OutlineTreeProps) {
   const groups = useMemo(() => sectionGroups(props.blocks), [props.blocks]);
   const byId = useMemo(() => new Map(props.blocks.map((b, i) => [b.id, { block: b, index: i }])), [props.blocks]);
   const lastIndex = Math.min(props.blocks.length, OUTLINE_MAX) - 1;
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    list.current?.querySelector('.outline-section.current')?.scrollIntoView?.({ block: 'nearest' });
+  }, [props.currentSection]);
   return (
     <section className="side-section outline">
       <div className="side-head"><span>On this page</span></div>
       {props.blocks.length === 0 && <p className="side-empty">No blocks yet. Add one from the panel on the right.</p>}
-      <ul className="outline-list" data-testid="outline">
+      <ul className="outline-list" data-testid="outline" ref={list}>
         {groups.map((group) => {
           const items = group.ids.flatMap((id) => {
             const at = byId.get(id);

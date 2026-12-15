@@ -47,7 +47,8 @@ The builder has three panes around the page.
   follows them on wide pages when it can and still decides every position. No grid is drawn at rest; it
   appears only while a block is moved or resized (docs/editor/grid.md).
 - **Section bar** (above the page): names the section its controls act on: the selected block's or section's
-  while it is on screen, otherwise the one at the reading line as you scroll (docs/editor/sections.md). Its
+  while it is on screen, otherwise the one at the reading line as you scroll (docs/editor/sections.md). The
+  "On this page" outline marks the same section's row as "you are here" (one source for both). Its
   swatches set that section's colour (a section starts at each heading), chosen from the current look's roles: background, soft, accent or inverse, drawn as a band behind it,
   also in Preview and Download. Text, controls and pictures in the section use that colour's own scheme. "Try another
   layout" switches the page to the next solver variant (COST 1.3) that lays it out differently; the same page

@@ -25,6 +25,10 @@
 }
 .outline-section:hover { background: var(--bg-2); }
 .outline-section.on { background: var(--blue-soft); color: var(--blue); box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.35); }
+/* "You are here" (the section the bar names), apart from selection: a ringed dot and a bar at the left edge. */
+.outline-section { position: relative; }
+.outline-section.current::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--blue); }
+.outline-section.current .tone-dot { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--blue); }
 .tone-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
 .outline-count { margin-left: auto; color: var(--faint); font-weight: 500; font-variant-numeric: tabular-nums; }
 .outline-add {
