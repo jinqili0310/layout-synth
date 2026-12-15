@@ -9,7 +9,6 @@ import { newId } from '../ids';
 import { deleteLocalImages } from '../io/localImages';
 import { emptyDoc, type EditorDoc } from '../model/doc';
 import { emptyHistory, record, redo as redoStep, undo as undoStep, type History } from '../model/history';
-import { sampleDoc } from '../model/samples';
 import { PageStore, type KeyValueStorage, type PageSummary } from '../model/storage';
 
 const SAVE_DELAY_MS = 300;
@@ -42,6 +41,10 @@ export interface PageChange<A> {
   added: readonly EditorDoc[];
   removed: readonly string[];
   open?: string;
+  /** The page order after the change; unnamed pages follow. */
+  order?: readonly string[];
+  /** Opens `open` even when the open page stays. */
+  switchTo?: boolean;
   site(aux: A): A;
 }
 
@@ -66,18 +69,18 @@ export interface Documents<A = unknown> {
   rename(id: string, title: string): void;
   /**
    * Stores new pages without opening them, removes others, and updates the aux state with them: one undo step.
-   * When the open page is removed, `open` is opened instead.
+   * When the open page is removed (or `switchTo` is set), `open` is opened instead.
    */
   replacePages(change: PageChange<A>): void;
   store: PageStore;
 }
 
-function firstDoc(store: PageStore): EditorDoc {
+/** The open page, else the first stored one, else the page an empty store opens (`fallback`). */
+function firstDoc(store: PageStore, fallback: () => EditorDoc): EditorDoc {
   const index = store.index();
   const current = index.current ?? index.pages[0]?.id;
   const loaded = current ? store.load(current) : undefined;
-  if (loaded) return loaded;
-  return sampleDoc(newId('p'));
+  return loaded ?? fallback();
 }
 
 function titlesOf(store: PageStore, ids: readonly string[]): Record<string, string> {
@@ -85,9 +88,9 @@ function titlesOf(store: PageStore, ids: readonly string[]): Record<string, stri
   return Object.fromEntries(ids.map((id) => [id, pages.find((p) => p.id === id)?.title ?? '']));
 }
 
-export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>): Documents<A> {
+export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>, fallback: () => EditorDoc): Documents<A> {
   const store = useMemo(() => new PageStore(storage), [storage]);
-  const [doc, setDocState] = useState<EditorDoc>(() => firstDoc(store));
+  const [doc, setDocState] = useState<EditorDoc>(() => firstDoc(store, fallback));
   const docRef = useRef(doc);
   const setDoc = useCallback((next: EditorDoc) => {
     docRef.current = next;
@@ -250,16 +253,16 @@ export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>): Document
     retitle({ [id]: title });
   }, [aux, change, retitle, setHistory, store]);
 
-  const replacePages = useCallback(({ added, removed, open: next, site }: PageChange<A>) => {
+  const replacePages = useCallback(({ added, removed, open: next, order: after, switchTo, site }: PageChange<A>) => {
     if (added.length === 0 && removed.length === 0) return;
     flush();
     const ids = [...new Set([...added.map((d) => d.id), ...removed])];
     const order = store.index().pages.map((p) => p.id);
     const before: Snapshot<A> = { doc: docRef.current, aux: aux.read(), pageSet: { ids, present: removed.flatMap((id) => store.load(id) ?? []), order } };
     setHistory(record(historyRef.current, before, undefined, performance.now()));
-    const opened = removed.includes(docRef.current.id) ? added.find((d) => d.id === next) ?? (next ? store.load(next) : undefined) : undefined;
+    const opened = switchTo || removed.includes(docRef.current.id) ? added.find((d) => d.id === next) ?? (next ? store.load(next) : undefined) : undefined;
     if (opened) setDoc(opened);
-    putPages({ ids, present: added });
+    putPages({ ids, present: added, ...(after ? { order: after } : {}) });
     aux.write(site(before.aux));
   }, [aux, flush, putPages, setDoc, setHistory, store]);
 

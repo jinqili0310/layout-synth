@@ -7,6 +7,7 @@
  * editor applies a plan as one undo step (useDocuments `replacePages`).
  */
 import type { EditorDoc } from './doc';
+import { samplePlan } from './homePage';
 import type { Site } from './site';
 import { FIRST_STARTER_IDS, OFF_MENU, STARTER_HOME, STARTER_KEY, STARTER_VERSION, starterPages } from './starter';
 import { fixedStarterPages } from './starterFixes';
@@ -18,6 +19,10 @@ export interface LandingPlan {
   removed: string[];
   /** The page to open when the open page is removed. */
   open: string;
+  /** The page order after the change, when it changes. */
+  order?: string[];
+  /** Opens `open` even when the open page stays. */
+  switchTo?: boolean;
   site(site: Site): Site;
 }
 
@@ -55,12 +60,19 @@ export const CLEANUP_KEY = 'layout-editor:test-cleanup';
 /**
  * What to change in this browser, or undefined when nothing. The test-page clean-up is keyed on its own marker, not
  * the starter version (R30: test pages stored after a newer tab had marked the version were never cleaned up), and
- * brings the merchant pages a browser lacks. A browser that never had the starter or the test pages (an engine
- * sample, or the user's own site from before it) is left alone. Marks the version and the clean-up.
+ * brings the merchant pages a browser lacks. A browser whose pages are all engine samples gets the starter with Home
+ * open first (R37, homePage.ts); one with the user's own site from before the starter is left alone. Marks the
+ * version and the clean-ups.
  */
 export function landingPlan(storage: KeyValueStorage, search: string): LandingPlan | undefined {
   const query = new URLSearchParams(search);
   if (query.get('seed') === 'r26') return undefined;
+  const samples = samplePlan(storage, query);
+  if (samples) {
+    storage.setItem(STARTER_KEY, STARTER_VERSION);
+    storage.setItem(CLEANUP_KEY, '1');
+    return samples;
+  }
   const version = storage.getItem(STARTER_KEY);
   const current = version === STARTER_VERSION;
   const cleaned = storage.getItem(CLEANUP_KEY) !== null;

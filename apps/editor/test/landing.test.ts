@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { landingPlan, unchangedTestPages } from '../src/model/landing';
 import { loadSite } from '../src/model/siteStore';
-import { seedStarter, STARTER_KEY, STARTER_VERSION, starterPages } from '../src/model/starter';
+import { seedStarter, STARTER_KEY, STARTER_VERSION, starterPages, starterSite } from '../src/model/starter';
+import { sampleDoc, websiteDoc } from '../src/model/samples';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
 import { STARTER_FIXES } from '../src/model/starterFixes';
 import { testPages } from '../src/model/testPages';
@@ -108,6 +109,84 @@ describe('landingPlan', () => {
     const edited = { ...home, blocks: home.blocks.map((b) => (b.id === fix.block ? { ...b, [fix.field]: ['Mine'] } : b)) };
     store.save(edited as typeof home);
     storage.setItem(STARTER_KEY, '2');
+    expect(landingPlan(storage, '')).toBeUndefined();
+  });
+});
+
+/** What a browser that opened the engine explainer before the starter has (R37): one unedited "Sample page". */
+function sampleBrowser(): { storage: KeyValueStorage; store: PageStore } {
+  const storage = memory();
+  const store = new PageStore(storage);
+  store.save(sampleDoc('pmxox74go1sa0z'));
+  return { storage, store };
+}
+
+/** Stores a plan as `replacePages` does, with its page order. */
+function applyAll(store: PageStore, plan: ReturnType<typeof landingPlan>): void {
+  apply(store, plan);
+  if (plan?.order) store.setOrder(plan.order);
+  if (plan?.switchTo) store.setCurrent(plan.open);
+}
+
+describe('landingPlan for engine samples (R37)', () => {
+  const starterIds = starterPages().map((d) => d.id);
+
+  it('replaces a lone unedited sample page with the starter site, Home first and open', () => {
+    const { storage, store } = sampleBrowser();
+    const plan = landingPlan(storage, '');
+    expect(plan?.removed).toEqual(['pmxox74go1sa0z']);
+    expect(plan?.added).toEqual(starterPages());
+    expect(plan?.open).toBe('home');
+    expect(plan?.switchTo).toBe(true);
+    expect(plan?.site(loadSite(storage, store))).toEqual(starterSite().site);
+    applyAll(store, plan);
+    expect(store.index().pages.map((p) => p.id)).toEqual(starterIds);
+    expect(store.index().current).toBe('home');
+  });
+
+  it('runs in a browser the current starter version already marked', () => {
+    const { storage } = sampleBrowser();
+    storage.setItem(STARTER_KEY, STARTER_VERSION);
+    storage.setItem('layout-editor:test-cleanup', '1');
+    expect(landingPlan(storage, '')?.removed).toEqual(['pmxox74go1sa0z']);
+  });
+
+  it('keeps an edited sample as an ordinary page after the starter, and removes an unedited website sample', () => {
+    const { storage, store } = sampleBrowser();
+    const sample = store.load('pmxox74go1sa0z');
+    if (!sample) throw new Error('fixture');
+    store.save({ ...sample, blocks: sample.blocks.slice(0, -2) });
+    store.save(websiteDoc('pweb'));
+    store.setCurrent('pmxox74go1sa0z');
+    const plan = landingPlan(storage, '');
+    expect(plan?.removed).toEqual(['pweb']);
+    expect(plan?.order).toEqual([...starterIds, 'pmxox74go1sa0z']);
+    expect(plan?.open).toBe('home');
+    applyAll(store, plan);
+    expect(store.index().pages.map((p) => p.id)).toEqual([...starterIds, 'pmxox74go1sa0z']);
+  });
+
+  it('leaves a browser with a page of the user’s own alone, even beside a sample', () => {
+    const { storage, store } = sampleBrowser();
+    store.save({ id: 'p-own', title: 'Mine', heuristic: { kind: 'golden' }, blocks: [{ id: 'b1', kind: 'text', text: 'Hello' }] });
+    expect(landingPlan(storage, '')).toBeUndefined();
+  });
+
+  it('does not run again after undo and a reload', () => {
+    const { storage, store } = sampleBrowser();
+    const before = store.load('pmxox74go1sa0z');
+    const plan = landingPlan(storage, '');
+    expect(plan?.removed).toEqual(['pmxox74go1sa0z']);
+    applyAll(store, plan);
+    for (const id of starterIds) store.remove(id);
+    if (before) store.save(before);
+    expect(landingPlan(storage, '')).toBeUndefined();
+    expect(seedStarter(storage, '')).toBe(false);
+  });
+
+  it('keeps the explainer for a browser that asks for it with ?sample=engine', () => {
+    const { storage } = sampleBrowser();
+    expect(landingPlan(storage, '?sample=engine')).toBeUndefined();
     expect(landingPlan(storage, '')).toBeUndefined();
   });
 });

@@ -23,6 +23,7 @@ import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
 import { seedStarter } from '../model/starter';
 import { landingPlan, type LandingPlan } from '../model/landing';
+import { emptyStoreDoc } from '../model/homePage';
 import { Canvas } from './Canvas';
 import { FirstSteps } from './FirstSteps';
 import { canvasLayers } from './CanvasLayers';
@@ -124,7 +125,7 @@ function useLanding(docs: Documents<Site>): void {
 
 export function App() {
   const siteStore = useSiteStore(storage);
-  const docs = useDocuments(storage, siteStore.aux);
+  const docs = useDocuments(storage, siteStore.aux, () => emptyStoreDoc(window.location.search));
   useLanding(docs);
   const site = useSite(siteStore, docs);
   const { doc, change } = site;

@@ -83,6 +83,25 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
   and layout e2e scripts use it, so their pages and screenshots do not change. The Tools menu still has the sample
   page and the website sample.
 
+## Home is the home page (R37)
+
+A browser that opened the editor before the starter existed got the engine explainer, "Sample page", as its only
+page, and kept it: the starter seeds only empty storage. Now (`apps/editor/src/model/homePage.ts`):
+
+- A browser whose pages **all** came from the engine samples (`sampleDoc` "Sample page" or `websiteDoc` "Website
+  sample", recognised by their block ids) and that has no starter or test page gets the starter site once, as one
+  undo step: each sample still identical to what the editor made (compared through `readDoc`, ignoring the random
+  page id, as the test-page clean-up does) is removed, the 11 starter pages are added first, so Home is the home
+  page (house icon, the brand's link, Preview), and Home opens. A site the user never changed becomes a fresh
+  visitor's (menu, footer, colours); a changed one keeps its settings, with the starter's off-menu pages hidden.
+- A sample the user edited stays, as an ordinary page after the starter's. A browser with any page of the user's
+  own is left alone.
+- It runs once per browser, decided by its own marker `layout-editor:sample-cleanup`, so a reload after undo does
+  not run it again, and it also runs in a browser the starter version had already marked. `?sample=engine` sets
+  the marker without a change: that browser asked for the explainer.
+- An empty store (every page deleted, then a reload) opens the starter Home, never a Sample page, unless
+  `?sample=engine` asks for the explainer.
+
 ## Tests
 
 - `apps/editor/test/starter.test.ts`: every page is a valid document, solves, and the independent verifier finds
@@ -99,3 +118,10 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
 - `e2e/builder-07-merchant.cjs`: a fresh browser lists only the merchant pages, each new page verifies with 0
   violations and is drawn at 1440 and 390 px as Preview exports it (`docs/layout/e2e-screenshots/builder-07-merchant/`),
   and the R26 clean-up is one undo step.
+- `apps/editor/test/landing.test.ts` (R37) and `apps/editor/test/home.test.ts`: a lone unedited sample becomes the
+  starter with Home first and open; an edited sample is kept after the starter; the user's own pages are left
+  alone; undo and a reload do not run it again; an empty store opens Home.
+- `e2e/builder-07-home.cjs`: the exact storage of a browser that had only the Sample page
+  (`e2e/builder-07-home.json`) loads the starter, with the house icon on Home, Home open, the site a fresh
+  visitor's and 0 violations; one undo restores the Sample page byte for byte and a reload keeps it; the Preview
+  brand leads Home; an empty store opens Home. Screenshots are in `docs/layout/e2e-screenshots/builder-07-home/`.

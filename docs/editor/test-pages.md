@@ -21,7 +21,8 @@ pages" button are gone, and so is `?pages=all`.
 
 ## How the tests still reach them
 
-- `?sample=engine` on empty storage opens the engine explainer, as before; the engine, layout and design-proof
+- `?sample=engine` on empty storage opens the engine explainer, as before (without it, an empty store opens Home
+  and a browser with only unedited samples gets the starter, `starter.md` R37); the engine, layout and design-proof
   e2e scripts use it, and the Tools menu still makes the sample page, the website sample and random pages on
   demand.
 - `?seed=r26` (tests only, never linked from the UI) builds a browser as R26 left it: the first five starter
