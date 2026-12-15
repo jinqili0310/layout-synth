@@ -1,125 +1,39 @@
 /**
- * The script inside a downloaded page. It lays the page out at the window's width with the editor's own
- * placement and line breaking (geometry.ts, SPEC 4.3), so the file looks the same as the canvas at every width.
+ * The script inside a downloaded or previewed page: it draws the page at the window's width (render.ts) and makes
+ * its links, buttons, forms and bag work (router.ts). In Preview it also takes Back, Forward and Escape from the
+ * Preview bar around the frame, and hides the frame's scroll bar so the page is exactly as wide as the device.
  */
-import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type PageFonts } from '@layout-synth/layout';
-import { compositeMarks } from '../model/compositeMarks';
-import { markStyle } from '../model/markHelpers';
-import { placeLayout, type PlacedBox } from '../model/geometry';
-import { sectionBands } from '../model/sections';
-import type { SectionTone } from '../model/doc';
-import { packPageFonts } from '../theme/fonts';
-import { packById, picturePalette, type Pack } from '../theme/packs';
-import { pictureMarkup } from '../theme/pictureMarkup';
-import { PAGE_PADDING, type ExportedPage } from './types';
+import { Site, type HostCommand } from './router';
+import type { ExportedPage, SiteBundle } from './types';
 
-const MIN_WIDTH = 320;
-const MAX_WIDTH = 2560;
-
-function el(tag: string, className: string, style: Partial<Record<'left' | 'top' | 'width' | 'height', number>> = {}): HTMLElement {
-  const node = document.createElement(tag);
-  node.className = className;
-  for (const [key, value] of Object.entries(style)) node.style.setProperty(key, `${value}px`);
-  return node;
+function json<T>(id: string): T | undefined {
+  const source = document.getElementById(id);
+  return source ? (JSON.parse(source.textContent ?? 'null') as T) : undefined;
 }
 
-function textNode(box: PlacedBox, block: Block & { text: string }, font: FontData): HTMLElement {
-  const size = box.fontSize ?? 16;
-  const tag = block.kind === 'heading' ? `h${block.level}` : 'p';
-  const node = el(tag, block.kind === 'heading' ? 'lp-text lp-heading' : 'lp-text');
-  node.style.fontSize = `${size}px`;
-  node.style.lineHeight = `${box.lineHeight ?? size}px`;
-  const words = block.text.split(' ');
-  const starts = breakLines(measureText(block.text, font), size, box.width);
-  starts.forEach((start, i) => {
-    const line = el('span', 'lp-line');
-    line.textContent = words.slice(start, starts[i + 1] ?? words.length).join(' ');
-    node.appendChild(line);
-  });
-  return node;
-}
-
-function imageNode(block: Block & { kind: 'image' }, images: Record<string, string>, pack: Pack, tone: SectionTone): HTMLElement {
-  const markup = pictureMarkup(block.src, block.aspect, picturePalette(pack, tone), tone);
-  if (markup !== undefined) {
-    const holder = el('div', 'lp-picture');
-    holder.style.width = '100%';
-    holder.style.height = '100%';
-    holder.innerHTML = markup;
-    return holder;
-  }
-  const img = document.createElement('img');
-  img.className = 'lp-image';
-  img.src = images[block.src] ?? block.src;
-  img.alt = block.alt ?? '';
-  return img;
-}
-
-function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement, font: FontData): void {
-  const size = box.fontSize ?? 16;
-  const L = box.lineHeight ?? size;
-  node.classList.add('lp-composite', `lp-kind-${block.kind}`);
-  node.style.fontSize = `${size}px`;
-  node.style.lineHeight = `${L}px`;
-  for (const mark of compositeMarks(block, size, L, box.width, box.height, font)) {
-    const span = el('span', `lc ${mark.cls}`);
-    Object.assign(span.style, markStyle(mark));
-    if (mark.text !== undefined && mark.cls.includes('lc-banner-track')) span.appendChild(el('span', 'lc-banner-run')).textContent = mark.text;
-    else if (mark.text !== undefined) span.textContent = mark.text;
-    if (mark.tip !== undefined) span.title = mark.tip;
-    node.appendChild(span);
-  }
-}
-
-/** Full-width bands behind the coloured sections (sections.ts). */
-function bandNodes(data: ExportedPage, boxes: readonly PlacedBox[], keys: ReadonlyMap<string, string>): HTMLElement[] {
-  return sectionBands(boxes, keys, data.tones, PAGE_PADDING).map((band) => {
-    const node = el('div', `lp-band lp-tone-${band.tone}`, { top: PAGE_PADDING + band.top, height: band.height });
-    node.dataset.tone = band.tone;
-    return node;
-  });
-}
-
-function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>): void {
-  const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(document.documentElement.clientWidth)));
-  const placement = placeLayout(data.layout, blocks, data, w);
-  const keys = new Map(Object.entries(data.sections ?? {}));
-  const content = el('div', 'lp-content', { top: PAGE_PADDING });
-  const pack = packById(data.theme);
-  const fonts: PageFonts = packPageFonts(pack);
-  for (const box of placement.boxes) {
-    const block = blocks.get(box.id);
-    if (!block) continue;
-    const tone = data.tones?.[keys.get(box.id) ?? ''] ?? 'background';
-    const node = el('div', tone !== 'background' ? `lp-box lp-tone-${tone}` : 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
-    if (tone !== 'background') node.dataset.tone = tone;
-    node.dataset.block = box.id;
-    node.dataset.kind = block.kind;
-    if (block.kind === 'image') node.appendChild(imageNode(block, data.images, pack, tone));
-    else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block, block.kind === 'heading' ? fonts.display : fonts.body));
-    else compositeNodes(box, block, node, fonts.body);
-    content.appendChild(node);
-  }
-  root.style.width = `${w}px`;
-  root.style.height = `${placement.height + 2 * PAGE_PADDING}px`;
-  root.dataset.width = String(w);
-  root.dataset.theme = pack.id;
-  root.replaceChildren(...bandNodes(data, placement.boxes, keys), content);
+function isCommand(value: unknown): value is HostCommand {
+  return typeof value === 'object' && value !== null && (value as { source?: unknown }).source === 'lp-host';
 }
 
 function start(): void {
-  const source = document.getElementById('page-data');
+  const data = json<ExportedPage>('page-data');
   const root = document.getElementById('page');
-  if (!source || !root) return;
-  const data = JSON.parse(source.textContent ?? '{}') as ExportedPage;
-  const blocks = new Map(data.blocks.map((block) => [block.id, block]));
+  if (!data || !root) return;
+  const bundle = json<SiteBundle>('site-data');
+  if (bundle && window.parent !== window) document.documentElement.classList.add('lp-framed');
+  const site = new Site(root, data, bundle);
   let frame = 0;
-  const draw = (): void => render(data, root, blocks);
   window.addEventListener('resize', () => {
     cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(draw);
+    frame = requestAnimationFrame(() => site.draw());
   });
-  draw();
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') site.escape();
+  });
+  window.addEventListener('message', (e) => {
+    if (e.source !== window.parent || !isCommand(e.data)) return;
+    site.step(e.data.type === 'back' ? -1 : 1);
+  });
 }
 
 start();

@@ -1,10 +1,11 @@
 /**
  * A downloaded page as one self-contained HTML file: the page's CSS with its Look's fonts inlined, the layout and blocks
- * as JSON, and the runtime script that places them at the window's width.
+ * as JSON, and the runtime script that places them at the window's width and makes its links and buttons work.
  */
 import { themeCss } from '../theme/css';
 import { packById, schemeColours, type Pack } from '../theme/packs';
-import type { ExportedPage } from './types';
+import { LIVE_CSS } from './liveCss';
+import type { ExportedPage, SiteBundle } from './types';
 
 export interface PageAssets {
   /** page.css as written. */
@@ -41,7 +42,8 @@ export function inlineFonts(css: string, urls: Readonly<Record<string, string>>)
   });
 }
 
-export function buildPageHtml(page: ExportedPage, assets: PageAssets): string {
+/** One page; with `site`, Preview's site bundle, whose links show its other pages in the same document. */
+export function buildPageHtml(page: ExportedPage, assets: PageAssets, site?: SiteBundle): string {
   const pack = packById(page.theme);
   const runtime = assets.runtime.replace(/<\/script/gi, '<\\/script');
   return [
@@ -51,11 +53,13 @@ export function buildPageHtml(page: ExportedPage, assets: PageAssets): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(page.title)}</title>`,
-    `<style>${inlineFonts(assets.css, assets.fontUrls)}\n${shellCss(pack)}\n${themeCss(pack)}</style>`,
+    `<style>${inlineFonts(assets.css, assets.fontUrls)}\n${shellCss(pack)}\n${LIVE_CSS}</style>`,
+    `<style id="lp-theme">${themeCss(pack)}</style>`,
     '</head>',
     '<body>',
     `<div id="page" class="lp-page" data-theme="${pack.id}"></div>`,
     `<script type="application/json" id="page-data">${scriptJson(page)}</script>`,
+    ...(site ? [`<script type="application/json" id="site-data">${scriptJson(site)}</script>`] : []),
     `<script>${runtime}</script>`,
     '</body>',
     '</html>',

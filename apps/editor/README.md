@@ -72,9 +72,14 @@ The builder has three panes around the page.
 - **Toolbar**: phone, tablet and desktop widths; the width ruler, whose ticks are where the layout changes
   (tall: a new frame tier, short: a row instance starts, from the layout/2 output); the width in px; zoom;
   fit width to the window; undo and redo (also Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z); hide the right panel;
-  **Preview** (the page alone, full window; Escape leaves it); **Download** (one self-contained HTML file with
-  the layout/2 JSON, the blocks, the font, the pictures and a small script that places the boxes at the
-  window's width, so the file reflows like the canvas without the solver).
+  **Preview** (the site as a visitor sees it, in a working frame: the menu, footer, buttons and product cards open
+  the other pages, with Back and Forward; product options can be picked; Add to bag fills a local bag with a
+  drawer, and Check out and a sent form go to Thank you, with nothing leaving the browser; device presets Fit
+  window, Phone, Large phone, Tablet, Laptop and Desktop, with Rotate for phones and tablets and the zoom shown;
+  Escape or Exit returns to the page you started on; `docs/editor/preview.md`); **Download** (one self-contained
+  HTML file with the layout/2 JSON, the blocks, the font, the pictures and a small script that places the boxes at
+  the window's width, so the file reflows like the canvas without the solver; its buttons, options, fields and bag
+  work as in Preview, and its page links point to the sibling pages' file names).
 - **Blocks**: text, title, heading, small heading and image, plus the composite blocks of SPEC 2.5:
   bulleted and numbered list, quote, question and answer, divider, chart, menu bar, card, big number, price,
   buttons, moving banner, footer, rating question, step-by-step form and form. A composite is drawn from the
@@ -118,6 +123,7 @@ node e2e/builder-04.cjs           # Turn into… for every kind, words carried o
 node e2e/builder-06-spacing.cjs   # gaps as small blocks: hover relations, scale-step drag, refused steps, ladder, undo
 node e2e/theme-check/selftest.cjs # the independent colour check's red and green cases
 node e2e/builder-06-theme.cjs     # Look cards, colour check on canvas and Download under every pack, section pictures, fuzz
+node e2e/builder-07-preview.cjs   # Preview as a working site: links, Back, options, bag, checkout, form, Escape; device presets
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input

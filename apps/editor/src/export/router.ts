@@ -1,0 +1,179 @@
+/**
+ * A visitor's site (docs/editor/preview.md). In Preview every page of the site is in the document, and a link shows
+ * its page here, with its own Back and Forward, so the editor's own history is not touched; the state goes to the
+ * Preview bar around the frame. A downloaded page has only itself: its links open the sibling files.
+ */
+import type { Block } from '@layout-synth/layout';
+import { Cart } from './cart';
+import { liveDecorate, type LiveActions } from './live';
+import { render } from './render';
+import { packById } from '../theme/packs';
+import type { Target } from './targets';
+import type { ExportedPage, SiteBundle } from './types';
+
+/** What the frame tells the Preview bar, and what the bar asks of it. */
+export interface SiteState {
+  source: 'lp-site';
+  type: 'state';
+  page: string;
+  title: string;
+  canBack: boolean;
+  canForward: boolean;
+  count: number;
+}
+export type SiteEvent = SiteState | { source: 'lp-site'; type: 'escape' };
+export interface HostCommand {
+  source: 'lp-host';
+  type: 'back' | 'forward';
+}
+
+interface Shown {
+  data: ExportedPage;
+  blocks: Map<string, Block>;
+  options: Map<string, number>;
+}
+
+export class Site {
+  private readonly pages = new Map<string, ExportedPage>();
+  private readonly options = new Map<string, Map<string, number>>();
+  private readonly history: string[] = [];
+  private at = -1;
+  private shown: Shown | undefined;
+  private readonly cart: Cart;
+  private readonly framed = window.parent !== window;
+
+  constructor(private readonly root: HTMLElement, start: ExportedPage, private readonly bundle: SiteBundle | undefined) {
+    for (const page of [start, ...(bundle?.pages ?? [])]) if (page.live) this.pages.set(page.live.id, page);
+    this.cart = new Cart({ page: root, checkout: () => this.end(), changed: () => this.post() });
+    document.body.appendChild(this.cart.element);
+    this.history.push(start.live?.id ?? '');
+    this.at = 0;
+    this.show(start);
+  }
+
+  /** Lays the shown page out again, at the window's width now. */
+  draw(): void {
+    if (!this.shown) return;
+    const { data, blocks, options } = this.shown;
+    const actions = this.actions(data, options);
+    render(data, this.root, blocks, data.live ? liveDecorate(data.live.links, actions) : undefined);
+    if (data.live) this.root.dataset.page = data.live.id;
+    const bg = getComputedStyle(this.root).getPropertyValue('--lp-bg');
+    document.documentElement.style.background = bg;
+    document.body.style.background = bg;
+    for (const name of ['--lp-bg', '--lp-surface', '--lp-soft', '--lp-line', '--lp-field', '--lp-ink', '--lp-muted', '--lp-title', '--lp-accent', '--lp-on-accent', '--lp-tint', '--lp-body']) {
+      this.cart.element.style.setProperty(name, getComputedStyle(this.root).getPropertyValue(name));
+    }
+  }
+
+  go(id: string): void {
+    const data = this.pages.get(id);
+    if (!data) return;
+    this.history.splice(this.at + 1, this.history.length, id);
+    this.at = this.history.length - 1;
+    this.show(data);
+    this.focusPage();
+  }
+
+  step(by: -1 | 1): void {
+    const id = this.history[this.at + by];
+    const data = id === undefined ? undefined : this.pages.get(id);
+    if (!data) return;
+    this.at += by;
+    this.show(data);
+    this.focusPage();
+  }
+
+  /** After a link, the keyboard starts at the top of the new page, as after a page load. */
+  private focusPage(): void {
+    this.root.tabIndex = -1;
+    this.root.focus({ preventScroll: true });
+  }
+
+  /** Escape closes the bag first; otherwise it leaves Preview. */
+  escape(): void {
+    if (this.cart.isOpen) this.cart.close();
+    else this.send({ source: 'lp-site', type: 'escape' });
+  }
+
+  private show(data: ExportedPage): void {
+    const id = data.live?.id ?? '';
+    if (!this.options.has(id)) this.options.set(id, new Map());
+    this.shown = { data, blocks: new Map(data.blocks.map((b) => [b.id, b])), options: this.options.get(id) ?? new Map() };
+    this.useTheme(data.theme);
+    document.title = data.title;
+    this.draw();
+    window.scrollTo(0, 0);
+    this.post();
+  }
+
+  private useTheme(theme: string | undefined): void {
+    const css = this.bundle?.themes[packById(theme).id];
+    const style = document.getElementById('lp-theme');
+    if (css !== undefined && style && style.textContent !== css) style.textContent = css;
+  }
+
+  /** An order sent or a form sent: the Thank you page, else back to the page with nothing changed. */
+  private end(): void {
+    const thanks = this.shown?.data.live?.thanks;
+    if (thanks === undefined) return;
+    if (this.bundle) this.go(thanks);
+    else window.location.assign(this.shown?.data.live?.files[thanks] ?? '#');
+  }
+
+  private actions(data: ExportedPage, options: Map<string, number>): LiveActions {
+    const live = data.live;
+    return {
+      href: (t) => this.href(t),
+      follow: (t, e) => this.follow(t, e),
+      add: (block, index) => {
+        const product = live?.product;
+        if (!live || !product) return;
+        const chosen = Object.entries(live.links).filter(([, ts]) => ts.some((t) => t !== null && 'action' in t && t.action === 'choose')).map(([b]) => this.label(b, options.get(b) ?? 0));
+        const label = index > 0 ? [this.label(block, index)] : [];
+        const detail = [product.detail, ...chosen, ...label].filter((s): s is string => Boolean(s)).join(', ');
+        this.cart.add({ name: product.name, price: product.price, ...(detail ? { detail } : {}) });
+      },
+      submit: () => this.end(),
+      chosen: (block) => options.get(block) ?? 0,
+      choose: (block, index) => {
+        options.set(block, index);
+      },
+    };
+  }
+
+  private label(block: string, index: number): string | undefined {
+    const b = this.shown?.blocks.get(block);
+    return b?.kind === 'buttons' ? b.labels[index] : undefined;
+  }
+
+  private href(t: Target): string {
+    if ('anchor' in t) return `#${t.anchor}`;
+    if ('page' in t) return this.bundle ? `#/${t.page}` : this.shown?.data.live?.files[t.page] ?? '#';
+    return '#';
+  }
+
+  private follow(t: Target, e: MouseEvent): void {
+    if ('anchor' in t) {
+      e.preventDefault();
+      const box = this.root.querySelector<HTMLElement>(`[data-block="${CSS.escape(t.anchor)}"]`);
+      box?.scrollIntoView({ block: 'start' });
+      box?.querySelector<HTMLElement>('a, button, input')?.focus({ preventScroll: true });
+    } else if ('page' in t && this.bundle) {
+      e.preventDefault();
+      this.go(t.page);
+    }
+  }
+
+  private post(): void {
+    const id = this.history[this.at] ?? '';
+    this.send({
+      source: 'lp-site', type: 'state', page: id, title: this.pages.get(id)?.title ?? document.title,
+      canBack: this.at > 0, canForward: this.at < this.history.length - 1, count: this.cart.items.length,
+    });
+  }
+
+  private send(event: SiteEvent): void {
+    if (this.framed) window.parent.postMessage(event, '*');
+  }
+}

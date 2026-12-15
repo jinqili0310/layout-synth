@@ -138,7 +138,7 @@ export function App() {
   const cv = useCanvasView(view, live);
   const ui = usePanels();
   const { verify, runVerify } = useVerify(live, derived.drawn);
-  const exporter = useExport(doc, derived, live);
+  const exporter = useExport(doc, derived, live, { site: site.site, pages: site.pages, load: useCallback((id: string) => docs.store.load(id), [docs.store]) });
   const gaps = useGaps(doc, change, cv.placement?.w ?? view.width, {
     blockSelected: editing.selectedId !== undefined,
     onSelect: useCallback(() => {
@@ -236,7 +236,7 @@ export function App() {
           onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
         />
       )}
-      {exporter.preview !== undefined && <Preview html={exporter.preview} onExit={exporter.closePreview} />}
+      {exporter.previewing && <Preview html={exporter.preview} onExit={exporter.closePreview} />}
     </div>
   );
 }

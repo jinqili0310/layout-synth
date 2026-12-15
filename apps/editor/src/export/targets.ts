@@ -1,0 +1,130 @@
+/**
+ * Where each menu item, button, form and product card of a page goes in Preview and in a download
+ * (docs/editor/preview.md). Nothing is stored: the targets follow from the labels and the site's pages, so every
+ * page works as a visitor's page without the merchant setting anything, and the same page always gives the same
+ * targets.
+ */
+import type { Block } from '@layout-synth/layout';
+import { linkLabel, type SitePage } from '../model/site';
+
+/** Another page, a block of this page, or an action of the in-page cart. */
+export type Target = { page: string } | { anchor: string } | { action: 'add' | 'choose' | 'submit' };
+
+/** What the page's cart adds: the page's product, from its first price block. */
+export interface CartProduct {
+  name: string;
+  price: string;
+  detail?: string;
+}
+
+export interface PageTargets {
+  /** Per block, one target per item (menu: brand first; buttons and footer links; a form's submit; a card or picture: one). */
+  links: Record<string, (Target | null)[]>;
+  product?: CartProduct;
+}
+
+const STOP = new Set(['a', 'an', 'the', 'to', 'us', 'it', 'as', 'of', 'and', 'or', 'our', 'your', 'my', 'for', 'in', 'on', 'at', 'with', 'by', 'page']);
+const BUY = /\b(add|buy|bag|basket|cart|order|purchase|subscribe|join)\b/i;
+
+/** The words that tell pages apart: lower case, without small words, a plural "s" dropped. */
+export function keyWords(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 0 && !STOP.has(w)).map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+}
+
+/**
+ * The page a label names: the page whose menu label it is, else the page with the largest share of its title's
+ * words in the label (the first such page on a tie). Undefined when no page shares a word with it.
+ */
+export function pageFor(label: string, pages: readonly SitePage[], self?: string): string | undefined {
+  const others = pages.filter((p) => p.id !== self);
+  const exact = others.find((p) => linkLabel(p.title).toLowerCase() === label.trim().toLowerCase());
+  if (exact) return exact.id;
+  const said = new Set(keyWords(label));
+  let best: { id: string; share: number } | undefined;
+  for (const p of others) {
+    const words = keyWords(p.title);
+    const share = words.length === 0 ? 0 : words.filter((w) => said.has(w)).length / words.length;
+    if (share > 0 && (!best || share > best.share)) best = { id: p.id, share };
+  }
+  return best?.id;
+}
+
+/** A heading of this page that has every word of the label: a same-page link, as "Visit us" to "Visit us". */
+function anchorFor(label: string, blocks: readonly Block[]): string | undefined {
+  const said = keyWords(label);
+  if (said.length === 0) return undefined;
+  return blocks.find((b) => b.kind === 'heading' && said.every((w) => keyWords(b.text).includes(w)))?.id;
+}
+
+export function productOf(blocks: readonly Block[], title: string): CartProduct | undefined {
+  const price = blocks.find((b) => b.kind === 'price');
+  if (price?.kind !== 'price') return undefined;
+  const detail = price.plan.toLowerCase() !== title.toLowerCase() ? price.plan : price.period;
+  return { name: title, price: price.amount, ...(detail ? { detail } : {}) };
+}
+
+/**
+ * A row of buttons: a page its label names, else Add to the cart for a buying word on a page with a product.
+ * A row where nothing resolves, on a product page, is a choice of options (a grind, a size). Anything left goes to
+ * a heading of the page with the same words, or nowhere.
+ */
+function buttonTargets(labels: readonly string[], blocks: readonly Block[], pages: readonly SitePage[], self: string, product: boolean): (Target | null)[] {
+  const first = labels.map((label): Target | null => {
+    const page = pageFor(label, pages, self);
+    if (page) return { page };
+    return product && BUY.test(label) ? { action: 'add' } : null;
+  });
+  if (product && first.every((t) => t === null)) return labels.map(() => ({ action: 'choose' }));
+  return first.map((t, i) => {
+    if (t) return t;
+    const anchor = anchorFor(labels[i] ?? '', blocks);
+    return anchor ? { anchor } : null;
+  });
+}
+
+/** A card or price whose name is a page's title (the text before a comma, as "Ridge single origin, $18"). */
+function coverTarget(block: Block, pages: readonly SitePage[], self: string): Target | undefined {
+  const name = block.kind === 'card' ? block.title : block.kind === 'price' ? block.plan : undefined;
+  const head = name?.split(',')[0]?.trim().toLowerCase();
+  const page = head ? pages.find((p) => p.id !== self && p.title.trim().toLowerCase() === head) : undefined;
+  return page ? { page: page.id } : undefined;
+}
+
+function itemTargets(block: Block, blocks: readonly Block[], pages: readonly SitePage[], self: string, product: boolean): (Target | null)[] | undefined {
+  const go = (label: string): Target | null => {
+    const page = pageFor(label, pages);
+    return page ? { page } : null;
+  };
+  switch (block.kind) {
+    case 'menu': return [pages[0] ? { page: pages[0].id } : null, ...block.links.map(go)];
+    case 'footer': return block.links.map(go);
+    case 'buttons': return buttonTargets(block.labels, blocks, pages, self, product);
+    case 'form': return [{ action: 'submit' }];
+    default: {
+      const cover = coverTarget(block, pages, self);
+      return cover ? [cover] : undefined;
+    }
+  }
+}
+
+/** Every target of a page (its blocks as laid out, the site's top and footer included). */
+export function pageTargets(self: SitePage, blocks: readonly Block[], pages: readonly SitePage[]): PageTargets {
+  const product = productOf(blocks, self.title);
+  const links: PageTargets['links'] = {};
+  blocks.forEach((block, i) => {
+    const targets = itemTargets(block, blocks, pages, self.id, product !== undefined);
+    if (targets) links[block.id] = targets;
+    const next = blocks[i + 1];
+    // A picture with its card beside it goes where the card goes.
+    if (block.kind === 'image' && next && 'beside' in next && next.beside) {
+      const cover = coverTarget(next, pages, self.id);
+      if (cover) links[block.id] = [cover];
+    }
+  });
+  return product ? { links, product } : { links };
+}
+
+/** The page an order or a sent form ends on: the first page whose title starts with "Thank". */
+export function thanksPage(pages: readonly SitePage[]): string | undefined {
+  return pages.find((p) => /^\s*thank/i.test(p.title))?.id;
+}
