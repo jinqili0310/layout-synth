@@ -1,7 +1,8 @@
 # Layout synthesizer: specification
 
 Status: version 2 (session 4 of 5 replaced the output format of section 5, `layout/1`, with `layout/2`; see
-section 10). Version 1 was written in session 1. This is the contract that the solver (`packages/layout`), the
+section 10; the builder added composite blocks, hints, per-role spacing and, last, page fonts, 2.7 and 4.1).
+Version 1 was written in session 1. This is the contract that the solver (`packages/layout`), the
 verifier (`packages/layout-verify`) and the editor (`apps/editor`) are built against. Two people implementing
 it independently must produce identical numbers; where this text and a data file disagree, the data file wins
 and this text has a bug. The one exception is the scale tables of `presets.json`: section 3.5 is normative, so a
@@ -18,8 +19,8 @@ Files that are part of the contract:
 | `docs/layout/data/presets.json` | Normative frame tables per heuristic (section 3). |
 | `docs/layout/data/devices.json` | Device table for the image height cap (section 7). |
 | `docs/layout/data/limits.json` | Input limits (section 2.4). |
-| `docs/layout/data/font-metrics.json` | Advance widths of the bundled font (section 4). |
-| `docs/layout/data/fonts/` | The bundled font file and its licence (SIL OFL 1.1). |
+| `docs/layout/data/font-metrics.json` | Advance widths of the bundled fonts (section 4). |
+| `docs/layout/data/fonts/` | The bundled font files and their licences (SIL OFL 1.1). |
 
 `scripts/layout/build-data.ts` regenerates `presets.json` and `font-metrics.json` (`yarn layout:data`). It
 documents how the numbers were chosen; the JSON it writes is what counts.
@@ -37,7 +38,8 @@ documents how the numbers were chosen; the JSON it writes is what counts.
 ## 2. Page input
 
 A page (`page.schema.json`, `"format": "layout-page/1"`) is a heuristic, an optional spacing `density` and
-optional per-role `spacing` offsets (2.1), an optional `variant` (2.6) and an ordered list of blocks.
+optional per-role `spacing` offsets (2.1), an optional `variant` (2.6), optional `fonts` (2.7) and an ordered
+list of blocks.
 
 ### 2.1 Heuristic
 
@@ -92,8 +94,8 @@ invalid page with a message naming the block and the rule; the verifier reports 
 | Number of blocks | at most 1000 |
 | Block ids | unique; `^[A-Za-z0-9_-]{1,64}$` |
 | Text length | at most 5000 characters (text), 200 (heading) |
-| Word width, text | `advance(word) <= 14 * unitsPerEm` (14 em; 224 px at 16 px) |
-| Word width, heading | `2 * advance(word) <= 15 * unitsPerEm` (7.5 em) |
+| Word width, text | `advance_f(word) <= 14 * U` in every font `f` (14 em; 224 px at 16 px) |
+| Word width, heading | `2 * advance_f(word) <= 15 * U` in every font `f` (7.5 em) |
 | Image aspect terms | `an`, `ad` integers in `[1, 10000]` |
 | Image aspect range | `2/3 <= an/ad <= 4`, i.e. `3 * an >= 2 * ad` and `an <= 4 * ad` |
 | Crop tolerance `t` | integer percent in `[10, 50]` |
@@ -102,19 +104,23 @@ invalid page with a message naming the block and the rule; the verifier reports 
 | `maxWidth` | integer `>= 720` (or absent) |
 | `spacing` | each field an integer in `[-8, 8]`; the tiers at the page's density and spacing obey the spacing rules of 3.5 |
 
-`advance(word)` is defined in section 4. The last image rule means a portrait image is accepted only when its
+`advance_f(word)` and `U` are defined in section 4. Every width limit, here and for composite blocks below, is
+checked in **every** font of 4.1, not only in the fonts the page names, so a page's validity does not depend
+on its `fonts` (2.7): changing them never makes a valid page invalid. The last image rule means a portrait image is accepted only when its
 crop tolerance lets it be shown in a square box (a 3:4 photo needs `t >= 34`). Section 8 shows why each limit
 is needed.
 
-Composite blocks (2.5) have their own limits, in `limits.json` under `composite`: every word of their text is
-at most 8 em (`advance(word) <= 8 * U`); a **label** is words with `advance(label) <= 9 * U` (spaces included)
-and at most 40 characters; a **display word** is a single word with `2 * advance(word) <= 9 * U` (4.5 em) and at
-most 12 characters; the lengths and counts of the table in 2.5.
+Composite blocks (2.5) have their own limits, in `limits.json` under `composite`, each in every font `f`: every
+word of their text is at most 8 em (`advance_f(word) <= 8 * U`); a **label** is words with
+`advance_f(label) <= 9 * U` (spaces included) and at most 40 characters; a **display word** is a single word
+with `2 * advance_f(word) <= 9 * U` (4.5 em) and at most 12 characters; the lengths and counts of the table in
+2.5.
 
 ### 2.5 Composite blocks
 
 A composite block is drawn as a stack of **parts**, top to bottom, all at the tier's `textSize` `s` and
-`textLineHeight` `L` (3.4), in a box of width `W`. `U` is `unitsPerEm`. A part is one of:
+`textLineHeight` `L` (3.4), in a box of width `W`, measured in the page's body font (2.7, 3.4): `advance` below
+is that font's. `U` is `unitsPerEm` (4.1). A part is one of:
 
 | Part | Height | Overflow |
 | --- | --- | --- |
@@ -188,6 +194,16 @@ rounded half up). Since a row fills its lane (3.3, `fill.lane`), a lone box can 
 hint is met inside rows of several boxes, or by choosing a wider lane. In a ratio row (3.6) the hint is
 compared with the box's nominal `span`.
 
+### 2.7 Fonts
+
+`fonts` is an object with optional fields `display` and `body`, each the `id` of a font in
+`font-metrics.json` (4.1), and no other fields; an absent field is `"inter"`, and `{}` is the same as no
+`fonts`. Headings are measured and drawn in the **display** font; text and composite blocks in the **body**
+font (3.4). Unlike hints, fonts are part of the geometry: a heading or a paragraph may need a different number
+of lines in another font, so boxes may change height and the solver may choose other rows. A page without
+`fonts` lays out exactly as before fonts existed. The width limits of 2.4 hold in every font, so any `fonts` is
+valid for any valid page.
+
 ## 3. Frame
 
 The frame is everything that depends only on the preset and `w`. All values come from `presets.json`
@@ -249,9 +265,11 @@ it, after which its `span` places it like any other block (2.6, 3.7).
 
 ### 3.4 Type, line heights and gaps
 
-- A text box's font size is `textSize` (16) and its line height `textLineHeight`.
-- A heading of level `l` has font size `headingSizes[l-1]` and line height `headingLineHeights[l-1]`.
-- A composite box (2.5) has font size `textSize` and line height `textLineHeight`.
+- A text box's font size is `textSize` (16) and its line height `textLineHeight`, in the body font (2.7).
+- A heading of level `l` has font size `headingSizes[l-1]` and line height `headingLineHeights[l-1]`, in the
+  display font.
+- A composite box (2.5) has font size `textSize` and line height `textLineHeight`, in the body font.
+- Font sizes and line heights are the same in every font: a font changes only advances (4.2).
 - Rows are separated vertically by `rowGap`, except that a row whose first box is a heading is preceded by
   `sectionGap` (the first row of a page has no gap above it).
 - `margin`, `gutter`, `rowGap` and `sectionGap` are those of the page's density and spacing (3.5); every one
@@ -367,17 +385,27 @@ before this rule keep every stored `span`; their blocks without one take the new
 
 ## 4. Text measurement
 
-### 4.1 Font
+### 4.1 Fonts
 
-One font: Inter, weight 400, upright, the file `docs/layout/data/fonts/inter-latin-400-normal.woff` (from
-`@fontsource/inter`, SIL Open Font License 1.1, which permits bundling and redistribution with the licence
-file). `font-metrics.json` holds `unitsPerEm` (`U`) and `advances`, a map from a decimal code point to its
-horizontal advance in font units, for U+0020 and every supported character (section 2.2).
+A fixed list of fonts, each weight 400, upright, from `@fontsource` (SIL Open Font License 1.1, which permits
+bundling and redistribution with the licence file), in `docs/layout/data/fonts/`: Inter (`inter`, the default),
+DM Serif Display (`dm-serif-display`), Lora (`lora`), Space Grotesk (`space-grotesk`), Fraunces (`fraunces`) and
+DM Sans (`dm-sans`). There are no system fonts: their advances differ between machines, so nothing could be
+measured exactly.
+
+`font-metrics.json` (`"format": "layout-font-metrics/2"`) holds one `unitsPerEm` (`U`) for all fonts, the
+`default` font id, and `fonts`: for each font its `id`, `family`, `file`, `fontUnitsPerEm` and `advances`, a map
+from a decimal code point to its horizontal advance, for U+0020 and every supported character (section 2.2);
+every font has a glyph for each. `U` is the least common multiple of the fonts' own `fontUnitsPerEm` (256000),
+and each advance is the font's own advance times `U / fontUnitsPerEm`, an exact integer. So every rule below
+compares integers in one unit, and for Inter every result equals the one computed in Inter's own units, since
+every comparison scales both sides alike.
 
 ### 4.2 Advance
 
-`advance(word)` = sum of `advances[cp]` over the word's code points. `space` = `advances[32]`. No kerning, no
-ligatures, no letter or word spacing.
+In a font `f`, `advance_f(word)` = sum of `f.advances[cp]` over the word's code points and `space_f` =
+`f.advances[32]`. A box's text is measured in the box's font (3.4); below, `advance` and `space` are that font's.
+No kerning, no ligatures, no letter or word spacing.
 
 ### 4.3 Line breaking
 
@@ -400,7 +428,7 @@ a word.
 
 ### 4.4 What a renderer must do (for session 5)
 
-Render text with the bundled font at size `s` and line height `lineHeight`, top-aligned in its box, width `W`,
+Render text with the box's bundled font (3.4) at size `s` and line height `lineHeight`, top-aligned in its box, width `W`,
 no padding, and `font-kerning: none; font-variant-ligatures: none; font-feature-settings: "kern" 0, "liga" 0,
 "calt" 0; letter-spacing: 0; word-spacing: 0; hyphens: manual`. To stop a browser breaking after hyphens or
 other punctuation, wrap each word in an element with `white-space: nowrap`, or emit the lines computed by 4.3.
@@ -618,6 +646,7 @@ where consecutive heights are equal.
   least 227 px, and a text word is at most 14 em = 224 px. The largest heading in each tier is 36, 45 and 68 px,
   and the full lane at each tier's narrowest width is at least 272, 480 and 848 px (`spacing.full`; 272 is a
   roomy 24 px margin at 320 px), so a 7.5 em heading word (at most 270, 338 and 510 px) fits every measure.
+  The word and label limits hold in every font (2.4), so this is true in whichever fonts the page names.
   A composite part's widest unit plus its inset is at most 11 em (a 9 em label with 2 em of padding, a 4.5 em
   display word at `2s` plus 2 em of inset, or an 8 em word plus 2 em of inset); `textSize` is 16 px in every
   tier, so that is at most 176 px, inside the 227 px measure (a composite in the `wide` or `full` lane, a menu bar
@@ -675,7 +704,7 @@ more exist.
   size follows the number of distinct rows and in which an edit touches only the instances of changed rows.
   Implemented: the edit API is in `COST.md` section 6.
 - **Editor (session 5).** Section 4.4 lists the CSS the renderer needs. Fonts load from
-  `docs/layout/data/fonts/`.
+  `docs/layout/data/fonts/`. Each Look of the editor names a font pairing (2.7, `docs/editor/themes.md`).
   Implemented: `apps/editor` (see its README) runs the solver in a Web Worker and applies edit diffs; text
   parity is recorded in 4.4.
 - **Builder blocks.** Composite blocks (2.5) give the builder lists, quotes, cards, charts, forms and the rest

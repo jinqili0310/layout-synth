@@ -2,6 +2,7 @@
 import { compositeNeed, compositeParts, firstBaseline, isComposite, type CompositeKind, type Part } from './composite';
 import { LIMITS, MAX_WIDTH, UNITS_PER_EM, type LaneName } from './data';
 import { defaultLane, defaultSpan } from './defaults';
+import { pageFonts, type PageFonts } from './fonts';
 import { countLines, measureText, type LineCount, type MeasuredText } from './text';
 import type { Block } from './types.generated';
 
@@ -69,8 +70,8 @@ function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | '
   return { beside: block.beside ?? false, span: block.span ?? defaultSpan(block.kind), resized: block.span !== undefined, lane, beta, alone: false };
 }
 
-function prepareComposite(block: Block & { kind: CompositeKind }): PreparedComposite {
-  const parts = compositeParts(block);
+function prepareComposite(block: Block & { kind: CompositeKind }, fonts: PageFonts): PreparedComposite {
+  const parts = compositeParts(block, fonts.body);
   let longest: PreparedComposite['longest'];
   for (const part of parts) {
     if (part.kind === 'lines' && (!longest || part.text.chars > longest.text.chars)) longest = part;
@@ -78,8 +79,8 @@ function prepareComposite(block: Block & { kind: CompositeKind }): PreparedCompo
   return { kind: 'composite', block: block.kind, id: block.id, ...hintsOf(block, firstBaseline(parts)), minWidth: 0, maxWidth: Number.POSITIVE_INFINITY, parts, longest, need: new Map(), longestLines: new Map() };
 }
 
-function prepareBlock(block: Block): Prepared {
-  if (isComposite(block)) return prepareComposite(block);
+function prepareBlock(block: Block, fonts: PageFonts): Prepared {
+  if (isComposite(block)) return prepareComposite(block, fonts);
   if (block.kind === 'image') {
     return {
       kind: 'image', id: block.id, ...hintsOf(block, -1), minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
@@ -88,11 +89,12 @@ function prepareBlock(block: Block): Prepared {
   }
   const bounds = block.kind === 'text' ? { minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY } : { minWidth: 0, maxWidth: Number.POSITIVE_INFINITY };
   const level = block.kind === 'heading' ? block.level : 0;
-  return { kind: block.kind, id: block.id, level, ...hintsOf(block, 0), ...bounds, text: measureText(block.text), lines: new Map() };
+  return { kind: block.kind, id: block.id, level, ...hintsOf(block, 0), ...bounds, text: measureText(block.text, level > 0 ? fonts.display : fonts.body), lines: new Map() };
 }
 
-export function prepareBlocks(blocks: readonly Block[]): Prepared[] {
-  return blocks.map(prepareBlock);
+/** Blocks measured in the page's fonts (SPEC 2.7): headings in the display font, the rest in the body font. */
+export function prepareBlocks(blocks: readonly Block[], fonts: PageFonts = pageFonts(undefined)): Prepared[] {
+  return blocks.map((block) => prepareBlock(block, fonts));
 }
 
 /** Line count of a prepared text at a font size and box width, cached per (size, width). */

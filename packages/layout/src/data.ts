@@ -5,7 +5,6 @@
 import presetsJson from '../../../docs/layout/data/presets.json';
 import devicesJson from '../../../docs/layout/data/devices.json';
 import limitsJson from '../../../docs/layout/data/limits.json';
-import fontJson from '../../../docs/layout/data/font-metrics.json';
 import { LayoutError } from './errors';
 import { SPACING_ROLES, movingRoles, spacingSteps, type SpacingOffsets, type SpacingRole } from './steps';
 import type { Density, Heuristic } from './types.generated';
@@ -168,19 +167,7 @@ export function presetFor(heuristic: Heuristic, density?: Density, spacing?: Spa
 export const LIMITS = limitsJson;
 export const MIN_WIDTH = limitsJson.widths[0] ?? fail('limits.widths');
 export const MAX_WIDTH = limitsJson.widths[1] ?? fail('limits.widths');
-export const UNITS_PER_EM: number = fontJson.unitsPerEm;
-
-/** Advance in font units for code points 0 to 255; -1 where the font data has none. */
-export const ADVANCES: Int32Array = (() => {
-  const table = new Int32Array(256).fill(-1);
-  for (const [cp, adv] of Object.entries(fontJson.advances)) {
-    const index = Number(cp);
-    if (Number.isInteger(index) && index >= 0 && index < 256) table[index] = adv;
-  }
-  return table;
-})();
-
-export const SPACE_ADVANCE: number = ADVANCES[32] ?? fail('no advance for U+0020');
+export { UNITS_PER_EM } from './fonts';
 
 interface Device {
   aspect: Ratio;

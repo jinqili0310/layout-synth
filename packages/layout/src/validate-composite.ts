@@ -1,6 +1,6 @@
 /** Input rules of the composite blocks (SPEC 2.4 and 2.5): each kind's fields, counts, lengths and widths. */
 import { LIMITS, UNITS_PER_EM, pair } from './data';
-import { measureText, wordAdvance } from './text';
+import { widestTextUnits, widestWordAdvance } from './text';
 
 type Record_ = Record<string, unknown>;
 
@@ -50,19 +50,19 @@ type Issue = [string, string];
 function wordsIssue(name: string, value: unknown, chars: number): Issue | undefined {
   if (typeof value !== 'string' || !WORDS.test(value)) return ['text.words', `${name} must be words of supported characters separated by single spaces`];
   if (value.length > chars) return ['text.length', `${name} has ${value.length} characters, the limit is ${chars}`];
-  const wide = value.split(' ').find((word) => wordAdvance(word) * WORD_EM_D > WORD_EM_N * UNITS_PER_EM);
+  const wide = value.split(' ').find((word) => widestWordAdvance(word) * WORD_EM_D > WORD_EM_N * UNITS_PER_EM);
   return wide === undefined ? undefined : ['text.word-width', `word "${wide.slice(0, 40)}" in ${name} is wider than ${WORD_EM_N}/${WORD_EM_D} em`];
 }
 
 function labelIssue(name: string, value: unknown): Issue | undefined {
   if (typeof value !== 'string' || !WORDS.test(value) || value.length > C.labelChars) return ['composite.label', `${name} must be words of at most ${C.labelChars} characters`];
-  if (measureText(value).units * LABEL_EM_D > LABEL_EM_N * UNITS_PER_EM) return ['composite.label-width', `${name} "${value}" is wider than ${LABEL_EM_N}/${LABEL_EM_D} em`];
+  if (widestTextUnits(value) * LABEL_EM_D > LABEL_EM_N * UNITS_PER_EM) return ['composite.label-width', `${name} "${value}" is wider than ${LABEL_EM_N}/${LABEL_EM_D} em`];
   return undefined;
 }
 
 function displayIssue(name: string, value: unknown): Issue | undefined {
   if (typeof value !== 'string' || !WORD.test(value) || value.length > C.displayChars) return ['composite.display', `${name} must be one word of at most ${C.displayChars} characters`];
-  if (wordAdvance(value) * DISPLAY_EM_D > DISPLAY_EM_N * UNITS_PER_EM) return ['composite.display-width', `${name} "${value}" is wider than ${DISPLAY_EM_N}/${DISPLAY_EM_D} em`];
+  if (widestWordAdvance(value) * DISPLAY_EM_D > DISPLAY_EM_N * UNITS_PER_EM) return ['composite.display-width', `${name} "${value}" is wider than ${DISPLAY_EM_N}/${DISPLAY_EM_D} em`];
   return undefined;
 }
 

@@ -55,6 +55,10 @@ export type Density = "tight" | "normal" | "roomy";
  * Spacing-scale steps added to a role's density step (SPEC 3.5).
  */
 export type SpacingStep = number;
+/**
+ * A font of docs/layout/data/font-metrics.json (SPEC 4.1).
+ */
+export type FontId = "inter" | "dm-serif-display" | "lora" | "space-grotesk" | "fraunces" | "dm-sans";
 
 /**
  * Input to the layout synthesizer: an ordered list of blocks and a design heuristic. See docs/layout/SPEC.md section 2. The numeric bounds here repeat docs/layout/data/limits.json; checks that a schema cannot express (word widths, the cropped-aspect rule, unique ids, label widths) are in SPEC.md section 2.4.
@@ -69,6 +73,7 @@ export interface LayoutPage {
   variant?: Variant;
   density?: Density;
   spacing?: Spacing;
+  fonts?: Fonts;
 }
 export interface GoldenHeuristic {
   kind: "golden";
@@ -324,6 +329,13 @@ export interface Spacing {
   gutter?: SpacingStep;
   rowGap?: SpacingStep;
   sectionGap?: SpacingStep;
+}
+/**
+ * The page's fonts (SPEC 2.7): headings in the display font, text and composite blocks in the body font. Absent fields are inter.
+ */
+export interface Fonts {
+  display?: FontId;
+  body?: FontId;
 }
 
 /**

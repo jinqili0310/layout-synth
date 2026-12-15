@@ -3,6 +3,7 @@
  * box's height need is exact. The renderer uses `partLayout` to draw the same lines the model counts.
  */
 import { LIMITS, UNITS_PER_EM, pair } from './data';
+import { DEFAULT_FONT, type FontData } from './fonts';
 import { breakLines, countLines, measureText, wordAdvance, type MeasuredText } from './text';
 import type { Block, TextBlock, HeadingBlock, ImageBlock } from './types.generated';
 
@@ -25,24 +26,23 @@ export type Part =
   | { kind: 'space'; role: string; lines: number }
   | { kind: 'plot'; role: string };
 
-const lines = (role: string, text: string, inset: number): Part => ({ kind: 'lines', role, text: measureText(text), inset });
 const space = (role: string, count: number): Part => ({ kind: 'space', role, lines: count });
-const display = (role: string, word: string, inset: number): Part => ({ kind: 'display', role, advance: wordAdvance(word), inset });
 
-function chips(role: string, labels: readonly string[], pad: number): Part {
-  const units = Int32Array.from(labels, (label) => {
-    const text = measureText(label);
-    return text.units + 2 * pad * UNITS_PER_EM;
-  });
-  return { kind: 'chips', role, labels, units, pad };
+/** Part builders measuring in one font (the page's body font, SPEC 2.7). */
+function builders(font: FontData) {
+  const lines = (role: string, text: string, inset: number): Part => ({ kind: 'lines', role, text: measureText(text, font), inset });
+  const display = (role: string, word: string, inset: number): Part => ({ kind: 'display', role, advance: wordAdvance(word, font), inset });
+  const chips = (role: string, labels: readonly string[], pad: number): Part => {
+    const units = Int32Array.from(labels, (label) => measureText(label, font).units + 2 * pad * UNITS_PER_EM);
+    return { kind: 'chips', role, labels, units, pad };
+  };
+  const optional = (role: string, text: string | undefined, inset: number): Part[] => (text === undefined ? [] : [lines(role, text, inset)]);
+  return { lines, display, chips, optional };
 }
 
-function optional(role: string, text: string | undefined, inset: number): Part[] {
-  return text === undefined ? [] : [lines(role, text, inset)];
-}
-
-/** The parts of SPEC 2.5's table, top to bottom. */
-export function compositeParts(block: CompositeBlock): Part[] {
+/** The parts of SPEC 2.5's table, top to bottom, measured in `font`. */
+export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_FONT): Part[] {
+  const { lines, display, chips, optional } = builders(font);
   switch (block.kind) {
     case 'list': return block.items.map((item, i) => lines(`item-${i}`, item, 2));
     case 'quote': return [lines('text', block.text, 2), ...optional('cite', block.cite, 2)];

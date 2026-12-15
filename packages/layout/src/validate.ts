@@ -3,7 +3,7 @@ import { DENSITIES, LIMITS, UNITS_PER_EM, pair } from './data';
 import { LayoutError, type PageIssue } from './errors';
 import { spacingProblems } from './spacing';
 import { SPACING_OFFSET_RANGE, SPACING_ROLES, type SpacingOffsets } from './steps';
-import { wordAdvance } from './text';
+import { widestWordAdvance } from './text';
 import { COMPOSITE_RULES, compositeIssue } from './validate-composite';
 import type { Block, Density, Heuristic, LayoutPage } from './types.generated';
 
@@ -89,7 +89,7 @@ function textIssue(block: Record_, maxChars: number, maxEm: readonly number[]): 
   if (typeof text !== 'string' || !WORDS.test(text)) return ['text.words', 'text must be words of supported characters separated by single spaces'];
   if (text.length > maxChars) return ['text.length', `text has ${text.length} characters, the limit is ${maxChars}`];
   const [num, den] = pair(maxEm, 'limits maxWordEm');
-  const wide = text.split(' ').find((word) => wordAdvance(word) * den > num * UNITS_PER_EM);
+  const wide = text.split(' ').find((word) => widestWordAdvance(word) * den > num * UNITS_PER_EM);
   return wide === undefined ? undefined : ['text.word-width', `word "${wide.slice(0, 40)}" is wider than ${num}/${den} em`];
 }
 

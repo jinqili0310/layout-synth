@@ -11,6 +11,7 @@ import { textStyle } from './fit';
 import { frameAt, type WidthFrame } from './frame';
 import { buildFrames, buildGroups, layoutOf, type Instance } from './instances';
 import { buildKeyTable, solveKey, type KeyState, type KeyTable } from './keyed';
+import { pageFonts } from './fonts';
 import { prepareBlocks, type Prepared } from './prepare';
 import { RowTable, evaluateRow, type RowChoice } from './row';
 import { searchRows, type RowPlan } from './search';
@@ -108,7 +109,8 @@ export function createSolver(input: unknown): Solver {
   let page = requireValidPage(input);
   const preset = presetFor(page.heuristic, page.density, page.spacing);
   const profile = profileFor(page.variant);
-  let items = prepareBlocks(page.blocks);
+  const fonts = pageFonts(page.fonts);
+  let items = prepareBlocks(page.blocks, fonts);
   let solved: Solved | undefined;
   const full = (): Solved => {
     solved ??= solveAll(preset, profile, items);
@@ -119,7 +121,7 @@ export function createSolver(input: unknown): Solver {
     const nextPage = requireValidSplice(page, index, deleteCount, blocks);
     const before = full();
     const added = nextPage.blocks.slice(index, nextPage.blocks.length - page.blocks.length + deleteCount + index);
-    const nextItems = [...items.slice(0, index), ...prepareBlocks(added), ...items.slice(index + deleteCount)];
+    const nextItems = [...items.slice(0, index), ...prepareBlocks(added, fonts), ...items.slice(index + deleteCount)];
     const edit = { p: index, d: deleteCount, m: added.length, items: nextItems };
     const { states, groups, a, b } = applySplice(before.keys, before.states, before.groups, edit);
     const layout = layoutOf(before.frames, groups);
