@@ -77,7 +77,9 @@ describe('hints', () => {
   });
 
   it('"Try another layout" picks the next variant that changes the layout, deterministically', () => {
-    const base = derivePage(doc(page)).page;
+    // Default lanes pin lone blocks, so the page needs blocks that can still pair up in more than one way.
+    const richer: DocBlock[] = [...page, { id: 'i', kind: 'image', src: 'i.jpg', aspect: [3, 2] }, { id: 't', kind: 'text', text: LONG }];
+    const base = derivePage(doc(richer)).page;
     const first = anotherVariant(base, 1440);
     expect(first).toBe(anotherVariant(base, 1440));
     expect(rows({ ...base, variant: first }, 1440)).not.toBe(rows(base, 1440));

@@ -172,12 +172,14 @@ text) and draws its accent rule inside the label's line, and why `price` has no 
 
 Hints say what the author would like; they are terms of the cost (`docs/layout/COST.md` 1.3), never
 constraints, so they change which feasible layout is cheapest and nothing else. Feasibility (8) and the
-invariants (6) do not mention them, and the verifier only checks that their values are in range.
+invariants (6) do not mention their values, and the verifier only checks that those are in range. One fact about
+a hint is a rule: a block with a `span` of its own has been resized, so the default-lane rule (3.7,
+`default.lane`) does not bind it.
 
 | Field | On | Value | Meaning |
 | --- | --- | --- | --- |
 | `beside` | every block except headings (no effect on menu bars and footers, 3.3) | `true` or `false` (default `false`) | The block would rather not start a row: it sits beside the block before it when that is not too costly. |
-| `span` | every block except headings (no effect on menu bars and footers, 3.3) | integer 1 to `hints.spanColumns` (12) | Preferred width, in twelfths of the content width. |
+| `span` | every block except headings (no effect on menu bars and footers, 3.3) | integer 1 to `hints.spanColumns` (12) | Preferred width, in twelfths of the content width. When unset, the kind's default span (3.7) is the preference, if it has one. |
 | `variant` | the page | integer 0 to `hints.variants - 1` (0 to 3, default 0) | Which cost profile the page uses: the editor's "try another layout". |
 
 Hints count only in tiers of 8 or more columns; on phones blocks stack as the other costs decide. A span hint
@@ -241,7 +243,9 @@ Every row is in exactly one lane and fills it (section 6, `fill.lane`). Space be
 
 A heading, a menu bar (`menu`) or a footer (`footer`) **stands alone**: its box is the only box of its row and
 the row is in the `full` lane (section 6, `heading.row` and `alone.row`). A menu bar or footer is the bar across
-the top or bottom of a site page, so it never shares a row with content.
+the top or bottom of a site page, so it never shares a row with content. A divider or a moving banner (`banner`)
+with no `span` of its own also stands alone (`alone.row`): it is a band across the page until the author resizes
+it, after which its `span` places it like any other block (2.6, 3.7).
 
 ### 3.4 Type, line heights and gaps
 
@@ -331,6 +335,35 @@ half up), box 0 has `col = first` and `span = nl - s` when `k > 0`, `s` when `k 
 
 In tiers of 4 columns no ratio is governed: lanes are 4 columns of a phone screen and rows there are chosen by
 fit alone.
+
+### 3.7 Default widths
+
+Each block kind has a **default lane**, the width it takes when it has a row of its own, and some kinds have a
+**default span**, the share of the width they prefer when they sit beside others. Both come from the grid: a
+lane of 3.3 or a span hint of 2.6; there are no free sizes. The editor's reasons are in
+`docs/editor/block-widths.md`.
+
+| Default lane | Kinds |
+| --- | --- |
+| `full` | heading, menu bar, footer, and divider and moving banner until resized (they stand alone, 3.3) |
+| `wide` | image, chart, form, step-by-step form, buttons |
+| `text` | text, bulleted and numbered list, quote, question and answer, rating question, card, price, big number |
+
+| Default span (twelfths) | Kinds |
+| --- | --- |
+| 4 (a third) | card, price |
+| 3 (a quarter) | big number |
+
+**Rule (`default.lane`).** In a tier of 8 or more columns, a row whose only box is a block with no `span` of its
+own, other than a block that stands alone (3.3), is in the default lane of the block's kind; except that an image
+whose default lane is `wide` is in the `text` lane at the widths where it cannot fit the `wide` lane alone: where
+a box as wide as the whole `wide` lane has no height `H`, a multiple of `b`, that passes `clip.crop`, `cap.image`
+and `clip.width` (6.5). In tiers of 4 columns blocks stack as the costs decide.
+
+A default span is a cost only, exactly like a `span` hint the author set (2.6), and it is not a size: it does not
+make the block resized. Rows of several boxes are not bound by a default lane; the costs decide their lane. A
+block with a `span` of its own (resized in the editor) keeps the lane and span its hint prefers. Pages saved
+before this rule keep every stored `span`; their blocks without one take the new defaults.
 
 ## 4. Text measurement
 
@@ -506,7 +539,8 @@ Gaps and margins are scale members by construction once `frame` holds: positions
 | `overlap` | Two boxes of a row share a column. (Rows cannot overlap each other: heights are at least 1 and gaps at least 0.) |
 | `fill.lane` | The union of the row's box columns is not exactly the lane's columns: a box lies outside the lane or a lane column is uncovered. |
 | `heading.row` | A heading box is not the only box of its row, or its row's lane is not `full`. |
-| `alone.row` | A menu bar or footer box is not the only box of its row, or its row's lane is not `full` (3.3). |
+| `alone.row` | A menu bar or footer box, or a divider or moving banner box whose block has no `span`, is not the only box of its row, or its row's lane is not `full` (3.3). |
+| `default.lane` | In a tier of 8 or more columns, a row's only box is a block with no `span`, other than a block that stands alone (3.3), and the row is not in the kind's default lane (3.7). An image whose default is `wide` may be in the `text` lane; that part is checked per width (3.7): it is a violation at each width where the image fits the `wide` lane alone. |
 | `ratio.split` | A row has `split` but does not have exactly two boxes, is in a tier of fewer than 8 columns, or its boxes' `col` and `span` are not the nominal columns of 3.6. |
 | `align.firstBaseline` | Two boxes of a row both have a first baseline (2.5) and their offsets `beta` differ. Reported for the second box. |
 
@@ -560,15 +594,19 @@ The ranges together cover every width from 320 to 2560. The tightest caps are la
 layout that passes every rule of section 6.
 
 **Construction `L*`.** One `frames` entry per tier (`[320, 559]`, `[560, 1023]`, `[1024, 2560]`), with the
-tier as `frame`. In each tier, each block gets a row instance of its own covering the tier: a heading, menu bar or footer in the `full` lane, a text or image block in the `text`
-lane (any other composite block too), one box spanning the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
+tier as `frame`. In each tier, each block gets a row instance of its own covering the tier: a block that stands alone (3.3) in the `full` lane; in tiers of 8 or
+more columns any other block without a `span` in its default lane (3.7), except that a default-`wide` image is in the `text` lane at
+the widths where it does not fit the `wide` lane (one row instance per run of widths in the same lane); every other block in the `text` lane. One box spans
+the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
 `lines * lineHeight`; a composite box gets its `need`; an image box gets `H = ceilTo(100 * ad * W / (an * (100 + t)), b)`. Steps are merged
 where consecutive heights are equal.
 
 **Proof, rule by rule.**
 
-- `coverage.*`, `frame`, `snap.font`, `heading.row`, `alone.row`, `fill.lane`, `overlap`, `align.column`, `layout.format`:
-  by construction. `ratio.split`, `align.firstBaseline` and `ratio.siblings` concern rows of two or more boxes
+- `coverage.*`, `frame`, `snap.font`, `heading.row`, `alone.row`, `default.lane`, `fill.lane`, `overlap`, `align.column`, `layout.format`:
+  by construction. Only text blocks, which have `minWidth` and `maxWidth`, keep the `text` lane in every tier, and
+  an image leaves it only where the `wide` lane passes its size rules; so the bullets below need the `text` lane
+  for those, and the `wide` and `full` lanes, which contain it, only for composites. `ratio.split`, `align.firstBaseline` and `ratio.siblings` concern rows of two or more boxes
   and hold trivially for one box per row.
 - `align.baseline`: every `lineHeight` in `presets.json` is a multiple of `b`, and image heights are rounded up
   to a multiple of `b`.
@@ -582,8 +620,8 @@ where consecutive heights are equal.
   roomy 24 px margin at 320 px), so a 7.5 em heading word (at most 270, 338 and 510 px) fits every measure.
   A composite part's widest unit plus its inset is at most 11 em (a 9 em label with 2 em of padding, a 4.5 em
   display word at `2s` plus 2 em of inset, or an 8 em word plus 2 em of inset); `textSize` is 16 px in every
-  tier, so that is at most 176 px, inside the 227 px measure (a menu bar or footer is in the `full` lane, which
-  contains the `text` lane, so its measure is at least as wide).
+  tier, so that is at most 176 px, inside the 227 px measure (a composite in the `wide` or `full` lane, a menu bar
+  or footer among them, is in a lane that contains the `text` lane, so its measure is at least as wide).
 - `clip.width`: the text lane is between 228 and 712 px wide at every width in every preset, density and valid
   spacing (`spacing.text`; 712 is the perfect-fifth tight 12-column tier at 2560 px), and limits require
   `minWidth <= 224` and `maxWidth >= 720`.

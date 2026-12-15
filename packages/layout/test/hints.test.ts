@@ -26,11 +26,15 @@ function rows(input: LayoutPage, w: number): string[] {
 
 const startsRow = (input: LayoutPage, w: number, id: string) => rows(input, w).some((row) => row.split(':')[1]?.startsWith(`${id}/`));
 
+/** Paragraphs only: no block has a default span (3.7) that already pairs it with a neighbour. */
+const TEXTS: Block[] = BLOCKS.slice(0, 3).concat({ id: 'd', kind: 'text', text: LONG });
+const besideB = TEXTS.map((block) => (block.id === 'b' ? { ...block, beside: true } : block));
+
 describe('beside', () => {
   it('pulls a block into the previous block\'s row at 8 and 12 columns', () => {
     for (const w of [800, 1440]) {
-      expect(startsRow(page(), w, 'b')).toBe(true);
-      expect(startsRow(page(hinted('b', { beside: true })), w, 'b')).toBe(false);
+      expect(startsRow(page(TEXTS), w, 'b')).toBe(true);
+      expect(startsRow(page(besideB), w, 'b')).toBe(false);
     }
   });
 
@@ -50,10 +54,11 @@ describe('span', () => {
 
 describe('variant', () => {
   it('gives distinct layouts that are each valid and deterministic', () => {
-    const layouts = [0, 1, 2, 3].map((v) => serializeLayout(solve(page(BLOCKS, v))));
+    const richer = BLOCKS.concat({ id: 'i', kind: 'image', src: 'i.jpg', aspect: [4, 3] }, { id: 'e', kind: 'text', text: LONG });
+    const layouts = [0, 1, 2, 3].map((v) => serializeLayout(solve(page(richer, v))));
     expect(new Set(layouts).size).toBeGreaterThan(2);
-    expect(serializeLayout(solve(page(BLOCKS, 2)))).toBe(layouts[2]);
-    expect(layouts[0]).toBe(serializeLayout(solve(page())));
+    expect(serializeLayout(solve(page(richer, 2)))).toBe(layouts[2]);
+    expect(layouts[0]).toBe(serializeLayout(solve(page(richer))));
   });
 
   it('is kept by edits, which still equal a full solve and undo to the identical layout', () => {

@@ -19,7 +19,8 @@ from the lane's first column, so the row fills its lane by construction (`fill.l
 `align.column`). At 8 and 12 columns a row of two boxes may instead be a *ratio row* (SPEC 3.6): `split = k`
 in `{1, -1, 2, -2}`, its boxes divided at the lane's guide for `r^|k|`, with nominal spans for the span hint.
 A heading always has a row of its own: the `full` lane, one box, height
-`lines * lineHeight`, cost 0. A menu bar or footer also has a row of its own in the `full` lane, one box; its
+`lines * lineHeight`, cost 0. A menu bar or footer, and a divider or moving banner without a `span`, also has a
+row of its own in the `full` lane, one box; its
 height and cost are those of any one-box row in that lane (its cheapest feasible height).
 
 ### 1.1 Feasibility
@@ -62,7 +63,7 @@ cheaper to win, so ties go to the shorter row.
 | slack | 4 | per px of `H - need` in each text box | Text boxes end close to their last line. |
 | crop | 2 | per per-mille of image area cut: `floor(1000 \|an H - ad W\| / max(an H, ad W))` | Images keep as much of themselves as possible. |
 | beside | 3000 | per row whose first block has `beside: true`, at 8 or 12 columns (SPEC 2.6) | The author asked for this block to share a row. |
-| span | 600 | per column between a box's span and its block's preferred span, at 8 or 12 columns (SPEC 2.6) | The author asked for a width (set by resizing in the editor). |
+| span | 600 | per column between a box's span and its block's preferred span, at 8 or 12 columns (SPEC 2.6); with no `span` of its own, a card or price prefers 4 twelfths and a big number 3 (SPEC 3.7) | The author asked for a width (set by resizing in the editor), or the kind has a default share. |
 
 A page's `variant` (SPEC 2.6) picks the row and lane weights from `PROFILES` in `cost.ts`; variant 0 is the
 table above, and the others give "try another layout" distinct, still optimal, alternatives:
@@ -98,7 +99,10 @@ best[i] = min over k = 1 .. min(4, i) of best[i - k] + rowCost(blocks i - k .. i
 rowCost  = min over lanes, then over compositions of the lane's columns into k spans
 ```
 
-The cost of a layout is the sum of its rows' costs (headings cost 0; a menu bar or footer costs its forced row).
+For `k = 1` at 8 or 12 columns the lanes are only those `default.lane` allows (SPEC 3.7): a block with no `span`
+of its own takes its kind's default lane, or `text` for an image that cannot fit the `wide` lane alone.
+
+The cost of a layout is the sum of its rows' costs (headings cost 0; another block that stands alone costs its forced row).
 
 **Tie-break (fixed).** Every minimum keeps the first candidate and replaces it only with a strictly cheaper
 one, in this order:

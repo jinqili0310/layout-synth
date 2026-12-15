@@ -80,6 +80,9 @@ The builder has three panes around the page.
   buttons, moving banner, footer, rating question, step-by-step form and form. A composite is drawn from the
   solver's own part layout (`compositeMarks.ts`), the same on the canvas and in a download; click it to select
   it and fill it in on the Block tab. The moving banner stands still when the system asks for reduced motion.
+  Each kind has a default width until you resize it: dividers, banners and headings run full width, pictures,
+  charts, forms and buttons wide, prose at the reading measure, and cards, prices and big numbers in thirds and
+  quarters (`docs/editor/block-widths.md`, SPEC 3.7).
 - **Placeholder pictures**: seeded, procedural SVG scenes (landscape, sun and hills, geometric, waves, blobs,
   product on a plinth, portrait), drawn in the colours of the picture's own section in the current pack, at the
   block's aspect. The Add tab's "Placeholder picture" has Shuffle for another seed; an image's Block tab can

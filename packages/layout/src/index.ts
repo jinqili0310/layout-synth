@@ -8,6 +8,7 @@ export { solve } from './solve';
 export { evaluateLayout, type ChosenRow } from './instances';
 export { HINT_MIN_COLUMNS, MAX_ROW_BOXES, MEASURE_RANGE, WEIGHTS, preferredSpan } from './cost';
 export { firstBaseline } from './composite';
+export { defaultLane, defaultSpan } from './defaults';
 export { SPLITS, nominalSpans, placeRow, ratioTier, siblingRatio, splitWidths } from './ratio';
 export type { RowChoice } from './row';
 export { createSolver, solveAt, type EditResult, type LayoutDiff, type SolvedRow, type Solver, type WidthSolution } from './solver';

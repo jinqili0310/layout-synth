@@ -21,6 +21,8 @@ export interface PlacedBox {
   /** First column and column count the solver gave the box (a ratio row's boxes keep their nominal columns). */
   col: number;
   span: number;
+  /** The lane of the box's row (SPEC 3.3). */
+  lane: LaneName;
 }
 
 /** A row as the grid overlay draws it: its band, the gap above it, its lane and its ratio split. */
@@ -79,7 +81,7 @@ export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, 
     row.boxes.forEach((box, i) => {
       const block = blocks.get(box.block);
       const { x, width } = spots[i] ?? { x: 0, width: 0 };
-      const placed: PlacedBox = { id: box.block, kind: block?.kind ?? 'text', x, y, width, height: row.height, col: box.col, span: box.span };
+      const placed: PlacedBox = { id: box.block, kind: block?.kind ?? 'text', x, y, width, height: row.height, col: box.col, span: box.span, lane: row.lane };
       const lineHeight = lineHeightOf(block, frame);
       if (box.fontSize !== undefined) placed.fontSize = box.fontSize;
       if (lineHeight !== undefined) placed.lineHeight = lineHeight;

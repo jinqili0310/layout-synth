@@ -113,7 +113,7 @@ export interface Layout {
 export const VIOLATION_CODES = [
   'input.schema', 'input.limit', 'layout.schema', 'layout.format',
   'coverage.width', 'coverage.blocks', 'frame', 'snap.font',
-  'align.column', 'overlap', 'fill.lane', 'heading.row', 'alone.row', 'ratio.split', 'align.firstBaseline',
+  'align.column', 'overlap', 'fill.lane', 'heading.row', 'alone.row', 'default.lane', 'ratio.split', 'align.firstBaseline',
   'align.baseline', 'clip.text', 'clip.word', 'dead.slack', 'clip.crop', 'clip.width', 'cap.image', 'ratio.siblings',
 ] as const;
 

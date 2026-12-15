@@ -6,6 +6,7 @@
 import type { LaneName } from './data';
 import { MAX_ROW_BOXES, WEIGHTS, besideCost, cropPermille, spanCost, textPairCost } from './cost';
 import { fitBox, textStyle, type BoxFit } from './fit';
+import { laneAllowed } from './defaultLane';
 import { boxWidth, type WidthFrame } from './frame';
 import { LayoutError } from './errors';
 import { compositions, lanePlans, pairSpans, placementCost, type Composition, type LanePlan } from './plans';
@@ -118,7 +119,7 @@ export function evaluateRow(req: RowRequest, lane: LaneName, given: readonly num
   if (split !== 0 && (end - start !== 2 || !ratioTier(frame.tier.columns))) return undefined;
   const { first, last } = frame.tier.lanes[lane];
   const spans = split === 0 ? given : pairSpans(nominalSpans(last - first + 1, split, frame.preset.ratioPowers));
-  if (!sameBaseline(items, start, end)) return undefined;
+  if (!sameBaseline(items, start, end) || !laneAllowed(frame, items[start], end - start, lane)) return undefined;
   const widths = boxWidths(frame, { lane, first: frame.tier.lanes[lane].first }, { spans, split });
   if (!widths) return undefined;
   let cost = placementCost(frame.profile, lane, spans, split, frame) + pairCost(items, start, end, frame);
@@ -237,6 +238,7 @@ export class RowTable {
     let limit = bound;
     for (const plan of this.lanes) {
       if (count > plan.columns || (plan.leastFixed[count] ?? 0) + pair >= limit) continue;
+      if (!laneAllowed(this.frame, this.items[start], count, plan.lane)) continue;
       for (const place of plan.byCount[count] ?? []) {
         if (place.fixed + pair >= limit) continue;
         const found = this.evaluate(start, end, plan, place, place.fixed + pair, limit);
@@ -262,8 +264,8 @@ export function headingRow(frame: WidthFrame, item: PreparedText): RowChoice {
 }
 
 /**
- * The forced row of a block that stands alone (SPEC 3.3): a heading's, or for a menu bar or footer the one box
- * filling the full lane at its cheapest height; undefined when that box is infeasible.
+ * The forced row of a block that stands alone (SPEC 3.3): a heading's, or for a menu bar, footer, un-resized divider
+ * or moving banner the one box filling the full lane at its cheapest height; undefined when that box is infeasible.
  */
 export function aloneRow(frame: WidthFrame, items: readonly Prepared[], i: number): RowChoice | undefined {
   const item = items[i];

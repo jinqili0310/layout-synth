@@ -155,6 +155,7 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         return (
           <div
             key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tone}` : 'lp-hit'} data-tone={tones.has(box.id) ? tone : undefined}
+            data-lane={box.lane} data-col={box.col} data-span={box.span}
             onPointerDown={(e) => onGrab(e, box.id)} onMouseDown={() => onSelect(box.id)}
             onClick={() => typed && onEdit(box.id)} onDoubleClick={() => typed && onEditNow(box.id)}
           >

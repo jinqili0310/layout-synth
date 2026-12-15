@@ -1,6 +1,7 @@
 /** Blocks prepared once per page: measured text, image terms and width bounds, with per-width line caches. */
 import { compositeNeed, compositeParts, firstBaseline, isComposite, type CompositeKind, type Part } from './composite';
-import { LIMITS, MAX_WIDTH, UNITS_PER_EM } from './data';
+import { LIMITS, MAX_WIDTH, UNITS_PER_EM, type LaneName } from './data';
+import { defaultLane, defaultSpan } from './defaults';
 import { countLines, measureText, type LineCount, type MeasuredText } from './text';
 import type { Block } from './types.generated';
 
@@ -10,8 +11,12 @@ interface Bounds {
   maxWidth: number;
   /** Hint (SPEC 2.6): the block would rather start no row of its own. */
   beside: boolean;
-  /** Hint (SPEC 2.6): preferred span in twelfths of the content width. */
+  /** Hint (SPEC 2.6): preferred span in twelfths of the content width; the kind's default span (3.7) when unset. */
   span: number | undefined;
+  /** The block has a span hint of its own (it was resized), so the `default.lane` rule does not bind it (3.7). */
+  resized: boolean;
+  /** The kind's default lane (SPEC 3.7). */
+  lane: LaneName;
   /** First baseline offset in half lines (SPEC 2.5), -1 when the box has none. */
   beta: number;
   /** Headings, menu bars and footers have a full-lane row of their own (SPEC 3.3): hard breaks of the search. */
@@ -50,10 +55,18 @@ export type Prepared = PreparedText | PreparedImage | PreparedComposite;
 
 /** Kinds that always stand alone in the full lane (SPEC 3.3); their hints have no effect (2.6). */
 const ALONE: ReadonlySet<Block['kind']> = new Set(['menu', 'footer']);
+/** Kinds that stand alone in the full lane until resized, i.e. while they have no `span` of their own (3.3). */
+const ALONE_UNRESIZED: ReadonlySet<Block['kind']> = new Set(['divider', 'banner']);
 
-function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | 'beta' | 'alone'> {
-  if (block.kind === 'heading' || ALONE.has(block.kind)) return { beside: false, span: undefined, beta, alone: true };
-  return { beside: block.beside ?? false, span: block.span, beta, alone: false };
+function standsAlone(block: Exclude<Block, { kind: 'heading' }>): boolean {
+  if (ALONE.has(block.kind)) return true;
+  return ALONE_UNRESIZED.has(block.kind) && block.span === undefined;
+}
+
+function hintsOf(block: Block, beta: number): Pick<Bounds, 'beside' | 'span' | 'resized' | 'lane' | 'beta' | 'alone'> {
+  const lane = defaultLane(block.kind);
+  if (block.kind === 'heading' || standsAlone(block)) return { beside: false, span: undefined, resized: false, lane, beta, alone: true };
+  return { beside: block.beside ?? false, span: block.span ?? defaultSpan(block.kind), resized: block.span !== undefined, lane, beta, alone: false };
 }
 
 function prepareComposite(block: Block & { kind: CompositeKind }): PreparedComposite {

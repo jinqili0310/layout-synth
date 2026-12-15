@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSolver, layoutAt, serializeLayout, solveAt, type Block, type LayoutPage } from '../src/index';
+import { createSolver, defaultLane, layoutAt, serializeLayout, solveAt, type Block, type LayoutPage } from '../src/index';
 import { HEURISTICS, randomPage } from './random-page';
 
 function page(blocks: Block[]): LayoutPage {
@@ -61,8 +61,11 @@ describe('solveAt: cost and determinism', () => {
       let baseline = 0;
       random.blocks.forEach((block, i) => {
         if (block.kind === 'heading') return;
-        const columns = solution.frame.tier.lanes.text.last - solution.frame.tier.lanes.text.first + 1;
-        const alone = solver.rowAt(w, i, i + 1, { lane: 'text', spans: [columns] });
+        const aloneIn = (lane: 'text' | 'wide' | 'full') => {
+          const { first, last } = solution.frame.tier.lanes[lane];
+          return solver.rowAt(w, i, i + 1, { lane, spans: [last - first + 1] });
+        };
+        const alone = aloneIn(defaultLane(block.kind)) ?? aloneIn('text');
         if (!alone) throw new Error(`block ${block.id} cannot stand alone at ${w}`);
         baseline += alone.cost;
       });

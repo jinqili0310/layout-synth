@@ -1,10 +1,11 @@
 /**
  * Rules that depend only on the rows present at a width and their structure, not on the width itself
- * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row, alone.row, snap.font, ratio.split and
+ * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row, alone.row, default.lane, snap.font, ratio.split and
  * align.firstBaseline.
  */
 import type { Tier } from '../data';
 import type { Block, Row, ViolationCode } from '../types';
+import { checkDefaultLane } from './defaults';
 import { checkBaselines, checkSplit } from './ratio';
 
 export interface Finding {
@@ -74,6 +75,13 @@ function checkFill(row: Row, tier: Tier, out: Finding[]): void {
   }
 }
 
+/** A menu bar or footer always, a divider or moving banner while it has no span of its own (SPEC 3.3). */
+function aloneKind(block: Block): boolean {
+  if (block.kind === 'menu' || block.kind === 'footer') return true;
+  if (block.kind !== 'divider' && block.kind !== 'banner') return false;
+  return !('span' in block) || block.span === undefined;
+}
+
 function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Finding[]): void {
   for (const box of row.boxes) {
     const block = blocks.get(box.block);
@@ -82,7 +90,7 @@ function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Findi
     if (block.kind === 'heading' && !alone) {
       out.push(finding('heading.row', box.block, `heading shares its row or is in the ${row.lane} lane`));
     }
-    if ((block.kind === 'menu' || block.kind === 'footer') && !alone) {
+    if (aloneKind(block) && !alone) {
       out.push(finding('alone.row', box.block, `${block.kind} shares its row or is in the ${row.lane} lane`));
     }
     const expected = expectedFontSize(block, tier);
@@ -99,6 +107,7 @@ export function rowFacts(row: Row, tier: Tier, blocks: Map<string, Block>, power
   if (!ok) return { structure, ok };
   checkFill(row, tier, structure);
   checkKinds(row, tier, blocks, structure);
+  structure.push(...checkDefaultLane(row, tier, blocks));
   structure.push(...checkSplit(row, tier, powers));
   structure.push(...checkBaselines(row, blocks));
   return { structure, ok };

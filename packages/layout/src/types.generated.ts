@@ -410,6 +410,7 @@ export interface VerifierReport {
       | "fill.lane"
       | "heading.row"
       | "alone.row"
+      | "default.lane"
       | "ratio.split"
       | "align.firstBaseline"
       | "align.baseline"

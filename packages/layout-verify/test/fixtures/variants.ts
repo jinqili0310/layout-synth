@@ -121,6 +121,19 @@ export const VARIANTS: Variant[] = [
     }),
   },
   {
+    name: 'a lone text with no span in the wide lane of an 8-column tier',
+    expect: { code: 'default.lane', block: 't1', from: 560 },
+    apply: edit((f) => {
+      rowAt(f.layout, 1, 1).lane = 'wide';
+      Object.assign(boxAt(f.layout, 1, 1, 0), { col: 1, span: 6 });
+    }),
+  },
+  {
+    name: 'an image with no span in the text lane where it fits the wide lane',
+    expect: { code: 'default.lane', block: 'i1', from: 560 },
+    apply: edit((f) => { delete (blockAt(f.page, 'i1') as { span?: number }).span; }),
+  },
+  {
     name: 'a row that leaves a lane column uncovered',
     expect: { code: 'fill.lane', block: 'i1', from: 1024 },
     apply: edit((f) => { boxAt(f.layout, 2, 3, 0).span = 5; }),

@@ -1,12 +1,13 @@
 /**
  * Per-width rules (SPEC 5.1 and 6.5): column edges, row heights, and the size rules of every box at one
- * width: align.baseline, clip.text, clip.word, dead.slack, clip.crop, clip.width, cap.image and ratio.siblings.
+ * width: align.baseline, default.lane (images), clip.text, clip.word, dead.slack, clip.crop, clip.width, cap.image and ratio.siblings.
  */
 import type { Tier } from '../data';
 import { LIMITS } from '../data';
 import { breakLines, measureText } from '../text';
 import type { Block, Box, Row, ViolationCode } from '../types';
 import { compositeNeed, isComposite, type PartNeed } from './composite';
+import { checkDefaultImage } from './defaults';
 import { RATIO_COLUMNS, boxEdges, isPower } from './ratio';
 
 export type Emit = (code: ViolationCode, block: string | undefined, details: string) => void;
@@ -124,6 +125,7 @@ export function checkRowAt(state: RowState, ctx: WidthContext, emit: Emit): void
   const edges = boxEdges(state.row, ctx.tier, ctx.grid.left, ctx.grid.right, ctx.powers);
   const widths = edges.map(([left, right]) => right - left);
   if (ctx.tier.columns >= RATIO_COLUMNS) checkSiblings(state.row, widths, ctx.powers, emit);
+  if (state.boxes.length === 1) checkDefaultImage(state.row, state.boxes[0]?.block, ctx, emit);
   state.boxes.forEach((box, i) => {
     if (!box.block) return;
     const width = widths[i] ?? 0;

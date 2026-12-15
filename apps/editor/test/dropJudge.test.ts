@@ -3,7 +3,7 @@ import { judgeDrop, legalTargets, REASONS, splitPoint, type DropContext, type Dr
 import type { PlacedBox } from '../src/model/geometry';
 import type { SplitTarget } from '../src/model/grid';
 
-const box = (id: string, y: number, kind: PlacedBox['kind'] = 'text'): PlacedBox => ({ id, kind, x: 0, y, width: 400, height: 40, col: 0, span: 12 });
+const box = (id: string, y: number, kind: PlacedBox['kind'] = 'text'): PlacedBox => ({ id, kind, x: 0, y, width: 400, height: 40, col: 0, span: 12, lane: 'full' });
 const boxes = [box('h', 0, 'heading'), box('a', 60), box('b', 120), box('k', 180, 'heading'), box('c', 240)];
 const split: SplitTarget = { x: 200, kind: 'column', first: 6, second: 6, label: '6 + 6 columns', sideLabel: { left: '6 of 12 columns', right: '6 of 12 columns' } };
 const sections: Record<string, string> = { h: 'h', a: 'h', b: 'h', k: 'k', c: 'k' };
