@@ -3,7 +3,7 @@
  * layout, so every line is where the model measured it. The canvas (PageBoxes) and a downloaded page (runtime)
  * draw the same marks, and page.css styles them; nothing is left to the browser's own text layout.
  */
-import { compositeParts, partLayout, type CompositeBlock, type PartBox } from '@layout-synth/layout';
+import { DEFAULT_FONT, compositeParts, partLayout, type CompositeBlock, type FontData, type PartBox } from '@layout-synth/layout';
 import { chipBoxes, chipMarks, displayMark, lineMarks, shape, type Ctx, type Mark } from './markHelpers';
 
 export type { Mark } from './markHelpers';
@@ -163,8 +163,8 @@ function price(c: Ctx, parts: Parts): void {
 }
 
 /** Marks of a composite block in a box of this size (font size `size`, line height `L`). */
-export function compositeMarks(block: CompositeBlock, size: number, L: number, width: number, height: number): Mark[] {
-  const boxes = partLayout(compositeParts(block), size, L, width);
+export function compositeMarks(block: CompositeBlock, size: number, L: number, width: number, height: number, font: FontData = DEFAULT_FONT): Mark[] {
+  const boxes = partLayout(compositeParts(block, font), size, L, width);
   const parts = new Map(boxes.map((box) => [box.part.role, box]));
   const c: Ctx = { block, size, L, width, height, out: [] };
   drawKind(c, parts);

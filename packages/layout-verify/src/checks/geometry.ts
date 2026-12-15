@@ -2,8 +2,8 @@
  * Per-width rules (SPEC 5.1 and 6.5): column edges, row heights, and the size rules of every box at one
  * width: align.baseline, default.lane (images), clip.text, clip.word, dead.slack, clip.crop, clip.width, cap.image and ratio.siblings.
  */
-import type { Tier } from '../data';
-import { LIMITS } from '../data';
+import type { PageFontTables, Tier } from '../data';
+import { DEFAULT_PAGE_FONTS, LIMITS } from '../data';
 import { breakLines, measureText } from '../text';
 import type { Block, Box, Row, ViolationCode } from '../types';
 import { compositeNeed, isComposite, type PartNeed } from './composite';
@@ -46,11 +46,11 @@ interface BoxState {
   last: PartNeed;
 }
 
-/** The need function of a text, heading or composite block; undefined for images. */
-export function needOf(block: Block | undefined): Need | undefined {
+/** The need function of a text, heading or composite block in the page's fonts (SPEC 2.7); undefined for images. */
+export function needOf(block: Block | undefined, fonts: PageFontTables = DEFAULT_PAGE_FONTS): Need | undefined {
   if (!block || block.kind === 'image') return undefined;
-  if (isComposite(block)) return compositeNeed(block);
-  const text = measureText(block.text);
+  if (isComposite(block)) return compositeNeed(block, fonts.body);
+  const text = measureText(block.text, block.kind === 'heading' ? fonts.display : fonts.body);
   return (size, width) => breakLines(text, size, width);
 }
 
@@ -61,11 +61,11 @@ export interface RowState {
   cursor: number;
 }
 
-export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, Block>): RowState {
+export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, Block>, fonts: PageFontTables): RowState {
   const boxes = row.boxes.map((box): BoxState => {
     const block = blocks.get(box.block);
     const lineHeight = block?.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
-    return { box, block, need: needOf(block), lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
+    return { box, block, need: needOf(block, fonts), lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
   });
   return { row, ok, boxes, cursor: 0 };
 }

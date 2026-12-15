@@ -1,6 +1,6 @@
 /** Input limits of SPEC 2.4 that a JSON Schema cannot express (and the numeric ones, again, from limits.json). */
 import { DENSITIES, LIMITS, MAX_WIDTH, MIN_WIDTH, UNITS_PER_EM } from '../data';
-import { wordAdvance } from '../text';
+import { widestAdvance } from '../text';
 import type { Block, CompositeBlock, ImageBlock, Page, Violation } from '../types';
 import { isComposite } from './composite';
 import { spacingProblems } from './spacing';
@@ -19,7 +19,7 @@ function terms(ratio: Ratio): [number, number] {
 function wordProblem(text: string, maxEm: Ratio): string | undefined {
   const [num, den] = terms(maxEm);
   for (const word of text.split(' ')) {
-    const adv = wordAdvance(word);
+    const adv = widestAdvance(word);
     if (adv < 0) return `word "${word}" has a character the font data does not cover`;
     if (adv * den > num * UNITS_PER_EM) return `word "${word}" is wider than ${num}/${den} em`;
   }
@@ -58,7 +58,7 @@ function compositeProblem(block: CompositeBlock): string | undefined {
   for (const [field, value] of Object.entries(block)) {
     if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span') continue;
     for (const [kind, text] of compositeTexts(tagOf(block.kind, field), value)) {
-      const adv = wordAdvance(text);
+      const adv = widestAdvance(text);
       if (kind === 'words') {
         const problem = wordProblem(text, composite.maxWordEm);
         if (problem !== undefined) return `${field}: ${problem}`;

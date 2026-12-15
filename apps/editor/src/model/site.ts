@@ -51,10 +51,19 @@ export function footerText(name: string): string {
   return `(c) ${name}`;
 }
 
-/** A page title as a menu label: its words, dropped from the end until it fits (SPEC 2.5); "Page" when none is left. */
+const CONNECTOR = /^(&|and|or|of|the|a|to|for|-)$/i;
+
+/**
+ * A page title as a menu label: its words, dropped from the end until it fits in every Look font (SPEC 2.5) and
+ * does not end on a connector such as "&"; "Page" when none is left.
+ */
 export function linkLabel(title: string): string {
   const words = title.replace(NOT_LABEL, ' ').trim().split(/ +/).filter(Boolean);
   while (words.length > 0) {
+    if (CONNECTOR.test(words[words.length - 1] ?? '')) {
+      words.pop();
+      continue;
+    }
     const label = words.join(' ');
     if (fitsLabel(label)) return label;
     words.pop();

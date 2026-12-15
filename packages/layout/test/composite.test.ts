@@ -2,6 +2,7 @@
 import { verify } from '@layout-synth/layout-verify';
 import { describe, expect, it } from 'vitest';
 import { breakChips, compositeNeed, compositeParts, createSolver, evaluateLayout, frameRecord, isComposite, solve, validatePage, type Block, type LayoutPage } from '../src/index';
+import { UNITS_PER_EM } from '../src/fonts';
 import { everyComposite, randomComposite } from './composite-blocks';
 import { HEURISTICS, randomWords, seededRandom } from './random-page';
 
@@ -55,7 +56,7 @@ describe('composite need (SPEC 2.5)', () => {
 
   it('wraps chips onto new lines with a one-em gap, and reports a chip wider than the measure', () => {
     if (!buttons || !isComposite(buttons)) throw new Error('fixture');
-    const em = 2048;
+    const em = UNITS_PER_EM;
     const units = Int32Array.from([3 * em, 3 * em, 3 * em]);
     expect(breakChips(units, 16, 1 + 7 * 16)).toEqual({ starts: [0, 2], overflow: false });
     expect(breakChips(units, 16, 40).overflow).toBe(true);

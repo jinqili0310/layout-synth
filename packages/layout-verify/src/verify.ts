@@ -1,5 +1,5 @@
 /** The verifier: checks a layout against a page at every width (SPEC 6). */
-import { MAX_WIDTH, MIN_WIDTH, imageCapAt, presetFor, tierIn, tiersAt, type Preset, type Tier } from './data';
+import { MAX_WIDTH, MIN_WIDTH, imageCapAt, pageFontTables, presetFor, tierIn, tiersAt, type PageFontTables, type Preset, type Tier } from './data';
 import { checkFormat } from './checks/format';
 import { checkPageLimits } from './checks/input';
 import { checkRowAt, createGrid, fillGrid, rowState, type RowState } from './checks/geometry';
@@ -38,6 +38,8 @@ interface Context {
   /** The tiers at the page's density and spacing: the frames are checked against them (SPEC 3.1, 3.5). */
   tiers: Tier[];
   blocks: Map<string, Block>;
+  /** The page's fonts: every text is measured in its own (SPEC 2.7). */
+  fonts: PageFontTables;
   order: string[];
   collector: Collector;
 }
@@ -82,11 +84,11 @@ function advance(sweep: Sweep, w: number, order: string[]): void {
   sweep.coverage = checkOrder(sweep.active.map((i) => i.row), order);
 }
 
-function tierState(instance: Instance, index: number, tier: Tier, blocks: Map<string, Block>, powers: readonly number[]): TierState {
+function tierState(instance: Instance, index: number, tier: Tier, ctx: Context, powers: readonly number[]): TierState {
   const existing = instance.tiers[index];
   if (existing) return existing;
-  const facts = rowFacts(instance.row, tier, blocks, powers);
-  const created = { facts, state: rowState(instance.row, facts.ok, tier, blocks) };
+  const facts = rowFacts(instance.row, tier, ctx.blocks, powers);
+  const created = { facts, state: rowState(instance.row, facts.ok, tier, ctx.blocks, ctx.fonts) };
   instance.tiers[index] = created;
   return created;
 }
@@ -112,7 +114,7 @@ function checkWidth(w: number, sweep: Sweep, ctx: Context): void {
   const width = { w, tier, powers: preset.powers, grid, baseline: preset.baseline, cap: imageCapAt(w) };
   const emit = (code: Violation['code'], block: string | undefined, details: string) => collector.add(code, block, w, details);
   for (const instance of sweep.active) {
-    const { facts, state } = tierState(instance, index, tier, ctx.blocks, preset.powers);
+    const { facts, state } = tierState(instance, index, tier, ctx, preset.powers);
     emitAll(collector, facts.structure, w);
     if (facts.ok) checkRowAt(state, width, emit);
   }
@@ -125,7 +127,7 @@ function verifyLayout(page: Page, layout: Layout): Violation[] {
   if (format.length > 0) return format;
   const preset = presetFor(presetKey(page.heuristic));
   const tiers = tiersAt(preset, page.density, page.spacing);
-  const ctx: Context = { layout, preset, tiers, blocks, order, collector: new Collector() };
+  const ctx: Context = { layout, preset, tiers, blocks, fonts: pageFontTables(page.fonts), order, collector: new Collector() };
   checkRanges(layout, ctx.collector);
   const sweep = createSweep(layout.rows);
   for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) checkWidth(w, sweep, ctx);

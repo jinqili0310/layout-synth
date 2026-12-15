@@ -4,6 +4,7 @@ import { themeCss } from '../src/theme/css';
 import { readDoc } from '../src/model/storage';
 import { randomDoc } from '../src/model/samples';
 import { derivePage } from '../src/model/page';
+import { cssFamily, layoutFonts } from '../src/theme/fonts';
 
 describe('theme packs (docs/editor/themes.json)', () => {
   it('has 6 to 8 packs with unique ids, a dark one and Classic', () => {
@@ -106,11 +107,24 @@ describe('the theme in a doc', () => {
     expect(read()).toBe(read());
   });
 
-  it('never changes the layout: the derived page is the same under every pack', () => {
+  it('names a font pairing from the bundled list, set as CSS variables', () => {
+    expect(packById('classic').fonts).toEqual({ display: 'inter', body: 'inter' });
+    expect(layoutFonts(packById('classic'))).toBeUndefined();
+    expect(new Set(PACKS.map((p) => `${p.fonts.display}/${p.fonts.body}`)).size).toBe(PACKS.length);
+    for (const pack of PACKS) expect(themeCss(pack)).toContain(`--lp-display:'${cssFamily(pack.fonts.display)}';--lp-body:'${cssFamily(pack.fonts.body)}'`);
+  });
+
+  it('reaches the solver only through its fonts: colours never change the derived page', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const doc = randomDoc('r', { seed, blocks: 4 + (seed % 9) });
-      const plain = JSON.stringify(derivePage(doc).page);
-      for (const pack of PACKS) expect(JSON.stringify(derivePage({ ...doc, theme: pack.id }).page)).toBe(plain);
+      const plain = derivePage(doc).page;
+      expect(plain.fonts).toBeUndefined();
+      for (const pack of PACKS) {
+        const { fonts, ...rest } = derivePage({ ...doc, theme: pack.id }).page;
+        expect(JSON.stringify(rest)).toBe(JSON.stringify(plain));
+        expect(fonts).toEqual(layoutFonts(pack));
+        expect(derivePage({ ...doc, theme: pack.id }).problems).toEqual(derivePage(doc).problems);
+      }
     }
   });
 });

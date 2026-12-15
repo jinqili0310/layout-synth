@@ -4,9 +4,43 @@ User request: "provide theme color packs, and only let user use the colors in th
 pictures for placeholder, they also need to follow theme color rules and all other rules". A follow-up: "the
 images generated should also follow the theme color that's picked for the section".
 
-Themes are paint only. They never reach the solver: `derivePage` does not read the theme, so the layout, the
-verifier result and the design proof are the same under every pack. No AI and no network is involved: packs
-are a committed data file, and pictures are seeded procedural SVG drawn with deterministic maths.
+A pack's **colours** are paint only: they never reach the solver. A pack's **fonts** do (G4, "each pack gets a font
+pairing ... handle text measurement so the solver and the verifier stay correct per font"): text is measured in
+the pack's fonts, so switching between packs with different fonts changes line breaks and can reflow the page.
+`derivePage` reads only `pack.fonts` from the theme. Two packs with the same fonts give byte-identical layouts,
+and Classic (Inter/Inter) writes no `fonts` field, so older pages keep their bytes. No AI and no network is
+involved: packs are a committed data file, fonts are bundled files, and pictures are seeded procedural SVG drawn
+with deterministic maths.
+
+## Fonts (SPEC 2.7, 4.1)
+
+Each pack names a **display** font (headings) and a **body** font (text, lists, cards, buttons and every other
+text part). Both come from a fixed list of six bundled fonts, each with its advance-width table in
+`docs/layout/data/font-metrics.json` (format 2, all fonts on one unit grid, U = 256000 per em):
+
+| Pack | Display | Body |
+|---|---|---|
+| Classic | Inter | Inter |
+| Harbour | DM Serif Display | DM Sans |
+| Orchard | Fraunces | DM Sans |
+| Nightshade | Space Grotesk | Inter |
+| Signal | Space Grotesk | Space Grotesk |
+| Blueprint | Space Grotesk | DM Sans |
+| Letter | DM Serif Display | Lora |
+
+- **Bundled fonts only, no system stacks.** A system stack (`Georgia, serif`) measures differently on every
+  machine, so the solver could not promise that no text clips. Each bundled font is a Latin woff file with its
+  SIL OFL licence next to it, loaded with `@font-face` as "*Name* Layout"; the Download export inlines only the
+  pack's two fonts.
+- **The solver and the verifier measure in the same fonts, independently.** The solver reads its font tables in
+  `packages/layout/src/fonts.ts`; the verifier keeps its own reading in `packages/layout-verify/src/data.ts`.
+  The page names its fonts (`page.fonts`), and both measure headings in the display font and everything else in
+  the body font. The verifier's red cases (`test/fonts.test.ts`) lay out in one font and verify in another and
+  expect a clipped line.
+- **Width limits hold in every font.** A word, label or heading limit (SPEC 2.4) is checked in all six fonts, so
+  changing the Look never makes a page invalid. The starter's three labels that only fitted in Inter were
+  shortened (`model/starterFixes.ts`, migrated once per browser, keeping any user edit).
+- **The Look cards** show "Aa" in the display font, a "Text" sample in the body font and the pairing's names.
 
 ## Packs (`docs/editor/themes.json`)
 
@@ -116,12 +150,17 @@ section colour, by a unit test (`apps/editor/test/themes.test.ts`). The rules:
     of the text, such as the moving banner's plate; else the section band; else the page.
 - **Red-case self-tests** (`e2e/theme-check/selftest.cjs`): an off-pack colour, a low-contrast pair, low-contrast
   text over a plate and a picture with a foreign fill must each fail; clean pages in a light and a dark pack pass.
-- The layout verifier still reports 0 violations under every pack, and the design proof stays at 0 failed.
+- The layout verifier reports 0 violations under every pack, in that pack's fonts, and the design proof stays at
+  0 failed.
 
 ## Tests
 
 - **Unit:** pack data and contrast, scheme resolution, role mapping in `readDoc`, generator determinism, aspects
-  and palette, and theme-independent geometry.
+  and palette, colour-independent geometry (only `fonts` differs between packs), and every starter page verifying
+  in every pack's fonts.
+- **e2e `builder-07-fonts.cjs`:** the Look cards name each pairing; the canvas draws headings in the display font
+  and text in the body font; each pack verifies with 0 violations at 390, 820 and 1440 px; the browser's line
+  widths match the solver's measure per font; Download embeds only the pack's two fonts.
 - **e2e `builder-06-theme.cjs`** (in `yarn editor:e2e`, after the checker's self-tests):
   - Look cards switch the pack; the page recolours live.
   - The independent check passes on the canvas and on the Download export under every pack at 390, 820 and

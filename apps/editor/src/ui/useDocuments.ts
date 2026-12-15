@@ -253,7 +253,7 @@ export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>): Document
   const replacePages = useCallback(({ added, removed, open: next, site }: PageChange<A>) => {
     if (added.length === 0 && removed.length === 0) return;
     flush();
-    const ids = [...added.map((d) => d.id), ...removed];
+    const ids = [...new Set([...added.map((d) => d.id), ...removed])];
     const order = store.index().pages.map((p) => p.id);
     const before: Snapshot<A> = { doc: docRef.current, aux: aux.read(), pageSet: { ids, present: removed.flatMap((id) => store.load(id) ?? []), order } };
     setHistory(record(historyRef.current, before, undefined, performance.now()));

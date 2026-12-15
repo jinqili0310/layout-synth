@@ -1,8 +1,9 @@
 /**
  * A pack as CSS: the page's paint slots as `--lp-*` variables on `.lp-page`, and one `.lp-tone-<colour>` rule per
- * section colour. page.css names no colour; it only reads these variables. The editor injects this, and Download
- * embeds it.
+ * section colour, plus the pack's two font families as `--lp-display` and `--lp-body`. page.css names no colour and
+ * no family; it only reads these variables. The editor injects this, and Download embeds it.
  */
+import { cssFamily } from './fonts';
 import { SECTION_COLOURS, schemeColours, type Pack, type Slot } from './packs';
 
 const VARS: readonly [Slot, string][] = [
@@ -17,7 +18,8 @@ function declarations(pack: Pack, tone: (typeof SECTION_COLOURS)[number]): strin
 }
 
 export function themeCss(pack: Pack): string {
-  const rules = [`.lp-page{${declarations(pack, 'background')}}`];
+  const fonts = `--lp-display:'${cssFamily(pack.fonts.display)}';--lp-body:'${cssFamily(pack.fonts.body)}'`;
+  const rules = [`.lp-page{${declarations(pack, 'background')};${fonts}}`];
   for (const tone of SECTION_COLOURS) rules.push(`.lp-page .lp-tone-${tone}{${declarations(pack, tone)};color:var(--lp-ink)}`);
   return rules.join('\n');
 }

@@ -1,8 +1,9 @@
 /** Download and Preview: the page as a self-contained HTML file (html.ts), with the pictures inlined. */
 import { solve, type Layout, type LayoutPage } from '@layout-synth/layout';
 import { RUNTIME } from 'virtual:page-runtime';
-import fontUrl from '../../../../docs/layout/data/fonts/inter-latin-400-normal.woff?inline';
+import fontMetrics from '../../../../docs/layout/data/font-metrics.json';
 import { LOCAL_PREFIX, resolveImage } from '../io/localImages';
+import { packById } from '../theme/packs';
 import pageCss from '../ui/page.css?raw';
 import { buildPageHtml } from './html';
 import type { ExportedPage } from './types';
@@ -31,6 +32,20 @@ async function localImages(page: LayoutPage): Promise<Record<string, string>> {
   return images;
 }
 
+const FONT_FILES = import.meta.glob<string>('../../../../docs/layout/data/fonts/*.woff', { query: '?inline', import: 'default' });
+
+/** The Look's two fonts as data URLs by file name; only these are embedded. */
+async function fontUrls(theme: string | undefined): Promise<Record<string, string>> {
+  const { display, body } = packById(theme).fonts;
+  const urls: Record<string, string> = {};
+  for (const id of new Set([display, body])) {
+    const file = fontMetrics.fonts.find((f) => f.id === id)?.file.split('/').pop() ?? '';
+    const load = Object.entries(FONT_FILES).find(([path]) => path.endsWith(`/${file}`))?.[1];
+    if (load) urls[file] = await load();
+  }
+  return urls;
+}
+
 /** The theme pack and section colours for the file, when the page has any. */
 export type Colours = Pick<ExportedPage, 'sections' | 'tones' | 'theme'>;
 
@@ -41,7 +56,8 @@ export type Colours = Pick<ExportedPage, 'sections' | 'tones' | 'theme'>;
 export async function pageHtml(title: string, page: LayoutPage, layout: Layout | undefined, colours: Colours = {}): Promise<string> {
   const solved = layout ?? solve(page);
   const images = await localImages(page);
-  return buildPageHtml({ title, heuristic: page.heuristic, ...(page.density ? { density: page.density } : {}), ...(page.spacing ? { spacing: page.spacing } : {}), layout: solved, blocks: page.blocks, images, ...colours }, { css: pageCss, fontUrl, runtime: RUNTIME });
+  const fonts = await fontUrls(colours.theme);
+  return buildPageHtml({ title, heuristic: page.heuristic, ...(page.density ? { density: page.density } : {}), ...(page.spacing ? { spacing: page.spacing } : {}), layout: solved, blocks: page.blocks, images, ...colours }, { css: pageCss, fontUrls: fonts, runtime: RUNTIME });
 }
 
 export function saveFile(name: string, html: string): void {

@@ -1,34 +1,52 @@
 import { describe, expect, it } from 'vitest';
 import { createGrid, fillGrid } from '../src/checks/geometry';
 import { spacingProblems } from '../src/checks/spacing';
-import { ADVANCES, DENSITIES, PRESETS, UNITS_PER_EM, imageCapAt, tiersAt, type Density, type SpacingOffsets } from '../src/data';
+import { DENSITIES, FONT_TABLES, PRESETS, UNITS_PER_EM, imageCapAt, tiersAt, type Density, type FontTable, type SpacingOffsets } from '../src/data';
+import { widestAdvance } from '../src/text';
 import { SPACING_FIELDS } from '../src/scales';
 import { verify } from '../src/verify';
 import { presetKey, type Block, type Heuristic, type Page } from '../src/types';
 import { constructAlone } from './construct';
 
-/** The widest word the limits allow: widest glyphs first, then the widest glyph that still fits. */
-function widestWord(maxUnits: number): string {
-  const glyphs = [...ADVANCES.entries()].filter(([cp, adv]) => adv > 0 && cp > 32).sort((a, b) => b[1] - a[1]);
+/**
+ * The widest word the limits allow in `font`: its widest glyphs first, then the widest glyph that still fits,
+ * every step checked in every bundled font, since the limits hold in all of them (SPEC 2.4).
+ */
+function widestWord(maxUnits: number, font: FontTable): string {
+  const glyphs = [...font.advances.entries()].filter(([cp, adv]) => adv > 0 && cp > 32).sort((a, b) => b[1] - a[1]);
   let word = '';
-  let used = 0;
-  for (const [cp, adv] of glyphs) {
-    while (used + adv <= maxUnits) {
-      word += String.fromCharCode(cp);
-      used += adv;
-    }
+  for (const [cp] of glyphs) {
+    const c = String.fromCharCode(cp);
+    while (widestAdvance(word + c) >= 0 && widestAdvance(word + c) <= maxUnits) word += c;
   }
   return word;
 }
 
-const TEXT_WORD = widestWord(14 * UNITS_PER_EM);
-const HEADING_WORD = widestWord((15 * UNITS_PER_EM) / 2);
-const PART_WORD = widestWord(8 * UNITS_PER_EM);
-const LABEL = widestWord(9 * UNITS_PER_EM);
-const DISPLAY = widestWord((9 * UNITS_PER_EM) / 2);
+interface Words {
+  text: string;
+  heading: string;
+  part: string;
+  label: string;
+  display: string;
+}
+
+function wordsIn(font: FontTable): Words {
+  return {
+    text: widestWord(14 * UNITS_PER_EM, font),
+    heading: widestWord((15 * UNITS_PER_EM) / 2, font),
+    part: widestWord(8 * UNITS_PER_EM, font),
+    label: widestWord(9 * UNITS_PER_EM, font),
+    display: widestWord((9 * UNITS_PER_EM) / 2, font),
+  };
+}
+
+const DEFAULT_FONT = FONT_TABLES[0] ?? ((): never => { throw new Error('no fonts'); })();
+const WORDS = new Map(FONT_TABLES.map((font) => [font.id, wordsIn(font)]));
+const wordsOf = (font: FontTable): Words => WORDS.get(font.id) ?? wordsIn(font);
+const { text: TEXT_WORD, part: PART_WORD, label: LABEL, display: DISPLAY } = wordsOf(DEFAULT_FONT);
 
 /** Composites at their limits: the widest words, labels and display words, and the most parts (SPEC 2.5). */
-function worstComposites(): Block[] {
+function worstComposites({ part: PART_WORD, label: LABEL, display: DISPLAY }: Words): Block[] {
   const words = (count: number) => Array.from({ length: count }, () => PART_WORD).join(' ');
   const labels = (count: number) => Array.from({ length: count }, () => LABEL);
   return [
@@ -50,7 +68,9 @@ function worstComposites(): Block[] {
   ];
 }
 
-function worstCasePage(heuristic: Heuristic, density?: Density, spacing?: SpacingOffsets): Page {
+function worstCasePage(heuristic: Heuristic, density?: Density, spacing?: SpacingOffsets, font: FontTable = DEFAULT_FONT): Page {
+  const words = wordsOf(font);
+  const { heading: HEADING_WORD, text: TEXT_WORD } = words;
   const image = (id: string, aspect: number[], cropTolerance: number): Block => ({ id, kind: 'image', src: `${id}.jpg`, aspect, cropTolerance, minWidth: 224, maxWidth: 720 });
   const blocks: Block[] = [
     { id: 'h1', kind: 'heading', level: 1, text: `${HEADING_WORD} ${HEADING_WORD}` },
@@ -63,9 +83,10 @@ function worstCasePage(heuristic: Heuristic, density?: Density, spacing?: Spacin
     image('portrait', [2, 3], 50),
     image('nearly-square', [10, 11], 10),
     image('odd-terms', [9973, 2500], 10),
-    ...worstComposites(),
+    ...worstComposites(words),
   ];
-  return { format: 'layout-page/1', heuristic, ...(density === undefined ? {} : { density }), ...(spacing ? { spacing } : {}), blocks };
+  const fonts = font === DEFAULT_FONT ? {} : { fonts: { display: font.id, body: font.id } };
+  return { format: 'layout-page/1', heuristic, ...(density === undefined ? {} : { density }), ...(spacing ? { spacing } : {}), ...fonts, blocks };
 }
 
 const HEURISTICS: Heuristic[] = [...PRESETS.keys()].map((key) => (key === 'golden' ? { kind: 'golden' } : { kind: 'modular', ratio: key }));
@@ -143,6 +164,14 @@ describe('feasibility (SPEC 8)', () => {
     const report = verify(page, constructAlone(page));
     expect(report.violations).toEqual([]);
   });
+
+  it.each(HEURISTICS.flatMap((h) => FONT_TABLES.map((f) => [name(h), f.id, h, f] as const)))(
+    'the all-alone layout passes every rule for %s with every text in %s at its widest legal words',
+    (_key, _id, heuristic, font) => {
+      const page = worstCasePage(heuristic, 'tight', undefined, font);
+      expect(verify(page, constructAlone(page)).violations).toEqual([]);
+    },
+  );
 
   it.each(SPACING_CASES)('the all-alone layout passes every rule for %s with spacing %s', (_key, _s, heuristic, spacing) => {
     expect(legal(heuristic, spacing)).toBe(true);

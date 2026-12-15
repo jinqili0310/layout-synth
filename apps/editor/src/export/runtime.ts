@@ -2,12 +2,13 @@
  * The script inside a downloaded page. It lays the page out at the window's width with the editor's own
  * placement and line breaking (geometry.ts, SPEC 4.3), so the file looks the same as the canvas at every width.
  */
-import { breakLines, measureText, type Block, type CompositeBlock } from '@layout-synth/layout';
+import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type PageFonts } from '@layout-synth/layout';
 import { compositeMarks } from '../model/compositeMarks';
 import { markStyle } from '../model/markHelpers';
 import { placeLayout, type PlacedBox } from '../model/geometry';
 import { sectionBands } from '../model/sections';
 import type { SectionTone } from '../model/doc';
+import { packPageFonts } from '../theme/fonts';
 import { packById, picturePalette, type Pack } from '../theme/packs';
 import { pictureMarkup } from '../theme/pictureMarkup';
 import { PAGE_PADDING, type ExportedPage } from './types';
@@ -22,14 +23,14 @@ function el(tag: string, className: string, style: Partial<Record<'left' | 'top'
   return node;
 }
 
-function textNode(box: PlacedBox, block: Block & { text: string }): HTMLElement {
+function textNode(box: PlacedBox, block: Block & { text: string }, font: FontData): HTMLElement {
   const size = box.fontSize ?? 16;
   const tag = block.kind === 'heading' ? `h${block.level}` : 'p';
   const node = el(tag, block.kind === 'heading' ? 'lp-text lp-heading' : 'lp-text');
   node.style.fontSize = `${size}px`;
   node.style.lineHeight = `${box.lineHeight ?? size}px`;
   const words = block.text.split(' ');
-  const starts = breakLines(measureText(block.text), size, box.width);
+  const starts = breakLines(measureText(block.text, font), size, box.width);
   starts.forEach((start, i) => {
     const line = el('span', 'lp-line');
     line.textContent = words.slice(start, starts[i + 1] ?? words.length).join(' ');
@@ -54,13 +55,13 @@ function imageNode(block: Block & { kind: 'image' }, images: Record<string, stri
   return img;
 }
 
-function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement): void {
+function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement, font: FontData): void {
   const size = box.fontSize ?? 16;
   const L = box.lineHeight ?? size;
   node.classList.add('lp-composite', `lp-kind-${block.kind}`);
   node.style.fontSize = `${size}px`;
   node.style.lineHeight = `${L}px`;
-  for (const mark of compositeMarks(block, size, L, box.width, box.height)) {
+  for (const mark of compositeMarks(block, size, L, box.width, box.height, font)) {
     const span = el('span', `lc ${mark.cls}`);
     Object.assign(span.style, markStyle(mark));
     if (mark.text !== undefined && mark.cls.includes('lc-banner-track')) span.appendChild(el('span', 'lc-banner-run')).textContent = mark.text;
@@ -85,6 +86,7 @@ function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<strin
   const keys = new Map(Object.entries(data.sections ?? {}));
   const content = el('div', 'lp-content', { top: PAGE_PADDING });
   const pack = packById(data.theme);
+  const fonts: PageFonts = packPageFonts(pack);
   for (const box of placement.boxes) {
     const block = blocks.get(box.id);
     if (!block) continue;
@@ -94,8 +96,8 @@ function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<strin
     node.dataset.block = box.id;
     node.dataset.kind = block.kind;
     if (block.kind === 'image') node.appendChild(imageNode(block, data.images, pack, tone));
-    else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block));
-    else compositeNodes(box, block, node);
+    else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block, block.kind === 'heading' ? fonts.display : fonts.body));
+    else compositeNodes(box, block, node, fonts.body);
     content.appendChild(node);
   }
   root.style.width = `${w}px`;

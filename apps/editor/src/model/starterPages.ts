@@ -13,7 +13,7 @@ export function home(): EditorDoc {
     { id: 'home-intro', kind: 'text', text: 'We roast a few coffees at a time in our shop on Mill Lane, and send them out the same week, so every bag arrives at its best.' },
     { id: 'home-cta', kind: 'buttons', labels: ['Shop coffee', 'Visit us'] },
     picture('home-cup', 'cup', 'A fresh cup on the counter', [16, 9]),
-    { id: 'home-banner', kind: 'banner', items: ['Free delivery', 'Roasted to order', 'Compostable bags'] },
+    { id: 'home-banner', kind: 'banner', items: ['Free delivery', 'Roasted to order', 'Plastic-free bags'] },
     { id: 'home-week', kind: 'heading', level: 2, text: "This week's coffees" },
     ...productCards('home'),
     { id: 'home-why', kind: 'heading', level: 2, text: 'Why it tastes better' },

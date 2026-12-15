@@ -1,6 +1,7 @@
 /*
  * The laid-out page. Every position and size comes from the solver (geometry.ts); this file only draws the boxes
- * with the font settings SPEC 4.4 requires, so the browser breaks text the way the model measured it.
+ * with the font settings SPEC 4.4 requires, so the browser breaks text the way the model measured it. Every bundled
+ * font (SPEC 4.1) is declared here; theme/css.ts picks the Look's two as `--lp-display` and `--lp-body`.
  */
 @font-face {
   font-family: 'Inter Layout';
@@ -8,6 +9,46 @@
   font-weight: 400;
   font-display: block;
   src: url('../../../../docs/layout/data/fonts/inter-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'DM Serif Display Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/dm-serif-display-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Lora Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/lora-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Space Grotesk Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/space-grotesk-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Fraunces Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/fraunces-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'DM Sans Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/dm-sans-latin-400-normal.woff') format('woff');
 }
 
 /*
@@ -18,7 +59,7 @@
   position: relative;
   background: var(--lp-bg);
   color: var(--lp-ink);
-  font-family: 'Inter Layout';
+  font-family: var(--lp-body, 'Inter Layout');
   font-weight: 400;
   font-style: normal;
   font-synthesis: none;
@@ -57,7 +98,7 @@
 
 .lp-line { display: block; }
 
-.lp-heading { font-weight: 400; color: var(--lp-title); }
+.lp-heading { font-family: var(--lp-display, 'Inter Layout'); font-weight: 400; color: var(--lp-title); }
 
 .lp-image {
   display: block;

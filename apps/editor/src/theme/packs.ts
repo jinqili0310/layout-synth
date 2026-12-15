@@ -2,6 +2,7 @@
  * Theme packs (docs/editor/themes.md): named sets of role colours from docs/editor/themes.json. Sections pick a
  * section colour, and a shared scheme maps each paint slot to a role, so everything drawn is a role of the pack.
  */
+import type { FontId } from '@layout-synth/layout';
 import themesJson from '../../../../docs/editor/themes.json';
 import type { PicturePalette } from './pictures';
 
@@ -13,6 +14,8 @@ export interface Pack {
   name: string;
   description: string;
   dark: boolean;
+  /** The pack's font pairing (SPEC 2.7): headings in `display`, everything else in `body`. */
+  fonts: { display: FontId; body: FontId };
   roles: Readonly<Record<string, string>>;
 }
 
@@ -26,7 +29,7 @@ export interface ContrastRule {
 export const SECTION_COLOURS: readonly SectionColour[] = ['background', 'soft', 'accent', 'inverse'];
 export const SLOTS = themesJson.slots as readonly Slot[];
 export const ROLES: readonly string[] = themesJson.roles;
-export const PACKS: readonly Pack[] = themesJson.packs;
+export const PACKS = themesJson.packs as readonly Pack[];
 export const RULES = themesJson.rules as readonly ContrastRule[];
 export const DEFAULT_PACK = 'classic';
 

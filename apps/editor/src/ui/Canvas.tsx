@@ -41,7 +41,7 @@ export interface CanvasProps {
   /** Section colours: bands behind the sections, and each coloured block's tone. */
   bands: readonly Band[];
   tones: ReadonlyMap<string, SectionTone>;
-  /** The theme pack: paint only, it never changes geometry. */
+  /** The theme pack: its colours are paint only; its fonts are already in the page the layout was built from. */
   pack: Pack;
   scale: number;
   /** Draw every box, not just those near the view (the parity check uses this). */

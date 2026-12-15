@@ -1,7 +1,7 @@
 /** The builder's model: undo history, ruler breakpoints, insertion points, block names and the downloaded file. */
 import { solve } from '@layout-synth/layout';
 import { describe, expect, it } from 'vitest';
-import { buildPageHtml, fileNameFor, inlineFont, scriptJson } from '../src/export/html';
+import { buildPageHtml, fileNameFor, inlineFonts, scriptJson } from '../src/export/html';
 import type { ExportedPage } from '../src/export/types';
 import { breakpointsOf, rulerTicks } from '../src/model/breakpoints';
 import type { DocBlock, EditorDoc } from '../src/model/doc';
@@ -108,14 +108,15 @@ describe('download', () => {
   };
 
   it('is one self-contained file whose data cannot close its script element', () => {
-    const html = buildPageHtml(page, { css: "@font-face{src:url('./f.woff')}", fontUrl: 'data:font/woff;base64,AA', runtime: 'run("</script>")' });
+    const html = buildPageHtml(page, { css: "@font-face{src:url('./f.woff')}", fontUrls: { 'f.woff': 'data:font/woff;base64,AA' }, runtime: 'run("</script>")' });
     expect(html).toContain('<title>My &lt;page&gt;</title>');
     expect(html).toContain("url('data:font/woff;base64,AA')");
     expect(html.match(/<\/script>/g)).toHaveLength(2);
     const data = /id="page-data">(.*)<\/script>/.exec(html)?.[1] ?? '';
     expect(JSON.parse(data)).toEqual(JSON.parse(JSON.stringify(page)));
     expect(scriptJson('\u2028')).toBe('"\\u2028"');
-    expect(inlineFont('src: url(a.woff)', 'X')).toBe("src: url('X')");
+    const css = "@font-face{src:url('../fonts/a.woff')}\n@font-face{src:url('../fonts/b.woff')}\n.x{}";
+    expect(inlineFonts(css, { 'a.woff': 'X' })).toBe("@font-face{src:url('X')}\n.x{}");
   });
 
   it('is named after the page title', () => {

@@ -9,7 +9,7 @@
  *      (e2e/theme-check, which reads themes.json itself and shares no code with the editor) passes on the canvas
  *      and on the Download export at 390, 820 and 1440 px: every colour is in the pack, every picture is in its
  *      section's colours with an edge, and every text meets its contrast rule.
- *   3. Themes never move a box: every block's rectangle is the same under every pack.
+ *   3. Colours never move a box: every block's rectangle is the same under every pack with the same fonts (G4).
  *   4. Changing one section's colour redraws only that section's pictures, with the same seeds; the pictures of other
  *      sections stay byte-identical.
  *   5. The Add tab's placeholder picture shuffles to another seed, and Add places exactly that picture; the image's
@@ -122,9 +122,12 @@ async function stepPacks(page, context) {
       const r = await checkPage(page, themes);
       expect(r.ok, `${id} canvas at ${w} px: ${summary(r)}`);
       expect(r.counts.pictures === 4, `${id} canvas at ${w} px: ${r.counts.pictures} pictures`);
+      // Colours never move a box; fonts may (G4), so packs are compared with the packs that share their fonts.
       const g = await rects(page);
-      if (!geometry.has(w)) geometry.set(w, g);
-      expect(geometry.get(w) === g, `${id} moved boxes at ${w} px`);
+      const { display, body } = themes.packs.find((p) => p.id === id).fonts;
+      const key = `${w} ${display}/${body}`;
+      if (!geometry.has(key)) geometry.set(key, g);
+      expect(geometry.get(key) === g, `${id} moved boxes at ${w} px against a pack with the same fonts`);
       if (w === 1440) await shot(page, `canvas-${id}.png`);
       checks++;
     }
@@ -133,7 +136,7 @@ async function stepPacks(page, context) {
     checks += WIDTHS.length;
   }
   await usePack(page, 'classic');
-  return `${checks} page checks (canvas and export, ${PACKS.length} packs x ${WIDTHS.length} widths), boxes identical under every pack`;
+  return `${checks} page checks (canvas and export, ${PACKS.length} packs x ${WIDTHS.length} widths), boxes identical under packs with the same fonts`;
 }
 
 const pictures = (page) => page.locator('[data-testid=page] svg.lp-pic').evaluateAll((els) => Object.fromEntries(els

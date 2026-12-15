@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { breakLines, measureText, wordAdvance } from '../src/text';
 
-// Worked by hand from docs/layout/data/font-metrics.json (unitsPerEm 2048):
-// "Hello" = 4936, "world" = 5425, space = 576, so "Hello world" = 10937 units.
+// Worked by hand from Inter's own units (unitsPerEm 2048), which font-metrics.json scales by 125 to its common
+// U = 256000 (SPEC 4.1): "Hello" = 4936, "world" = 5425, space = 576, so "Hello world" = 10937 units.
 // At 16 px it fits one line when 10937 * 16 <= (W - 1) * 2048, i.e. W >= 87.
 // "world" alone fits when 5425 * 16 <= (W - 1) * 2048, i.e. W >= 44.
 describe('line breaker (SPEC 4.3)', () => {
   const hello = measureText('Hello world');
 
   it('sums advances from the font data', () => {
-    expect(wordAdvance('Hello')).toBe(4936);
-    expect(wordAdvance('world')).toBe(5425);
+    expect(wordAdvance('Hello')).toBe(4936 * 125);
+    expect(wordAdvance('world')).toBe(5425 * 125);
   });
 
   it('breaks exactly at the one-pixel safety measure', () => {

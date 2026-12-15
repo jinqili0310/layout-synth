@@ -6,7 +6,7 @@
  */
 import limitsJson from '../../../../docs/layout/data/limits.json';
 import fontMetrics from '../../../../docs/layout/data/font-metrics.json';
-import { measureText, wordAdvance, type CompositeKind } from '@layout-synth/layout';
+import { widestTextUnits, widestWordAdvance, type CompositeKind } from '@layout-synth/layout';
 import { defaultComposite, type DocComposite } from './compositeDoc';
 import type { Fits, Picker } from './convertPick';
 import { emptyBlock, type DocBlock } from './doc';
@@ -22,10 +22,13 @@ const pair = ([a = 0, b = 0]: readonly number[]): [number, number] => [a, b];
 const chars = (n: number): Fits => (text) => text.length <= n;
 const [LABEL_N, LABEL_D] = pair(C.labelEm);
 const [DISPLAY_N, DISPLAY_D] = pair(C.displayEm);
-/** A label: at most labelChars characters and labelEm wide, as the validator checks (SPEC 2.5). */
-export const fitsLabel: Fits = (text) => text.length <= C.labelChars && measureText(text).units * LABEL_D <= LABEL_N * UNITS;
-/** A big value: one word of at most displayChars characters and displayEm wide. */
-const DISPLAY: Fits = (text) => !text.includes(' ') && text.length <= C.displayChars && wordAdvance(text) * DISPLAY_D <= DISPLAY_N * UNITS;
+/** A label: at most labelChars characters and labelEm wide in every Look font, as the validator checks (SPEC 2.5). */
+export const fitsLabel: Fits = (text) => text.length <= C.labelChars && widestTextUnits(text) * LABEL_D <= LABEL_N * UNITS;
+/** A big value: one word of at most displayChars characters and displayEm wide in every Look font. */
+const DISPLAY: Fits = (text) => {
+  const units = widestWordAdvance(text);
+  return !text.includes(' ') && text.length <= C.displayChars && units >= 0 && units * DISPLAY_D <= DISPLAY_N * UNITS;
+};
 const HEADING = chars(limitsJson.heading.maxChars);
 
 type Of<C extends CompositeKind> = Extract<DocComposite, { kind: C }>;

@@ -145,17 +145,50 @@ export function tierAt(preset: Preset, w: number, density: Density = 'normal', o
 
 export const UNITS_PER_EM = fontJson.unitsPerEm;
 
-/** Advance in font units per code point 0..255; -1 where the font data has no entry. */
-export const ADVANCES: Int32Array = (() => {
+/** One bundled font (SPEC 4.1): advances per code point 0..255 in the common unit U; -1 where none. */
+export interface FontTable {
+  id: string;
+  advances: Int32Array;
+  space: number;
+}
+
+function fontTable(font: (typeof fontJson.fonts)[number]): FontTable {
+  if (UNITS_PER_EM % font.fontUnitsPerEm !== 0) throw new DataError(`font ${font.id}: ${font.fontUnitsPerEm} does not divide ${UNITS_PER_EM}`);
   const table = new Int32Array(256).fill(-1);
-  for (const [cp, adv] of Object.entries(fontJson.advances)) {
+  for (const [cp, adv] of Object.entries(font.advances)) {
     const index = Number(cp);
     if (Number.isInteger(index) && index >= 0 && index < 256) table[index] = adv;
   }
-  return table;
-})();
+  const space = table[32] ?? -1;
+  if (space < 0) throw new DataError(`font ${font.id}: no advance for U+0020`);
+  return { id: font.id, advances: table, space };
+}
 
-export const SPACE_ADVANCE = ADVANCES[32] ?? 0;
+/** Every bundled font, in file order. */
+export const FONT_TABLES: readonly FontTable[] = fontJson.fonts.map(fontTable);
+
+/** The font an absent `fonts` field means (SPEC 2.7). */
+export const DEFAULT_FONT_TABLE: FontTable =
+  FONT_TABLES.find((font) => font.id === fontJson.default) ?? ((): never => { throw new DataError(`no default font ${fontJson.default}`); })();
+
+export function fontTableOf(id: string | undefined): FontTable {
+  if (id === undefined) return DEFAULT_FONT_TABLE;
+  const font = FONT_TABLES.find((f) => f.id === id);
+  if (!font) throw new DataError(`no font ${id}`);
+  return font;
+}
+
+/** The page's two fonts (SPEC 2.7): headings in `display`, text and composite blocks in `body`. */
+export interface PageFontTables {
+  display: FontTable;
+  body: FontTable;
+}
+
+export function pageFontTables(fonts: { display?: string; body?: string } | undefined): PageFontTables {
+  return { display: fontTableOf(fonts?.display), body: fontTableOf(fonts?.body) };
+}
+
+export const DEFAULT_PAGE_FONTS: PageFontTables = pageFontTables(undefined);
 
 /** Image height cap at each width (SPEC 7), indexed by w - MIN_WIDTH. */
 export const IMAGE_CAP: Int32Array = (() => {

@@ -4,6 +4,7 @@ import { landingPlan, unchangedTestPages } from '../src/model/landing';
 import { loadSite } from '../src/model/siteStore';
 import { seedStarter, STARTER_KEY, STARTER_VERSION, starterPages } from '../src/model/starter';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
+import { STARTER_FIXES } from '../src/model/starterFixes';
 import { testPages } from '../src/model/testPages';
 
 function memory(): KeyValueStorage {
@@ -63,5 +64,26 @@ describe('landingPlan', () => {
     expect(landingPlan(own, '')).toBeUndefined();
     expect(own.getItem(STARTER_KEY)).toBe(STARTER_VERSION);
     expect(landingPlan(memory(), '?sample=engine')).toBeUndefined();
+  });
+
+  it('rewrites old starter text a Look font cannot fit, keeps a user edit, and never re-adds a deleted page', () => {
+    const storage = memory();
+    seedStarter(storage, '');
+    const store = new PageStore(storage);
+    const fix = STARTER_FIXES[0];
+    const home = store.load('home');
+    if (!fix || !home) throw new Error('fixture');
+    const old = { ...home, blocks: home.blocks.map((b) => (b.id === fix.block ? { ...b, [fix.field]: fix.from } : b)) };
+    store.save(old as typeof home);
+    store.remove('gifts');
+    storage.setItem(STARTER_KEY, '2');
+    const plan = landingPlan(storage, '');
+    expect(plan?.added).toEqual([home]);
+    expect(plan?.removed).toEqual(['home']);
+    expect(landingPlan(storage, '')).toBeUndefined();
+    const edited = { ...home, blocks: home.blocks.map((b) => (b.id === fix.block ? { ...b, [fix.field]: ['Mine'] } : b)) };
+    store.save(edited as typeof home);
+    storage.setItem(STARTER_KEY, '2');
+    expect(landingPlan(storage, '')).toBeUndefined();
   });
 });

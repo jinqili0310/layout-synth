@@ -5,7 +5,7 @@
  * reloads the latest page and ignores replies to requests sent before the reload. When the worker raises an
  * error instead of answering, every request in flight is given up and the next sync loads again.
  */
-import type { Heuristic, Layout, LayoutPage } from '@layout-synth/layout';
+import type { Layout, LayoutPage } from '@layout-synth/layout';
 import type { Report } from '@layout-synth/layout-verify';
 import { diffBlocks } from '../model/pageDiff';
 import type { WorkerReply, WorkerRequest } from './protocol';
@@ -34,12 +34,15 @@ interface Expected {
   verify?: (report: Report | Error) => void;
 }
 
-function sameSpacing(a: LayoutPage['spacing'], b: LayoutPage['spacing']): boolean {
-  return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
-}
-
-function sameHeuristic(a: Heuristic, b: Heuristic): boolean {
-  return a.kind === b.kind && (a.kind === 'golden' || (b.kind === 'modular' && a.ratio === b.ratio));
+/**
+ * Whether two pages differ only in their blocks, so the worker can take a block edit. Any other page input
+ * (heuristic, variant, density, spacing, fonts, or one added later) needs the page loaded again.
+ */
+function sameSettings(a: LayoutPage, b: LayoutPage): boolean {
+  const { blocks: _a, ...restA } = a;
+  const { blocks: _b, ...restB } = b;
+  const settings = (rest: object): string => JSON.stringify(Object.entries(rest).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)));
+  return settings(restA) === settings(restB);
 }
 
 function applyDiff(layout: Layout, diff: { index: number; deleteCount: number; rows: Layout['rows'] }[]): Layout {
@@ -66,7 +69,7 @@ export class LayoutSession {
 
   sync(page: LayoutPage): void {
     const sent = this.sent;
-    if (!sent || !sameHeuristic(sent.heuristic, page.heuristic) || sent.variant !== page.variant || sent.density !== page.density || !sameSpacing(sent.spacing, page.spacing)) {
+    if (!sent || !sameSettings(sent, page)) {
       this.send({ type: 'load', page }, page);
       return;
     }

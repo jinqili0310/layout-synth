@@ -7,6 +7,7 @@ import { composePage } from '../src/model/site';
 import { loadSite } from '../src/model/siteStore';
 import { seedStarter, starterSite, STARTER_HOME } from '../src/model/starter';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
+import { PACKS } from '../src/theme/packs';
 import { parsePictureSrc, SUBJECT_SCENES } from '../src/theme/pictures';
 
 function memory(): KeyValueStorage {
@@ -28,6 +29,15 @@ describe('starterSite', () => {
       expect(verify(page, solver.layout()).violations).toEqual([]);
     }
   });
+
+  it('verifies with no violations in every Look\'s fonts (G4)', () => {
+    for (const pack of PACKS) {
+      for (const doc of pages) {
+        const { page } = derivePage(composePage({ ...doc, theme: pack.id }, site, summaries));
+        expect(verify(page, createSolver(page).layout()).violations, `${pack.id} ${doc.id}`).toEqual([]);
+      }
+    }
+  }, 60_000);
 
   it('is the same on every call, and draws its pictures from the subject scenes', () => {
     expect(starterSite()).toEqual(starterSite());

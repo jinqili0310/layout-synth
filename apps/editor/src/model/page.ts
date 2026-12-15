@@ -9,6 +9,8 @@ import type { DocBlock, EditorDoc } from './doc';
 import { withoutUndefined } from './edits';
 import { normalizeText, unsupportedCharacters } from './normalize';
 import { compositeCandidate, compositeTexts, defaultComposite, isEmptyComposite } from './compositeDoc';
+import { layoutFonts } from '../theme/fonts';
+import { packById } from '../theme/packs';
 
 export type BlockStatus =
   | { ok: true; block: Block }
@@ -148,7 +150,8 @@ export function derivePage(doc: EditorDoc): DerivedPage {
     placeholders.set(block.id, status.empty ? 'empty' : 'problem');
     drawn.push(standIn(block, status.empty));
   }
-  const variant = { ...(doc.variant ? { variant: doc.variant } : {}), ...(doc.density ? { density: doc.density } : {}), ...(doc.spacing ? { spacing: doc.spacing } : {}) };
+  const fonts = layoutFonts(packById(doc.theme));
+  const variant = { ...(doc.variant ? { variant: doc.variant } : {}), ...(doc.density ? { density: doc.density } : {}), ...(doc.spacing ? { spacing: doc.spacing } : {}), ...(fonts ? { fonts } : {}) };
   return {
     page: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks },
     drawn: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks: drawn },

@@ -216,6 +216,10 @@
       "name": "Classic",
       "description": "The first colours: white, near-black and a burnt orange.",
       "dark": false,
+      "fonts": {
+        "display": "inter",
+        "body": "inter"
+      },
       "roles": {
         "background": "#ffffff",
         "surface": "#ffffff",
@@ -241,6 +245,10 @@
       "name": "Harbour",
       "description": "Deep navy and sea teal. Calm and trustworthy.",
       "dark": false,
+      "fonts": {
+        "display": "dm-serif-display",
+        "body": "dm-sans"
+      },
       "roles": {
         "background": "#ffffff",
         "surface": "#ffffff",
@@ -266,6 +274,10 @@
       "name": "Orchard",
       "description": "Leaf green on warm cream. Friendly and natural.",
       "dark": false,
+      "fonts": {
+        "display": "fraunces",
+        "body": "dm-sans"
+      },
       "roles": {
         "background": "#fffdf7",
         "surface": "#ffffff",
@@ -291,6 +303,10 @@
       "name": "Nightshade",
       "description": "A dark page with a soft violet. Good for evening places.",
       "dark": true,
+      "fonts": {
+        "display": "space-grotesk",
+        "body": "inter"
+      },
       "roles": {
         "background": "#15131d",
         "surface": "#1f1c2b",
@@ -316,6 +332,10 @@
       "name": "Signal",
       "description": "Black, white, a bold red and a bright yellow. Loud and clear.",
       "dark": false,
+      "fonts": {
+        "display": "space-grotesk",
+        "body": "space-grotesk"
+      },
       "roles": {
         "background": "#ffffff",
         "surface": "#ffffff",
@@ -341,6 +361,10 @@
       "name": "Blueprint",
       "description": "Cool blues on a pale sky. Precise and technical.",
       "dark": false,
+      "fonts": {
+        "display": "space-grotesk",
+        "body": "dm-sans"
+      },
       "roles": {
         "background": "#f7faff",
         "surface": "#ffffff",
@@ -366,6 +390,10 @@
       "name": "Letter",
       "description": "Ink on paper with an oxblood mark. Quiet and literary.",
       "dark": false,
+      "fonts": {
+        "display": "dm-serif-display",
+        "body": "lora"
+      },
       "roles": {
         "background": "#fbfaf7",
         "surface": "#ffffff",

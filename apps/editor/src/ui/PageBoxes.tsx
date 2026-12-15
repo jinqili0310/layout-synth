@@ -2,7 +2,7 @@
  * The boxes of a placement, drawn at exactly the solver's positions and sizes. Text is drawn as the model's own
  * lines; e2e/editor-text-parity.cjs checks that the browser's width of every line fits its box.
  */
-import { breakLines, measureText, type Block, type CompositeBlock, type MeasuredText } from '@layout-synth/layout';
+import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type MeasuredText } from '@layout-synth/layout';
 import { memo, useEffect, useState, type PointerEvent } from 'react';
 import { resolveImage } from '../io/localImages';
 import { compositeMarks } from '../model/compositeMarks';
@@ -10,26 +10,28 @@ import type { PlacedBox } from '../model/geometry';
 import { markStyle } from '../model/markHelpers';
 import type { SectionTone } from '../model/doc';
 import { PLACEHOLDER_SRC, type Placeholder } from '../model/page';
+import { packPageFonts } from '../theme/fonts';
 import { picturePalette, type Pack } from '../theme/packs';
 import { pictureMarkup } from '../theme/pictureMarkup';
 
 const MEASURED_CACHE = 4000;
 const measured = new Map<string, MeasuredText>();
 
-function measuredOf(text: string): MeasuredText {
-  let m = measured.get(text);
+function measuredOf(text: string, font: FontData): MeasuredText {
+  const key = `${font.id}\u0000${text}`;
+  let m = measured.get(key);
   if (!m) {
     if (measured.size >= MEASURED_CACHE) measured.clear();
-    m = measureText(text);
-    measured.set(text, m);
+    m = measureText(text, font);
+    measured.set(key, m);
   }
   return m;
 }
 
 /** The model's lines (SPEC 4.3), each drawn on a line of its own so the browser cannot break them differently. */
-const Lines = memo(function Lines({ text, size, width }: { text: string; size: number; width: number }) {
+const Lines = memo(function Lines({ text, size, width, font }: { text: string; size: number; width: number; font: FontData }) {
   const words = text.split(' ');
-  const starts = breakLines(measuredOf(text), size, width);
+  const starts = breakLines(measuredOf(text, font), size, width);
   return (
     <>
       {starts.map((start, i) => (
@@ -39,7 +41,7 @@ const Lines = memo(function Lines({ text, size, width }: { text: string; size: n
   );
 });
 
-function TextBox({ box, block, mark }: { box: PlacedBox; block: Block & { text: string }; mark: string }) {
+function TextBox({ box, block, mark, font }: { box: PlacedBox; block: Block & { text: string }; mark: string; font: FontData }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
   const Tag = block.kind === 'heading' ? (`h${block.level}` as 'h1' | 'h2' | 'h3') : 'p';
@@ -55,7 +57,7 @@ function TextBox({ box, block, mark }: { box: PlacedBox; block: Block & { text: 
         className={block.kind === 'heading' ? 'lp-text lp-heading' : 'lp-text'}
         style={{ fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px` }}
       >
-        <Lines text={block.text} size={fontSize} width={box.width} />
+        <Lines text={block.text} size={fontSize} width={box.width} font={font} />
       </Tag>
     </div>
   );
@@ -97,10 +99,10 @@ function FileImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: '
 }
 
 /** A composite block (SPEC 2.5) drawn as its marks; it is edited in the Block tab, not on the canvas. */
-function CompositeBox({ box, block, mark }: { box: PlacedBox; block: CompositeBlock; mark: string }) {
+function CompositeBox({ box, block, mark, font }: { box: PlacedBox; block: CompositeBlock; mark: string; font: FontData }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
-  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height);
+  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, font);
   return (
     <div
       className={`lp-box lp-composite lp-kind-${block.kind}${mark}`}
@@ -125,7 +127,7 @@ export interface PageBoxesProps {
   editingId: string | undefined;
   /** Section colour of each block in a coloured section (sections.ts). */
   tones: ReadonlyMap<string, SectionTone>;
-  /** The theme pack: pictures are drawn in its colours. */
+  /** The theme pack: pictures are drawn in its colours, and text in its fonts. */
   pack: Pack;
   onSelect(id: string): void;
   /** A click on a text block: it opens for typing if it was already selected. */
@@ -141,6 +143,7 @@ function markOf(placeholder: Placeholder | undefined, editing: boolean): string 
 }
 
 export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, tones, pack, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
+  const fonts = packPageFonts(pack);
   return (
     <>
       {boxes.map((box) => {
@@ -150,8 +153,8 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         const typed = block.kind === 'text' || block.kind === 'heading';
         const tone = tones.get(box.id) ?? 'background';
         const node = block.kind === 'image' ? <ImageBox box={box} block={block} pack={pack} tone={tone} />
-          : typed ? <TextBox box={box} block={block} mark={mark} />
-          : <CompositeBox box={box} block={block} mark={mark} />;
+          : typed ? <TextBox box={box} block={block} mark={mark} font={block.kind === 'heading' ? fonts.display : fonts.body} />
+          : <CompositeBox box={box} block={block} mark={mark} font={fonts.body} />;
         return (
           <div
             key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tone}` : 'lp-hit'} data-tone={tones.has(box.id) ? tone : undefined}

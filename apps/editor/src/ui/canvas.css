@@ -15,10 +15,10 @@
 .lp-image-empty { background: #f4f4f5; border: 1px dashed #d4d4d8; color: var(--faint); }
 .lp-editor {
   position: absolute; z-index: 2; display: block; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow: hidden;
-  background: transparent; color: #1d1d1f; font-family: 'Inter Layout'; white-space: pre-wrap; overflow-wrap: break-word;
+  background: transparent; color: #1d1d1f; font-family: var(--lp-body, 'Inter Layout'); white-space: pre-wrap; overflow-wrap: break-word;
   font-kerning: none; font-variant-ligatures: none; letter-spacing: 0; caret-color: var(--blue);
 }
-.lp-editor.lp-heading { color: #111; }
+.lp-editor.lp-heading { color: #111; font-family: var(--lp-display, 'Inter Layout'); }
 .lp-editor::placeholder { color: #b4b4bb; }
 .lp-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: system-ui, sans-serif; color: var(--muted); }
 .lp-empty p { margin: 0; font-size: 16px; }

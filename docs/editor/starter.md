@@ -52,8 +52,15 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
 - `apps/editor/src/model/starterData.ts` reads it; `starterPages.ts` (the first five pages) and `shopPages.ts`
   (the ecommerce pages) build the pages; `starter.ts` puts them in order: `starterSite()` returns a fresh site and
   pages, and `seedStarter(storage, search)` stores them once.
-- Data limits the pages respect: a button label is at most 9 em wide ("Subscribe", not "Subscribe and save"), a
-  big number's value is one word of at most 12 characters ("4.8/5"), a menu or footer has at most 6 links.
+- Data limits the pages respect: a button label is at most 9 em wide **in every bundled font** ("Subscribe", not
+  "Subscribe and save"), a big number's value is one word of at most 12 characters ("4.8/5"), a menu or footer
+  has at most 6 links.
+- **Font fixes (G4, starter version 3).** Two labels fitted in Inter but not in every Look's fonts (both are
+  wider than 9 em in Space Grotesk), so they were shortened: "Compostable bags" → "Plastic-free bags" (Home
+  banner) and "A handwritten note" → "A written note" (Gifts). `model/starterFixes.ts` lists them; a browser
+  seeded earlier gets each fix once, as one undo step, and only while the label still holds the old text, so a
+  user's edit is kept. When a menu link has to be shortened, it also drops a trailing connector ("Gift wrapping &
+  handwritten notes" → "Gift wrapping", not "Gift wrapping &").
 
 ## Pictures
 

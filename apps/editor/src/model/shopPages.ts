@@ -52,7 +52,7 @@ export function gifts(): EditorDoc {
     ...cards,
     { id: 'gifts-gear', kind: 'heading', level: 2, text: 'Brewing gear' },
     ...gear,
-    { id: 'gifts-wrap', kind: 'banner', items: ['Free gift wrapping', 'A handwritten note', 'Sent any day'] },
+    { id: 'gifts-wrap', kind: 'banner', items: ['Free gift wrapping', 'A written note', 'Sent any day'] },
   ], { 'gifts-cards': 'soft' });
 }
 

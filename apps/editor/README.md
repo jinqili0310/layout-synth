@@ -101,8 +101,9 @@ Pages are kept in this browser's localStorage ("Saved in this browser" in the to
 files are scaled down and kept in IndexedDB (the page stores `local:<id>`).
 
 The solver runs in a Web Worker: a page is solved once when loaded (about 1 s for 1,000 blocks), then each
-edit uses the incremental API and applies the returned diff (tens of milliseconds). Text is drawn as the
-model's own lines (`breakLines`, SPEC 4.4) with the bundled Inter font.
+edit uses the incremental API and applies the returned diff (tens of milliseconds); a change to any other page
+input (heuristic, variant, density, spacing or the Look's fonts) loads the page again. Text is drawn as the
+model's own lines (`breakLines`, SPEC 4.4) in the Look's bundled fonts (SPEC 2.7; Inter in Classic).
 
 ## Test
 
@@ -125,9 +126,10 @@ node e2e/editor-screenshots.cjs   # refreshes docs/layout/screenshots/
 ```
 
 The e2e scripts reuse a server on port 3002 (or `EDITOR_URL`) and otherwise start one. The parity check
-recomputes the SPEC 4.3 lines from `docs/layout/data/font-metrics.json` itself and, for every text box on
-five random pages at 13 widths, asserts that the drawn lines equal the model's and that each line's real
-width fits its box. Results are in SPEC 4.4.
+recomputes the SPEC 4.3 lines from `docs/layout/data/font-metrics.json` itself, in the font the browser drew
+each box in, and, for every text box on five random pages in Classic and one more in each other Look (`LOOKS`,
+`LOOK_PAGES`) at 13 widths, asserts that the drawn lines equal the model's and that each line's real width fits
+its box. Results are in SPEC 4.4.
 
 The smoke, view and pictures checks save screenshots of their key steps to
 `docs/layout/e2e-screenshots/05/`, the builder checks to `docs/layout/e2e-screenshots/builder-01/` and `builder-02/`.

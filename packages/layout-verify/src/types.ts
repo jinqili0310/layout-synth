@@ -67,6 +67,8 @@ export interface Page {
   /** Per-role spacing-scale steps on top of the density (SPEC 2.1); absent fields are 0. */
   spacing?: Partial<Record<'margin' | 'gutter' | 'rowGap' | 'sectionGap', number>>;
   variant?: number;
+  /** The page's fonts (SPEC 2.7); absent fields are the default font. */
+  fonts?: { display?: string; body?: string };
   blocks: Block[];
 }
 

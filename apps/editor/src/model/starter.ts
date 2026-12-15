@@ -17,7 +17,7 @@ export { STARTER_HOME } from './starterPages';
 
 /** Which version of the landing site this browser has; a browser without it is migrated once (landing.ts). */
 export const STARTER_KEY = 'layout-editor:starter';
-export const STARTER_VERSION = '2';
+export const STARTER_VERSION = '3';
 
 /** The pages of the first starter (G5), which every R26 browser has. */
 export const FIRST_STARTER_IDS: readonly string[] = ['home', 'shop', 'about', 'contact', 'thanks'];

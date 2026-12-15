@@ -160,6 +160,19 @@ describe('LayoutSession', () => {
     expectSolved(session.current(), edited);
   }, 30_000);
 
+  it('loads the page again when its fonts change (G4), so the layout is measured in the new fonts', () => {
+    const { worker, session } = open();
+    const page = fuzzPage(9, 0, 40);
+    session.sync(page);
+    worker.flush();
+    const wide: LayoutPage = { ...page, fonts: { display: 'space-grotesk', body: 'space-grotesk' } };
+    session.sync(wide);
+    worker.flush();
+    expect(session.current().lastOp?.type).toBe('load');
+    expectSolved(session.current(), wide);
+    expect(serializeLayout(solve(wide))).not.toBe(serializeLayout(solve(page)));
+  }, 30_000);
+
   it('runs the independent verifier on the loaded page', async () => {
     const { worker, session } = open();
     const page = fuzzPage(9, 0, 40);

@@ -40,6 +40,8 @@ describe('menu links', () => {
     expect(label.length).toBeLessThanOrEqual(40);
     expect('Our extraordinarily comprehensive guide to everything we sell online'.startsWith(label)).toBe(true);
     expect(linkLabel('')).toBe('Page');
+    expect(linkLabel('Shipping & returns')).toBe('Shipping & returns');
+    expect(linkLabel('Gift wrapping & handwritten notes')).toBe('Gift wrapping');
   });
 });
 

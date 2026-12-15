@@ -2,7 +2,7 @@
  * Height need of the composite blocks of SPEC 2.5, computed from the spec's parts table with the
  * verifier's own text measurement. A part is a function from box width to its height in lines.
  */
-import { LIMITS, UNITS_PER_EM } from '../data';
+import { DEFAULT_FONT_TABLE, LIMITS, UNITS_PER_EM, type FontTable } from '../data';
 import { breakLines, fits, measureText, wordAdvance } from '../text';
 import type { CompositeBlock } from '../types';
 
@@ -15,14 +15,14 @@ export interface PartNeed {
 type PartFn = (size: number, width: number, lineHeight: number) => PartNeed;
 
 /** `lines(x, i)`: x broken greedily at measure W - i*s - 1. */
-function textPart(text: string, insetEm: number): PartFn {
-  const measured = measureText(text);
+function textPartIn(text: string, insetEm: number, font: FontTable): PartFn {
+  const measured = measureText(text, font);
   return (size, width) => breakLines(measured, size, width - insetEm * size);
 }
 
 /** `chips(X, p)`: labels padded by p em each side, one em apart, broken greedily; each line is p+1 lines tall. */
-function chipPart(labels: readonly string[], padEm: number): PartFn {
-  const widths = labels.map((label) => wordAdvance(label) + 2 * padEm * UNITS_PER_EM);
+function chipPartIn(labels: readonly string[], padEm: number, font: FontTable): PartFn {
+  const widths = labels.map((label) => wordAdvance(label, font) + 2 * padEm * UNITS_PER_EM);
   return (size, width) => {
     let rows = 0;
     let used = -1;
@@ -40,8 +40,8 @@ function chipPart(labels: readonly string[], padEm: number): PartFn {
 }
 
 /** `display(x, i)`: one word at twice the text size, two lines tall. */
-function displayPart(word: string, insetEm: number): PartFn {
-  const doubled = 2 * wordAdvance(word);
+function displayPartIn(word: string, insetEm: number, font: FontTable): PartFn {
+  const doubled = 2 * wordAdvance(word, font);
   return (size, width) => ({ lines: 2, overflow: !fits(doubled, size, width - insetEm * size) });
 }
 
@@ -57,9 +57,12 @@ const plot: PartFn = (_size, width, lineHeight) => {
   return { lines: Math.min(PLOT_HI ?? 0, Math.max(PLOT_LO ?? 0, lines)), overflow: false };
 };
 
-const maybe = (text: string | undefined, insetEm: number): PartFn[] => (text === undefined ? [] : [textPart(text, insetEm)]);
-
-function partsOf(block: CompositeBlock): PartFn[] {
+/** The parts of SPEC 2.5's table for a block, every text measured in the page's body font (SPEC 2.7). */
+function partsOf(block: CompositeBlock, font: FontTable): PartFn[] {
+  const textPart = (text: string, insetEm: number): PartFn => textPartIn(text, insetEm, font);
+  const chipPart = (labels: readonly string[], padEm: number): PartFn => chipPartIn(labels, padEm, font);
+  const displayPart = (word: string, insetEm: number): PartFn => displayPartIn(word, insetEm, font);
+  const maybe = (text: string | undefined, insetEm: number): PartFn[] => (text === undefined ? [] : [textPart(text, insetEm)]);
   switch (block.kind) {
     case 'list': return block.items.map((item) => textPart(item, 2));
     case 'quote': return [textPart(block.text, 2), ...maybe(block.cite, 2)];
@@ -81,8 +84,8 @@ function partsOf(block: CompositeBlock): PartFn[] {
 }
 
 /** The block's need at a box width, in lines of `lineHeight`, as a function of (size, width, lineHeight). */
-export function compositeNeed(block: CompositeBlock): PartFn {
-  const parts = partsOf(block);
+export function compositeNeed(block: CompositeBlock, font: FontTable = DEFAULT_FONT_TABLE): PartFn {
+  const parts = partsOf(block, font);
   return (size, width, lineHeight) => {
     let lines = 0;
     let overflow = false;

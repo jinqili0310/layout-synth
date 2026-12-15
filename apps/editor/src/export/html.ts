@@ -1,5 +1,5 @@
 /**
- * A downloaded page as one self-contained HTML file: the page's CSS with the font inlined, the layout and blocks
+ * A downloaded page as one self-contained HTML file: the page's CSS with its Look's fonts inlined, the layout and blocks
  * as JSON, and the runtime script that places them at the window's width.
  */
 import { themeCss } from '../theme/css';
@@ -9,8 +9,8 @@ import type { ExportedPage } from './types';
 export interface PageAssets {
   /** page.css as written. */
   css: string;
-  /** The font file as a data URL, replacing the url() in page.css. */
-  fontUrl: string;
+  /** Data URLs by font file name (e.g. "inter-latin-400-normal.woff") for the fonts the page uses. */
+  fontUrls: Readonly<Record<string, string>>;
   /** The bundled runtime script (virtual:page-runtime). */
   runtime: string;
 }
@@ -30,8 +30,15 @@ export function scriptJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
 
-export function inlineFont(css: string, fontUrl: string): string {
-  return css.replace(/url\((['"]?)[^)'"]*\.woff\1\)/g, `url('${fontUrl}')`);
+const FONT_URL = /url\((['"]?)([^)'"]*\.woff)\1\)/;
+
+/** page.css with each @font-face the page uses pointing at its data URL; the faces it does not use are dropped. */
+export function inlineFonts(css: string, urls: Readonly<Record<string, string>>): string {
+  return css.replace(/@font-face\s*\{[^}]*\}\s*/g, (face) => {
+    const file = FONT_URL.exec(face)?.[2]?.split('/').pop();
+    const url = file === undefined ? undefined : urls[file];
+    return url === undefined ? '' : face.replace(FONT_URL, `url('${url}')`);
+  });
 }
 
 export function buildPageHtml(page: ExportedPage, assets: PageAssets): string {
@@ -44,7 +51,7 @@ export function buildPageHtml(page: ExportedPage, assets: PageAssets): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(page.title)}</title>`,
-    `<style>${inlineFont(assets.css, assets.fontUrl)}\n${shellCss(pack)}\n${themeCss(pack)}</style>`,
+    `<style>${inlineFonts(assets.css, assets.fontUrls)}\n${shellCss(pack)}\n${themeCss(pack)}</style>`,
     '</head>',
     '<body>',
     `<div id="page" class="lp-page" data-theme="${pack.id}"></div>`,

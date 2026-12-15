@@ -2,7 +2,7 @@
 import type { Block } from '../src/index';
 import { randomWords } from './random-page';
 
-const LABELS = ['Home', 'About us', 'Prices', 'Get started', 'Contact', 'Read the full story', 'Ok', 'WWWWWWWWW'];
+const LABELS = ['Home', 'About us', 'Prices', 'Get started', 'Contact', 'Read our story', 'Ok', 'WWWWWWWW'];
 
 export function everyComposite(prefix = 'c'): Block[] {
   return [

@@ -5,7 +5,7 @@
  * text lane. Text and composites take their need, images the smallest baseline-snapped height the crop band allows,
  * all at the page's density. It stands in for a solver so the feasibility argument can be checked.
  */
-import { LIMITS, imageCapAt, presetFor, tiersAt, type LaneName, type Preset, type Tier } from '../src/data';
+import { LIMITS, imageCapAt, pageFontTables, presetFor, tiersAt, type LaneName, type PageFontTables, type Preset, type Tier } from '../src/data';
 import { DEFAULT_LANE_COLUMNS, laneOfKind } from '../src/checks/defaults';
 import { createGrid, fillGrid, needOf, type Grid, type Need } from '../src/checks/geometry';
 import { expectedFontSize } from '../src/checks/structure';
@@ -49,10 +49,10 @@ function imageFits(block: Block, width: number, w: number, tier: Tier, baseline:
 }
 
 /** Rows of one block in one tier: one per run of widths in the same lane. */
-function aloneRows(block: Block, tier: Tier, preset: Preset): Row[] {
+function aloneRows(block: Block, tier: Tier, preset: Preset, fonts: PageFontTables): Row[] {
   const fontSize = expectedFontSize(block, tier);
   const grid = createGrid();
-  const need = needOf(block);
+  const need = needOf(block, fonts);
   const rows: Row[] = [];
   for (let w = tier.minWidth; w <= tier.maxWidth; w++) {
     fillGrid(grid, w, tier, preset.maxContentWidth);
@@ -83,6 +83,7 @@ export function constructAlone(page: Page): Layout {
       rowGap: tier.rowGap, sectionGap: tier.sectionGap, baseline: preset.baseline,
     },
   }));
-  const rows = page.blocks.flatMap((block) => tiers.flatMap((tier) => aloneRows(block, tier, preset)));
+  const fonts = pageFontTables(page.fonts);
+  const rows = page.blocks.flatMap((block) => tiers.flatMap((tier) => aloneRows(block, tier, preset, fonts)));
   return { format: 'layout/2', frames, rows };
 }
