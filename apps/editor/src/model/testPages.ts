@@ -1,8 +1,9 @@
 /**
- * The pages the tests use, on the landing site (docs/editor/test-pages.md): the engine explainer and the website
- * sample (the design proof and most e2e scripts), one block of every palette kind (the Turn into tests), and the
- * seeded random pages of the sample tests. Each is built by the same function the tests call, so the two cannot
- * drift. They stay out of the site's menu; the sidebar lists them under "Test pages".
+ * The pages the tests use (docs/editor/test-pages.md): the engine explainer and the website sample (the design
+ * proof and most e2e scripts), one block of every palette kind (the Turn into tests), and the seeded random pages
+ * of the sample tests. Each is built by the same function the tests call, so the two cannot drift. Since R27 they
+ * are fixtures only: the landing site never offers them, and a browser that got them from R26 loses the unedited
+ * ones once (model/landing.ts).
  */
 import { blockOfKind } from './convertBuild';
 import type { DocBlock, EditorDoc } from './doc';
@@ -55,12 +56,6 @@ export function testPages(): EditorDoc[] {
     everyKindDoc(`${TEST_PAGE_PREFIX}every-kind`),
     ...random,
   ];
-}
-
-/** The test pages a site with these page ids lacks. */
-export function missingTestPages(have: readonly { id: string }[]): EditorDoc[] {
-  const ids = new Set(have.map((p) => p.id));
-  return testPages().filter((doc) => !ids.has(doc.id));
 }
 
 /** The site with these pages left out of its menu. */

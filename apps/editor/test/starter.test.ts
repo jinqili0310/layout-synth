@@ -7,7 +7,6 @@ import { composePage } from '../src/model/site';
 import { loadSite } from '../src/model/siteStore';
 import { seedStarter, starterSite, STARTER_HOME } from '../src/model/starter';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
-import { hideFromMenu, testPages } from '../src/model/testPages';
 import { parsePictureSrc, SUBJECT_SCENES } from '../src/theme/pictures';
 
 function memory(): KeyValueStorage {
@@ -19,8 +18,8 @@ describe('starterSite', () => {
   const { site, pages } = starterSite();
   const summaries = pages.map((p) => ({ id: p.id, title: p.title }));
 
-  it('has five pages with a menu, a footer and no problems, and verifies with no violations', () => {
-    expect(pages.map((p) => p.title)).toEqual(['Home', 'Shop', 'About', 'Contact', 'Thank you']);
+  it('has a shop\'s pages with a menu, a footer and no problems, and verifies with no violations', () => {
+    expect(pages.map((p) => p.title)).toEqual(['Home', 'Shop', 'Ridge single origin', 'Gifts', 'Coffee club', 'Brewing guide', 'About', 'Contact', 'FAQ', 'Shipping & returns', 'Thank you']);
     for (const doc of pages) {
       const { page, problems } = derivePage(composePage(doc, site, summaries));
       expect([doc.id, [...problems]]).toEqual([doc.id, []]);
@@ -44,10 +43,9 @@ describe('seedStarter', () => {
     const storage = memory();
     expect(seedStarter(storage, '')).toBe(true);
     const store = new PageStore(storage);
-    const tests = testPages().map((p) => p.title);
-    expect(store.index().pages.map((p) => p.title)).toEqual(['Home', 'Shop', 'About', 'Contact', 'Thank you', ...tests]);
+    expect(store.index().pages.map((p) => p.id)).toEqual(starterSite().pages.map((p) => p.id));
     expect(store.index().current).toBe(STARTER_HOME);
-    expect(loadSite(storage, store)).toEqual(hideFromMenu(starterSite().site, testPages().map((p) => p.id)));
+    expect(loadSite(storage, store)).toEqual(starterSite().site);
     expect(seedStarter(storage, '')).toBe(false);
     store.remove(STARTER_HOME);
     expect(seedStarter(storage, '')).toBe(false);

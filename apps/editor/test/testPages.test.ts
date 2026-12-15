@@ -1,4 +1,4 @@
-/** The test pages on the landing site (docs/editor/test-pages.md): the same fixtures the tests use, added once. */
+/** The test pages (docs/editor/test-pages.md): the fixtures the tests use, kept off the landing site (R27). */
 import { createSolver } from '@layout-synth/layout';
 import { verify } from '@layout-synth/layout-verify';
 import { describe, expect, it } from 'vitest';
@@ -8,9 +8,9 @@ import * as samples from '../src/model/samples';
 import { LIMITS } from '../src/model/limits';
 import { composePage, menuLinks } from '../src/model/site';
 import { loadSite } from '../src/model/siteStore';
-import { addTestPages, seedStarter, starterSite } from '../src/model/starter';
+import { seedStarter, starterPages, starterSite } from '../src/model/starter';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
-import { everyKindDoc, isTestPage, missingTestPages, PALETTE_KINDS, RANDOM_TEST_PAGES, testPages } from '../src/model/testPages';
+import { everyKindDoc, isTestPage, PALETTE_KINDS, RANDOM_TEST_PAGES, testPages } from '../src/model/testPages';
 
 function memory(): KeyValueStorage {
   const map = new Map<string, string>();
@@ -56,41 +56,26 @@ describe('testPages', () => {
 });
 
 describe('the landing site', () => {
-  it('is the starter pages and then every test page, with only the starter pages in the menu', () => {
+  it('is the merchant pages only: no test, random or engine page, and the shop pages in the menu', () => {
     const storage = memory();
     seedStarter(storage, '');
     const store = new PageStore(storage);
-    const expected = [...starterSite().pages, ...testPages()];
+    const expected = starterPages();
     expect(store.index().pages.map((p) => p.id)).toEqual(expected.map((p) => p.id));
+    expect(store.index().pages.some((p) => isTestPage(p.id))).toBe(false);
     for (const doc of expected) expect(storage.getItem(`layout-editor:page:${doc.id}`)).toBe(JSON.stringify(doc));
     const links = menuLinks(loadSite(storage, store), store.index().pages);
-    expect(links).toEqual(['Home', 'Shop', 'About', 'Contact', 'Thank you']);
+    expect(links).toEqual(['Shop', 'Gifts', 'Coffee club', 'Brewing guide', 'About', 'Contact']);
   });
 
-  it('adds the missing test pages to a browser that has pages, once, keeping the open page', () => {
+  it('offers the test pages to no query but ?seed=r26, which the e2e uses to build an R26 browser', () => {
+    for (const search of ['?pages=all', '?w=1315&all=1', '?pages=tests']) {
+      const storage = memory();
+      seedStarter(storage, search);
+      expect(new PageStore(storage).index().pages.some((p) => isTestPage(p.id))).toBe(false);
+    }
     const storage = memory();
-    const store = new PageStore(storage);
-    for (const doc of starterSite().pages) store.save(doc);
-    store.setCurrent('shop');
-    const website = testPages().find((p) => p.id === 'test-website');
-    if (website) store.save(website);
-    store.setCurrent('shop');
-    expect(addTestPages(storage)).toBe(testPages().length - 1);
-    expect(store.index().current).toBe('shop');
-    expect(missingTestPages(store.index().pages)).toEqual([]);
-    expect(loadSite(storage, store).hidden?.sort()).toEqual(testPages().map((p) => p.id).filter((id) => id !== 'test-website').sort());
-    expect(addTestPages(storage)).toBe(0);
-    expect(seedStarter(storage, '?pages=all')).toBe(false);
-    expect(store.index().pages).toHaveLength(5 + testPages().length);
-  });
-
-  it('adds them for ?pages=all to a browser with pages, and leaves it alone otherwise', () => {
-    const storage = memory();
-    const store = new PageStore(storage);
-    for (const doc of starterSite().pages) store.save(doc);
-    seedStarter(storage, '');
-    expect(store.index().pages).toHaveLength(5);
-    seedStarter(storage, '?pages=all');
-    expect(store.index().pages.map((p) => p.id)).toEqual([...starterSite().pages, ...testPages()].map((p) => p.id));
+    seedStarter(storage, '?seed=r26');
+    expect(new PageStore(storage).index().pages.map((p) => p.id)).toEqual(['home', 'shop', 'about', 'contact', 'thanks', ...testPages().map((p) => p.id)]);
   });
 });

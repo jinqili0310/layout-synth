@@ -2,7 +2,7 @@
   "format": "editor-starter/1",
   "site": {
     "name": "Fernwood Coffee",
-    "footer": "(c) 2026 Fernwood Coffee. 14 Mill Lane, Bridgeford. Open every day from 7 to 5.",
+    "footer": "(c) 2026 Fernwood Coffee. 14 Mill Lane, Bridgeford. Open every day from 7 to 5. Help: FAQ, Shipping & returns, Contact us.",
     "theme": "letter"
   },
   "products": [
@@ -12,7 +12,11 @@
       "price": "$14",
       "size": "250 g bag",
       "scene": "bags",
-      "notes": ["Milk chocolate and hazelnut", "Smooth with or without milk", "Brazil and Colombia"],
+      "notes": [
+        "Milk chocolate and hazelnut",
+        "Smooth with or without milk",
+        "Brazil and Colombia"
+      ],
       "about": "Our everyday coffee: round, sweet and easy to like, whether you brew it in a cafetiere or an espresso machine."
     },
     {
@@ -21,7 +25,11 @@
       "price": "$18",
       "size": "250 g bag",
       "scene": "beans",
-      "notes": ["Blackcurrant and brown sugar", "Bright and juicy as a filter", "Washed, from Nyeri in Kenya"],
+      "notes": [
+        "Blackcurrant and brown sugar",
+        "Bright and juicy as a filter",
+        "Washed, from Nyeri in Kenya"
+      ],
       "about": "A seasonal coffee from one farm, roasted light so you taste where it grew. When it is gone, it is gone until next year."
     },
     {
@@ -30,7 +38,11 @@
       "price": "$15",
       "size": "250 g bag",
       "scene": "cup",
-      "notes": ["Cocoa and dried fig", "Decaffeinated with water only", "Grown in Huila, Colombia"],
+      "notes": [
+        "Cocoa and dried fig",
+        "Decaffeinated with water only",
+        "Grown in Huila, Colombia"
+      ],
       "about": "All the comfort of a good cup without keeping you up. Decaffeinated by the Swiss water process, with no chemicals."
     }
   ],
@@ -38,6 +50,183 @@
     "plan": "Coffee club",
     "price": "$28",
     "period": "per month",
-    "features": ["Two bags a month, roasted that week", "Change or pause at any time", "Free delivery", "Ten percent off in the shop"]
-  }
+    "features": [
+      "Two bags a month, roasted that week",
+      "Change or pause at any time",
+      "Free delivery",
+      "Ten percent off in the shop"
+    ]
+  },
+  "featured": {
+    "product": "ridge",
+    "grinds": [
+      "Whole beans",
+      "Filter grind",
+      "Espresso grind"
+    ],
+    "buy": [
+      "Add to bag",
+      "Subscribe"
+    ],
+    "details": [
+      "Farm: Gatomboya, in Nyeri, Kenya",
+      "Variety: SL28 and SL34",
+      "Process: washed, dried on raised beds",
+      "Altitude: 1,750 metres",
+      "Roast: light, for filter or espresso"
+    ],
+    "rating": "4.8/5",
+    "reviews": "Average rating from 126 reviews",
+    "quotes": [
+      {
+        "text": "Tastes like blackcurrant jam on toast. I have reordered it three times.",
+        "cite": "Hannah, Bristol"
+      },
+      {
+        "text": "Bright without being sour, and it arrived two days after roasting.",
+        "cite": "Tomas, Leeds"
+      }
+    ]
+  },
+  "gifts": {
+    "cards": [
+      {
+        "amount": "$25",
+        "note": "A bag and a little more",
+        "features": [
+          "Sent by email in a minute",
+          "Spend it in the shop or online"
+        ]
+      },
+      {
+        "amount": "$50",
+        "note": "A month of good mornings",
+        "features": [
+          "Sent by email in a minute",
+          "Spend it in the shop or online",
+          "Add a personal note"
+        ]
+      },
+      {
+        "amount": "$100",
+        "note": "For the real coffee lover",
+        "features": [
+          "Sent by email in a minute",
+          "Spend it in the shop or online",
+          "Add a personal note",
+          "Never expires"
+        ]
+      }
+    ],
+    "gear": [
+      {
+        "id": "mug",
+        "name": "Fernwood mug",
+        "price": "$16",
+        "scene": "cup",
+        "about": "Stoneware, glazed by a potter down the road. Holds a generous 300 ml and keeps it warm."
+      },
+      {
+        "id": "tasting",
+        "name": "Tasting set",
+        "price": "$32",
+        "scene": "bags",
+        "about": "Three 100 g bags of this season's coffees, with tasting notes, to find the one you like best."
+      },
+      {
+        "id": "jar",
+        "name": "Storage jar",
+        "price": "$22",
+        "scene": "beans",
+        "about": "An airtight glass jar with a one-way valve, so your beans stay fresh for weeks."
+      }
+    ]
+  },
+  "faq": [
+    {
+      "group": "Orders",
+      "items": [
+        {
+          "q": "When will my coffee arrive?",
+          "a": "We roast on Tuesday and post by Thursday. Most orders arrive within two working days of being posted."
+        },
+        {
+          "q": "Can I change my order?",
+          "a": "Yes, until we roast it on Tuesday morning. Reply to your order email or use the contact page."
+        },
+        {
+          "q": "Do you sell wholesale?",
+          "a": "We roast for a few cafes and offices nearby. Send us a note on the contact page and we will send our wholesale list."
+        }
+      ]
+    },
+    {
+      "group": "Coffee",
+      "items": [
+        {
+          "q": "How long does coffee stay fresh?",
+          "a": "Whole beans are at their best from a few days to six weeks after roasting. Ground coffee is best within two weeks."
+        },
+        {
+          "q": "Which grind should I choose?",
+          "a": "Choose the brewer you use and we grind it to suit: coarse for a cafetiere, medium for filter and fine for espresso."
+        },
+        {
+          "q": "Is the decaf really decaf?",
+          "a": "Yes. The Swiss water process removes 99.9 percent of the caffeine with water alone."
+        }
+      ]
+    }
+  ],
+  "shipping": {
+    "rates": [
+      "Standard delivery: $4, two working days",
+      "Free standard delivery on orders over $30",
+      "Next day delivery: $8, order by noon on Thursday",
+      "Collect from the shop for free"
+    ],
+    "returns": [
+      "Tell us within 30 days, through the contact page",
+      "Send the bag back, opened or not",
+      "We refund you or send another coffee"
+    ]
+  },
+  "guide": [
+    {
+      "id": "pourover",
+      "name": "Pour-over",
+      "scene": "cup",
+      "ratio": "15 g of coffee to 250 ml of water",
+      "steps": [
+        "Rinse the paper filter with hot water",
+        "Add 15 g of medium ground coffee",
+        "Pour 50 ml of water and wait 30 seconds",
+        "Pour the rest slowly, in circles, for two minutes"
+      ]
+    },
+    {
+      "id": "cafetiere",
+      "name": "Cafetiere",
+      "scene": "beans",
+      "ratio": "30 g of coffee to 500 ml of water",
+      "steps": [
+        "Add 30 g of coarse ground coffee",
+        "Pour 500 ml of water just off the boil",
+        "Stir, then wait four minutes",
+        "Press the plunger gently and pour at once"
+      ]
+    },
+    {
+      "id": "espresso",
+      "name": "Espresso",
+      "scene": "bags",
+      "ratio": "18 g of coffee to 36 g in the cup",
+      "steps": [
+        "Grind 18 g fine, just before you brew",
+        "Level and tamp the coffee firmly",
+        "Brew for 25 to 30 seconds",
+        "Taste, then adjust the grind"
+      ]
+    }
+  ]
 }

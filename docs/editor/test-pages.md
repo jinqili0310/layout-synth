@@ -1,9 +1,14 @@
-# The test pages on the landing site
+# The test pages
 
-The landing site holds every page the tests use, as well as the Fernwood Coffee starter pages (`starter.md`), so
-each one can be opened and inspected in the editor. They come from `apps/editor/src/model/testPages.ts`, which
-builds each page with the same function the tests call (a unit test, `apps/editor/test/testPages.test.ts`, checks
-that they are the same and that the landing site is the starter pages followed by these).
+The test fixtures are editor pages the unit and e2e tests build. They come from
+`apps/editor/src/model/testPages.ts`, which builds each page with the same function the tests call, so the two
+cannot drift (`apps/editor/test/testPages.test.ts` checks it).
+
+**Since R27 they are not on the landing site.** R26 put them there so each could be inspected; the user then
+asked for "just the useful make-sense ecomm pages for a demo merchant". A fresh browser now opens only the
+Fernwood Coffee shop (`starter.md`): no random page, no engine explainer, no website sample and no every-kind
+page, in the sidebar, in All pages or in the menu. The sidebar's "Test pages" group and All pages' "Add the test
+pages" button are gone, and so is `?pages=all`.
 
 | Page | Id | Built by | Used by |
 | --- | --- | --- | --- |
@@ -14,23 +19,38 @@ that they are the same and that the landing site is the starter pages followed b
 | Random page · seed 2 · 200 blocks | `test-random-2-200` | `randomDoc` | `samples.test.ts` |
 | Random page · seed 3 · 998 blocks | `test-random-3-998` | `randomDoc` | `samples.test.ts` |
 
-## Choices
+## How the tests still reach them
 
-- **Out of the menu, grouped in the sidebar.** The test pages are in the site's `hidden` list, so the shared menu
-  still links only the five starter pages. The sidebar lists them under a collapsed **Test pages** group (it opens
-  when one of them is open); **All pages** shows a card for each, with "In the menu" unticked.
-- **Every block kind** has text in its Text and heading blocks, which Add leaves empty for the user to type in,
-  because empty blocks are not laid out.
-- **The large random page has 998 blocks**, not 1000: the site adds its top and footer to every page, and the
-  model allows at most 1000 blocks on a page (SPEC 2), so with them it holds exactly 1000. For the same reason the
-  Tools menu's "Random page" of 1000 blocks now makes room for the site's top and footer.
-- **Not included.** The fuzz's other 97 seeds (three are enough to inspect). The design proof, theme, grid, spacing
-  and gap e2e all run on the engine explainer or the website sample, so they need no pages of their own. The
-  solver's and verifier's fixtures (`packages/*/test`) are raw layout problems, not editor pages.
+- `?sample=engine` on empty storage opens the engine explainer, as before; the engine, layout and design-proof
+  e2e scripts use it, and the Tools menu still makes the sample page, the website sample and random pages on
+  demand.
+- `?seed=r26` (tests only, never linked from the UI) builds a browser as R26 left it: the first five starter
+  pages, every test page out of the menu, the old footer and no R27 marker. `e2e/builder-07-merchant.cjs` uses it
+  for the clean-up case below.
+- The unit tests import the builders directly.
 
-## Browsers that already have pages
+## Browsers that got the test pages from R26
 
-A browser saved before this change keeps its pages. **All pages → Add the test pages (N)** adds the missing ones,
-left out of the menu, keeping the open page, as one undo step; afterwards the button reads "Test pages added" and is
-disabled. Opening the editor with `?pages=all` does the same on load. Both only add pages that are missing, so they
-can be repeated safely.
+On the first load after R27 (`apps/editor/src/model/landing.ts`), once per browser:
+
+- every test page that is still **identical to its fixture** is removed; a test page the user edited (renamed, or
+  any block changed) is kept, as their own page;
+- the shop pages the browser lacks are added (the product page, Gifts, Coffee club, Brewing guide, FAQ, Shipping
+  & returns), with the product page, FAQ and Shipping left out of the menu, as on a fresh site;
+- removed pages leave the site's `hidden` list; the site's name, top and footer text are not changed;
+- the open page stays open unless it was removed, in which case Home opens.
+
+The whole change is **one undo step**: undo restores the page list, its order, the removed pages and the site
+exactly; redo applies it again. The marker `layout-editor:starter` = `2` is set before the change, so a reload
+after undo does not run it again. A fresh browser, a browser with only its own pages and `?sample=engine` are not
+touched.
+
+## Tests
+
+- `apps/editor/test/testPages.test.ts`: each fixture equals what its builder makes; the landing site is the
+  merchant pages only, with the shop pages in the menu; no query but `?seed=r26` stores a test page.
+- `apps/editor/test/landing.test.ts`: the clean-up removes unedited test pages, keeps edited ones, adds the
+  missing shop pages and hides the right ones, runs once, and leaves fresh, own-page and engine browsers alone.
+- `e2e/builder-07-merchant.cjs`: a fresh browser lists only the 11 merchant pages; every new page verifies with 0
+  violations; an R26 browser with one edited test page loses only the unedited ones, as one undo step. Screenshots
+  in `docs/layout/e2e-screenshots/builder-07-merchant/`.

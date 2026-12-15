@@ -88,11 +88,11 @@ The builder has three panes around the page.
   block's aspect. The Add tab's "Placeholder picture" has Shuffle for another seed; an image's Block tab can
   change its shape and shuffle it. The same seed always gives the same picture, with no network. The starter
   site also uses subject scenes (a cup, beans, coffee bags, a shopfront), which Shuffle keeps and only reseeds.
-- **First visit**: a browser with nothing saved opens a starter site, Fernwood Coffee, a small roaster with Home,
-  Shop, About, Contact and Thank you, built from the local product data in `docs/editor/starter.json`
-  (`docs/editor/starter.md`), and every page the tests use, out of the menu and grouped under "Test pages" in the
-  sidebar (`docs/editor/test-pages.md`). All pages → "Add the test pages", or `?pages=all`, adds them to a browser
-  that already has pages. `?sample=engine` opens the engine explainer page instead.
+- **First visit**: a browser with nothing saved opens a starter shop, Fernwood Coffee, a small roaster with Home,
+  Shop, a product page, Gifts, Coffee club, Brewing guide, About, Contact, FAQ, Shipping & returns and Thank you,
+  built from the local product data in `docs/editor/starter.json` (`docs/editor/starter.md`). The pages the tests
+  use are fixtures only and never shown (`docs/editor/test-pages.md`); a browser that got them earlier loses the
+  unedited ones once, as one undo step. `?sample=engine` opens the engine explainer page instead.
 - **Tools** (top right): the sample page, a website sample with the composite blocks, random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
   generator; the largest leaves room for the site's top and footer), the device presets from `docs/layout/data/devices.json`, outlines, **Verify** (runs the
   independent verifier, `@layout-synth/layout-verify`, on the current layout at every width) and delete page.

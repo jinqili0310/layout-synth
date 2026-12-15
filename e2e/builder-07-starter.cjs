@@ -1,8 +1,9 @@
 /**
- * The starter site (G5, docs/editor/starter.md): a first visit opens a coffee roaster's five-page site instead of
- * the engine explainer. Checks:
- *   1. Empty storage opens Home of "Fernwood Coffee": five pages (Home, Shop, About, Contact, Thank you), the
- *      site's menu bar on top with a link per page and its footer at the bottom.
+ * The starter site (G5, docs/editor/starter.md): a first visit opens a coffee roaster's shop site instead of
+ * the engine explainer (R27 added the ecommerce pages). Checks:
+ *   1. Empty storage opens Home of "Fernwood Coffee": eleven pages (Home, Shop, a product, Gifts, Coffee
+ *      club, Brewing guide, About, Contact, FAQ, Shipping & returns, Thank you), the site's menu bar on top with a
+ *      link per page a shopper browses (MENU) and its footer at the bottom.
  *   2. Every page lays out, verifies with 0 violations, passes the independent colour check (theme-check/) at
  *      390, 820 and 1440 px, and draws only subject scenes (cup, beans, bags, shopfront).
  *   3. The pictures are the same in a new browser (seeded), and follow their section's colour: a picture in an
@@ -19,7 +20,8 @@ const { loadThemes, checkPage } = require('./theme-check/check.cjs');
 const SHOTS = join(__dirname, '..', 'docs', 'layout', 'e2e-screenshots', 'builder-07-starter');
 useShots('builder-07-starter');
 const shot = (page, name) => page.screenshot({ path: join(SHOTS, name), animations: 'disabled', caret: 'hide' });
-const PAGES = ['Home', 'Shop', 'About', 'Contact', 'Thank you'];
+const PAGES = ['Home', 'Shop', 'Ridge single origin', 'Gifts', 'Coffee club', 'Brewing guide', 'About', 'Contact', 'FAQ', 'Shipping & returns', 'Thank you'];
+const MENU = ['Shop', 'Gifts', 'Coffee club', 'Brewing guide', 'About', 'Contact'];
 const SUBJECTS = ['cup', 'beans', 'bags', 'shopfront'];
 const WIDTHS = [390, 820, 1440];
 
@@ -34,7 +36,7 @@ async function setWidth(page, w) {
 }
 
 async function openPage(page, name) {
-  await page.getByTestId('page-item').filter({ hasText: name }).click();
+  await page.getByTestId('page-item').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) }).click();
   await settled(page);
   await laidOut(page, (await outlineIds(page)).length);
 }
@@ -61,7 +63,7 @@ async function stepFirstVisit(page) {
   const ids = await outlineIds(page);
   expect(ids[0] === 'site-top' && ids[ids.length - 1] === 'site-footer', `ends ${ids[0]} .. ${ids[ids.length - 1]}`);
   const links = await page.locator('[data-block=site-top]').first().innerText();
-  for (const p of PAGES) expect(links.includes(p), `menu has no "${p}": ${links}`);
+  for (const p of MENU) expect(links.includes(p), `menu has no "${p}": ${links}`);
   await shot(page, 'home-1315.png');
   return `${names.length} pages, ${ids.length} blocks on Home`;
 }
@@ -82,7 +84,7 @@ async function stepPages(page, themes) {
       expect(r.ok, `${name} at ${w} px: ${summary(r)}`);
     }
     await setWidth(page, 1315);
-    await shot(page, `${name.toLowerCase().replace(' ', '-')}-1315.png`);
+    await shot(page, `${name.toLowerCase().replace(/[^a-z]+/g, '-')}-1315.png`);
     out.push(`${name} ${Object.keys(pics).length} pictures`);
   }
   await openPage(page, 'Home');

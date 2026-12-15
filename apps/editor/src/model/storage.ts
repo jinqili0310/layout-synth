@@ -171,6 +171,17 @@ export class PageStore {
     this.write(INDEX_KEY, JSON.stringify({ ...this.index(), current: id }));
   }
 
+  /** Puts the pages in this order; pages the order does not name follow, as they were. */
+  setOrder(order: readonly string[]): void {
+    const index = this.index();
+    const rank = (id: string): number => {
+      const i = order.indexOf(id);
+      return i < 0 ? order.length : i;
+    };
+    const pages = index.pages.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p.id) - rank(b.p.id) || a.i - b.i).map(({ p }) => p);
+    this.write(INDEX_KEY, JSON.stringify({ ...index, pages }));
+  }
+
   remove(id: string): PageIndex {
     this.storage.removeItem(pageKey(id));
     const index = this.index();

@@ -6,9 +6,15 @@ page, a footer, products with prices and pictures that match what they show.
 
 ## Content
 
-- **Pages**: Home, Shop, About, Contact, Thank you, in that order (Home first, so it is the site's home page). The
-  site's menu bar is on top of every page and links to all five, and the footer (inverse colour) is at the bottom
-  (`docs/editor/site.md`).
+- **Pages** (11, in this order; Home first, so it is the site's home page): Home, Shop, Ridge single origin (a
+  product page), Gifts, Coffee club, Brewing guide, About, Contact, FAQ, Shipping & returns, Thank you. The first
+  five came with G5; R27 added the ecommerce pages a demo merchant would really have.
+- **Menu and footer**: the menu bar on top of every page links to the pages a shopper browses: Shop, Gifts,
+  Coffee club, Brewing guide, About, Contact (the menu holds at most 6 links). Home is not in it, because the
+  brand name leads to Home; the product page is reached from Shop and Home; FAQ, Shipping & returns and Thank you
+  are help and checkout pages, so they are left out (All pages → "In the menu" puts any of them back). The footer
+  (inverse colour) repeats the menu's links, as every footer does here (`docs/editor/site.md`), and its text names
+  the help pages: "Help: FAQ, Shipping & returns, Contact us".
 - **Home**: a hero (title, text, two buttons, a cup picture, a moving banner) in a soft section; "This week's
   coffees" with a picture and a card per product, side by side; "Why it tastes better" with two big numbers and a
   quote; "Visit us" in an accent section, with the shopfront beside the address.
@@ -16,6 +22,19 @@ page, a footer, products with prices and pictures that match what they show.
   a price beside a numbered list, in a soft section; a question and answer about grinding.
 - **About**, **Contact** (a form, opening hours, parking) and **Thank you** (a short confirmation, a picture and
   two buttons).
+- **Ridge single origin** (product detail): a three-picture gallery, the price block (bag size, delivery note,
+  tasting notes), a sentence about it, "Choose a grind" as buttons and the buy buttons (Add to bag, Subscribe;
+  design only, they go nowhere), details as a list with a question and answer about freshness, reviews (a big
+  number rating and two quotes) and "You may also like" with the other two coffees.
+- **Gifts** (a collection): three gift cards as price blocks ($25, $50, $100), brewing gear as a picture beside a
+  card with its price (mug, tasting set, storage jar), and a moving banner about gift wrapping.
+- **Coffee club** (subscriptions): a picture, the plan's price beside how it works, join buttons, what members
+  say (a big number and a quote) and questions and answers.
+- **Brewing guide** (a journal page): for each brewer (pour-over, cafetiere, espresso) a picture, the numbered
+  steps and the ratio, then a question and answer about water.
+- **FAQ**: questions and answers in two groups, Orders and Coffee, and buttons to Contact and Shipping.
+  **Shipping & returns**: the delivery rates beside the free-delivery threshold, the returns steps and a question
+  about late parcels.
 - **Look**: Letter (paper with an oxblood accent). All other settings are the defaults, so the Style tab starts
   from a plain state.
 
@@ -26,10 +45,15 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
 ## Data
 
 - `docs/editor/starter.json` (`editor-starter/1`): the site (name, footer text, Look), three products (id, name,
-  price, bag size, scene, three notes, a sentence about it) and the club plan. It is local data with no network
+  price, bag size, scene, three notes, a sentence about it), the club plan, the featured product's page (grinds,
+  buy labels, details, rating and reviews), the gift cards and gear, the FAQ, shipping rates and returns, and the
+  brewing guide. It is local data with no network
   and no platform connection.
-- `apps/editor/src/model/starter.ts` builds the pages from it: `starterSite()` returns a fresh site and pages,
-  and `seedStarter(storage, search)` stores them once.
+- `apps/editor/src/model/starterData.ts` reads it; `starterPages.ts` (the first five pages) and `shopPages.ts`
+  (the ecommerce pages) build the pages; `starter.ts` puts them in order: `starterSite()` returns a fresh site and
+  pages, and `seedStarter(storage, search)` stores them once.
+- Data limits the pages respect: a button label is at most 9 em wide ("Subscribe", not "Subscribe and save"), a
+  big number's value is one word of at most 12 characters ("4.8/5"), a menu or footer has at most 6 links.
 
 ## Pictures
 
@@ -46,6 +70,8 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
 - The starter is stored only when the browser has **no saved pages and no saved site**. A browser with any saved
   page, including one from before sites existed, is left alone, and the starter is never added again after the
   user deletes its pages.
+- A browser that got the test pages from R26 has them cleaned up once and the missing shop pages added, as one
+  undo step (`test-pages.md`).
 - `?sample=engine` skips the starter, so an empty browser opens the engine explainer page as before. The engine
   and layout e2e scripts use it, so their pages and screenshots do not change. The Tools menu still has the sample
   page and the website sample.
@@ -57,8 +83,12 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
   of its own; seeding happens once and never over saved pages or with `?sample=engine`.
 - `apps/editor/test/pictures.test.ts`: the subject scenes are seeded and deterministic, use only palette colours,
   are never picked at random, and keep their scene on shuffle.
-- `e2e/builder-07-starter.cjs`: a first visit opens Home of Fernwood Coffee with five pages and a menu link to each.
+- `e2e/builder-07-starter.cjs`: a first visit opens Home of Fernwood Coffee with its 11 pages and the six menu
+  links.
   Each page verifies with 0 violations, passes the independent colour check at 390, 820 and 1440 px, and draws
   only subject scenes. The pictures are identical in a new browser, and a soft and an accent section draw
   different skies. `?sample=engine` opens the explainer. There are no page or console errors. Screenshots are in
   `docs/layout/e2e-screenshots/builder-07-starter/`.
+- `e2e/builder-07-merchant.cjs`: a fresh browser lists only the merchant pages, each new page verifies with 0
+  violations and is drawn at 1440 and 390 px as Preview exports it (`docs/layout/e2e-screenshots/builder-07-merchant/`),
+  and the R26 clean-up is one undo step.

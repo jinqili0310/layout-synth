@@ -2,7 +2,7 @@
  * The builder: pages and the page outline on the left, the page itself in the middle (edited in place), the
  * block palette and the selected block's settings on the right. The solver decides every position and size.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { newId } from '../ids';
 import { heuristicFromKey, heuristicKey, type EditorDoc } from '../model/doc';
 import { dropContextOf, dropSubjectOf } from '../model/dropContext';
@@ -22,7 +22,7 @@ import { AllPages } from './AllPages';
 import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
 import { seedStarter } from '../model/starter';
-import { hideFromMenu, missingTestPages } from '../model/testPages';
+import { landingPlan, type LandingPlan } from '../model/landing';
 import { Canvas } from './Canvas';
 import { FirstSteps } from './FirstSteps';
 import { canvasLayers } from './CanvasLayers';
@@ -57,6 +57,7 @@ import { useView } from './useView';
 
 const storage = browserStorage();
 seedStarter(storage, window.location.search);
+let landing: LandingPlan | undefined = landingPlan(storage, window.location.search);
 const TYPED_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['text', 'h1', 'h2', 'h3']);
 
 interface Panels {
@@ -112,15 +113,19 @@ function slashHandler(site: SiteState, editing: Editing, ui: PanelControls) {
   };
 }
 
-/** Adds the test pages the site lacks, left out of its menu: one undo step. */
-function addTests(docs: Documents<Site>): void {
-  const added = missingTestPages(docs.pages);
-  docs.addPages(added, (s) => hideFromMenu(s, added.map((d) => d.id)));
+/** Moves an older landing site to the current one once, as one undo step (model/landing.ts). */
+function useLanding(docs: Documents<Site>): void {
+  useEffect(() => {
+    const plan = landing;
+    landing = undefined;
+    if (plan) docs.replacePages(plan);
+  }, [docs]);
 }
 
 export function App() {
   const siteStore = useSiteStore(storage);
   const docs = useDocuments(storage, siteStore.aux);
+  useLanding(docs);
   const site = useSite(siteStore, docs);
   const { doc, change } = site;
   const [allPages, setAllPages] = useState(false);
@@ -229,7 +234,6 @@ export function App() {
         <AllPages
           site={site.site} pages={site.pages} summaries={docs.pages} currentId={doc.id} links={menuLinks(site.site, site.pages)}
           onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
-          missingTests={missingTestPages(site.pages).length} onAddTests={() => addTests(docs)}
         />
       )}
       {exporter.preview !== undefined && <Preview html={exporter.preview} onExit={exporter.closePreview} />}

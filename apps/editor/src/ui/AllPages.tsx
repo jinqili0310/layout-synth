@@ -1,7 +1,6 @@
 /**
  * "All pages": the site at a glance. Its settings (name, top and footer of every page), and a card for each page
- * to open, rename, keep in or leave out of the menu, or delete. The first page is the home page. "Add the test
- * pages" adds any of the pages the tests use (model/testPages.ts) that the site lacks.
+ * to open, rename, keep in or leave out of the menu, or delete. The first page is the home page.
  */
 import { useEffect } from 'react';
 import type { Site, SitePage } from '../model/site';
@@ -20,9 +19,6 @@ export interface AllPagesProps {
   onRename(id: string, title: string): void;
   onDelete(id: string): void;
   onNew(): void;
-  /** How many test pages (model/testPages.ts) the site lacks, and adds them, as one undo step. */
-  missingTests: number;
-  onAddTests(): void;
   onClose(): void;
 }
 
@@ -84,9 +80,6 @@ export function AllPages(props: AllPagesProps) {
           <h2>{props.site.name || 'Your site'}</h2>
           <span className="hint">{props.pages.length === 1 ? '1 page' : `${props.pages.length} pages`}</span>
           <button type="button" className="btn" data-testid="all-pages-new" onClick={props.onNew}><Icon name="plus" size={13} />New page</button>
-          <button type="button" className="btn ghost" data-testid="all-pages-add-tests" disabled={props.missingTests === 0} title="The pages the tests use, left out of the menu" onClick={props.onAddTests}>
-            {props.missingTests === 0 ? 'Test pages added' : `Add the test pages (${props.missingTests})`}
-          </button>
           <button type="button" className="btn ghost" aria-label="Close" data-testid="all-pages-close" onClick={onClose}><Icon name="close" size={14} /></button>
         </header>
         <div className="all-pages-grid">

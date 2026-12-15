@@ -55,6 +55,14 @@ describe('PageStore', () => {
     expect(store.load('b')).toBeUndefined();
   });
 
+  it('puts the pages in a given order, the ones it does not name after them as they were', () => {
+    const store = new PageStore(new FakeStorage());
+    for (const id of ['a', 'b', 'c', 'd']) store.save(emptyDoc(id, id));
+    store.setOrder(['c', 'a']);
+    expect(store.index().pages.map((p) => p.id)).toEqual(['c', 'a', 'b', 'd']);
+    expect(store.index().current).toBe('d');
+  });
+
   it('reads corrupt or foreign values as absent', () => {
     const storage = new FakeStorage();
     storage.setItem('layout-editor:page:x', '{not json');

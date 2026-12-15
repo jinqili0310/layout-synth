@@ -2,7 +2,7 @@
  * The open document and the list of saved pages. Edits apply at once; saving to localStorage follows after a
  * short pause (and when the tab is hidden), and a failed save is reported, never dropped silently. Edits to the
  * open page, to the state kept beside it (`Aux`: the site) and the titles of other pages can be undone and redone,
- * each edit one step, as can adding a set of pages; switching pages starts a new history.
+ * each edit one step, as can adding and removing a set of pages; switching pages starts a new history.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { newId } from '../ids';
@@ -20,10 +20,11 @@ export interface Aux<A> {
   write(value: A): void;
 }
 
-/** Which of these pages are stored, and as what: a page not in `present` is not stored. */
+/** Which of these pages are stored, and as what (a page not in `present` is not stored), and the page order. */
 interface PageSet {
   ids: readonly string[];
   present: readonly EditorDoc[];
+  order?: readonly string[];
 }
 
 /**
@@ -35,6 +36,13 @@ interface Snapshot<A> {
   aux: A;
   titles?: Readonly<Record<string, string>>;
   pageSet?: PageSet;
+}
+
+export interface PageChange<A> {
+  added: readonly EditorDoc[];
+  removed: readonly string[];
+  open?: string;
+  site(aux: A): A;
 }
 
 export type SaveState = { status: 'saved' | 'pending' } | { status: 'failed'; message: string };
@@ -56,8 +64,11 @@ export interface Documents<A = unknown> {
   remove(id: string): void;
   /** Renames a page, open or not; an undo step either way. */
   rename(id: string, title: string): void;
-  /** Stores new pages without opening them, and updates the aux state with them: one undo step. */
-  addPages(added: readonly EditorDoc[], update: (aux: A) => A): void;
+  /**
+   * Stores new pages without opening them, removes others, and updates the aux state with them: one undo step.
+   * When the open page is removed, `open` is opened instead.
+   */
+  replacePages(change: PageChange<A>): void;
   store: PageStore;
 }
 
@@ -157,6 +168,7 @@ export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>): Document
       const result = doc ? store.save(doc) : (store.remove(id), undefined);
       if (result && !result.ok) setSave({ status: 'failed', message: result.message });
     }
+    if (set.order) store.setOrder(set.order);
     store.setCurrent(docRef.current.id);
     setPages(store.index().pages);
   }, [store]);
@@ -166,7 +178,7 @@ export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>): Document
     const current: Snapshot<A> = { doc: docRef.current, aux: aux.read(), ...(ids.length > 0 ? { titles: titlesOf(store, ids) } : {}) };
     if (!target.pageSet) return current;
     const present = target.pageSet.ids.flatMap((id) => store.load(id) ?? []);
-    return { ...current, pageSet: { ids: target.pageSet.ids, present } };
+    return { ...current, pageSet: { ids: target.pageSet.ids, present, order: store.index().pages.map((p) => p.id) } };
   }, [aux, store]);
 
   const step = useCallback((back: boolean) => {
@@ -238,17 +250,20 @@ export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>): Document
     retitle({ [id]: title });
   }, [aux, change, retitle, setHistory, store]);
 
-  const addPages = useCallback((added: readonly EditorDoc[], update: (a: A) => A) => {
-    if (added.length === 0) return;
+  const replacePages = useCallback(({ added, removed, open: next, site }: PageChange<A>) => {
+    if (added.length === 0 && removed.length === 0) return;
     flush();
-    const ids = added.map((d) => d.id);
-    const before: Snapshot<A> = { doc: docRef.current, aux: aux.read(), pageSet: { ids, present: [] } };
+    const ids = [...added.map((d) => d.id), ...removed];
+    const order = store.index().pages.map((p) => p.id);
+    const before: Snapshot<A> = { doc: docRef.current, aux: aux.read(), pageSet: { ids, present: removed.flatMap((id) => store.load(id) ?? []), order } };
     setHistory(record(historyRef.current, before, undefined, performance.now()));
+    const opened = removed.includes(docRef.current.id) ? added.find((d) => d.id === next) ?? (next ? store.load(next) : undefined) : undefined;
+    if (opened) setDoc(opened);
     putPages({ ids, present: added });
-    aux.write(update(before.aux));
-  }, [aux, flush, putPages, setHistory]);
+    aux.write(site(before.aux));
+  }, [aux, flush, putPages, setDoc, setHistory, store]);
 
   const canUndo = history.past.length > 0;
   const canRedo = history.future.length > 0;
-  return { doc, pages, save, change, changeWith, undo, redo, canUndo, canRedo, open, create, remove, rename, addPages, store };
+  return { doc, pages, save, change, changeWith, undo, redo, canUndo, canRedo, open, create, remove, rename, replacePages, store };
 }
