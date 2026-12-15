@@ -29,6 +29,23 @@ saved.
   (as for a selected block, see `spacing.md`).
 - Selecting a block or a gap, Escape and a click on the page background clear it.
 
+## Which section the bar names
+
+The section bar always names the section its name, swatches and "Try another layout" act on
+(`model/readingSection.ts`, `ui/useBarSection.ts`):
+
+- A selected block or section wins while any of it is on screen. Scrolling never clears the selection; once the
+  selection is scrolled out of view, the bar follows the scroll.
+- Otherwise the bar names the section crossing the reading line, a third of the way down the canvas view. A section
+  reaches halfway to its neighbours, so every line position belongs to exactly one section. At the very top and
+  bottom of the scroll it names the first and last section.
+- Hysteresis: the current section is kept until the line is 24 screen px past its edge, so the bar does not
+  flicker at a boundary.
+- The shared "Top of every page" and "Footer" are skipped while scrolling (at the top, the line sits on the first
+  section of the page itself); they are named only when selected.
+- Scroll is read once per animation frame from the canvas's scroll listener, in screen px through the current zoom;
+  the editor's state changes only when the named section or the selection's visibility changes.
+
 ## New section
 
 A **"+"** in the canvas's left gutter sits at every section boundary and after the last section of the page

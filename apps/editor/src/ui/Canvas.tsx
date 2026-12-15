@@ -14,6 +14,7 @@ import type { SectionTone } from '../model/doc';
 import type { Pack } from '../theme/packs';
 import type { Placeholder } from '../model/page';
 import type { Band } from '../model/sections';
+import type { ScrollView } from '../model/readingSection';
 import type { Area, GapRect } from '../model/gaps';
 import type { Steps } from '../model/spacing';
 import { PAGE_PADDING } from '../export/types';
@@ -69,6 +70,8 @@ export interface CanvasProps {
   onEdit(id: string): void;
   onBackground(): void;
   onPanelWidth(width: number): void;
+  /** The scroll view, reported at most once a frame (for the section bar). */
+  onView?(view: ScrollView): void;
 }
 
 export interface GapProps {
@@ -80,16 +83,21 @@ export interface GapProps {
   onCommit(steps: Steps): void;
 }
 
-function usePanel(onPanelWidth: (width: number) => void) {
+function usePanel(onPanelWidth: (width: number) => void, onView: CanvasProps['onView'], contentHeight: number) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ width: 0, top: 0, height: 0 });
+  const report = useRef(onView);
+  report.current = onView;
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
     let frame = 0;
     const read = (): void => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setView({ width: el.clientWidth, top: el.scrollTop, height: el.clientHeight }));
+      frame = requestAnimationFrame(() => {
+        setView({ width: el.clientWidth, top: el.scrollTop, height: el.clientHeight });
+        report.current?.({ top: el.scrollTop, height: el.clientHeight, scrollHeight: el.scrollHeight });
+      });
     };
     const observer = new ResizeObserver(() => {
       onPanelWidth(el.clientWidth);
@@ -104,6 +112,10 @@ function usePanel(onPanelWidth: (width: number) => void) {
       cancelAnimationFrame(frame);
     };
   }, [onPanelWidth]);
+  useEffect(() => {
+    const el = ref.current;
+    if (el) report.current?.({ top: el.scrollTop, height: el.clientHeight, scrollHeight: el.scrollHeight });
+  }, [contentHeight]);
   return { ref, view };
 }
 
@@ -121,10 +133,10 @@ function useReveal(panel: RefObject<HTMLDivElement | null>, boxes: readonly Plac
 
 export function Canvas(props: CanvasProps) {
   const { placement, scale, drawAll } = props;
-  const { ref, view } = usePanel(props.onPanelWidth);
   const stage = useRef<HTMLDivElement>(null);
   const w = placement?.w ?? 0;
   const pageHeight = Math.max((placement?.height ?? 0) + 2 * PAGE_PADDING, placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
+  const { ref, view } = usePanel(props.onPanelWidth, props.onView, pageHeight * scale);
   const boxes = useMemo(() => placement?.boxes ?? [], [placement]);
   const top = drawAll ? -Infinity : (view.top - GUTTER) / scale - PAGE_PADDING - OVERSCAN;
   const bottom = drawAll ? Infinity : (view.top - GUTTER + view.height) / scale - PAGE_PADDING + OVERSCAN;

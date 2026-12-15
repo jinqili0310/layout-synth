@@ -15,6 +15,7 @@ import { derivePage } from '../model/page';
 import { geometryReadout } from '../model/readout';
 import { randomDoc, sampleDoc, websiteDoc } from '../model/samples';
 import { isSiteId, menuLinks } from '../model/site';
+import { sectionName } from '../model/sections';
 import { AddTab } from './AddTab';
 import { AllPages } from './AllPages';
 import { BlockTab } from './BlockTab';
@@ -133,9 +134,9 @@ export function App() {
     }, [editing.select, ui.showTab]),
   });
   const section = useSectionSelect({ doc, editing, gapSelected: gaps.selected !== undefined, clearGap: gaps.clear, showAdd: useCallback(() => ui.showTab('add'), [ui.showTab]), reveal: ui.reveal });
-  const sections = useSections({ doc, derived, change, placement: cv.placement, selectedId: editing.selectedId, selectedSection: section.key, onStep: steps.tick });
+  const sections = useSections({ doc, derived, change, placement: cv.placement, scale: cv.scale, selectedId: editing.selectedId, selectedSection: section.key, onStep: steps.tick });
   const sectionChrome = sectionLayer({
-    width: cv.placement?.w, scale: cv.scale, spans: sections.spans, groups: section.groups, selected: section.key, name: sections.name, onAdd: section.addTo, onOpen: section.open,
+    width: cv.placement?.w, scale: cv.scale, spans: sections.spans, groups: section.groups, selected: section.key, name: section.key === undefined ? '' : sectionName(section.key, doc.blocks), onAdd: section.addTo, onOpen: section.open,
   });
   useBuilderShortcuts(docs, editing, gaps, section);
   const select = useCallback((id: string | undefined) => {
@@ -198,7 +199,7 @@ export function App() {
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
           drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} movePreview={movePreview} gaps={gaps.props}
-          onSelect={editing.select} onEdit={editing.edit} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth}
+          onSelect={editing.select} onEdit={editing.edit} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth} onView={sections.onView}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
       </main>
