@@ -45,7 +45,7 @@ import { useLayout } from './useLayout';
 import { useMovePreview } from './useMovePreview';
 import { useSections } from './useSections';
 import { useShortcuts } from './useShortcuts';
-import { useSite, type SiteState } from './useSite';
+import { useSite, useSiteStore, type SiteState } from './useSite';
 import { useVerify } from './useVerify';
 import { useView } from './useView';
 
@@ -105,8 +105,9 @@ function slashHandler(site: SiteState, editing: Editing, ui: PanelControls) {
 }
 
 export function App() {
-  const docs = useDocuments(storage);
-  const site = useSite(storage, docs);
+  const siteStore = useSiteStore(storage);
+  const docs = useDocuments(storage, siteStore.aux);
+  const site = useSite(siteStore, docs);
   const { doc, change } = site;
   const [allPages, setAllPages] = useState(false);
   const derived = useMemo(() => derivePage(doc), [doc]);

@@ -7,7 +7,7 @@ import { cleanFooter, cleanName, footerText, type Site } from '../model/site';
 export interface SitePanelProps {
   site: Site;
   links: readonly string[];
-  onSite(update: (site: Site) => Site): void;
+  onSite(update: (site: Site) => Site, coalesce?: string): void;
 }
 
 function withoutFooter(site: Site): Site {
@@ -47,7 +47,7 @@ function FooterFields({ site, onSite }: Omit<SitePanelProps, 'links'>) {
       {text !== undefined && (
         <label className="field-label">
           Footer text
-          <textarea className="input text-area" rows={3} data-testid="site-footer-text" value={text} onChange={(e) => onSite((s) => ({ ...s, footer: { text: e.target.value } }))} />
+          <textarea className="input text-area" rows={3} data-testid="site-footer-text" value={text} onChange={(e) => onSite((s) => ({ ...s, footer: { text: e.target.value } }), 'site:footer')} />
           {cleanFooter(text) === undefined && <span className="hint warn">Write some words, at most 500 characters.</span>}
         </label>
       )}
@@ -61,7 +61,7 @@ export function SitePanel({ site, links, onSite }: SitePanelProps) {
       <h3 className="section-title">Site</h3>
       <label className="field-label">
         Site name
-        <input className="input" data-testid="site-name-input" value={site.name} onChange={(e) => onSite((s) => ({ ...s, name: e.target.value }))} />
+        <input className="input" data-testid="site-name-input" value={site.name} onChange={(e) => onSite((s) => ({ ...s, name: e.target.value }), 'site:name')} />
         {cleanName(site.name) === undefined && <span className="hint warn">A short name of a few words, as a menu bar shows it.</span>}
       </label>
       <TopFields site={site} links={links} onSite={onSite} />

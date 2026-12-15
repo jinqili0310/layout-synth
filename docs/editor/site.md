@@ -9,9 +9,13 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
 - `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones? }`. Pages never store the site's
   blocks. `composePage` adds the top (id `site-top`) first and the footer (id `site-footer`) last to the page the
   editor shows; `splitPage` takes them out of an edited page again. A changed brand becomes the site's name, a
-  changed footer text the site's footer, and a section colour on either is kept on the site. When an edit touches
-  only the site, the page is returned unchanged, so it records no undo step: site edits are saved at once and
-  are not undone with Cmd/Ctrl+Z.
+  changed footer text the site's footer, and a section colour on either is kept on the site.
+- **Undo.** The site is part of the page's history (`useDocuments.ts`, its `Aux` state): every undo step holds the
+  page and the site before the edit, so a site edit (the name, the top or footer on or off, the footer text, a
+  page left out of the menu) is one undo step, and undo gives back the identical site and so the identical layout.
+  Renaming another page from All pages is a step too; it also holds that page's old title. Typing into the name,
+  the footer text or a page title is one step per run of typing, like typing into a block. Switching pages starts
+  a new history, as before.
 - **Links follow the pages.** The menu's links and the footer's links are the titles of the pages not left out of
   the menu ("In the menu" on each page's card), in page order, at most six (the menu bar's limit, SPEC 2.5). A
   title too long for a label (SPEC 2.5: 40 characters, 9 em) loses words from its end until it fits.

@@ -13,7 +13,10 @@
  *   5. All pages lists every page (the first one is Home); a card renames a page and leaves it out of the menu.
  *   6. The site's top and footer can't be moved: dragging them does nothing, nothing can be dropped above the top
  *      or below the footer, and the outline does not drag them.
- *   7. Download has the top and the footer; Verify reports 0 violations; the site survives a reload.
+ *   7. Site edits are undoable, one step each: the name, the footer, a page's menu toggle and a rename of another
+ *      page in All pages. Undo gives back the identical site (stored JSON) and layout (every box rectangle), and
+ *      redo the edit.
+ *   8. Download has the top and the footer; Verify reports 0 violations; the site survives a reload.
  * No page error and no console error is allowed. Screenshots go to docs/layout/e2e-screenshots/builder-07-site/.
  */
 const { chromium } = require('playwright');
@@ -154,6 +157,55 @@ async function stepFixed(page) {
   return `verdict above the top: ${data && data.verdict} ${data && data.reason ? `(${data.reason})` : ''}`;
 }
 
+/** The stored site, the page list and every drawn box's rectangle: what undo must give back exactly. */
+const fingerprint = (page) => page.evaluate(() => JSON.stringify({
+  site: localStorage.getItem('layout-editor:site'),
+  pages: [...document.querySelectorAll('[data-testid=page-item]')].map((el) => el.textContent),
+  boxes: [...document.querySelectorAll('[data-testid=page] .lp-box')].map((el) => [el.dataset.block, el.style.left, el.style.top, el.style.width, el.style.height, el.textContent]),
+}));
+
+const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
+
+/** Undo or redo from the keyboard, out of the text field (All pages covers the toolbar's buttons). */
+async function press(page, redo) {
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  await page.keyboard.press(redo ? `${MOD}+Shift+z` : `${MOD}+z`);
+  await settled(page);
+}
+
+/** Makes one site edit, then checks that one undo restores `before` exactly and one redo the edit. */
+async function undoable(page, name, edit) {
+  await settled(page);
+  const before = await fingerprint(page);
+  await edit();
+  await settled(page);
+  const after = await fingerprint(page);
+  expect(after !== before, `${name}: the edit changed nothing`);
+  await press(page, false);
+  expect((await fingerprint(page)) === before, `${name}: undo did not restore the site and layout`);
+  await press(page, true);
+  expect((await fingerprint(page)) === after, `${name}: redo did not give the edit back`);
+  await press(page, false);
+  expect((await fingerprint(page)) === before, `${name}: second undo`);
+}
+
+async function stepUndo(page) {
+  await openPage(page, (await pageNames(page))[0]);
+  await panelTab(page, 'style');
+  await undoable(page, 'name', () => page.getByTestId('site-name-input').fill('Harbour & Co'));
+  await undoable(page, 'footer text', () => page.getByTestId('site-footer-text').fill('Open daily'));
+  await undoable(page, 'footer off', () => page.getByTestId('site-footer').uncheck());
+  await undoable(page, 'top off', () => page.getByTestId('site-top').uncheck());
+  await page.getByTestId('all-pages-open').click();
+  const other = page.locator('[data-testid=page-card]').filter({ hasNot: page.getByTestId('home-badge') }).first();
+  await undoable(page, 'leave a page out of the menu', () => other.getByTestId('page-card-menu').uncheck());
+  await undoable(page, 'rename another page', () => other.getByTestId('page-card-title').fill('Opening hours'));
+  await page.getByTestId('all-pages-close').click();
+  const ids = await outlineIds(page);
+  expect(ids[0] === TOP && ids[ids.length - 1] === FOOTER, 'the top and footer are not back');
+  return '6 site edits, each one undo step: identical site and layout';
+}
+
 async function stepExport(page) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download').click()]);
   const html = readFileSync(await download.path(), 'utf8');
@@ -190,6 +242,7 @@ async function main() {
     await step('the footer is last on every page', () => stepFooter(page));
     await step('All pages: cards, Home, rename and the menu toggle', () => stepAllPages(page));
     await step("the top and footer stay first and last and don't move", () => stepFixed(page));
+    await step('site edits undo and redo, one step each, to the identical site and layout', () => stepUndo(page));
     await step('Download has the site; Verify passes; it survives a reload', () => stepExport(page));
     await step('no page or console errors', async () => {
       expect(errors.length === 0, errors.join('\n'));

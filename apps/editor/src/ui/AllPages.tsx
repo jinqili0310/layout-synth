@@ -14,7 +14,7 @@ export interface AllPagesProps {
   summaries: readonly PageSummary[];
   currentId: string;
   links: readonly string[];
-  onSite(update: (site: Site) => Site): void;
+  onSite(update: (site: Site) => Site, coalesce?: string): void;
   onOpen(id: string): void;
   onRename(id: string, title: string): void;
   onDelete(id: string): void;
