@@ -103,6 +103,14 @@ export const OutlineTree = memo(function OutlineTree(props: OutlineTreeProps) {
   useEffect(() => {
     revealInScroller(list.current?.querySelector('.outline-section.current'));
   }, [props.currentSection]);
+  useEffect(() => {
+    // A shorter list (window resize, sidebar divider) can hide the current row without the section changing.
+    const box = list.current?.closest('.side-scroll');
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => revealInScroller(list.current?.querySelector('.outline-section.current')));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
   return (
     <section className="side-section outline">
       <div className="side-head"><span>On this page</span></div>

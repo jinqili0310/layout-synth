@@ -32,6 +32,17 @@ export function toPage(screen: number, map: PageMapping): number {
   return (screen - map.offset) / map.scale;
 }
 
+/**
+ * The reading line in screen px. It sits a third down the view, but over the first third of a view of scroll it
+ * slides in from the view's top edge, and over the last two thirds it slides down to the bottom edge, so a short
+ * section near either end of the page still crosses it before the scroll runs out.
+ */
+export function readingLine(view: ScrollView): number {
+  const base = view.height * READING_LINE;
+  const rest = Math.max(0, view.scrollHeight - view.top - view.height);
+  return view.top + Math.min(Math.max(0, view.top), base) + Math.max(0, view.height - base - rest);
+}
+
 /** Whether the page range [top, bottom) is at least partly inside the viewport. */
 export function onScreen(top: number, bottom: number, view: ScrollView, map: PageMapping): boolean {
   return bottom > toPage(view.top, map) && top < toPage(view.top + view.height, map);
@@ -45,7 +56,7 @@ export function readingSection(spans: readonly SectionSpan[], view: ScrollView, 
   if (!first || !last) return undefined;
   if (view.top <= EDGE) return first.key;
   if (view.top + view.height >= view.scrollHeight - EDGE) return last.key;
-  const line = toPage(view.top + view.height * READING_LINE, map);
+  const line = toPage(readingLine(view), map);
   const held = own.find((span) => span.key === previous);
   const slack = HYSTERESIS / map.scale;
   if (held && line >= held.top - slack && line < held.top + held.height + slack) return held.key;

@@ -30,8 +30,12 @@ const readState = (page) => page.evaluate(() => {
     e.bottom = Math.max(e.bottom, r.bottom);
   }
   const top = canvas.getBoundingClientRect().top;
+  const h = canvas.clientHeight;
+  // readingSection.ts readingLine: a third down, sliding to the view's top or bottom edge near either end.
+  const rest = Math.max(0, canvas.scrollHeight - canvas.scrollTop - h);
+  const slide = Math.min(canvas.scrollTop, h / 3) + Math.max(0, h - h / 3 - rest);
   return {
-    line: top + canvas.clientHeight / 3, viewTop: top, viewBottom: top + canvas.clientHeight,
+    line: top + slide, viewTop: top, viewBottom: top + canvas.clientHeight,
     scrollTop: canvas.scrollTop, max: canvas.scrollHeight - canvas.clientHeight,
     order: order.filter((k) => ext[k]), names, ext,
     bar: document.querySelector('[data-testid=section-bar-name]')?.textContent ?? '',
@@ -51,6 +55,21 @@ function expected(s) {
     if (line < boundary) return order[i];
   }
   return order[order.length - 1];
+}
+
+/** The scrollTop that puts the reading line on screen position `y` of state `s` (the line moves monotonically). */
+function scrollFor(s, y) {
+  const h = s.viewBottom - s.viewTop;
+  const lineAt = (t) => t + Math.min(t, h / 3) + Math.max(0, h - h / 3 - (s.max - t));
+  const target = s.scrollTop + y - s.viewTop;
+  let lo = 0;
+  let hi = s.max;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (lineAt(mid) < target) lo = mid;
+    else hi = mid;
+  }
+  return Math.round(hi);
 }
 
 async function scrollTo(page, top) {
@@ -84,7 +103,7 @@ async function sweep(page, label) {
   for (const key of first.order) {
     const s = await readState(page);
     const middle = (s.ext[key].top + s.ext[key].bottom) / 2;
-    await scrollTo(page, Math.max(0, Math.min(s.max, s.scrollTop + middle - s.line)));
+    await scrollTo(page, scrollFor(s, middle));
     const got = await judge(page, `${label} stop at "${s.names[key]}"`);
     if (got !== 'skip') seen.add(got);
   }
@@ -115,8 +134,8 @@ async function setWidth(page, w) {
 /** Scrolls so the reading line is in the middle of section `key`. */
 async function lineInto(page, key) {
   const s = await readState(page);
-  await scrollTo(page, Math.max(0, Math.min(s.max, s.scrollTop + (s.ext[key].top + s.ext[key].bottom) / 2 - s.line)));
+  await scrollTo(page, scrollFor(s, (s.ext[key].top + s.ext[key].bottom) / 2));
   return readState(page);
 }
 
-module.exports = { NEAR, readState, expected, scrollTo, barIs, markIs, expectHere, judge, sweep, setWidth, lineInto };
+module.exports = { NEAR, readState, expected, scrollTo, scrollFor, barIs, markIs, expectHere, judge, sweep, setWidth, lineInto };

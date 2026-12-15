@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DocBlock } from '../src/model/doc';
 import { newSectionSpots, sectionEnd, sectionGroups, sectionKeys, sectionName, sectionSpans } from '../src/model/sections';
 import { SITE_FOOTER, SITE_TOP } from '../src/model/site';
-import { HYSTERESIS, onScreen, readingSection } from '../src/model/readingSection';
+import { HYSTERESIS, onScreen, readingLine, readingSection } from '../src/model/readingSection';
 
 const blocks: DocBlock[] = [
   { id: SITE_TOP, kind: 'menu', brand: 'Shop', links: ['Home'] },
@@ -74,6 +74,22 @@ describe('the section at the reading line (R23)', () => {
     expect(at(boundary + HYSTERESIS + 1, 'start')).toBe('h');
     expect(at(boundary - 10, 'h')).toBe('h');
     expect(at(boundary - HYSTERESIS - 1, 'h')).toBe('start');
+  });
+
+  it('slides the line to the view edge near either end, so short end sections are still named', () => {
+    const short = [
+      { key: 'a', top: 0, height: 50 },
+      { key: 'b', top: 50, height: 40 },
+      { key: 'c', top: 90, height: 610 },
+      { key: 'd', top: 700, height: 100 },
+      { key: 'e', top: 800, height: 100 },
+    ];
+    const view = (top: number) => ({ top, height: 300, scrollHeight: 900 });
+    expect(readingLine(view(0))).toBe(0);
+    expect(readingLine(view(600))).toBe(900);
+    expect(readingSection(short, view(30), map)).toBe('b');
+    expect(readingSection(short, view(530), map)).toBe('d');
+    expect(readingSection(short, view(300), map)).toBe('c');
   });
 
   it('maps the screen through the canvas scale', () => {

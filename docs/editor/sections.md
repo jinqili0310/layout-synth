@@ -38,7 +38,10 @@ The section bar always names the section its name, swatches and "Try another lay
   selection is scrolled out of view, the bar follows the scroll.
 - Otherwise the bar names the section crossing the reading line, a third of the way down the canvas view. A section
   reaches halfway to its neighbours, so every line position belongs to exactly one section. At the very top and
-  bottom of the scroll it names the first and last section.
+  bottom of the scroll it names the first and last section. Near either end the line slides to the view's edge
+  (`readingLine`): over the first third of a view of scroll it comes in from the top edge, and over the last two
+  thirds it moves down to the bottom edge, so a short section next to the first or last one is still named before
+  the scroll runs out.
 - Hysteresis: the current section is kept until the line is 24 screen px past its edge, so the bar does not
   flicker at a boundary.
 - The shared "Top of every page" and "Footer" are skipped while scrolling (at the top, the line sits on the first
@@ -50,7 +53,8 @@ This is the editor's one **current section** (`useSections` `key`). Everything t
 on" reads it and none computes its own: the section bar names it, and the "On this page" outline marks its row
 "you are here" (a ringed dot and a short bar at the row's left edge, `aria-current="location"`), apart from the
 selection's blue fill, so both can show at once. When the current section changes, its outline row is scrolled
-into the sidebar's view if the outline overflows. Clicking a section row selects the section and scrolls the canvas
+into the sidebar's view if the outline overflows, and again when the list's box gets shorter (a window resize or
+the sidebar divider). Clicking a section row selects the section and scrolls the canvas
 to it; the same selection and hysteresis rules then apply, so the click and the scroll never disagree.
 
 ## New section

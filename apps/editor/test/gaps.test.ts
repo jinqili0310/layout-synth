@@ -34,6 +34,7 @@ function problems(p: Placement, where: string): string[] {
 }
 
 describe('gaps are empty space', () => {
+  // 40 fuzzed pages take about 4 s alone, so the default 5 s fails when other suites run in parallel.
   it('no gap chip and no hit zone covers a box, over fuzzed pages, widths, proportions, densities and offsets', () => {
     const found: string[] = [];
     let gaps = 0;
@@ -49,7 +50,7 @@ describe('gaps are empty space', () => {
     }
     expect(gaps).toBeGreaterThan(1000);
     expect(found.slice(0, 12)).toEqual([]);
-  });
+  }, 20_000);
 
   it('a strip splits around every box that crosses it', () => {
     const margin = { x: 0, y: 0, width: 40, height: 300 };

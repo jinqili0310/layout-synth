@@ -16,7 +16,7 @@
 const { chromium } = require('playwright');
 const { join } = require('node:path');
 const { startEditor, stepper, expect, settled, useShots } = require('./editor-server.cjs');
-const { readState, expected, scrollTo, expectHere, sweep, setWidth, lineInto } = require('./section-reading.cjs');
+const { readState, expected, scrollTo, scrollFor, expectHere, sweep, setWidth, lineInto } = require('./section-reading.cjs');
 
 const SHOTS = join(__dirname, '..', 'docs', 'layout', 'e2e-screenshots', 'builder-07-section-bar');
 useShots('builder-07-section-bar');
@@ -26,7 +26,7 @@ async function stepScroll(page) {
   await scrollTo(page, 0);
   await shot(page, 'scroll-top-1440.png');
   const s = await readState(page);
-  await scrollTo(page, s.scrollTop + (s.ext[s.order[2]].top + s.ext[s.order[2]].bottom) / 2 - s.line);
+  await scrollTo(page, scrollFor(s, (s.ext[s.order[2]].top + s.ext[s.order[2]].bottom) / 2));
   await shot(page, 'scroll-middle-1440.png');
   await page.getByTestId('zoom-in').click();
   await settled(page);
