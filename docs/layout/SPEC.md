@@ -396,7 +396,10 @@ measured exactly.
 `font-metrics.json` (`"format": "layout-font-metrics/2"`) holds one `unitsPerEm` (`U`) for all fonts, the
 `default` font id, and `fonts`: for each font its `id`, `family`, `file`, `fontUnitsPerEm` and `advances`, a map
 from a decimal code point to its horizontal advance, for U+0020 and every supported character (section 2.2);
-every font has a glyph for each. `U` is the least common multiple of the fonts' own `fontUnitsPerEm` (256000),
+every font has a glyph for each. The advance is that of the glyph a browser draws for the code point alone: the
+`cmap` glyph after the GSUB `rvrn` (required variation alternates) substitutions, which browsers always apply and
+CSS cannot turn off. Fraunces, a static cut of a variable font, swaps `&`, `h`, `m`, `n`, `s` and `ñ` this way;
+reading plain `hmtx` for them made browser lines up to 0.06 em wider than the model. `U` is the least common multiple of the fonts' own `fontUnitsPerEm` (256000),
 and each advance is the font's own advance times `U / fontUnitsPerEm`, an exact integer. So every rule below
 compares integers in one unit, and for Inter every result equals the one computed in Inter's own units, since
 every comparison scales both sides alike.
@@ -444,6 +447,12 @@ computed by 4.3 (`breakLines` in `@layout-synth/layout`), one block element per 
 so line breaks equal the model by construction. On 14,183 boxes (171,993 lines, every tier, 13 widths) the
 measured browser width of each line minus its model width was at most +0.015 px in Chromium, 0 in WebKit and
 +0.323 px in Firefox (macOS), inside the 1 px the model reserves; no line was wider than its box.
+
+G4 result (fonts, 2.7): the same check in every Look (`LOOKS`, default all 7), each box measured in its own
+font, on 18,473 boxes (227,333 lines) in Chromium: 0 lines differing from 4.3, none past the right edge, and the
+largest browser-minus-model width per font was 0.0008 em (Inter), 0.0010 (DM Sans), 0.0007 (DM Serif Display),
+0.0007 (Fraunces), 0.0010 (Space Grotesk) and 0.0010 (Lora), at most +0.016 px per line. Fraunces first showed
+0.06 em, traced to its `rvrn` alternates (4.1).
 
 ## 5. Layout output
 
