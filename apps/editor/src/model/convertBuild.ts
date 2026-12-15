@@ -23,7 +23,7 @@ const chars = (n: number): Fits => (text) => text.length <= n;
 const [LABEL_N, LABEL_D] = pair(C.labelEm);
 const [DISPLAY_N, DISPLAY_D] = pair(C.displayEm);
 /** A label: at most labelChars characters and labelEm wide, as the validator checks (SPEC 2.5). */
-const LABEL: Fits = (text) => text.length <= C.labelChars && measureText(text).units * LABEL_D <= LABEL_N * UNITS;
+export const fitsLabel: Fits = (text) => text.length <= C.labelChars && measureText(text).units * LABEL_D <= LABEL_N * UNITS;
 /** A big value: one word of at most displayChars characters and displayEm wide. */
 const DISPLAY: Fits = (text) => !text.includes(' ') && text.length <= C.displayChars && wordAdvance(text) * DISPLAY_D <= DISPLAY_N * UNITS;
 const HEADING = chars(limitsJson.heading.maxChars);
@@ -87,21 +87,21 @@ const price: Build = (p, id) => {
 const chart: Build = (p, id) => {
   const d = defaults(id, 'chart');
   const title = p.take(['title', 'note', 'body'], chars(K.chart.titleChars)) ?? d.title;
-  const labels = p.lines(pair(K.chart.bars), LABEL, d.bars.map((bar) => bar.label));
+  const labels = p.lines(pair(K.chart.bars), fitsLabel, d.bars.map((bar) => bar.label));
   return { id, kind: 'chart', title, bars: labels.map((label, i) => ({ label, value: d.bars[i % d.bars.length]?.value ?? 100 })) };
 };
 
 const steps: Build = (p, id) => {
   const d = defaults(id, 'steps');
   const title = p.take(['title', 'note'], chars(K.steps.titleChars));
-  const entries = p.lines(pair(K.steps.steps), LABEL, d.steps);
+  const entries = p.lines(pair(K.steps.steps), fitsLabel, d.steps);
   return title === undefined ? { id, kind: 'steps', steps: entries } : { id, kind: 'steps', title, steps: entries };
 };
 
 const form: Build = (p, id) => {
   const d = defaults(id, 'form');
   const title = p.take(['title', 'note'], chars(K.form.titleChars)) ?? d.title;
-  return { ...d, title, fields: p.lines(pair(K.form.fields), LABEL, d.fields) };
+  return { ...d, title, fields: p.lines(pair(K.form.fields), fitsLabel, d.fields) };
 };
 
 const BUILDERS: Readonly<Record<AddKind, Build>> = {
@@ -118,11 +118,11 @@ const BUILDERS: Readonly<Record<AddKind, Build>> = {
   quote,
   qa,
   divider: (_p, id) => ({ id, kind: 'divider' }),
-  buttons: (p, id) => ({ id, kind: 'buttons', labels: p.lines(pair(K.buttons.labels), LABEL, defaults(id, 'buttons').labels) }),
+  buttons: (p, id) => ({ id, kind: 'buttons', labels: p.lines(pair(K.buttons.labels), fitsLabel, defaults(id, 'buttons').labels) }),
   menu: (p, id) => {
     const d = defaults(id, 'menu');
-    const brand = p.take(['title', 'note', 'body'], LABEL) ?? d.brand;
-    return { id, kind: 'menu', brand, links: p.lines(pair(K.menu.links), LABEL, d.links) };
+    const brand = p.take(['title', 'note', 'body'], fitsLabel) ?? d.brand;
+    return { id, kind: 'menu', brand, links: p.lines(pair(K.menu.links), fitsLabel, d.links) };
   },
   card,
   number: numberBlock,
@@ -134,9 +134,9 @@ const BUILDERS: Readonly<Record<AddKind, Build>> = {
   footer: (p, id) => {
     const d = defaults(id, 'footer');
     const text = p.take(['body', 'note', 'title'], chars(K.footer.textChars)) ?? d.text;
-    return { id, kind: 'footer', text, links: p.lines(pair(K.footer.links), LABEL, d.links) };
+    return { id, kind: 'footer', text, links: p.lines(pair(K.footer.links), fitsLabel, d.links) };
   },
-  banner: (p, id) => ({ id, kind: 'banner', items: p.lines(pair(K.banner.items), LABEL, defaults(id, 'banner').items) }),
+  banner: (p, id) => ({ id, kind: 'banner', items: p.lines(pair(K.banner.items), fitsLabel, defaults(id, 'banner').items) }),
 };
 
 export function buildFrom(p: Picker, id: string, kind: AddKind): DocBlock {

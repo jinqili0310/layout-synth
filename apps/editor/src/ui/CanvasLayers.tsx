@@ -5,6 +5,7 @@ import type { PlacedBox, Placement } from '../model/geometry';
 import { canHint, setSpan } from '../model/hints';
 import type { Insertion } from '../model/insertion';
 import { kindLabel } from '../model/labels';
+import { SITE_FOOTER, SITE_TOP } from '../model/site';
 import { PAGE_PADDING } from '../export/types';
 import { InlineEditor, type InlineEditorProps } from './InlineEditor';
 import type { ResizeSpec } from './ResizeHandles';
@@ -83,6 +84,7 @@ function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, s
           onMove={(delta) => editing.edits.move(selected.id, delta)}
           onPlus={(where, beside) => input.onPlus(beside ? { id: selected.id, where, beside } : { id: selected.id, where })}
           resize={placement && canHint(selected) ? resizeSpec(input, placement, box, (span) => editing.edits.change(setSpan(selected, span))) : undefined}
+          shared={selected.id === SITE_TOP ? 'top' : selected.id === SITE_FOOTER ? 'footer' : undefined}
         />
       )}
       {anchor && anchorBox && <InsertLine rect={screenRect(anchorBox, scale, PAGE_PADDING)} where={anchor.where} beside={anchor.beside === true} testId="insert-line" />}

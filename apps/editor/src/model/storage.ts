@@ -9,6 +9,7 @@ import { cleanHints, VARIANTS } from './hints';
 import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc, type SectionTone } from './doc';
 import { DEFAULT_PACK, isPackId, packById, readSectionColour, type Pack } from '../theme/packs';
 import { pictureFor, pictureSrc } from '../theme/pictures';
+import { isSiteId } from './site';
 
 /** The part of the Web Storage API the store uses (localStorage, or a fake in tests). */
 export interface KeyValueStorage {
@@ -58,11 +59,14 @@ function isBlock(value: unknown): value is DocBlock {
   return typeof value.src === 'string' && Array.isArray(value.aspect) && value.aspect.length === 2;
 }
 
-/** Blocks in the same order, a block whose id an earlier block already has given a fresh one. */
+/**
+ * Blocks in the same order, a block whose id an earlier block already has given a fresh one, as is a block using
+ * an id the site's shared blocks keep for themselves (site.ts).
+ */
 function uniqueIds(blocks: DocBlock[]): DocBlock[] {
   const seen = new Set<string>();
   return blocks.map((block) => {
-    const unique = seen.has(block.id) ? { ...block, id: newId('b') } : block;
+    const unique = seen.has(block.id) || isSiteId(block.id) ? { ...block, id: newId('b') } : block;
     seen.add(unique.id);
     return unique;
   });
@@ -150,6 +154,17 @@ export class PageStore {
     const pages = index.pages.some((p) => p.id === doc.id) ? index.pages.map((p) => (p.id === doc.id ? summary : p)) : [...index.pages, summary];
     const indexed = this.write(INDEX_KEY, JSON.stringify({ current: doc.id, pages }));
     return indexed.ok ? stored : indexed;
+  }
+
+  /** Renames a stored page without opening it. */
+  retitle(id: string, title: string): SaveResult | undefined {
+    const doc = this.load(id);
+    if (!doc) return undefined;
+    const stored = this.write(pageKey(id), JSON.stringify({ ...doc, title }));
+    if (!stored.ok) return stored;
+    const index = this.index();
+    this.write(INDEX_KEY, JSON.stringify({ ...index, pages: index.pages.map((p) => (p.id === id ? { ...p, title } : p)) }));
+    return stored;
   }
 
   setCurrent(id: string): void {

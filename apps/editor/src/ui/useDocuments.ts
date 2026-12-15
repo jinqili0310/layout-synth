@@ -28,6 +28,9 @@ export interface Documents {
   open(id: string): void;
   create(doc?: EditorDoc): void;
   remove(id: string): void;
+  /** Renames a page, open or not. */
+  rename(id: string, title: string): void;
+  store: PageStore;
 }
 
 function firstDoc(store: PageStore): EditorDoc {
@@ -147,7 +150,17 @@ export function useDocuments(storage: KeyValueStorage): Documents {
     } else create();
   }, [create, setDoc, setHistory, store]);
 
+  const rename = useCallback((id: string, title: string) => {
+    if (id === docRef.current.id) {
+      change((d) => ({ ...d, title }), 'title');
+      return;
+    }
+    const result = store.retitle(id, title);
+    if (result && !result.ok) setSave({ status: 'failed', message: result.message });
+    setPages(store.index().pages);
+  }, [change, store]);
+
   const canUndo = history.past.length > 0;
   const canRedo = history.future.length > 0;
-  return { doc, pages, save, change, undo, redo, canUndo, canRedo, open, create, remove };
+  return { doc, pages, save, change, undo, redo, canUndo, canRedo, open, create, remove, rename, store };
 }

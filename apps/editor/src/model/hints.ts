@@ -5,6 +5,7 @@
  */
 import { solveAt, type LayoutPage } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
+import { standsAlone } from './dropRules';
 import { withoutUndefined } from './edits';
 
 export const SPAN_COLUMNS = 12;
@@ -12,8 +13,9 @@ export const VARIANTS = 4;
 /** Above this many blocks "Try another layout" takes the next variant without solving to compare. */
 const COMPARE_MAX_BLOCKS = 400;
 
+/** Headings, menu bars and footers take a full-lane row of their own, whatever their hints (SPEC 3.3). */
 export function canHint(block: DocBlock): boolean {
-  return block.kind !== 'heading';
+  return !standsAlone(block.kind);
 }
 
 export function setBeside(block: DocBlock, beside: boolean): DocBlock {

@@ -1,0 +1,41 @@
+# The site
+
+The editor edits a site, not loose pages: a site has a **name**, an ordered list of **pages** (the first one is
+Home), an optional **top of every page** (a menu bar) and an optional **bottom of every page** (a footer). The top
+and footer are edited once and shown on every page, on the canvas, in Preview and in Download.
+
+## Model
+
+- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones? }`. Pages never store the site's
+  blocks. `composePage` adds the top (id `site-top`) first and the footer (id `site-footer`) last to the page the
+  editor shows; `splitPage` takes them out of an edited page again. A changed brand becomes the site's name, a
+  changed footer text the site's footer, and a section colour on either is kept on the site. When an edit touches
+  only the site, the page is returned unchanged, so it records no undo step: site edits are saved at once and
+  are not undone with Cmd/Ctrl+Z.
+- **Links follow the pages.** The menu's links and the footer's links are the titles of the pages not left out of
+  the menu ("In the menu" on each page's card), in page order, at most six (the menu bar's limit, SPEC 2.5). A
+  title too long for a label (SPEC 2.5: 40 characters, 9 em) loses words from its end until it fits.
+- `site-top` and `site-footer` are reserved: a pasted or loaded block with either id gets a fresh one.
+- **Stored** in localStorage under `layout-editor:site`, next to the pages. A browser with pages saved before
+  sites existed gets a site named after the first saved menu bar's brand (else "My site") with the top and footer
+  **off**, so no saved page changes until the user turns them on. A page that has its own menu bar first (or its
+  own footer last) keeps it, and the site's is not added on top of it.
+
+## Rules
+
+- Menu bars and footers stand alone in a full-lane row (SPEC), like headings, so the shared top spans the page.
+- The top stays first and the footer last: they can't be dragged, moved with Alt+↑/↓, duplicated or deleted from
+  a page, and no block can be dropped above the top or below the footer ("The top of every page stays first").
+  The same drop rule serves the targets shown during a move and the drop itself.
+- The top and footer are their own sections, so they can take a section colour from the current pack.
+
+## UI
+
+- Sidebar: the site's name at the top; **All pages** next to the page count.
+- All pages: a card per page (Home badge on the first, title, block count, "In the menu", Open, Delete), New
+  page, and the site's settings.
+- The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The
+  selected top or footer shows a tab reading "Menu bar · every page".
+
+Tests: `apps/editor/test/site.test.ts`, `e2e/builder-07-site.cjs` (screenshots in
+`docs/layout/e2e-screenshots/builder-07-site/`).

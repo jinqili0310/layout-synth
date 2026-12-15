@@ -4,6 +4,7 @@
  * text colours on its boxes. Nothing about positions or sizes changes.
  */
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
+import { isSiteId } from './site';
 
 export const START_SECTION = 'start';
 export const SECTION_TONES: readonly SectionTone[] = ['background', 'soft', 'accent', 'inverse'];
@@ -21,11 +22,18 @@ interface SectionBlock {
   kind: string;
 }
 
-/** The section key of every block: the id of the heading that opens its section, or "start". */
+/**
+ * The section key of every block: the id of the heading that opens its section, or "start". The site's top and
+ * footer (site.ts) are sections of their own, keyed by their ids.
+ */
 export function sectionKeys(blocks: readonly SectionBlock[]): Map<string, string> {
   const keys = new Map<string, string>();
   let key = START_SECTION;
   for (const block of blocks) {
+    if (isSiteId(block.id)) {
+      keys.set(block.id, block.id);
+      continue;
+    }
     if (block.kind === 'heading') key = block.id;
     keys.set(block.id, key);
   }

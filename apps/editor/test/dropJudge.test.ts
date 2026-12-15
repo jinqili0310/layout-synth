@@ -88,6 +88,12 @@ describe('legalTargets', () => {
     expect(ids(ctx({ splitAt: () => undefined }), { alone: false }).every((k) => k.startsWith('slot:'))).toBe(true);
   });
 
+  it("keeps the site's top first and its footer last: no slot above the one or below the other", () => {
+    const pinned = ctx({ pinned: new Set(['h', 'c']) });
+    expect(ids(pinned, { id: 'b', alone: false }).filter((k) => k.startsWith('slot:'))).toEqual(['slot:1', 'slot:4']);
+    expect(judgeDrop(pinned, { id: 'b', alone: false }, 200, 5)).toMatchObject({ kind: 'blocked', reason: REASONS.aboveTop });
+  });
+
   it('draws a slot above the next block, the last below the last block, and marks section starts', () => {
     const [first, ...rest] = legalTargets(ctx(), { alone: false });
     expect(first).toMatchObject({ kind: 'slot', line: { y: 0 }, section: true, target: { id: 'h', where: 'before' } });

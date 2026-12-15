@@ -31,6 +31,11 @@ export interface SelectionChromeProps {
   onPlus(where: Insertion['where'], beside: boolean): void;
   /** Present when the block can be resized (headings always take the full width). */
   resize?: ResizeSpec;
+  /**
+   * The site's top or footer (site.ts), shown on every page: it can't be moved, copied or deleted here, and
+   * blocks are added only below the top or above the footer.
+   */
+  shared?: 'top' | 'footer';
 }
 
 type PlusSide = 'left' | 'right' | 'bottom';
@@ -46,23 +51,35 @@ function Plus({ side, onPlus }: { side: PlusSide; onPlus: SelectionChromeProps['
   );
 }
 
-export function SelectionChrome({ rect, id, label, onSettings, onDuplicate, onDelete, onMove, onPlus, resize }: SelectionChromeProps) {
+function SharedTab({ id, label, onSettings }: Pick<SelectionChromeProps, 'id' | 'label' | 'onSettings'>) {
+  return (
+    <div className="chrome-tab shared" data-testid="block-tab-handle" data-shared={id} onMouseDown={(e) => e.stopPropagation()} title="Shown on every page; edit it once here or in Settings">
+      <Icon name="page" size={12} />
+      <span className="chrome-label">{`${label} · every page`}</span>
+      <button type="button" aria-label="Block settings" title="Settings" onClick={onSettings}><Icon name="settings" size={12} /></button>
+    </div>
+  );
+}
+
+export function SelectionChrome({ rect, id, label, onSettings, onDuplicate, onDelete, onMove, onPlus, resize, shared }: SelectionChromeProps) {
   return (
     <div className="chrome" style={rect} data-testid="selection" data-block-id={id}>
       <div className="chrome-outline" />
-      <div className="chrome-tab" data-testid="block-tab-handle" data-grip={id} onMouseDown={(e) => e.stopPropagation()} title="Drag to move (or drag the block itself); Alt+↑ / Alt+↓ moves it up or down">
-        <Icon name="grip" size={12} />
-        <span className="chrome-label">{label}</span>
-        <button type="button" aria-label="Block settings" title="Settings" onClick={onSettings}><Icon name="settings" size={12} /></button>
-        <button type="button" aria-label="Move block up" title="Move up (Alt+↑)" onClick={() => onMove(-1)}><Icon name="up" size={12} /></button>
-        <button type="button" aria-label="Move block down" title="Move down (Alt+↓)" onClick={() => onMove(1)}><Icon name="down" size={12} /></button>
-        <button type="button" aria-label="Duplicate block" title="Duplicate" onClick={onDuplicate}><Icon name="copy" size={12} /></button>
-        <button type="button" aria-label="Delete" title="Delete" onClick={onDelete}><Icon name="trash" size={12} /></button>
-      </div>
+      {shared ? <SharedTab id={id} label={label} onSettings={onSettings} /> : (
+        <div className="chrome-tab" data-testid="block-tab-handle" data-grip={id} onMouseDown={(e) => e.stopPropagation()} title="Drag to move (or drag the block itself); Alt+↑ / Alt+↓ moves it up or down">
+          <Icon name="grip" size={12} />
+          <span className="chrome-label">{label}</span>
+          <button type="button" aria-label="Block settings" title="Settings" onClick={onSettings}><Icon name="settings" size={12} /></button>
+          <button type="button" aria-label="Move block up" title="Move up (Alt+↑)" onClick={() => onMove(-1)}><Icon name="up" size={12} /></button>
+          <button type="button" aria-label="Move block down" title="Move down (Alt+↓)" onClick={() => onMove(1)}><Icon name="down" size={12} /></button>
+          <button type="button" aria-label="Duplicate block" title="Duplicate" onClick={onDuplicate}><Icon name="copy" size={12} /></button>
+          <button type="button" aria-label="Delete" title="Delete" onClick={onDelete}><Icon name="trash" size={12} /></button>
+        </div>
+      )}
       {resize && <ResizeHandles spec={resize} />}
-      <Plus side="left" onPlus={onPlus} />
-      <Plus side="right" onPlus={onPlus} />
-      <Plus side="bottom" onPlus={onPlus} />
+      {shared !== 'top' && <Plus side="left" onPlus={onPlus} />}
+      {!shared && <Plus side="right" onPlus={onPlus} />}
+      {shared !== 'footer' && <Plus side="bottom" onPlus={onPlus} />}
     </div>
   );
 }

@@ -157,3 +157,25 @@
 .picture-preview { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg-2); cursor: pointer; }
 .picture-preview:hover { border-color: var(--blue); }
 .picture-preview svg { display: block; width: 100%; height: 100%; }
+
+/* The site (SitePanel.tsx, AllPages.tsx) and its shared blocks in the outline. */
+.tool.text { width: auto; padding: 0 6px; margin-left: auto; font-size: 12px; }
+.outline-tag { margin-left: auto; padding: 0 5px; border-radius: 4px; background: var(--bg-2); color: var(--muted); font-size: 11px; white-space: nowrap; }
+.outline-item[data-shared] { cursor: default; }
+.site-links { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.site-links li { padding: 2px 6px; border-radius: 4px; background: var(--bg-2); color: var(--ink-2); font-size: 12px; }
+.hint.warn { color: var(--danger); }
+.all-pages { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-start; justify-content: center; padding: 48px 24px; background: rgba(24, 24, 27, 0.35); overflow: auto; }
+.all-pages-body { width: min(980px, 100%); padding: 20px; border-radius: 12px; background: var(--bg); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
+.all-pages-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.all-pages-head h2 { margin: 0; font-size: 18px; }
+.all-pages-head .btn:first-of-type { margin-left: auto; }
+.all-pages-grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
+.page-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.page-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.page-card.on { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+.page-card-head { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.page-card .hint { margin: 0; }
+.page-card-actions { display: flex; gap: 6px; }
+.badge { padding: 1px 6px; border-radius: 4px; background: var(--blue-soft); color: var(--blue); font-size: 11px; font-weight: 600; }
+.badge.quiet { background: var(--bg-2); color: var(--muted); }

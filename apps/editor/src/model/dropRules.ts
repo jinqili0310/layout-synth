@@ -54,6 +54,8 @@ export interface DropContext {
   name(id: string): string;
   section(id: string): string;
   sectionName(key: string): string;
+  /** The site's top and footer (site.ts): the top stays first and the footer last on every page. */
+  pinned?: ReadonlySet<string>;
 }
 
 export const REASONS = {
@@ -64,10 +66,14 @@ export const REASONS = {
   besideHeading: 'Nothing can sit beside a heading',
   besideBar: 'Nothing can sit beside a menu bar or footer',
   noSplit: 'No column edge to split this row at',
+  aboveTop: 'The top of every page stays first',
+  belowFooter: 'The footer of every page stays last',
 } as const;
 
 /** Why the subject can't go into slot `slot` of the page order (between two blocks), or undefined if it can. */
 export function slotRule(ctx: DropContext, subject: DropSubject, slot: number): string | undefined {
+  if (slot === 0 && ctx.pinned?.has(ctx.order[0] ?? '')) return REASONS.aboveTop;
+  if (slot === ctx.order.length && ctx.pinned?.has(ctx.order[slot - 1] ?? '')) return REASONS.belowFooter;
   if (subject.id === undefined || subject.beside) return undefined;
   const from = ctx.order.indexOf(subject.id);
   return from >= 0 && (slot === from || slot === from + 1) ? REASONS.here : undefined;

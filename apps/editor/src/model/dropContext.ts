@@ -10,6 +10,7 @@ import { besideSplit, hintsApply, splitTargets } from './grid';
 import { standsAlone } from './dropRules';
 import { blockName, contentLabel } from './labels';
 import { sectionKeys, START_SECTION } from './sections';
+import { isSiteId, SITE_FOOTER, SITE_TOP } from './site';
 
 export function dropContextOf(doc: EditorDoc, placement: Placement, key: string, pad: number): DropContext {
   const names = new Map(doc.blocks.map((b) => [b.id, b]));
@@ -28,8 +29,11 @@ export function dropContextOf(doc: EditorDoc, placement: Placement, key: string,
     section: (id) => sections.get(id) ?? START_SECTION,
     sectionName: (k) => {
       const heading = names.get(k);
+      if (k === SITE_TOP) return 'the top of every page';
+      if (k === SITE_FOOTER) return 'the footer of every page';
       return k === START_SECTION || !heading ? 'the top of the page' : `the section "${contentLabel(heading)}"`;
     },
+    pinned: new Set(doc.blocks.filter((b) => isSiteId(b.id)).map((b) => b.id)),
   };
 }
 
@@ -60,9 +64,12 @@ export function besideCues(placement: Placement, key: string, target: DropTarget
   };
 }
 
-/** The drop subject for a block on the page: whether it is a heading, and whether it asks to sit beside. */
+/**
+ * The drop subject for a block on the page: whether it stands alone, and whether it asks to sit beside. The site's
+ * top and footer are not moved on a page, so they have none.
+ */
 export function dropSubjectOf(doc: EditorDoc, id: string): DropSubject | undefined {
   const block = doc.blocks.find((b) => b.id === id);
-  if (!block) return undefined;
+  if (!block || isSiteId(block.id)) return undefined;
   return { id, alone: standsAlone(block.kind), beside: 'beside' in block && block.beside === true };
 }

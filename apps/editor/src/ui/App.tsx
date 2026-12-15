@@ -14,7 +14,9 @@ import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
 import { geometryReadout } from '../model/readout';
 import { randomDoc, sampleDoc, websiteDoc } from '../model/samples';
+import { isSiteId, menuLinks } from '../model/site';
 import { AddTab } from './AddTab';
+import { AllPages } from './AllPages';
 import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
 import { Canvas } from './Canvas';
@@ -27,6 +29,7 @@ import { StyleTab } from './StyleTab';
 import { themeCss } from '../theme/css';
 import { packById } from '../theme/packs';
 import { SectionBar } from './SectionBar';
+import { SitePanel } from './SitePanel';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
 import { ToolsMenu } from './ToolsMenu';
@@ -42,6 +45,7 @@ import { useLayout } from './useLayout';
 import { useMovePreview } from './useMovePreview';
 import { useSections } from './useSections';
 import { useShortcuts } from './useShortcuts';
+import { useSite, type SiteState } from './useSite';
 import { useVerify } from './useVerify';
 import { useView } from './useView';
 
@@ -70,7 +74,9 @@ function usePanels() {
 type PanelControls = ReturnType<typeof usePanels>;
 
 function useBuilderShortcuts(docs: Documents, editing: Editing, gaps: Gaps) {
-  const { selectedId, editingId, edits, select } = editing;
+  const { editingId, edits, select } = editing;
+  // The site's top and footer stay where they are on every page: no delete or move from the keyboard.
+  const selectedId = editing.selectedId !== undefined && !isSiteId(editing.selectedId) ? editing.selectedId : undefined;
   const keys = useMemo(() => ({
     undo: docs.undo,
     redo: docs.redo,
@@ -86,11 +92,11 @@ function useBuilderShortcuts(docs: Documents, editing: Editing, gaps: Gaps) {
 }
 
 /** "/" in an empty block: the block goes away and the palette opens where it was. */
-function slashHandler(docs: Documents, editing: Editing, ui: PanelControls) {
+function slashHandler(site: SiteState, editing: Editing, ui: PanelControls) {
   return (id: string): void => {
-    const i = docs.doc.blocks.findIndex((b) => b.id === id);
-    const prev = docs.doc.blocks[i - 1];
-    const next = docs.doc.blocks[i + 1];
+    const i = site.doc.blocks.findIndex((b) => b.id === id);
+    const prev = site.doc.blocks[i - 1];
+    const next = site.doc.blocks[i + 1];
     editing.edits.remove(id);
     const at: Insertion | undefined = prev ? { id: prev.id, where: 'after' } : next ? { id: next.id, where: 'before' } : undefined;
     editing.setInsertion(at);
@@ -100,7 +106,9 @@ function slashHandler(docs: Documents, editing: Editing, ui: PanelControls) {
 
 export function App() {
   const docs = useDocuments(storage);
-  const { doc, change } = docs;
+  const site = useSite(storage, docs);
+  const { doc, change } = site;
+  const [allPages, setAllPages] = useState(false);
   const derived = useMemo(() => derivePage(doc), [doc]);
   const pack = packById(doc.theme);
   const live = useLayout(derived.drawn);
@@ -128,7 +136,7 @@ export function App() {
     placement: cv.placement, scale: cv.scale, doc, editing,
     onSettings: () => ui.showTab('block'),
     onPlus: (at) => { editing.setInsertion(at); ui.showTab('add'); },
-    onSlash: slashHandler(docs, editing, ui),
+    onSlash: slashHandler(site, editing, ui),
   }, cv.byId);
   const selected = doc.blocks.find((b) => b.id === editing.selectedId);
   const addBlock = (kind: AddKind, slot?: number, picture?: string): void => {
@@ -138,6 +146,7 @@ export function App() {
   const { panels } = ui;
   const { drop, dropContext, subjectOf } = useDrops(doc, editing, cv.placement, addBlock);
   const movePreview = useMovePreview(doc, cv.placement?.w ?? view.width);
+  const sitePanel = <SitePanel site={site.site} links={menuLinks(site.site, site.pages)} onSite={site.updateSite} />;
 
   return (
     <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
@@ -155,6 +164,7 @@ export function App() {
       {docs.save.status === 'failed' && <div className="banner" role="alert" data-testid="save-error">{docs.save.message}</div>}
       {panels.left && (
         <Sidebar
+          siteName={site.site.name} onAllPages={() => setAllPages(true)}
           pages={docs.pages} currentId={doc.id} title={doc.title} blocks={doc.blocks} problems={derived.problems} selectedId={editing.selectedId}
           onOpen={docs.open} onNew={() => docs.create()} onSelect={select} onMove={editing.edits.moveToSlot}
           footer={<FirstSteps state={steps.state} onClose={steps.close} />}
@@ -182,15 +192,22 @@ export function App() {
       {panels.right && (
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
           {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} pack={pack} onAdd={(kind) => addBlock(kind)} onAddPicture={(src) => addBlock('image', undefined, src)} />}
-          {panels.tab === 'block' && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} />}
+          {panels.tab === 'block' && selected && isSiteId(selected.id) && <div className="tab-body">{sitePanel}</div>}
+          {panels.tab === 'block' && !(selected && isSiteId(selected.id)) && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} />}
           {panels.tab === 'style' && (
             <StyleTab
               heuristicKey={heuristicKey(doc.heuristic)} steps={gaps.props.steps} selectedRole={gaps.selected?.role} refused={gaps.refused} onStep={(role, delta) => gaps.step(delta, role)} frame={cv.placement?.frame}
               onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} onDensity={(density) => change((d) => setDensity(d, density))}
-              packId={pack.id} onPack={(id) => change((d) => setTheme(d, id))}
+              packId={pack.id} onPack={(id) => change((d) => setTheme(d, id))} site={sitePanel}
             />
           )}
         </RightPanel>
+      )}
+      {allPages && (
+        <AllPages
+          site={site.site} pages={site.pages} summaries={docs.pages} currentId={doc.id} links={menuLinks(site.site, site.pages)}
+          onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
+        />
       )}
       {exporter.preview !== undefined && <Preview html={exporter.preview} onExit={exporter.closePreview} />}
     </div>
