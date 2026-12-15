@@ -15,10 +15,10 @@ useShots('builder-07-widths');
 /** An independent copy of the table in docs/editor/block-widths.md: the lane a lone, un-resized block takes. */
 const LANE = {
   text: 'text', list: 'text', quote: 'text', qa: 'text', rating: 'text', card: 'text', price: 'text', number: 'text',
-  image: 'wide', chart: 'wide', form: 'wide', steps: 'wide', buttons: 'wide',
+  image: 'wide', chart: 'wide', form: 'wide', steps: 'wide', buttons: 'wide', hero: 'wide',
   heading: 'full', menu: 'full', footer: 'full', divider: 'full', banner: 'full',
 };
-const SPANS = [['card', 3, 4], ['price', 3, 4], ['number', 4, 3]];
+const SPANS = [['card', 3, 4], ['price', 3, 4], ['number', 4, 3], ['hero', 2, 6]];
 
 async function setWidth(page, w) {
   await page.getByTestId('width-input').fill(String(w));
@@ -153,7 +153,7 @@ async function main() {
     await page.reload({ waitUntil: 'load' });
     await settled(page);
     await step('each kind lands in its default lane at 1440 and 820, stacks at 390; insert then delete is identical', () => stepEachKind(page));
-    await step('cards, prices and big numbers sit side by side in their default spans', () => stepSpans(page));
+    await step('cards, prices, big numbers and heroes sit side by side in their default spans', () => stepSpans(page));
     await step('a page of every kind verifies at 1440', () => stepEveryKind(page));
     await step('no page or console error', async () => {
       expect(errors.length === 0, errors.join('\n'));

@@ -56,7 +56,8 @@ const drawnFonts = (page, root = '[data-testid=page]') => page.evaluate(async (s
     return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/["']/g, '').trim() : undefined;
   };
   const heading = first('.lp-box[data-kind="heading"] > .lp-text');
-  const text = first('.lp-box[data-kind="text"] > .lp-text');
+  // Body text: a text block, or the Home hero's body lines, the only body text in view at 390 px.
+  const text = first(':is(.lp-box[data-kind="text"] > .lp-text, .lp-box[data-kind="hero"] .lc-hero-text)');
   const loaded = (f) => [...document.fonts].some((face) => face.family.replace(/["']/g, '') === f && face.status === 'loaded');
   return { heading, text, headingLoaded: loaded(heading), textLoaded: loaded(text) };
 }, root);

@@ -17,7 +17,8 @@ useShots('builder-07-home');
 const PAGES = ['Home', 'Shop', 'Ridge single origin', 'Gifts', 'Coffee club', 'Brewing guide', 'About', 'Contact', 'FAQ', 'Shipping & returns', 'Thank you'];
 const MENU = ['Shop', 'Gifts', 'Coffee club', 'Brewing guide', 'About', 'Contact'];
 const HOUSE = 'M4 11 12 4l8 7M6 10v10h12V10';
-const HERO = 'Small-batch coffee, roasted every Tuesday';
+/** The starter Home's hero block (its title is drawn a line per element, so it is found by id, not text). */
+const HERO = '[data-block="home-hero"]';
 const SAMPLE_KEY = `layout-editor:page:${FIXTURE.page.id}`;
 const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
 
@@ -43,7 +44,7 @@ async function brandLeadsHome(page, url) {
   await page.getByTestId('preview').click();
   const frame = page.frameLocator('[data-testid=preview-frame]');
   await frame.locator('.lc-brand').first().click();
-  await frame.getByText(HERO).first().waitFor({ timeout: 10_000 });
+  await frame.locator(HERO).first().waitFor({ timeout: 10_000 });
   await page.getByTestId('exit-preview').click();
   return 'from Shop, the Preview brand opens Home';
 }
@@ -108,7 +109,7 @@ async function stepEmpty(page, url) {
   const title = await page.getByTestId('page-title').inputValue();
   const names = await items(page);
   expect(title === 'Home' && JSON.stringify(names) === '["Home"]', `empty store opened "${title}": ${names.join(', ')}`);
-  expect((await page.getByText(HERO).count()) > 0, 'Home is not the starter Home');
+  expect((await page.locator(`[data-testid=page] ${HERO}`).count()) > 0, 'Home is not the starter Home');
   return 'Home';
 }
 
