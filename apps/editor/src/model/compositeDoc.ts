@@ -32,6 +32,7 @@ export function defaultComposite(id: string, kind: CompositeKind, style: 'bullet
     case 'form': return { id, kind, title: 'Get in touch', fields: ['Name', 'Email', 'Message'], submit: 'Send' };
     case 'footer': return { id, kind, text: '(c) 2026 My shop. All rights reserved.', links: ['Privacy', 'Terms', 'Contact'] };
     case 'banner': return { id, kind, items: ['Free delivery', 'New every week', 'Open seven days'] };
+    case 'hero': return { id, kind, title: 'Made for this morning', text: 'One clear sentence about what you sell and why it is good.', labels: ['Shop now', 'Our story'] };
   }
 }
 
@@ -52,7 +53,7 @@ export function compositeTexts(block: DocComposite): string[] {
   return out;
 }
 
-const OPTIONAL: Readonly<Record<string, readonly string[]>> = { quote: ['cite'], price: ['period'], steps: ['title'] };
+const OPTIONAL: Readonly<Record<string, readonly string[]>> = { quote: ['cite'], price: ['period'], steps: ['title'], hero: ['text'] };
 
 function normalizeField(value: unknown): unknown {
   if (typeof value === 'string') return normalizeText(value);

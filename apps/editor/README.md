@@ -51,8 +51,8 @@ The builder has three panes around the page.
   "On this page" outline marks the same section's row as "you are here" (one source for both). Its
   swatches set that section's colour (a section starts at each heading), chosen from the current look's roles: background, soft, accent or inverse, drawn as a band behind it,
   also in Preview and Download. Text, controls and pictures in the section use that colour's own scheme. "Try another
-  layout" switches the page to the next solver variant (COST 1.3) that lays it out differently; the same page
-  always gives the same sequence, and undo goes back.
+  layout" switches that section to its next solver variant (COST 1.3) that lays it out differently, leaving the
+  rest of the page alone; the same section always gives the same sequence, and undo goes back.
 - **Gaps** (margins, gutters, row and section gaps): nothing is drawn at rest. Hover a gap to light every gap of
   its role, with its size, its step on the spacing scale and how it relates to the others. Click it to select it
   (Alt+↑ / Alt+↓ step it), or drag it to change it in scale steps, with a preview of the page. Refused steps name
@@ -66,7 +66,10 @@ The builder has three panes around the page.
   actions; for the website blocks their fields, such as a chart's bars and numbers, each section with a
   one-line explanation), and *Style* (the **Look** cards, one per colour pack, which recolour the page, its
   pictures and the download live and never move a box (`docs/editor/themes.md`); the type scale: golden ratio
-  or a modular scale, with what each feels like and its sizes drawn at their real size). There is no free colour
+  or a modular scale, with what each feels like and its sizes drawn at their real size; **Composition**: Calm,
+  Lively or Daring, which decide on wide pages which rows may be centred and whether pictures run to the page
+  edge and are cut on a slant, SPEC 2.8, `docs/editor/composition.md`). An image's Block tab can turn "Run to
+  the page edge" and "Slanted edge" on or off for that picture. There is no free colour
   input anywhere: the page and every block use only the chosen pack's roles. Input outside the SPEC limits is
   refused with a message and the block is left out of the layout until fixed.
 - **Toolbar**: phone, tablet and desktop widths; the width ruler, whose ticks are where the layout changes
@@ -80,8 +83,8 @@ The builder has three panes around the page.
   HTML file with the layout/2 JSON, the blocks, the font, the pictures and a small script that places the boxes at
   the window's width, so the file reflows like the canvas without the solver; its buttons, options, fields and bag
   work as in Preview, and its page links point to the sibling pages' file names).
-- **Blocks**: text, title, heading, small heading and image, plus the composite blocks of SPEC 2.5:
-  bulleted and numbered list, quote, question and answer, divider, chart, menu bar, card, big number, price,
+- **Blocks**: text, title, heading, small heading and image, plus the composite blocks of SPEC 2.5: hero (a big
+  title in the display font, a sentence and up to three buttons), bulleted and numbered list, quote, question and answer, divider, chart, menu bar, card, big number, price,
   buttons, moving banner, footer, rating question, step-by-step form and form. A composite is drawn from the
   solver's own part layout (`compositeMarks.ts`), the same on the canvas and in a download; click it to select
   it and fill it in on the Block tab. The moving banner stands still when the system asks for reduced motion.
@@ -123,6 +126,7 @@ node e2e/builder-04.cjs           # Turn into… for every kind, words carried o
 node e2e/builder-06-spacing.cjs   # gaps as small blocks: hover relations, scale-step drag, refused steps, ladder, undo
 node e2e/theme-check/selftest.cjs # the independent colour check's red and green cases
 node e2e/builder-06-theme.cjs     # Look cards, colour check on canvas and Download under every pack, section pictures, fuzz
+node e2e/builder-07-composition.cjs # starter beside pairs side by side at 1440 and 820, hero, Composition, bleed and slant, section Try another
 node e2e/builder-07-preview.cjs   # Preview as a working site: links, Back, options, bag, checkout, form, Escape; device presets
 node e2e/builder-07-menu.cjs      # menu bar links: add, remove, reorder, relabel, six at most, pages, undo, Preview, reload
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings

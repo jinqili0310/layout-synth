@@ -3,7 +3,7 @@
  * the row heights and gaps. The renderer draws exactly these numbers; nothing about the content layout is left
  * to CSS.
  */
-import { evaluateLayout, frameAt, frameRecord, placeRow, presetFor, type Block, type LaneName, type Layout, type LayoutPage, type WidthFrame } from '@layout-synth/layout';
+import { evaluateLayout, frameAt, frameRecord, placeRow, presetFor, type Block, type Box, type LaneName, type Layout, type LayoutPage, type WidthFrame } from '@layout-synth/layout';
 
 /** What picks the frame: the page's heuristic, spacing density and per-role spacing steps (SPEC 2.1). */
 export type PageStyle = Pick<LayoutPage, 'heuristic' | 'density' | 'spacing'>;
@@ -23,6 +23,11 @@ export interface PlacedBox {
   span: number;
   /** The lane of the box's row (SPEC 3.3). */
   lane: LaneName;
+  /** The row is centred (SPEC 5.1): content starts floorDiv(H - need, 2) below the box's top. */
+  centre?: true;
+  /** Image boxes (SPEC 5.1): the drawn rect, wider than the box when it bleeds, and the slanted side. */
+  drawn?: { x: number; width: number };
+  slant?: NonNullable<Box['slant']>;
 }
 
 /** A row as the grid overlay draws it: its band, the gap above it, its lane and its ratio split. */
@@ -66,6 +71,39 @@ export function layoutFrame(layout: Layout, style: PageStyle, w: number): WidthF
   return frame;
 }
 
+/** An image box's drawn rect (`[x - m*left, x + W + m*right)`) and slant, as SPEC 5.1 draws them. */
+function decorate(placed: PlacedBox, box: Box, m: number): void {
+  if (box.bleed !== undefined) {
+    const left = box.bleed === 'right' ? 0 : m;
+    const right = box.bleed === 'left' ? 0 : m;
+    placed.drawn = { x: placed.x - left, width: placed.width + left + right };
+  }
+  if (box.slant !== undefined) placed.slant = box.slant;
+}
+
+/** The clip-path of a slanted picture inside its drawn rect (SPEC 5.1), depth floorDiv(min(W', H), 6). */
+export function slantClip(box: PlacedBox): string | undefined {
+  if (box.slant === undefined) return undefined;
+  const w = box.drawn?.width ?? box.width;
+  const h = box.height;
+  const d = Math.floor(Math.min(w, h) / 6);
+  const points = box.slant === 'left' ? [[d, 0], [w, 0], [w, h], [0, h]]
+    : box.slant === 'right' ? [[0, 0], [w, 0], [w - d, h], [0, h]]
+    : [[0, 0], [w, 0], [w, h - d], [0, h]];
+  return `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(', ')})`;
+}
+
+/** Where an image box is drawn: its bleed rect when it bleeds, else the box. */
+export function drawnRect(box: PlacedBox): { left: number; top: number; width: number; height: number } {
+  return { left: box.drawn?.x ?? box.x, top: box.y, width: box.drawn?.width ?? box.width, height: box.height };
+}
+
+/** Offset of a text box's lines in a centred row (SPEC 5.1). */
+export function centreOffset(box: PlacedBox, lines: number): number {
+  if (!box.centre) return 0;
+  return Math.max(0, Math.floor((box.height - lines * (box.lineHeight ?? box.fontSize ?? 16)) / 2));
+}
+
 export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, style: PageStyle, w: number): Placement {
   const frame = layoutFrame(layout, style, w);
   const { rows } = evaluateLayout(layout, w);
@@ -85,6 +123,8 @@ export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, 
       const lineHeight = lineHeightOf(block, frame);
       if (box.fontSize !== undefined) placed.fontSize = box.fontSize;
       if (lineHeight !== undefined) placed.lineHeight = lineHeight;
+      if (row.align === 'centre') placed.centre = true;
+      decorate(placed, box, frame.tier.margin);
       boxes.push(placed);
     });
     y += row.height;

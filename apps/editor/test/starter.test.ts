@@ -1,5 +1,5 @@
 /** The starter site (docs/editor/starter.md): valid pages, laid out with no violations, seeded once into empty storage. */
-import { createSolver, validatePage } from '@layout-synth/layout';
+import { createSolver, evaluateLayout, validatePage } from '@layout-synth/layout';
 import { verify } from '@layout-synth/layout-verify';
 import { describe, expect, it } from 'vitest';
 import { derivePage } from '../src/model/page';
@@ -28,6 +28,27 @@ describe('starterSite', () => {
       const solver = createSolver(page);
       expect(verify(page, solver.layout()).violations).toEqual([]);
     }
+  });
+
+  it('draws every pair it puts beside each other side by side at 1440 and 820 px (G3)', () => {
+    const stacked: string[] = [];
+    let pairs = 0;
+    for (const doc of pages) {
+      const { page } = derivePage(composePage(doc, site, summaries));
+      const layout = createSolver(page).layout();
+      for (const w of [1440, 820]) {
+        const rowOf = new Map<string, number>();
+        evaluateLayout(layout, w).rows.forEach((row, i) => row.boxes.forEach((b) => rowOf.set(b.block, i)));
+        page.blocks.forEach((block, i) => {
+          const before = page.blocks[i - 1];
+          if (!('beside' in block) || block.beside !== true || !before) return;
+          pairs++;
+          if (rowOf.get(before.id) !== rowOf.get(block.id)) stacked.push(`${w} ${before.id} + ${block.id}`);
+        });
+      }
+    }
+    expect(stacked).toEqual([]);
+    expect(pairs).toBeGreaterThan(60);
   });
 
   it('verifies with no violations in every Look\'s fonts (G4)', () => {

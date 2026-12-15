@@ -6,7 +6,7 @@
 import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type PageFonts } from '@layout-synth/layout';
 import { compositeMarks } from '../model/compositeMarks';
 import { markStyle } from '../model/markHelpers';
-import { placeLayout, type PlacedBox } from '../model/geometry';
+import { centreOffset, drawnRect, placeLayout, slantClip, type PlacedBox } from '../model/geometry';
 import { sectionBands } from '../model/sections';
 import type { SectionTone } from '../model/doc';
 import { packPageFonts } from '../theme/fonts';
@@ -32,6 +32,8 @@ function textNode(box: PlacedBox, block: Block & { text: string }, font: FontDat
   node.style.lineHeight = `${box.lineHeight ?? size}px`;
   const words = block.text.split(' ');
   const starts = breakLines(measureText(block.text, font), size, box.width);
+  const offset = centreOffset(box, starts.length);
+  if (offset > 0) node.style.marginTop = `${offset}px`;
   starts.forEach((start, i) => {
     const line = el('span', 'lp-line');
     line.textContent = words.slice(start, starts[i + 1] ?? words.length).join(' ');
@@ -56,13 +58,13 @@ function imageNode(block: Block & { kind: 'image' }, images: Record<string, stri
   return img;
 }
 
-function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement, font: FontData): void {
+function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement, fonts: PageFonts): void {
   const size = box.fontSize ?? 16;
   const L = box.lineHeight ?? size;
   node.classList.add('lp-composite', `lp-kind-${block.kind}`);
   node.style.fontSize = `${size}px`;
   node.style.lineHeight = `${L}px`;
-  for (const mark of compositeMarks(block, size, L, box.width, box.height, font)) {
+  for (const mark of compositeMarks(block, size, L, box.width, box.height, fonts, box.centre === true)) {
     const span = el('span', `lc ${mark.cls}`);
     Object.assign(span.style, markStyle(mark));
     if (mark.text !== undefined && mark.cls.includes('lc-banner-track')) span.appendChild(el('span', 'lc-banner-run')).textContent = mark.text;
@@ -95,13 +97,16 @@ export function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMa
     const block = blocks.get(box.id);
     if (!block) continue;
     const tone = data.tones?.[keys.get(box.id) ?? ''] ?? 'background';
-    const node = el('div', tone !== 'background' ? `lp-box lp-tone-${tone}` : 'lp-box', { left: box.x, top: box.y, width: box.width, height: box.height });
+    const node = el('div', tone !== 'background' ? `lp-box lp-tone-${tone}` : 'lp-box', block.kind === 'image' ? drawnRect(box) : { left: box.x, top: box.y, width: box.width, height: box.height });
+    const clip = slantClip(box);
+    if (clip !== undefined) node.style.clipPath = clip;
+    if (box.drawn) node.classList.add('lp-bleed');
     if (tone !== 'background') node.dataset.tone = tone;
     node.dataset.block = box.id;
     node.dataset.kind = block.kind;
     if (block.kind === 'image') node.appendChild(imageNode(block, data.images, pack, tone));
     else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block, block.kind === 'heading' ? fonts.display : fonts.body));
-    else compositeNodes(box, block, node, fonts.body);
+    else compositeNodes(box, block, node, fonts);
     decorate?.(node, block);
     content.appendChild(node);
   }

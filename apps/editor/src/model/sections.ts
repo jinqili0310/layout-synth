@@ -147,7 +147,10 @@ export function sectionGroups(blocks: readonly SectionBlock[]): SectionGroup[] {
 export function sectionName(key: string, blocks: readonly DocBlock[]): string {
   if (key === SITE_TOP) return 'Top of every page';
   if (key === SITE_FOOTER) return 'Footer';
-  if (key === START_SECTION) return 'Intro';
+  if (key === START_SECTION) {
+    const first = blocks.find((b) => !isSiteId(b.id));
+    return (first?.kind === 'hero' && contentLabel(first)) || 'Intro';
+  }
   const heading = blocks.find((b) => b.id === key);
   return (heading && contentLabel(heading)) || 'Untitled section';
 }

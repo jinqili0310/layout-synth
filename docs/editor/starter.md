@@ -15,7 +15,8 @@ page, a footer, products with prices and pictures that match what they show.
   are help and checkout pages, so they are left out (All pages → "In the menu" puts any of them back). The footer
   (inverse colour) repeats the menu's links, as every footer does here (`docs/editor/site.md`), and its text names
   the help pages: "Help: FAQ, Shipping & returns, Contact us".
-- **Home**: a hero (title, text, two buttons, a cup picture, a moving banner) in a soft section; "This week's
+- **Home**: a hero block (its title in the display font, a sentence and two buttons, SPEC 2.5) with the cup
+  picture beside it, then a moving banner, in a soft section; "This week's
   coffees" with a picture and a card per product, side by side; "Why it tastes better" with two big numbers and a
   quote; "Visit us" in an accent section, with the shopfront beside the address.
 - **Shop**: each product as a picture beside its price block (size and three tasting notes); the coffee club as
@@ -26,7 +27,7 @@ page, a footer, products with prices and pictures that match what they show.
   tasting notes), a sentence about it, "Choose a grind" as buttons and the buy buttons (Add to bag, Subscribe;
   design only, they go nowhere), details as a list with a question and answer about freshness, reviews (a big
   number rating and two quotes) and "You may also like" with the other two coffees.
-- **Gifts** (a collection): three gift cards as price blocks ($25, $50, $100), brewing gear as a picture beside a
+- **Gifts** (a collection): three gift cards as price blocks ($25, $50, $100) in one row, brewing gear as a picture beside a
   card with its price (mug, tasting set, storage jar), and a moving banner about gift wrapping.
 - **Coffee club** (subscriptions): a picture, the plan's price beside how it works, join buttons, what members
   say (a big number and a quote) and questions and answers.
@@ -61,6 +62,15 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
   seeded earlier gets each fix once, as one undo step, and only while the label still holds the old text, so a
   user's edit is kept. When a menu link has to be shortened, it also drops a trailing connector ("Gift wrapping &
   handwritten notes" → "Gift wrapping", not "Gift wrapping &").
+- **Composition fixes (G3, starter version 4).** Home's opening (a title, a paragraph, buttons and a 16:9 cup)
+  became the hero with the cup beside it, and its section colour moved to the page's start section. The three
+  gift cards and the two Ridge reviews ask for a quarter (`span: 3`) instead of their default third: at 8
+  columns three equal spans do not exist and 3 + 3 + 2 breaks `ratio.siblings` (SPEC 3.6), so the third one fell
+  to its own row; a quarter gives 4 + 4 + 4 at 12 columns and 2 + 2 + 2 in the wide lane at 8. `BLOCK_FIXES`
+  in `model/starterFixes.ts` replaces the old opening only while it is still the starter's, unedited (compared
+  key by key), and the span fixes only apply where no span is stored; both are one undo step.
+- **Beside acceptance.** Every `beside` pair in the starter is drawn in the same row at 1440 and 820 px
+  (`test/starter.test.ts`, `e2e/builder-07-composition.cjs`); the old solver stacked 13 of them.
 
 ## Pictures
 

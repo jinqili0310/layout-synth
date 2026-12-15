@@ -2,11 +2,13 @@
 import { solveAt, type LayoutPage } from '@layout-synth/layout';
 import { describe, expect, it } from 'vitest';
 import type { DocBlock, EditorDoc } from '../src/model/doc';
+import { setComposition } from '../src/model/edits';
 import { FIRST_STEPS_KEY, readFirstSteps, tick, writeFirstSteps } from '../src/model/firstSteps';
-import { anotherVariant, cleanHints, placeBeside, setBeside, setSpan, setVariant, spanFromWidth } from '../src/model/hints';
+import { anotherSectionVariant, anotherVariant, cleanHints, placeBeside, setBeside, setSectionVariant, setSpan, setVariant, spanFromWidth } from '../src/model/hints';
 import { derivePage } from '../src/model/page';
 import { blockTones, sectionBands, sectionKeys, sectionOf, setSectionTone } from '../src/model/sections';
 import { readDoc, type KeyValueStorage } from '../src/model/storage';
+import { withBleed } from '../src/ui/ImageDecor';
 
 const LONG = 'The quick brown fox jumps over the lazy dog while the band plays on and the crowd cheers loudly.';
 const doc = (blocks: DocBlock[], extra: Partial<EditorDoc> = {}): EditorDoc => ({ id: 'p', title: 't', heuristic: { kind: 'golden' }, blocks, ...extra });
@@ -89,6 +91,27 @@ describe('hints', () => {
     expect(anotherVariant({ ...base, blocks: [] }, 1440)).toBe(1);
   });
 
+  it('"Try another" for one section changes only the rows that section starts, and is stored per block', () => {
+    const richer: DocBlock[] = [
+      { id: 'top', kind: 'heading', level: 2, text: 'First' }, { id: 'x', kind: 'text', text: LONG }, { id: 'y', kind: 'text', text: LONG, beside: true },
+      ...page, { id: 'i', kind: 'image', src: 'i.jpg', aspect: [3, 2] }, { id: 't', kind: 'text', text: LONG },
+    ];
+    const ids = new Set(['h', 'a', 'b', 'n', 'c', 'i', 't']);
+    const base = derivePage(doc(richer)).page;
+    const variant = anotherSectionVariant(base, ids, 1440);
+    expect(variant).toBeDefined();
+    expect(anotherSectionVariant(base, ids, 1440)).toBe(variant);
+    const next = setSectionVariant(doc(richer), ids, variant ?? 0);
+    expect(next.blocks.filter((b) => b.variant !== undefined).map((b) => b.id)).toEqual([...ids]);
+    const before = rows(base, 1440).split(' | ');
+    const after = rows(derivePage(next).page, 1440).split(' | ');
+    const firstSection = (r: string[]): string[] => r.filter((row) => /[:,](top|x|y)\//.test(row));
+    expect(firstSection(after)).toEqual(firstSection(before));
+    expect(after).not.toEqual(before);
+    expect(setSectionVariant(next, ids, 0).blocks).toEqual(doc(richer).blocks);
+    expect(readDoc(JSON.parse(JSON.stringify(next)))?.blocks).toEqual(next.blocks);
+  });
+
   it('a beside hint from "+" changes the layout on a wide page only', () => {
     const plain = derivePage(doc(page)).page;
     const beside = derivePage(doc(page.map((b) => (b.id === 'b' ? setBeside(b, true) : b)))).page;
@@ -152,5 +175,22 @@ describe('first steps', () => {
     expect(readFirstSteps(storage)).toEqual({ done: [], closed: false });
     storage.setItem(FIRST_STEPS_KEY, JSON.stringify({ done: ['add', 'fly', 'add'], closed: 'yes' }));
     expect(readFirstSteps(storage)).toEqual({ done: ['add'], closed: false });
+  });
+});
+
+describe('composition (SPEC 2.8)', () => {
+  const picture: DocBlock = { id: 'i', kind: 'image', src: 'x.png', aspect: [4, 3] };
+
+  it('stores calm as absent and passes the others to the solver', () => {
+    const daring = setComposition(doc(page), 'daring');
+    expect(derivePage(daring).page.composition).toBe('daring');
+    expect(setComposition(daring, 'calm')).toEqual(doc(page));
+  });
+
+  it('asks a bleeding picture for the full width, and gives that width back when bleed is turned off', () => {
+    const on = withBleed(picture as Extract<DocBlock, { kind: 'image' }>, 'on');
+    expect(on).toMatchObject({ bleed: true, span: 12 });
+    expect(withBleed(on, 'off')).toEqual({ ...picture, bleed: false });
+    expect(withBleed({ ...on, bleed: false, span: 12 }, 'page')).toEqual({ ...picture, span: 12 });
   });
 });

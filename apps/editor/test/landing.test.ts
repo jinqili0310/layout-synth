@@ -5,7 +5,9 @@ import { loadSite } from '../src/model/siteStore';
 import { seedStarter, STARTER_KEY, STARTER_VERSION, starterPages, starterSite } from '../src/model/starter';
 import { sampleDoc, websiteDoc } from '../src/model/samples';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
-import { STARTER_FIXES } from '../src/model/starterFixes';
+import { START_SECTION } from '../src/model/sections';
+import { OLD_HOME_OPENING, STARTER_FIXES } from '../src/model/starterFixes';
+import { HOME_HERO } from '../src/model/starterPages';
 import { testPages } from '../src/model/testPages';
 
 function memory(): KeyValueStorage {
@@ -110,6 +112,32 @@ describe('landingPlan', () => {
     store.save(edited as typeof home);
     storage.setItem(STARTER_KEY, '2');
     expect(landingPlan(storage, '')).toBeUndefined();
+  });
+
+  it('gives a starter-3 Home the G3 hero with the cup beside it, moves its tone, and keeps an edited opening', () => {
+    const storage = memory();
+    seedStarter(storage, '');
+    const store = new PageStore(storage);
+    const home = store.load('home');
+    if (!home) throw new Error('fixture');
+    const { [START_SECTION]: tone, ...tones } = home.tones ?? {};
+    const old = { ...home, blocks: [...OLD_HOME_OPENING, ...home.blocks.slice(HOME_HERO.length)], tones: { 'home-hero': tone ?? 'soft', ...tones } };
+    store.save(old);
+    storage.setItem(STARTER_KEY, '3');
+    const plan = landingPlan(storage, '');
+    expect(plan?.removed).toEqual(['home']);
+    expect(plan?.added).toEqual([home]);
+    apply(store, plan);
+    expect(store.load('home')).toEqual(home);
+    const edited = { ...old, blocks: old.blocks.map((b) => (b.id === 'home-intro' ? { ...b, text: 'Our own words' } : b)) };
+    store.save(edited);
+    storage.setItem(STARTER_KEY, '3');
+    expect(landingPlan(storage, '')).toBeUndefined();
+    const ridge = store.load('ridge');
+    if (!ridge) throw new Error('fixture');
+    store.save({ ...ridge, blocks: ridge.blocks.map((b) => (b.id.startsWith('ridge-review-') ? { ...b, span: undefined } : b)) });
+    storage.setItem(STARTER_KEY, '3');
+    expect(landingPlan(storage, '')?.added).toEqual([ridge]);
   });
 });
 

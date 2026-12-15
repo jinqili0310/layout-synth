@@ -29,6 +29,7 @@ const FIELDS: Readonly<Record<CompositeKind, readonly FieldSpec[]>> = {
   form: [f('title', 'Title', 'line'), f('fields', 'Fields, one per line (1 to 8)', 'lines'), f('submit', 'Button', 'line')],
   footer: [f('text', 'Text', 'text'), f('links', 'Links, one per line (up to 6)', 'lines')],
   banner: [f('items', 'Messages, one per line', 'lines')],
+  hero: [f('title', 'Title', 'text'), f('text', 'Text (optional)', 'text'), f('labels', 'Buttons, one per line (up to 3)', 'lines')],
 };
 
 const BAR_MAX = LIMITS.composite.barValueMax;

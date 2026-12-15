@@ -106,7 +106,8 @@ function itemTargets(block: Block, blocks: readonly Block[], pages: readonly Sit
   switch (block.kind) {
     case 'menu': return [pages[0] ? { page: pages[0].id } : null, ...(shared ?? block.links.map(go))];
     case 'footer': return shared ?? block.links.map(go);
-    case 'buttons': return buttonTargets(block.labels, blocks, pages, self, product);
+    case 'buttons':
+    case 'hero': return buttonTargets(block.labels, blocks, pages, self, product);
     case 'form': return [{ action: 'submit' }];
     default: {
       const cover = coverTarget(block, pages, self);

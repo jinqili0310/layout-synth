@@ -3,16 +3,20 @@
  * ecommerce pages added with them are in shopPages.ts.
  */
 import type { DocBlock, EditorDoc } from './doc';
+import { START_SECTION } from './sections';
 import { DATA, page, picture, productCards } from './starterData';
 
 export const STARTER_HOME = 'home';
 
+/** Home's opening: a hero with the cup beside it (G3), which starter 3 drew as a title, a paragraph, buttons and a picture. */
+export const HOME_HERO: readonly DocBlock[] = [
+  { id: 'home-hero', kind: 'hero', title: 'Small-batch coffee, roasted every Tuesday', text: 'We roast a few coffees at a time in our shop on Mill Lane, and send them out the same week, so every bag arrives at its best.', labels: ['Shop coffee', 'Visit us'] },
+  picture('home-cup', 'cup', 'A fresh cup on the counter', [4, 3], true),
+];
+
 export function home(): EditorDoc {
   return page(STARTER_HOME, 'Home', [
-    { id: 'home-hero', kind: 'heading', level: 1, text: 'Small-batch coffee, roasted every Tuesday' },
-    { id: 'home-intro', kind: 'text', text: 'We roast a few coffees at a time in our shop on Mill Lane, and send them out the same week, so every bag arrives at its best.' },
-    { id: 'home-cta', kind: 'buttons', labels: ['Shop coffee', 'Visit us'] },
-    picture('home-cup', 'cup', 'A fresh cup on the counter', [16, 9]),
+    ...HOME_HERO,
     { id: 'home-banner', kind: 'banner', items: ['Free delivery', 'Roasted to order', 'Plastic-free bags'] },
     { id: 'home-week', kind: 'heading', level: 2, text: "This week's coffees" },
     ...productCards('home'),
@@ -23,7 +27,7 @@ export function home(): EditorDoc {
     { id: 'home-visit', kind: 'heading', level: 2, text: 'Visit us' },
     picture('home-shop', 'shopfront', 'The shop on Mill Lane', [3, 2]),
     { id: 'home-where', kind: 'text', text: '14 Mill Lane, Bridgeford. Open every day from 7 to 5, with the roaster running on Tuesdays.', beside: true },
-  ], { 'home-hero': 'soft', 'home-visit': 'accent' });
+  ], { [START_SECTION]: 'soft', 'home-visit': 'accent' });
 }
 
 export function shop(): EditorDoc {

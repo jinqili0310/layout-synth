@@ -8,7 +8,7 @@ import { heuristicFromKey, heuristicKey, type EditorDoc } from '../model/doc';
 import { dropContextOf, dropSubjectOf } from '../model/dropContext';
 import type { Placement } from '../model/geometry';
 import { PAGE_PADDING } from '../export/types';
-import { setDensity, setHeuristic, setTheme } from '../model/edits';
+import { setComposition, setDensity, setHeuristic, setTheme } from '../model/edits';
 import { insertionHint, insertionIndex, type Insertion } from '../model/insertion';
 import type { AddKind } from '../model/labels';
 import { derivePage } from '../model/page';
@@ -226,6 +226,7 @@ export function App() {
             <StyleTab
               heuristicKey={heuristicKey(doc.heuristic)} steps={gaps.props.steps} selectedRole={gaps.selected?.role} refused={gaps.refused} onStep={(role, delta) => gaps.step(delta, role)} frame={cv.placement?.frame}
               onHeuristic={(key) => change((d) => setHeuristic(d, heuristicFromKey(key)))} onDensity={(density) => change((d) => setDensity(d, density))}
+              composition={doc.composition ?? 'calm'} onComposition={(c) => change((d) => setComposition(d, c))}
               packId={pack.id} onPack={(id) => change((d) => setTheme(d, id))} site={sitePanel}
             />
           )}

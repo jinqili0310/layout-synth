@@ -46,6 +46,7 @@ export function contentOf(block: DocBlock): Content {
     case 'form': return { title: clean(block.title), lines: lines(block.fields) };
     case 'footer': return { body: clean(block.text), lines: lines(block.links) };
     case 'banner': return { lines: lines(block.items) };
+    case 'hero': return { title: clean(block.title), body: clean(block.text), lines: lines(block.labels) };
   }
 }
 

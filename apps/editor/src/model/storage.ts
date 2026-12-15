@@ -86,6 +86,7 @@ export function readDoc(value: unknown): EditorDoc | undefined {
   const variant = value.variant;
   if (typeof variant === 'number' && Number.isInteger(variant) && variant > 0 && variant < VARIANTS) doc.variant = variant;
   if (value.density === 'tight' || value.density === 'roomy') doc.density = value.density;
+  if (value.composition === 'lively' || value.composition === 'daring') doc.composition = value.composition;
   const spacing = readSpacing(value.spacing, doc);
   if (spacing) doc.spacing = spacing;
   if (isPackId(value.theme) && value.theme !== DEFAULT_PACK) doc.theme = value.theme;

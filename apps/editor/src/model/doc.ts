@@ -3,7 +3,7 @@
  * gets the normalised form, page.ts), so a block can be empty or hold a character the font cannot draw while
  * the user is still typing.
  */
-import type { Heuristic, SpacingOffsets } from '@layout-synth/layout';
+import type { Composition, Heuristic, SpacingOffsets } from '@layout-synth/layout';
 import type { SectionColour } from '../theme/packs';
 import type { DocComposite } from './compositeDoc';
 
@@ -13,6 +13,8 @@ export type { DocComposite } from './compositeDoc';
 export interface DocHints {
   beside?: boolean;
   span?: number;
+  /** The cost profile of the rows the block starts (SPEC 2.6), set by the section's "Try another layout". */
+  variant?: number;
 }
 
 export interface DocText extends DocHints {
@@ -26,6 +28,7 @@ export interface DocText extends DocHints {
 export interface DocHeading {
   id: string;
   kind: 'heading';
+  variant?: number;
   level: 1 | 2 | 3;
   text: string;
 }
@@ -39,6 +42,10 @@ export interface DocImage extends DocHints {
   cropTolerance?: number;
   minWidth?: number;
   maxWidth?: number;
+  /** SPEC 2.8: run into the page margin (absent: the composition's default). */
+  bleed?: boolean;
+  /** SPEC 2.8: cut the edge facing its neighbour on a slant (absent: the composition's default). */
+  slant?: boolean;
 }
 
 export type DocBlock = DocText | DocHeading | DocImage | DocComposite;
@@ -56,6 +63,8 @@ export interface EditorDoc {
   variant?: number;
   /** Spacing density (SPEC 2.1); absent means normal, so a normal page's bytes do not change. */
   density?: 'tight' | 'roomy';
+  /** How the page is composed (SPEC 2.8); absent means calm, so older pages' bytes do not change. */
+  composition?: Composition;
   /** Per-role spacing steps (SPEC 2.1, model/spacing.ts); absent unless they differ from a density preset. */
   spacing?: SpacingOffsets;
   /** The theme pack's id (theme/packs.ts); absent means Classic, so older docs' bytes do not change. */

@@ -37,10 +37,20 @@ export function spanFromWidth(width: number, contentWidth: number): number {
 
 /** A hint read from storage, kept only when it is in range (an out-of-range hint would make the block invalid). */
 export function cleanHints(block: DocBlock): DocBlock {
-  if (block.kind === 'heading') return block;
+  const variant = typeof block.variant === 'number' && Number.isInteger(block.variant) && block.variant > 0 && block.variant < VARIANTS ? block.variant : undefined;
+  if (block.kind === 'heading') return variant === block.variant ? block : withoutUndefined({ ...block, variant });
   const beside = block.beside === true ? true : undefined;
   const span = typeof block.span === 'number' && Number.isInteger(block.span) && block.span >= 1 && block.span <= SPAN_COLUMNS ? block.span : undefined;
-  return beside === block.beside && span === block.span ? block : withoutUndefined({ ...block, beside, span });
+  const same = beside === block.beside && span === block.span && variant === block.variant;
+  const cleaned = same ? block : withoutUndefined({ ...block, beside, span, variant });
+  return cleaned.kind === 'image' ? cleanDecor(cleaned) : cleaned;
+}
+
+/** An image's bleed and slant choices: booleans or absent (SPEC 2.8). */
+function cleanDecor(block: DocBlock & { kind: 'image' }): DocBlock {
+  const bleed = typeof block.bleed === 'boolean' ? block.bleed : undefined;
+  const slant = typeof block.slant === 'boolean' ? block.slant : undefined;
+  return bleed === block.bleed && slant === block.slant ? block : withoutUndefined({ ...block, bleed, slant });
 }
 
 function signature(page: LayoutPage, w: number): string {
@@ -95,4 +105,32 @@ export function placeBeside(doc: EditorDoc, block: DocBlock, drop: BesideDrop): 
   const first = hinted ? setSpan(left, drop.first) : left;
   const second = hinted ? setBeside(setSpan(right, drop.second), true) : right;
   return { ...doc, blocks: [...rest.slice(0, at), first, second, ...rest.slice(at + 1)] };
+}
+
+function withVariant(page: LayoutPage, ids: ReadonlySet<string>, variant: number): LayoutPage {
+  return { ...page, blocks: page.blocks.map((b) => (ids.has(b.id) ? { ...b, variant } : b)) };
+}
+
+/**
+ * A section's "Try another layout": the first following variant (in order, so the same section always gives the
+ * same sequence) that, given to every block of the section, changes the layout at width `w`. A block's variant
+ * only changes the rows it starts (SPEC 2.6), so the rest of the page keeps its profile. Undefined when no variant
+ * changes anything or the page is too big to compare.
+ */
+export function anotherSectionVariant(page: LayoutPage, ids: ReadonlySet<string>, w: number): number | undefined {
+  const first = page.blocks.find((b) => ids.has(b.id));
+  if (!first || page.blocks.length > COMPARE_MAX_BLOCKS) return undefined;
+  const current = first.variant ?? page.variant ?? 0;
+  const now = signature(page, w);
+  for (let k = 1; k < VARIANTS; k++) {
+    const variant = (current + k) % VARIANTS;
+    if (signature(withVariant(page, ids, variant), w) !== now) return variant;
+  }
+  return undefined;
+}
+
+/** Gives every block of a section this variant; the page's own variant is written as absent. */
+export function setSectionVariant(doc: EditorDoc, ids: ReadonlySet<string>, variant: number): EditorDoc {
+  const own = variant === (doc.variant ?? 0) ? undefined : variant;
+  return { ...doc, blocks: doc.blocks.map((b) => (ids.has(b.id) ? withoutUndefined({ ...b, variant: own }) : b)) };
 }

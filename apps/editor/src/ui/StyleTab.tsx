@@ -3,7 +3,7 @@
  * from its real ratio; Tight / Normal / Roomy spacing; and a live summary of the grid at the current width.
  */
 import type { ReactNode } from 'react';
-import { presetFor, type Density, type SpacingRole, type WidthFrame } from '@layout-synth/layout';
+import { presetFor, type Composition, type Density, type SpacingRole, type WidthFrame } from '@layout-synth/layout';
 import { heuristicFromKey } from '../model/doc';
 import { DENSITY_CHOICES, PROPORTIONS, gridSummary, hintsApply, narrowShare } from '../model/grid';
 import { presetOf, type Steps } from '../model/spacing';
@@ -21,6 +21,8 @@ export interface StyleTabProps {
   frame: WidthFrame | undefined;
   onHeuristic(key: string): void;
   onDensity(density: Density): void;
+  composition: Composition;
+  onComposition(composition: Composition): void;
   packId: string;
   onPack(id: string): void;
   /** The site's settings (SitePanel.tsx). */
@@ -74,6 +76,28 @@ function ProportionCards({ heuristicKey, onHeuristic }: Pick<StyleTabProps, 'heu
   );
 }
 
+const COMPOSITIONS: readonly { key: Composition; label: string; description: string }[] = [
+  { key: 'calm', label: 'Calm', description: 'Blocks line up at the top. Only blocks you put beside another are centred against it.' },
+  { key: 'lively', label: 'Lively', description: 'Text beside a picture is centred against it.' },
+  { key: 'daring', label: 'Daring', description: 'Rows are centred where they need it, and pictures run to the page edge and are cut on a slant.' },
+];
+
+function CompositionControl({ composition, onComposition }: Pick<StyleTabProps, 'composition' | 'onComposition'>) {
+  const chosen = COMPOSITIONS.find((c) => c.key === composition);
+  return (
+    <>
+      <div className="segmented" role="radiogroup" aria-label="Composition">
+        {COMPOSITIONS.map((c) => (
+          <button key={c.key} type="button" role="radio" aria-checked={c.key === composition} data-testid={`composition-${c.key}`} className={c.key === composition ? 'seg on' : 'seg'} onClick={() => onComposition(c.key)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className="section-help">{chosen?.description} On phones blocks stack as always.</p>
+    </>
+  );
+}
+
 function DensityControl({ steps, onDensity }: Pick<StyleTabProps, 'steps' | 'onDensity'>) {
   const density = presetOf(steps);
   const chosen = DENSITY_CHOICES.find((d) => d.key === density);
@@ -102,6 +126,10 @@ export function StyleTab(props: StyleTabProps) {
         <h3 className="section-title">Proportion</h3>
         <p className="section-help">One ratio sets the column splits, the type sizes and the spacing.</p>
         <ProportionCards heuristicKey={props.heuristicKey} onHeuristic={props.onHeuristic} />
+      </section>
+      <section className="block-section">
+        <h3 className="section-title">Composition</h3>
+        <CompositionControl composition={props.composition} onComposition={props.onComposition} />
       </section>
       <section className="block-section">
         <h3 className="section-title">Spacing</h3>

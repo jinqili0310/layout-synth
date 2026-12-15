@@ -5,8 +5,8 @@
 import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type MeasuredText } from '@layout-synth/layout';
 import { memo, useEffect, useState, type PointerEvent } from 'react';
 import { resolveImage } from '../io/localImages';
-import { compositeMarks } from '../model/compositeMarks';
-import type { PlacedBox } from '../model/geometry';
+import { compositeMarks, type MarkFonts } from '../model/compositeMarks';
+import { centreOffset, drawnRect, slantClip, type PlacedBox } from '../model/geometry';
 import { markStyle } from '../model/markHelpers';
 import type { SectionTone } from '../model/doc';
 import { PLACEHOLDER_SRC, type Placeholder } from '../model/page';
@@ -41,6 +41,21 @@ const Lines = memo(function Lines({ text, size, width, font }: { text: string; s
   );
 });
 
+/** A centred row's offset for a text box (SPEC 5.1), or undefined at the top. */
+function centred(box: PlacedBox, text: string, font: FontData): number | undefined {
+  if (!box.centre) return undefined;
+  const offset = centreOffset(box, breakLines(measuredOf(text, font), box.fontSize ?? 16, box.width).length);
+  return offset > 0 ? offset : undefined;
+}
+
+/** Where an image box is drawn (SPEC 5.1): its bleed rect, clipped to its slant. */
+function imageStyle(box: PlacedBox): Record<string, number | string> {
+  const clip = slantClip(box);
+  return clip === undefined ? drawnRect(box) : { ...drawnRect(box), clipPath: clip };
+}
+
+const imageClass = (box: PlacedBox, base: string): string => `${base}${box.drawn ? ' lp-bleed' : ''}${box.slant ? ' lp-slant' : ''}`;
+
 function TextBox({ box, block, mark, font }: { box: PlacedBox; block: Block & { text: string }; mark: string; font: FontData }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
@@ -55,7 +70,7 @@ function TextBox({ box, block, mark, font }: { box: PlacedBox; block: Block & { 
     >
       <Tag
         className={block.kind === 'heading' ? 'lp-text lp-heading' : 'lp-text'}
-        style={{ fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px` }}
+        style={{ fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px`, marginTop: centred(box, block.text, font) }}
       >
         <Lines text={block.text} size={fontSize} width={box.width} font={font} />
       </Tag>
@@ -66,7 +81,7 @@ function TextBox({ box, block, mark, font }: { box: PlacedBox; block: Block & { 
 /** A generated picture (theme/pictures.ts) in its section's colours; the markup is our own, never user text. */
 const PictureBox = memo(function PictureBox({ box, markup }: { box: PlacedBox; markup: string }) {
   return (
-    <div className="lp-box lp-picture" data-block={box.id} data-kind="image" style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
+    <div className={imageClass(box, 'lp-box lp-picture')} data-block={box.id} data-kind="image" style={imageStyle(box)}
       dangerouslySetInnerHTML={{ __html: markup }} />
   );
 });
@@ -90,7 +105,7 @@ function FileImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: '
     };
   }, [block.src, placeholder]);
   return (
-    <div className="lp-box" data-block={box.id} data-kind="image" style={{ left: box.x, top: box.y, width: box.width, height: box.height }}>
+    <div className={imageClass(box, 'lp-box')} data-block={box.id} data-kind="image" style={imageStyle(box)}>
       {missing || !url
         ? <div className={placeholder ? 'lp-image-missing lp-image-empty' : 'lp-image-missing'}>{placeholder ? 'Choose a picture' : missing ? 'Image unavailable' : ''}</div>
         : <img className="lp-image" src={url} alt={block.alt ?? ''} draggable={false} onError={() => setMissing(true)} />}
@@ -99,10 +114,10 @@ function FileImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: '
 }
 
 /** A composite block (SPEC 2.5) drawn as its marks; it is edited in the Block tab, not on the canvas. */
-function CompositeBox({ box, block, mark, font }: { box: PlacedBox; block: CompositeBlock; mark: string; font: FontData }) {
+function CompositeBox({ box, block, mark, fonts }: { box: PlacedBox; block: CompositeBlock; mark: string; fonts: MarkFonts }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
-  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, font);
+  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, fonts, box.centre === true);
   return (
     <div
       className={`lp-box lp-composite lp-kind-${block.kind}${mark}`}
@@ -154,7 +169,7 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         const tone = tones.get(box.id) ?? 'background';
         const node = block.kind === 'image' ? <ImageBox box={box} block={block} pack={pack} tone={tone} />
           : typed ? <TextBox box={box} block={block} mark={mark} font={block.kind === 'heading' ? fonts.display : fonts.body} />
-          : <CompositeBox box={box} block={block} mark={mark} font={fonts.body} />;
+          : <CompositeBox box={box} block={block} mark={mark} fonts={fonts} />;
         return (
           <div
             key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tone}` : 'lp-hit'} data-tone={tones.has(box.id) ? tone : undefined}

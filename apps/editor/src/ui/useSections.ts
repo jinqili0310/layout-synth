@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { EditorDoc, SectionTone } from '../model/doc';
 import type { StepId } from '../model/firstSteps';
 import type { Placement } from '../model/geometry';
-import { anotherVariant, setVariant } from '../model/hints';
+import { anotherSectionVariant, anotherVariant, setSectionVariant, setVariant } from '../model/hints';
 import type { DerivedPage } from '../model/page';
 import { blockTones, sectionBands, sectionKeys, sectionName, sectionOf, sectionSpans, setSectionTone, type Band, type SectionSpan } from '../model/sections';
 import { PAGE_PADDING } from '../export/types';
@@ -67,9 +67,11 @@ export function useSections({ doc, derived, change, placement, selectedId, selec
     setTone: (tone) => change((d) => setSectionTone(d, key, tone)),
     another: () => {
       if (!placement) return;
-      const variant = anotherVariant(derived.page, placement.w);
+      const ids = new Set(doc.blocks.filter((b) => keys.get(b.id) === key).map((b) => b.id));
+      const own = anotherSectionVariant(derived.page, ids, placement.w);
       onStep('another');
-      change((d) => setVariant(d, variant));
+      if (own !== undefined) change((d) => setSectionVariant(d, ids, own));
+      else change((d) => setVariant(d, anotherVariant(derived.page, placement.w)));
     },
   };
 }

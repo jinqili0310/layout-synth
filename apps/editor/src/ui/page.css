@@ -188,3 +188,9 @@
 
 /* Debug outlines (toolbar toggle). */
 .lp-outlines .lp-box { outline: 1px dashed rgba(37, 99, 235, 0.45); outline-offset: -1px; }
+
+/* G3 (SPEC 2.8, 5.1): a hero's display title, and pictures that bleed to the page edge or are cut on a slant. */
+.lc-hero-title { font-family: var(--lp-display, 'Inter Layout'); color: var(--lp-title); white-space: nowrap; }
+.lc-hero-text { color: var(--lp-muted, inherit); }
+.lp-bleed .lp-image, .lp-bleed.lp-picture svg, .lp-bleed .lp-picture svg { border-radius: 0; }
+.lp-slant .lp-image, .lp-slant.lp-picture svg, .lp-slant .lp-picture svg { border-radius: 0; }

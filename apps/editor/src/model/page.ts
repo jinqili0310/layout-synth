@@ -111,8 +111,9 @@ const standInCache = new WeakMap<DocBlock, Block>();
 /** A stand-in keeps its block's hints, so the canvas places it where the block itself will go. */
 function makeStandIn(block: DocBlock, empty: boolean): Block {
   const made = makeBareStandIn(block, empty);
-  if (block.kind === 'heading' || made.kind === 'heading') return made;
-  return withoutUndefined({ ...made, beside: block.beside, span: block.span });
+  if (block.kind === 'heading' || made.kind === 'heading') return withoutUndefined({ ...made, variant: block.variant });
+  const decor = block.kind === 'image' ? { bleed: block.bleed, slant: block.slant } : {};
+  return withoutUndefined({ ...made, beside: block.beside, span: block.span, variant: block.variant, ...decor });
 }
 
 function makeBareStandIn(block: DocBlock, empty: boolean): Block {
@@ -151,7 +152,7 @@ export function derivePage(doc: EditorDoc): DerivedPage {
     drawn.push(standIn(block, status.empty));
   }
   const fonts = layoutFonts(packById(doc.theme));
-  const variant = { ...(doc.variant ? { variant: doc.variant } : {}), ...(doc.density ? { density: doc.density } : {}), ...(doc.spacing ? { spacing: doc.spacing } : {}), ...(fonts ? { fonts } : {}) };
+  const variant = { ...(doc.variant ? { variant: doc.variant } : {}), ...(doc.density ? { density: doc.density } : {}), ...(doc.composition ? { composition: doc.composition } : {}), ...(doc.spacing ? { spacing: doc.spacing } : {}), ...(fonts ? { fonts } : {}) };
   return {
     page: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks },
     drawn: { format: 'layout-page/1', heuristic: doc.heuristic, ...variant, blocks: drawn },

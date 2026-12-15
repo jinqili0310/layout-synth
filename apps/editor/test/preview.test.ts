@@ -31,7 +31,7 @@ describe('starter targets', () => {
 
   it('opens pages from buttons, cards and pictures, and scrolls to a heading for a button naming one', () => {
     const home = targetsOf('home').links;
-    expect(home['home-cta']).toEqual([{ page: 'shop' }, { anchor: 'home-visit' }]);
+    expect(home['home-hero']).toEqual([{ page: 'shop' }, { anchor: 'home-visit' }]);
     expect(home['home-ridge']).toEqual([{ page: 'ridge' }]);
     expect(home['home-ridge-pic']).toEqual([{ page: 'ridge' }]);
     expect(targetsOf('shop').links['shop-club-price']).toEqual([{ page: 'club' }]);

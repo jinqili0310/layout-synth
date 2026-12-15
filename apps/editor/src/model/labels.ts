@@ -48,6 +48,7 @@ export const PALETTE: readonly PaletteGroup[] = [
     name: 'Website',
     items: [
       { kind: 'menu', label: 'Menu bar', description: 'Your name and links along the top', glyph: '☰', keywords: 'navigation nav links header' },
+      { kind: 'hero', label: 'Hero', description: 'A big title with a line of text and buttons', glyph: '✦', keywords: 'banner intro headline top cover' },
       { kind: 'card', label: 'Card', description: 'A titled box for one feature or service', glyph: '▢', keywords: 'feature tile' },
       { kind: 'number', label: 'Big number', description: 'One figure worth showing off', glyph: '#', keywords: 'statistic stat figure' },
       { kind: 'price', label: 'Price', description: 'A plan, its price and what it includes', glyph: '$', keywords: 'plan pricing cost' },
@@ -64,7 +65,7 @@ export const PALETTE: readonly PaletteGroup[] = [
 const COMPOSITE_LABELS: Readonly<Record<Exclude<CompositeKind, 'list'>, string>> = {
   quote: 'Quote', qa: 'Question and answer', divider: 'Divider', buttons: 'Buttons', menu: 'Menu bar', card: 'Card',
   number: 'Big number', price: 'Price', chart: 'Chart', rating: 'Question', steps: 'Step-by-step form', form: 'Form',
-  footer: 'Footer', banner: 'Moving banner',
+  footer: 'Footer', banner: 'Moving banner', hero: 'Hero',
 };
 
 /** The palette name of a block's kind. */

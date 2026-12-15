@@ -16,6 +16,8 @@ export interface Mark {
   lineHeight?: number;
   /** Hover text (chart bars). */
   tip?: string;
+  /** Drawn on the whole box (a card's plate, a footer's band): it stays put when a centred row moves the content. */
+  plate?: boolean;
 }
 
 export interface Ctx {
@@ -81,6 +83,16 @@ export function chipMarks(c: Ctx, box: PartBox, cls: (index: number) => string):
   }
 }
 
+/** A title part (SPEC 2.5 `title`): its lines at twice the size and line height, in the page's display font. */
+export function titleMarks(c: Ctx, box: PartBox, cls: string): void {
+  if (box.part.kind !== 'title') return;
+  const words = roleText(c.block, box.part.role).split(' ');
+  box.starts.forEach((start, i) => {
+    const text = words.slice(start, box.starts[i + 1] ?? words.length).join(' ');
+    c.out.push({ cls: `lc-line ${cls}`, left: 0, top: box.top + i * 2 * c.L, width: c.width, height: 2 * c.L, text, size: 2 * c.size, lineHeight: 2 * c.L });
+  });
+}
+
 export function displayMark(c: Ctx, box: PartBox, cls: string): void {
   if (box.part.kind !== 'display') return;
   const left = insetLeft(c, box.part.inset);
@@ -89,6 +101,10 @@ export function displayMark(c: Ctx, box: PartBox, cls: string): void {
 
 export function shape(c: Ctx, cls: string, left: number, top: number, width: number, height: number, tip?: string): void {
   c.out.push(tip === undefined ? { cls, left, top, width, height } : { cls, left, top, width, height, tip });
+}
+
+export function plate(c: Ctx, cls: string, left: number, top: number, width: number, height: number): void {
+  c.out.push({ cls, left, top, width, height, plate: true });
 }
 
 /** Inline style of a mark inside its box, in px (shared by the canvas and the downloaded page). */

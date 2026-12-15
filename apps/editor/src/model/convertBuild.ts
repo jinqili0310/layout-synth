@@ -30,6 +30,12 @@ const DISPLAY: Fits = (text) => {
   return !text.includes(' ') && text.length <= C.displayChars && units >= 0 && units * DISPLAY_D <= DISPLAY_N * UNITS;
 };
 const HEADING = chars(limitsJson.heading.maxChars);
+const [TITLE_N, TITLE_D] = pair(C.titleWordEm);
+/** A hero title: within titleChars, every word at most titleWordEm wide at the title's size in every font. */
+const HERO_TITLE: Fits = (text) => text.length <= K.hero.titleChars && text.split(' ').every((word) => {
+  const units = widestWordAdvance(word);
+  return units >= 0 && units * TITLE_D <= TITLE_N * UNITS;
+});
 
 type Of<C extends CompositeKind> = Extract<DocComposite, { kind: C }>;
 
@@ -107,6 +113,14 @@ const form: Build = (p, id) => {
   return { ...d, title, fields: p.lines(pair(K.form.fields), fitsLabel, d.fields) };
 };
 
+const hero: Build = (p, id) => {
+  const d = defaults(id, 'hero');
+  const title = p.take(['title', 'note'], HERO_TITLE) ?? d.title;
+  const text = p.take(['body'], chars(K.hero.textChars));
+  const labels = p.lines(pair(K.hero.labels), fitsLabel, d.labels);
+  return text === undefined ? { id, kind: 'hero', title, labels } : { id, kind: 'hero', title, text, labels };
+};
+
 const BUILDERS: Readonly<Record<AddKind, Build>> = {
   text: (p, id) => ({ id, kind: 'text', text: p.everything() }),
   h1: heading(1),
@@ -128,6 +142,7 @@ const BUILDERS: Readonly<Record<AddKind, Build>> = {
     return { id, kind: 'menu', brand, links: p.lines(pair(K.menu.links), fitsLabel, d.links) };
   },
   card,
+  hero,
   number: numberBlock,
   price,
   chart,

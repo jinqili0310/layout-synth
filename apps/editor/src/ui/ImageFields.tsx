@@ -7,6 +7,7 @@ import { withoutUndefined } from '../model/edits';
 import { aspectOf, aspectProblem, cropRange, defaultCropTolerance } from '../model/images';
 import { LIMITS } from '../model/limits';
 import { isPictureSrc } from '../theme/pictures';
+import { ImageDecor } from './ImageDecor';
 import { PictureFields } from './PictureFields';
 
 export interface ImageFieldsProps {
@@ -122,6 +123,7 @@ export function ImageFields({ block, onChange }: ImageFieldsProps) {
           </label>
         </div>
       )}
+      <ImageDecor block={block} onChange={onChange} />
       {busy && <div className="hint">Loading the picture…</div>}
       {notice && <div className="problem" role="alert">{notice}</div>}
     </div>

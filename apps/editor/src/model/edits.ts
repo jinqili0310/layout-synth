@@ -1,6 +1,6 @@
 /** Document edits as pure functions; each returns a new document, or the reason the edit is refused. */
 import { DEFAULT_PACK } from '../theme/packs';
-import { spacingProblems, type Density, type Heuristic } from '@layout-synth/layout';
+import { spacingProblems, type Composition, type Density, type Heuristic } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
 import { LIMITS } from './limits';
 
@@ -42,6 +42,12 @@ export function setHeuristic(doc: EditorDoc, heuristic: Heuristic): EditorDoc {
 export function setDensity(doc: EditorDoc, density: Density): EditorDoc {
   const { density: _old, spacing: _custom, ...rest } = doc;
   return density === 'normal' ? rest : { ...rest, density };
+}
+
+/** How the page is composed (SPEC 2.8); calm is not stored, so older docs' bytes do not change. */
+export function setComposition(doc: EditorDoc, composition: Composition): EditorDoc {
+  const { composition: _old, ...rest } = doc;
+  return composition === 'calm' ? rest : { ...rest, composition };
 }
 
 /** The theme pack (docs/editor/themes.md); Classic is not stored, so older docs' bytes do not change. */

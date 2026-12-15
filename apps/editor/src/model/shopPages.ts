@@ -6,6 +6,13 @@
 import type { DocBlock, EditorDoc } from './doc';
 import { DATA, page, picture, productCards, type Product } from './starterData';
 
+/**
+ * Three blocks the starter puts side by side ask for a quarter each, so the 8-column tier can keep them in one
+ * row (three 2-column boxes of the wide lane): 8 columns do not split into three equal spans, and 3 + 3 + 2 breaks
+ * ratio.siblings (SPEC 3.6). On 12 columns they still take a third each.
+ */
+const THIRD_ROW_SPAN = 3;
+
 function featured(): Product {
   const found = DATA.products.find((p) => p.id === DATA.featured.product);
   if (!found) throw new Error(`starter.json: no product "${DATA.featured.product}"`);
@@ -16,7 +23,7 @@ function featured(): Product {
 export function product(): EditorDoc {
   const p = featured();
   const f = DATA.featured;
-  const reviews = f.quotes.map((q, i): DocBlock => ({ id: `ridge-review-${i + 1}`, kind: 'quote', text: q.text, cite: q.cite, beside: true }));
+  const reviews = f.quotes.map((q, i): DocBlock => ({ id: `ridge-review-${i + 1}`, kind: 'quote', text: q.text, cite: q.cite, beside: true, span: THIRD_ROW_SPAN }));
   return page(p.id, p.name, [
     { id: 'ridge-title', kind: 'heading', level: 1, text: p.name },
     picture('ridge-beans', 'beans', `Roasted beans of ${p.name}`, [1, 1]),
@@ -40,7 +47,7 @@ export function product(): EditorDoc {
 
 /** A collection: gift cards with their prices, then brewing gear as cards with prices. */
 export function gifts(): EditorDoc {
-  const cards = DATA.gifts.cards.map((c, i): DocBlock => ({ id: `gifts-card-${i + 1}`, kind: 'price', plan: c.note, amount: c.amount, period: 'gift card', features: c.features, ...(i > 0 ? { beside: true } : {}) }));
+  const cards = DATA.gifts.cards.map((c, i): DocBlock => ({ id: `gifts-card-${i + 1}`, kind: 'price', plan: c.note, amount: c.amount, period: 'gift card', features: c.features, span: THIRD_ROW_SPAN, ...(i > 0 ? { beside: true } : {}) }));
   const gear = DATA.gifts.gear.flatMap((g): DocBlock[] => [
     picture(`gifts-${g.id}-pic`, g.scene, g.name, [4, 3]),
     { id: `gifts-${g.id}`, kind: 'card', title: `${g.name}, ${g.price}`, text: g.about, beside: true },

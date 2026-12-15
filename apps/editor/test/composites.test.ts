@@ -84,7 +84,7 @@ describe('compositeMarks', () => {
           const where = `${kind} at ${width}: ${m.cls} ${m.left},${m.top} ${m.width}x${m.height}`;
           expect(m.left >= 0 && m.top >= 0 && m.left + m.width <= width + 1e-6 && m.top + m.height <= height + 1e-6, where).toBe(true);
         }
-        const lines = parts.filter((p) => p.part.kind === 'lines').reduce((n, p) => n + p.starts.length, 0);
+        const lines = parts.filter((p) => p.part.kind === 'lines' || p.part.kind === 'title').reduce((n, p) => n + p.starts.length, 0);
         expect(marks.filter((m) => m.cls.startsWith('lc-line')).length, `${kind} at ${width}`).toBe(lines);
       }
     }
