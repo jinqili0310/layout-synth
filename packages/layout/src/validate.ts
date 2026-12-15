@@ -1,6 +1,7 @@
 /** Input validation (SPEC 2): the schema's shape rules and the limits of section 2.4, with one issue per break. */
 import { DENSITIES, LIMITS, UNITS_PER_EM, pair } from './data';
 import { LayoutError, type PageIssue } from './errors';
+import { FONTS } from './fonts';
 import { spacingProblems } from './spacing';
 import { SPACING_OFFSET_RANGE, SPACING_ROLES, type SpacingOffsets } from './steps';
 import { widestWordAdvance } from './text';
@@ -69,9 +70,20 @@ function spacingIssues(input: Record_, heuristicOk: boolean): PageIssue[] {
   return spacingProblems(heuristic, density, spacing).map((p) => issue(p.rule, p.message));
 }
 
+/** The shape of `fonts` (SPEC 2.7): an object whose optional `display` and `body` name bundled fonts. */
+function fontsIssue(value: unknown): PageIssue | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) return issue('page.fonts', 'fonts must be an object');
+  const extra = Object.keys(value).filter((k) => k !== 'display' && k !== 'body');
+  if (extra.length > 0) return issue('page.fonts', `unknown fonts field ${extra.join(', ')}; the fields are display, body`);
+  const ids = FONTS.map((font) => font.id as string);
+  const bad = (['display', 'body'] as const).find((k) => value[k] !== undefined && !ids.includes(value[k] as string));
+  return bad === undefined ? undefined : issue('page.fonts', `fonts.${bad} must be one of ${ids.join(', ')}`);
+}
+
 function pageIssues(input: Record_): PageIssue[] {
   const out: PageIssue[] = [];
-  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant', 'density', 'spacing'].includes(k));
+  const extra = Object.keys(input).filter((k) => !['format', 'heuristic', 'blocks', 'variant', 'density', 'spacing', 'fonts'].includes(k));
   if (extra.length > 0) out.push(issue('page.shape', `unknown page field ${extra.join(', ')}`));
   if (input.format !== 'layout-page/1') out.push(issue('page.format', 'format must be "layout-page/1"'));
   const heuristicOk = heuristicIsValid(input.heuristic);
@@ -79,6 +91,8 @@ function pageIssues(input: Record_): PageIssue[] {
   const variants = LIMITS.hints.variants;
   if (input.variant !== undefined && !isInt(input.variant, 0, variants - 1)) out.push(issue('page.variant', `variant must be an integer in 0..${variants - 1}`));
   out.push(...spacingIssues(input, heuristicOk));
+  const fonts = fontsIssue(input.fonts);
+  if (fonts) out.push(fonts);
   if (!Array.isArray(input.blocks)) out.push(issue('page.blocks', 'blocks must be an array'));
   else if (input.blocks.length > LIMITS.maxBlocks) out.push(issue('page.blocks', `at most ${LIMITS.maxBlocks} blocks are allowed, got ${input.blocks.length}`));
   return out;

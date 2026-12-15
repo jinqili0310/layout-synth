@@ -3,7 +3,8 @@ export { DENSITIES, LANE_ORDER, PRESET_KEYS, RATIO_ONE, presetFor, presetKey, ty
 export { SPACING_ROLES, spacingSteps, type SpacingOffsets, type SpacingRole } from './steps';
 export { spacingProblems, type SpacingProblem } from './spacing';
 export { boxWidth, frameAt, frameRecord, type WidthFrame } from './frame';
-export { breakLines, charsPerLine, countLines, measureText, wordAdvance, type LineCount, type MeasuredText } from './text';
+export { breakLines, charsPerLine, countLines, measureText, widestTextUnits, widestWordAdvance, wordAdvance, type LineCount, type MeasuredText } from './text';
+export { DEFAULT_FONT, FONTS, UNITS_PER_EM, fontById, pageFonts, type FontData, type PageFonts } from './fonts';
 export { solve } from './solve';
 export { evaluateLayout, type ChosenRow } from './instances';
 export { HINT_MIN_COLUMNS, MAX_ROW_BOXES, MEASURE_RANGE, WEIGHTS, preferredSpan } from './cost';

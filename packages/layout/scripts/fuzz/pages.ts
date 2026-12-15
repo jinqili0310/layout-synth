@@ -7,12 +7,13 @@
  * many, rotated through every heuristic x density (page i: density i mod 3, heuristic floor(i / 3) mod 6, so
  * every 18 pages cover the product and the pages at the block limit see every heuristic). About a third of the
  * pages also carry random legal per-role `spacing` offsets (SPEC 2.1), drawn from a stream of their own so the
- * blocks of a page do not depend on it. Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
+ * blocks of a page do not depend on it; about half carry random `fonts` (SPEC 2.7), from another stream. Words are
+ * kept within the width limits in every bundled font (SPEC 2.4). Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
 import {
-  DENSITIES, SPACING_ROLES, spacingProblems, validatePage, wordAdvance,
-  type Block, type Density, type Heuristic, type LayoutPage, type SpacingOffsets,
+  DENSITIES, SPACING_ROLES, spacingProblems, validatePage, widestWordAdvance, FONTS,
+  type Block, type Density, type Fonts, type Heuristic, type LayoutPage, type SpacingOffsets,
 } from '../../src/index';
 import { randomComposite } from './composites';
 
@@ -54,7 +55,7 @@ function word(next: Random, maxEm: readonly number[]): string {
   const target = int(next, 1, 40);
   for (let i = 0; i < target; i++) {
     const candidate = out + pick(next, CHARS);
-    if (wordAdvance(candidate) * den > num * UNITS_PER_EM) break;
+    if (widestWordAdvance(candidate) * den > num * UNITS_PER_EM) break;
     out = candidate;
   }
   return out || 'a';
@@ -201,13 +202,24 @@ function pageSpacing(seed: number, index: number, shape: PageShape): { spacing?:
   return Object.keys(spacing).length === 0 ? {} : { spacing };
 }
 
+/** The page's fonts (SPEC 2.7), from a stream of their own: absent on about half the pages, else each field a random bundled font or absent. */
+function pageFonts(seed: number, index: number): { fonts?: Fonts } {
+  const next = seededRandom(Math.imul(seed ^ 0x27d4eb2f, 1_000_037) + index);
+  if (next() < 0.5) return {};
+  const ids = FONTS.map((font) => font.id);
+  const fonts: Fonts = {};
+  if (next() < 0.8) fonts.display = pick(next, ids);
+  if (next() < 0.8) fonts.body = pick(next, ids);
+  return Object.keys(fonts).length === 0 ? {} : { fonts };
+}
+
 export function fuzzPage(seed: number, index: number, maxBlocks: number = LIMITS.maxBlocks): LayoutPage {
   const next = seededRandom(Math.imul(seed, 1_000_003) + index);
   const shape = pageShape(next, index, maxBlocks);
   const blocks = Array.from({ length: shape.blocks }, (_, i) => randomBlock(next, `p${index}b${i}`, shape));
   const page: LayoutPage = {
     format: 'layout-page/1', heuristic: shape.heuristic, ...(shape.density === 'normal' ? {} : { density: shape.density }),
-    ...pageSpacing(seed, index, shape), ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
+    ...pageSpacing(seed, index, shape), ...pageFonts(seed, index), ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
   };
   const issues = validatePage(page);
   if (issues.length > 0) throw new Error(`fuzz page ${seed}/${index} is invalid: ${JSON.stringify(issues.slice(0, 3))}`);

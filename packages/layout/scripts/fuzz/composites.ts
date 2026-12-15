@@ -4,7 +4,7 @@
  * 4.5 em (the widest ones are built glyph by glyph), and bar values from 0 to the limit.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
-import { measureText, wordAdvance, type Block } from '../../src/index';
+import { widestTextUnits, widestWordAdvance, type Block } from '../../src/index';
 
 type Random = () => number;
 const int = (next: Random, lo: number, hi: number): number => lo + Math.floor(next() * (hi - lo + 1));
@@ -32,7 +32,7 @@ function wide(next: Random, limit: readonly number[], chars: number, measure: (s
   return out || 'a';
 }
 
-const word = (next: Random): string => (next() < 0.9 ? pick(next, COMMON) : wide(next, C.maxWordEm, int(next, 1, 30), wordAdvance));
+const word = (next: Random): string => (next() < 0.9 ? pick(next, COMMON) : wide(next, C.maxWordEm, int(next, 1, 30), widestWordAdvance));
 
 function words(next: Random, maxChars: number): string {
   const roll = next();
@@ -50,10 +50,10 @@ const LABELS = ['Home', 'About us', 'Prices', 'Get started', 'Contact', 'Send', 
 
 function label(next: Random): string {
   if (next() < 0.8) return pick(next, LABELS);
-  return wide(next, C.labelEm, int(next, 1, C.labelChars), (s) => measureText(s).units);
+  return wide(next, C.labelEm, int(next, 1, C.labelChars), widestTextUnits);
 }
 
-const display = (next: Random): string => (next() < 0.7 ? pick(next, ['120', '99%', '$4.2M', '£12', '1,000']) : wide(next, C.displayEm, int(next, 1, C.displayChars), wordAdvance));
+const display = (next: Random): string => (next() < 0.7 ? pick(next, ['120', '99%', '$4.2M', '£12', '1,000']) : wide(next, C.displayEm, int(next, 1, C.displayChars), widestWordAdvance));
 
 /** `lo` to `hi` entries; the first is always made, so non-empty lists type as tuples. */
 function list<T>(next: Random, [lo = 0, hi = 0]: readonly number[], make: () => T): T[] {
