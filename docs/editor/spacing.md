@@ -56,14 +56,24 @@ drawn at rest.
   - the column gutters and the column grid drawn during a block move, also split around every box.
   Section backgrounds are not boxes: a margin beside a coloured section is still the margin.
 - **Hit zones.** Each gap has a transparent hit zone. It is the gap itself, grown towards 8 screen px only into
-  free space (`hitRect`), so it never covers a block; a thin gap between two blocks stays a thin target. Selection
-  chrome and resize handles are drawn above the hit zones, so they win too. Nothing is drawn at rest, and the page
-  looks as it will in Preview and Download.
-- **Hover.** Like a block's hover: once the pointer has rested on a gap for 120 ms, a quiet outline fades in
-  (100 ms) on that one gap, with the resize cursor and its size in the tooltip. No relatives, no column gutters, no
-  label. Passing the pointer over the page lights nothing. With `prefers-reduced-motion` there is no fade, but the
-  delay stays.
-- **Select.** Selecting (click) or dragging a gap lights it and every other gap of the same role, because they
+  free space (`hitRect`), so it never covers a block; a thin gap between two blocks stays a thin target. Nothing is
+  drawn at rest, and the page looks as it will in Preview and Download. The hit zone keeps the normal cursor.
+- **Selected block's chrome wins.** A selected block's chrome (its outline, the tab above it, the "+" buttons and
+  the resize dots) reaches outside the block (`CHROME_REACH`, and `TAB_REACH` for the tab, which never wraps). Gaps
+  are cut where the chrome reaches (`chromeArea`, `outside`), and the hit zones grow with the chrome among the
+  obstacles. So no gap hatch, hit zone or handle ever sits under the chrome, and the pointer on a handle or a "+"
+  never lights a gap. While a block is selected, the gutter right beside it is therefore not hoverable.
+- **Hover** (after Figma's auto layout, Webflow and Framer; Shopify keeps spacing in the settings panel, which our
+  ladder does). Once the pointer has rested on a gap for 120 ms, that one gap fades in (100 ms):
+  - a light pink diagonal hatch, not a solid fill;
+  - one small pill handle at the gap's centre (on a tall margin, the centre of its part on screen), lying along the
+    gap; its hit area is 28 × 20 screen px at most, inside the gap;
+  - a value badge next to the handle, e.g. "24".
+  The resize cursor (↕ for a row or section gap, ↔ for a margin or gutter) shows only on the handle. No relatives,
+  no column gutters, no label. Passing the pointer over the page lights nothing. With `prefers-reduced-motion`
+  there is no fade, but the delay stays.
+- **Select.** A click anywhere on a gap selects it; the Style tab opens with the ladder scrolled to the selected
+  role. Selecting or dragging a gap lights it and every other gap of the same role, because they
   move together. For a gutter, the column gutters of the frame light up too. A label gives the real derived
   relations, e.g. "Row gap 24 px · step 3 · ≈ 0.4× margin · ¾ gutter · ≈ 0.4× section gap". The step counts from
   1 at the smallest member of the scale.
@@ -71,7 +81,8 @@ drawn at rest.
   - margin, gutter, row gap and section gap, each with its value, its scale step and a bar;
   - − and + buttons, disabled with the reason as their tooltip;
   - the selected role marked, with its relation line.
-- **Drag** (`ui/useGapDrag.ts`). A press on a gap becomes a drag after 4 px, the same feel as moving a block.
+- **Drag** (`ui/useGapDrag.ts`). Only the handle drags: a press on it becomes a drag after 4 px, the same feel as
+  moving a block, and the resize cursor stays on until the drop. A press elsewhere on the gap drags nothing.
   - The pointer's travel along the gap's axis asks for a size, and the nearest step on the scale is shown. The
     chips jump from step to step; they never follow the pointer smoothly.
   - On a legal step, every gap of the role is drawn at the new size, and after 150 ms of rest the solved page at
@@ -117,14 +128,21 @@ This is not built; it is a proposal only.
   - undo gives the identical layout;
   - a refused step names its reason and changes nothing, and so does a pinned margin at 800 px;
   - Escape cancels;
+  - every drag starts on the gap's handle;
   - select, Alt+↑/↓ and the ladder buttons work, and Custom is shown.
   Screenshots go to `docs/layout/e2e-screenshots/builder-06-spacing/`.
 - **e2e** (`e2e/builder-06-gaps.cjs`, part of `yarn editor:e2e`):
   - a pointer sweep over the page (30 px steps every 16 ms) never draws more than one gap outline and never a
     label;
   - on the website sample at 390, 820 and 1440 px, fitted and zoomed out, no hit zone covers a block at rest, and
-    while a block moves no gap chip and no column strip covers one.
+    while a block moves no gap chip and no column strip covers one;
+  - with a heading, an image, a text and a beside pair selected at 390, 820 and 1440 px, no gap hatch, chip, hit
+    zone or handle touches the selection's chrome, at rest and with the pointer on each bottom handle and the
+    bottom "+", and the pointer there lights no gap (466 overlaps on the code before this check);
+  - the computed cursor is the default over a gap's body, ↕ or ↔ only on its handle, and never a resize cursor
+    over a block; a press on a gap's body drags nothing, and a click selects it.
   Screenshots go to `docs/layout/e2e-screenshots/builder-06-gaps/`.
 - **Gap invariant** (`apps/editor/test/gaps.test.ts`): over 40 fuzzed pages (every proportion, density and random
   role offsets) at nine widths, no gap, column gutter or hit zone (at three zoom levels) covers a box, and every
-  gap lies on the page.
+  gap lies on the page. With a block selected, no gap part, hit zone or handle overlaps its chrome or any box, and
+  every handle lies in its gap.

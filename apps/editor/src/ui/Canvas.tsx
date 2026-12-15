@@ -125,6 +125,7 @@ export function Canvas(props: CanvasProps) {
   const boxes = useMemo(() => placement?.boxes ?? [], [placement]);
   const top = drawAll ? -Infinity : (view.top - GUTTER) / scale - PAGE_PADDING - OVERSCAN;
   const bottom = drawAll ? Infinity : (view.top - GUTTER + view.height) / scale - PAGE_PADDING + OVERSCAN;
+  const seen = { top: (view.top - GUTTER) / scale - PAGE_PADDING, bottom: (view.top - GUTTER + view.height) / scale - PAGE_PADDING };
   const visible = useMemo(() => (drawAll ? boxes : boxesInView(boxes, top, bottom)), [boxes, drawAll, top, bottom]);
   useReveal(ref, boxes, scale, props.reveal);
   const judge = useJudge(stage, scale, props.dropContext, props.subjectOf);
@@ -174,7 +175,7 @@ export function Canvas(props: CanvasProps) {
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
           <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}
-            drag={gapDrag} preview={gaps.preview.shown} range={drawAll ? undefined : { top, bottom }}
+            drag={gapDrag} preview={gaps.preview.shown} range={drawAll ? undefined : { top, bottom }} view={seen} chromeOf={props.selectedId} onSelect={gaps.onSelect}
           />
           {props.screenLayer}
           <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after}

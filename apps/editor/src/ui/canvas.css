@@ -129,30 +129,54 @@ body.moving-block.move-blocked, body.moving-block.move-blocked * { cursor: not-a
 .preview-ghost { position: absolute; box-sizing: border-box; border: 2px solid var(--blue); border-radius: 4px; background: rgba(37, 99, 235, 0.12); }
 @keyframes cue-in { from { opacity: 0; } }
 
-/* Gaps as small blocks (GapLayer.tsx): nothing at rest, a tinted chip per gap of the lit role, a label. */
-.gap-layer { position: absolute; inset: 0; pointer-events: none; }
-.gap-hit { position: absolute; pointer-events: auto; }
-.gap-hit[data-role="margin"], .gap-hit[data-role="gutter"] { cursor: ew-resize; }
-.gap-hit[data-role="rowGap"], .gap-hit[data-role="sectionGap"] { cursor: ns-resize; }
-.gap-chip { position: absolute; box-sizing: border-box; border-radius: 2px; background: rgba(236, 72, 153, 0.12); border: 1px solid rgba(236, 72, 153, 0.35); transition: left 120ms ease-out, top 120ms ease-out, width 120ms ease-out, height 120ms ease-out; }
-.gap-chip.related { background: rgba(236, 72, 153, 0.16); }
-.gap-chip.focus { background: rgba(236, 72, 153, 0.3); border-color: rgb(219, 39, 119); }
+/*
+ * Gaps as small blocks (GapLayer.tsx), drawn the way Figma draws auto-layout spacing: nothing at rest, a light pink
+ * diagonal hatch on a hovered, selected or dragged gap, one small handle at its middle with the size beside it.
+ * Only the handle has a resize cursor; the rest of a gap keeps the normal pointer.
+ */
+.gap-layer { position: absolute; inset: 0; pointer-events: none; --gap-ink: 236, 72, 153; }
+.gap-hit { position: absolute; pointer-events: auto; cursor: default; }
+.gap-chip, .gap-hover {
+  position: absolute; box-sizing: border-box; border-radius: 2px; border: 1px solid rgba(var(--gap-ink), 0.35);
+  background: repeating-linear-gradient(135deg, rgba(var(--gap-ink), 0.3) 0 1px, transparent 1px 5px);
+}
+.gap-chip { transition: left 120ms ease-out, top 120ms ease-out, width 120ms ease-out, height 120ms ease-out; }
+.gap-chip.related { border-color: rgba(var(--gap-ink), 0.4); }
+.gap-chip.focus { border-color: rgb(219, 39, 119); background: repeating-linear-gradient(135deg, rgba(var(--gap-ink), 0.55) 0 1px, transparent 1px 5px), rgba(var(--gap-ink), 0.06); }
 .gap-chip.ghost.focus { border-width: 2px; }
-.gap-chip.column { background: rgba(236, 72, 153, 0.06); border-style: dashed; border-color: rgba(236, 72, 153, 0.25); }
-.gap-chip.faint { background: rgba(236, 72, 153, 0.06); border-color: transparent; transition: none; }
+.gap-chip.column { border-style: dashed; border-color: rgba(var(--gap-ink), 0.25); background: repeating-linear-gradient(135deg, rgba(var(--gap-ink), 0.14) 0 1px, transparent 1px 5px); }
+.gap-chip.faint { border-color: transparent; background: repeating-linear-gradient(135deg, rgba(var(--gap-ink), 0.16) 0 1px, transparent 1px 5px); transition: none; }
 .gap-label {
   position: absolute; z-index: 6; padding: 3px 7px; border-radius: 4px; white-space: nowrap; pointer-events: none;
   font: 500 11px/1.4 Inter, system-ui, sans-serif; color: #fff; background: rgb(190, 24, 93); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
 .gap-label.blocked { background: #3f3f46; }
-/* Hover is one quiet outline on the one gap, like a block's hover, faded in after the pointer rests (GapLayer.tsx). */
-.gap-hover { position: absolute; box-sizing: border-box; border-radius: 2px; border: 1px solid rgba(236, 72, 153, 0.5); background: rgba(236, 72, 153, 0.08); opacity: 0; transition: opacity 100ms ease-out; }
+/* Hover is one quiet hatch on the one gap, like a block's hover, faded in after the pointer rests (GapLayer.tsx). */
+.gap-hover { border-color: rgba(var(--gap-ink), 0.5); opacity: 0; transition: opacity 100ms ease-out; }
 .gap-hover[data-shown="1"] { opacity: 1; }
+/* The handle: a comfortable hit area holding a 14 x 4 px pill along the gap; it alone resizes. */
+.gap-handle { position: absolute; display: block; touch-action: none; animation: cue-in 100ms ease-out; }
+.gap-handle.y { cursor: ns-resize; }
+.gap-handle.x { cursor: ew-resize; }
+.gap-handle::after, .gap-pill::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 4px; margin: -2px 0 0 -7px; border-radius: 2px;
+  background: rgb(219, 39, 119); box-shadow: 0 0 0 1.5px #fff;
+}
+.gap-handle.x::after, .gap-pill.x::after { width: 4px; height: 14px; margin: -7px 0 0 -2px; }
+.gap-handle:hover::after { background: rgb(190, 24, 93); }
+.gap-pill { position: absolute; display: block; }
+.gap-badge {
+  position: absolute; z-index: 6; min-width: 20px; padding: 1px 5px; border-radius: 9px; text-align: center; pointer-events: none;
+  font: 600 10px/16px Inter, system-ui, sans-serif; color: #fff; background: rgb(219, 39, 119); opacity: 0; transition: opacity 100ms ease-out;
+}
+.gap-badge[data-shown="1"] { opacity: 1; }
 .gap-chip.related, .gap-chip.column { animation: cue-in 100ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .gap-hover, .gap-chip { transition: none; }
-  .gap-chip.related, .gap-chip.column { animation: none; }
+  .gap-hover, .gap-chip, .gap-badge { transition: none; }
+  .gap-chip.related, .gap-chip.column, .gap-handle { animation: none; }
 }
 .gap-layer.settling .gap-chip { animation: cue-fade 260ms ease-out forwards; }
 body.dragging-gap, body.dragging-gap * { user-select: none !important; }
 body.dragging-gap.move-blocked, body.dragging-gap.move-blocked * { cursor: not-allowed !important; }
+body.dragging-gap.gap-axis-y:not(.move-blocked), body.dragging-gap.gap-axis-y:not(.move-blocked) * { cursor: ns-resize !important; }
+body.dragging-gap.gap-axis-x:not(.move-blocked), body.dragging-gap.gap-axis-x:not(.move-blocked) * { cursor: ew-resize !important; }

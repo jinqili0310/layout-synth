@@ -1,7 +1,7 @@
 import { solve, type Block } from '@layout-synth/layout';
 import { fuzzPage } from '@layout-synth/layout/fuzz';
 import { describe, expect, it } from 'vitest';
-import { columnGutters, freeParts, hitRect, pageGaps, type GapRect } from '../src/model/gaps';
+import { chromeArea, columnGutters, freeParts, handleRect, hitRect, outside, pageGaps, type GapRect } from '../src/model/gaps';
 import { placeLayout, type Placement } from '../src/model/geometry';
 
 type Rect = Pick<GapRect, 'x' | 'y' | 'width' | 'height'>;
@@ -65,5 +65,52 @@ describe('gaps are empty space', () => {
     expect(hitRect(gap, [], 0.5)).toMatchObject({ y: 96, height: 16 });
     expect(hitRect(gap, [above, below], 0.5)).toMatchObject({ y: 100, height: 8 });
     expect(hitRect(gap, [above], 0.5)).toMatchObject({ y: 100, height: 16 });
+  });
+
+  it('no gap part, hit zone or handle reaches under a selected block\'s chrome', () => {
+    const found: string[] = [];
+    let checked = 0;
+    for (let i = 0; i < 12; i++) {
+      const page = fuzzPage(17, i, 16);
+      const blocks = new Map<string, Block>(page.blocks.map((b) => [b.id, b]));
+      const layout = solve(page);
+      for (const w of [390, 820, 1440]) {
+        const p = placeLayout(layout, blocks, page, w);
+        for (const s of SCALES) {
+          for (const box of p.boxes.slice(0, 6)) {
+            const keep = chromeArea(box, s);
+            for (const g of pageGaps(p)) {
+              for (const part of outside(g, keep)) {
+                checked++;
+                const hit = hitRect(part, [...p.boxes, ...keep], s);
+                const handle = handleRect(hit, g.axis, s);
+                for (const [name, r] of [['chip', part], ['hit', hit], ['handle', handle]] as const) {
+                  for (const o of [...keep, ...p.boxes]) {
+                    const by = overlap(r, o);
+                    if (by) found.push(`page ${i} at ${w}/${s}: ${name} of ${g.key} under ${keep.includes(o) ? `the chrome of ${box.id}` : 'a box'} by ${by}`);
+                  }
+                }
+                if (overlap(handle, hit) === undefined && handle.width >= 1 && handle.height >= 1) found.push(`page ${i}: handle of ${g.key} outside its gap`);
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(1000);
+    expect(found.slice(0, 12)).toEqual([]);
+  });
+
+  it('the chrome cuts a row gap where it reaches, and the handle centres in the rest', () => {
+    const gap: GapRect = { key: 'rowGap-1', role: 'rowGap', x: 0, y: 100, width: 600, height: 24, axis: 'y', grow: 1 };
+    const keep = chromeArea({ x: 100, y: 40, width: 200, height: 60 }, 1);
+    expect(keep).toEqual([{ x: 80, y: 10, width: 240, height: 110 }, { x: 80, y: 10, width: 300, height: 30 }]);
+    const tab = chromeArea({ x: 100, y: 140, width: 60, height: 40 }, 1).slice(1);
+    expect(outside(gap, tab).map((r) => [r.key, r.x, r.width])).toEqual([['rowGap-1', 0, 80], ['rowGap-1~1', 380, 220]]);
+    expect(outside(gap, keep).map((r) => [r.key, r.x, r.width])).toEqual([['rowGap-1', 0, 80], ['rowGap-1~1', 320, 280]]);
+    expect(handleRect(gap, 'y', 1)).toEqual({ x: 286, y: 102, width: 28, height: 20 });
+    expect(handleRect({ ...gap, height: 6 }, 'y', 0.5)).toEqual({ x: 272, y: 100, width: 56, height: 6 });
+    const margin: GapRect = { key: 'margin-left', role: 'margin', x: 0, y: 0, width: 40, height: 2000, axis: 'x', grow: 1 };
+    expect(handleRect(margin, 'x', 1, { top: 600, bottom: 1000 })).toEqual({ x: 10, y: 786, width: 20, height: 28 });
   });
 });

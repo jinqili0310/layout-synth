@@ -20,7 +20,7 @@ export interface GapRect {
   grow: 1 | -1;
 }
 
-type Area = Pick<GapRect, 'x' | 'y' | 'width' | 'height'>;
+export type Area = Pick<GapRect, 'x' | 'y' | 'width' | 'height'>;
 
 /**
  * The parts of `rect` no box covers. A strip that runs down the page (`along` 'y': a margin, a column gutter, the
@@ -157,4 +157,60 @@ export function hitRect(gap: GapRect, boxes: readonly Area[], scale: number, min
   const after = Math.min(extra - before, free.after);
   before = Math.min(extra - after, free.before);
   return gap.axis === 'y' ? { ...gap, y: gap.y - before, height: gap.height + before + after } : { ...gap, x: gap.x - before, width: gap.width + before + after };
+}
+
+/**
+ * How far a selected block's chrome reaches outside the block, in screen pixels (canvas.css): the tab above it
+ * (24 px tall, 4 px up, with its shadow), the "+" buttons that straddle the other three edges (17 px out, 15 % larger
+ * on hover) and the resize dots (9 px out).
+ */
+export const CHROME_REACH = { top: 30, right: 20, bottom: 20, left: 20 } as const;
+
+/**
+ * How wide the tab above a selected block can get, in screen pixels: it never wraps, so above a narrow block it
+ * reaches past the block's right edge (the widest label with its buttons measures 260 px; this leaves room).
+ */
+export const TAB_REACH = 300;
+
+/** The page areas a selected block's chrome covers, in page pixels at `scale`: around the block, and the tab above it. */
+export function chromeArea(box: Area, scale: number): Area[] {
+  const s = Math.max(scale, 0.01);
+  const r = CHROME_REACH;
+  const around = { x: box.x - r.left / s, y: box.y - r.top / s, width: box.width + (r.left + r.right) / s, height: box.height + (r.top + r.bottom) / s };
+  return [around, { x: around.x, y: around.y, width: TAB_REACH / s, height: r.top / s }];
+}
+
+/**
+ * `gap` without the parts under `keepOut` (the selected block's chrome): a gap never sits under the chrome, so the
+ * chrome's handles and "+" buttons are never covered and the pointer on them never lights a gap. Grow a part's hit
+ * zone with the chrome among the obstacles (`hitRect(part, [...boxes, ...keepOut])`) so it stays clear too.
+ */
+export function outside(gap: GapRect, keepOut: readonly Area[]): GapRect[] {
+  return keepOut.length === 0 ? [gap] : clipped(gap, gap.axis === 'x' ? 'y' : 'x', keepOut);
+}
+
+/** A gap handle's hit area in screen pixels: this long along the gap, at most this thick across it. */
+export const HANDLE = { along: 28, across: 20 } as const;
+
+/**
+ * Where a gap's handle sits, in page pixels: at the middle of the hit zone `hit` (of the part inside `range`, the
+ * rows on screen, for a strip down the page), `HANDLE` big in screen pixels but never bigger than the hit zone, so a
+ * handle stays inside its gap and off every block.
+ */
+export function handleRect(hit: Area, axis: GapRect['axis'], scale: number, range?: { top: number; bottom: number }): Area {
+  const s = Math.max(scale, 0.01);
+  const down = axis === 'x';
+  const start = down ? hit.y : hit.x;
+  const length = down ? hit.height : hit.width;
+  const along = Math.min(HANDLE.along / s, length);
+  const across = Math.min(HANDLE.across / s, down ? hit.width : hit.height);
+  let mid = start + length / 2;
+  if (down && range) {
+    const top = Math.max(start, range.top);
+    const bottom = Math.min(start + length, range.bottom);
+    if (bottom > top) mid = (top + bottom) / 2;
+  }
+  const from = Math.min(Math.max(mid - along / 2, start), start + length - along);
+  const cross = (down ? hit.x + hit.width / 2 : hit.y + hit.height / 2) - across / 2;
+  return down ? { x: cross, y: from, width: across, height: along } : { x: from, y: cross, width: along, height: across };
 }

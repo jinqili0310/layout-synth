@@ -4,6 +4,7 @@
  * button. A button the spacing rules refuse is disabled and names its reason. The selected gap's role is marked.
  */
 import type { Heuristic, SpacingRole, TierData } from '@layout-synth/layout';
+import { useEffect, useRef } from 'react';
 import { ROLE_HELP, ROLE_NAMES, SPACING_ROLES, pinnedReason, relationLabel, scaleStep, stepRole, type Steps } from '../model/spacing';
 
 export interface SpacingLadderProps {
@@ -32,8 +33,12 @@ function StepButton({ props, role, delta }: { props: SpacingLadderProps; role: S
 export function SpacingLadder(props: SpacingLadderProps) {
   const { tier, heuristic } = props;
   const most = Math.max(...SPACING_ROLES.map((r) => tier[r]), 1);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (props.selectedRole) ref.current?.querySelector('.ladder-row.on')?.scrollIntoView?.({ block: 'nearest' });
+  }, [props.selectedRole]);
   return (
-    <div className="ladder" data-testid="spacing-ladder">
+    <div className="ladder" data-testid="spacing-ladder" ref={ref}>
       {SPACING_ROLES.map((role) => {
         const value = tier[role];
         const pinned = pinnedReason(tier, role);

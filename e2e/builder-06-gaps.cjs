@@ -9,6 +9,10 @@
  *   2. On the website sample (a full-width menu bar, banner and footer, rows of uneven heights), at three widths and two
  *      zoom levels: no gap hit zone covers a drawn block at rest, and while a block is moved (every gap drawn faintly,
  *      the column grid of every section) no gap chip and no column strip covers a drawn block.
+ *   3. A selected block's chrome (outline, tab, "+" and resize handles) never touches a gap part, at 390, 820 and 1440 px,
+ *      and the pointer resting on its bottom handles lights no gap.
+ *   4. The resize cursor shows only over a gap's handle: the gap body keeps the default cursor, a press on it drags
+ *      nothing, and a click selects the gap.
  * No page error and no console error is allowed. Screenshots go to docs/layout/e2e-screenshots/builder-06-gaps/;
  * set GAPS_VIDEO=<dir> to also record a clip of the sweep.
  */
@@ -78,6 +82,139 @@ const overlaps = (page, selector) => page.evaluate((sel) => {
   return { n, out };
 }, selector);
 
+const GAP_PARTS = '[data-testid=gap-hit], [data-testid=gap-hover], [data-testid=gap-chip], [data-testid=gap-handle]';
+const CHROME_PARTS = '[data-testid=selection] .chrome-outline, [data-testid=selection] .chrome-tab, [data-testid=selection] .plus, [data-testid=selection] [role=separator]';
+
+/** Pairs of a gap part (hit zone, outline, chip, handle, badge) and a selection chrome part that share at least 1 px both ways. */
+const chromeOverlaps = (page) => page.evaluate(({ gaps, chrome }) => {
+  const parts = [...document.querySelectorAll(chrome)].map((el) => ({ name: el.dataset.testid ?? el.className, r: el.getBoundingClientRect() }));
+  const out = [];
+  let n = 0;
+  for (const el of document.querySelectorAll(gaps)) {
+    const g = el.getBoundingClientRect();
+    if (g.width < 0.5 || g.height < 0.5) continue;
+    n++;
+    for (const c of parts) {
+      const w = Math.min(g.right, c.r.right) - Math.max(g.left, c.r.left);
+      const h = Math.min(g.bottom, c.r.bottom) - Math.max(g.top, c.r.top);
+      if (w >= 1 && h >= 1) out.push(`${el.dataset.testid} ${el.dataset.key ?? ''} under ${c.name} (${Math.round(w)}x${Math.round(h)})`);
+    }
+  }
+  return { n, chrome: parts.length, out };
+}, { gaps: GAP_PARTS, chrome: CHROME_PARTS });
+
+/** The ids of a heading, a picture, a text block and one block of a pair side by side, as drawn now. */
+const chromeSubjects = (page) => page.evaluate(() => {
+  const boxes = [...document.querySelectorAll('[data-testid=page] .lp-box')].filter((el) => document.querySelector(`[data-testid=outline-item][data-block-id="${el.dataset.block}"]`));
+  const first = (kind) => boxes.find((el) => el.dataset.kind === kind)?.dataset.block;
+  const r = (el) => el.getBoundingClientRect();
+  const pair = boxes.find((a) => boxes.some((b) => b !== a && Math.abs(r(b).top - r(a).top) < 1 && r(b).left > r(a).right));
+  return { heading: first('heading'), image: first('image'), text: first('text'), beside: pair?.dataset.block };
+});
+
+/** The selected block's chrome stays clear of every gap part, at rest and with the pointer resting on each bottom handle. */
+async function checkChrome(page, label) {
+  const problems = [];
+  const rest = await chromeOverlaps(page);
+  if (rest.chrome === 0) problems.push(`${label}: no chrome drawn`);
+  problems.push(...rest.out.map((o) => `${label} at rest: ${o}`));
+  for (const handle of ['resize-left', 'resize-corner', 'plus-bottom']) {
+    const target = page.locator(handle === 'plus-bottom' ? '[data-testid=selection] .plus-bottom' : `[data-testid=selection] [data-testid=${handle}]`);
+    if (!(await target.count())) continue;
+    const b = await target.first().boundingBox({ timeout: 2_000 }).catch(() => null);
+    if (!b) continue;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.waitForTimeout(320);
+    const lit = await page.locator('[data-testid=gap-hover][data-shown="1"]').count();
+    if (lit) problems.push(`${label}: pointer on ${handle} lights a gap`);
+    problems.push(...(await chromeOverlaps(page)).out.map((o) => `${label} on ${handle}: ${o}`));
+  }
+  return { problems, parts: rest.n };
+}
+
+async function stepChrome(page) {
+  const seen = [];
+  const problems = [];
+  for (const w of [390, 820, 1440]) {
+    await setWidth(page, w);
+    const subjects = await chromeSubjects(page);
+    for (const [kind, id] of Object.entries(subjects)) {
+      if (!id) { seen.push(`${w}/${kind}: none drawn`); continue; }
+      await page.locator(`[data-testid=outline-item][data-block-id="${id}"]`).click();
+      await page.locator('[data-testid=selection]').waitFor();
+      await page.locator(`[data-testid=page] .lp-box[data-block="${id}"]`).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(150);
+      const out = await checkChrome(page, `${w} px ${kind}`);
+      problems.push(...out.problems);
+      if (w === 1440 && (kind === 'heading' || kind === 'image')) {
+        const b = await page.locator('[data-testid=selection]').boundingBox({ timeout: 2_000 });
+        // The pointer just under the selection's bottom edge, between its handles, where the user saw the gap light up.
+        await page.mouse.move(b.x + b.width / 4, b.y + b.height + 3);
+        await page.waitForTimeout(320);
+        const lit = await page.locator('[data-testid=gap-hover][data-shown="1"]').count();
+        if (lit) problems.push(`1440 px ${kind}: the pointer just under the selection lights a gap`);
+        await page.screenshot({ path: join(SHOTS, `chrome-${kind}.png`), animations: 'disabled', caret: 'hide', clip: { x: Math.max(0, b.x - 60), y: Math.max(0, b.y - 60), width: Math.min(b.width + 120, 1300), height: Math.min(b.height + 160, 600) } });
+      }
+      seen.push(`${w}/${kind}: ${out.parts} gap parts`);
+    }
+    await page.keyboard.press('Escape');
+  }
+  expect(problems.length === 0, `${problems.length} overlaps of gaps and chrome: ${problems.slice(0, 6).join('; ')}`);
+  return `no overlap; ${seen.join('; ')}`;
+}
+
+const cursorAt = (page, at) => page.evaluate(({ x, y }) => {
+  const el = document.elementFromPoint(x, y);
+  return el ? `${el.dataset.testid ?? el.className}: ${getComputedStyle(el).cursor}` : 'nothing';
+}, at);
+
+/** Rests on a gap's body, away from its centre; returns the body point and the handle's centre once it shows. */
+async function restOn(page, role) {
+  const hit = page.locator(`[data-testid=gap-hit][data-role=${role}]`).first();
+  const b = await hit.boundingBox({ timeout: 2_000 });
+  const along = b.width > b.height;
+  const body = along ? { x: b.x + b.width * 0.15, y: b.y + b.height / 2 } : { x: b.x + b.width / 2, y: b.y + Math.min(b.height * 0.15, 60) };
+  await page.mouse.move(body.x, body.y);
+  const handle = page.locator(`[data-testid=gap-handle][data-key="${await hit.getAttribute('data-key')}"]`);
+  await handle.waitFor({ timeout: 2_000 });
+  const h = await handle.boundingBox();
+  return { body, handle: { x: h.x + h.width / 2, y: h.y + h.height / 2 } };
+}
+
+/** The resize cursor only shows on a gap's handle; a press on the gap's body drags nothing and a click selects it. */
+async function stepCursor(page) {
+  await setWidth(page, 1315);
+  await page.keyboard.press('Escape');
+  const row = await restOn(page, 'rowGap');
+  const body = await cursorAt(page, row.body);
+  expect(/^gap-hit: default$/.test(body), `gap body: ${body}`);
+  const grip = await cursorAt(page, row.handle);
+  expect(/^gap-handle: ns-resize$/.test(grip), `row gap handle: ${grip}`);
+  await page.mouse.move(row.handle.x, row.handle.y);
+  await page.waitForTimeout(200);
+  await shot(page, 'hover-handle.png');
+  const block = await page.locator('[data-testid=page] .lp-box').nth(1).boundingBox();
+  const over = await cursorAt(page, { x: block.x + block.width / 2, y: block.y + block.height / 2 });
+  expect(!/resize/.test(over), `over a block: ${over}`);
+  const before = await page.getByTestId('page').innerHTML();
+  await page.mouse.move(row.body.x, row.body.y);
+  await page.mouse.down();
+  await page.mouse.move(row.body.x, row.body.y + 30, { steps: 6 });
+  const labels = await page.locator('[data-testid=gap-label]').count();
+  expect(labels === 0, 'a press on the gap body started a drag');
+  await page.mouse.move(row.body.x, row.body.y, { steps: 3 });
+  await page.mouse.up();
+  await settled(page);
+  expect(await page.locator('[data-testid=gap-hit].selected').count() === 1, 'a click on the gap body did not select it');
+  await page.keyboard.press('Escape');
+  await settled(page);
+  expect((await page.getByTestId('page').innerHTML()) === before, 'a press on the gap body changed the page');
+  const gutter = await restOn(page, 'gutter');
+  const side = await cursorAt(page, gutter.handle);
+  expect(/^gap-handle: ew-resize$/.test(side), `gutter handle: ${side}`);
+  return `body "${body}", handles "${grip}" and "${side}", block "${over}"; a body press selects and drags nothing`;
+}
+
 async function lift(page) {
   const blocks = page.locator('[data-testid=page] .lp-box');
   const b = await blocks.nth(Math.min(3, (await blocks.count()) - 1)).boundingBox();
@@ -134,6 +271,8 @@ async function main() {
     await page.goto(`${editor.url}?w=1315&all=1`, { waitUntil: 'load' });
     await laidOut(page, 13);
     await step('a pointer sweep lights at most one gap and no label', () => stepSweep(page));
+    await step('no gap outline, chip, hit zone or handle touches a selected block\'s chrome', () => stepChrome(page));
+    await step('the resize cursor shows only on a gap handle', () => stepCursor(page));
     await step('no gap, hit zone or column strip covers a block', () => stepOverlaps(page));
     await step('no page or console errors', async () => {
       expect(errors.length === 0, errors.join('\n'));

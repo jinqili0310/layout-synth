@@ -60,18 +60,29 @@ async function gapAt(page, selector) {
   return { hit, box, data, scale, center: { x: box.x + box.width / 2, y: box.y + Math.min(box.height / 2, 120) } };
 }
 
+/** Rests the pointer on a gap until its handle shows, then puts it on the handle (only the handle drags); returns where. */
+async function toHandle(page, gap) {
+  await page.mouse.move(gap.center.x, gap.center.y);
+  const handle = page.locator(`[data-testid=gap-handle][data-key="${gap.data.key}"]`);
+  await handle.waitFor({ timeout: 2_000 });
+  const h = await handle.boundingBox();
+  const at = { x: h.x + h.width / 2, y: h.y + h.height / 2 };
+  await page.mouse.move(at.x, at.y);
+  return at;
+}
+
 const focusChip = (page) => page.locator('[data-testid=gap-chip].focus');
 const label = (page) => page.getByTestId('gap-label');
 
 /** Presses on a row gap and moves down by `by` page pixels in small steps; returns the values seen on the way. */
 async function dragRowGap(page, by) {
   const gap = await gapAt(page, '[data-role=rowGap]');
-  await page.mouse.move(gap.center.x, gap.center.y);
+  const at = await toHandle(page, gap);
   await page.mouse.down();
   const seen = [];
   const steps = 24;
   for (let i = 1; i <= steps; i++) {
-    await page.mouse.move(gap.center.x, gap.center.y + (by * gap.scale * i) / steps);
+    await page.mouse.move(at.x, at.y + (by * gap.scale * i) / steps);
     if (await label(page).count()) seen.push(Number(await focusChip(page).getAttribute('data-value')));
   }
   return { gap, seen };
@@ -151,10 +162,10 @@ async function stepBlocked(page) {
   expect(await geometry(page) === before, 'Escape still changed the layout');
   await setWidth(page, 800);
   const margin = await gapAt(page, '[data-role=margin]');
-  await page.mouse.move(margin.center.x, margin.center.y);
+  const m = await toHandle(page, margin);
   await page.mouse.down();
-  await page.mouse.move(margin.center.x + 30, margin.center.y, { steps: 6 });
-  const pinned = await label(page).innerText({ timeout: 2_000 }).catch(() => { throw new Error('no label on the margin at 800 px'); });
+  await page.mouse.move(m.x + 30, m.y, { steps: 6 });
+  const pinned = await label(page).innerText({ timeout: 2_000 }).catch(() => { throw new Error('no label on the margin at 800 px ' + JSON.stringify([margin.box, m])); });
   expect(/^Fixed between 560 and 1023 px by the 8-column window$/.test(pinned), `margin at 800 px: ${pinned}`);
   await page.mouse.up();
   await setWidth(page, 1315);

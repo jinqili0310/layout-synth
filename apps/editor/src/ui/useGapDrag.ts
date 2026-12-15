@@ -85,14 +85,14 @@ export function useGapDrag(deps: GapDragDeps): GapDrag {
   useEffect(() => () => {
     detach.current();
     window.clearTimeout(timer.current);
-    document.body.classList.remove('dragging-gap', 'move-blocked');
+    document.body.classList.remove('dragging-gap', 'move-blocked', 'gap-axis-x', 'gap-axis-y');
   }, []);
 
   const finish = useCallback((drop: boolean): void => {
     const p = press.current;
     press.current = undefined;
     detach.current();
-    document.body.classList.remove('dragging-gap', 'move-blocked');
+    document.body.classList.remove('dragging-gap', 'move-blocked', 'gap-axis-x', 'gap-axis-y');
     const d = ref.current;
     if (!p) return;
     if (!p.active) {
@@ -160,6 +160,6 @@ function begin(p: Press, d: GapDragDeps): void {
   p.current = p.options.find((o) => o.step === d.steps[p.gap.role]);
   const tier = tierOf(d.heuristic, d.steps, d.width);
   p.pinned = tier && pinnedReason(tier, p.gap.role);
-  document.body.classList.add('dragging-gap');
+  document.body.classList.add('dragging-gap', `gap-axis-${p.gap.axis}`);
   window.getSelection()?.removeAllRanges();
 }
