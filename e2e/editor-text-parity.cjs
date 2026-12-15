@@ -96,7 +96,7 @@ async function runBrowser(name, url) {
   const problems = [];
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-    await page.goto(`${url}/?all=1&w=1280`, { waitUntil: 'load' });
+    await page.goto(`${url}/?sample=engine&all=1&w=1280`, { waitUntil: 'load' });
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: 'load' });
     await settled(page);

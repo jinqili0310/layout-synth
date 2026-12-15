@@ -178,7 +178,7 @@ async function densityCases(page) {
 
 /** Opens the website page, runs the cases and fails if any rule does not hold or does not turn red. */
 async function selfTest(browser, url) {
-  const { context, page, errors } = await openTab(browser, `${url}/?all=1`, { width: 2000, height: 1000 });
+  const { context, page, errors } = await openTab(browser, `${url}/?sample=engine&all=1`, { width: 2000, height: 1000 });
   try {
     await openPage(page, 'website-page', 12);
     await useHeuristic(page, 'golden', 12);

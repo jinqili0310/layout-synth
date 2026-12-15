@@ -211,7 +211,7 @@ async function main() {
   const browser = await chromium.launch();
   const { results, step } = stepper();
   try {
-    const { page, errors } = await openTab(browser, `${editor.url}/?w=1024`);
+    const { page, errors } = await openTab(browser, `${editor.url}/?sample=engine&w=1024`);
     await laidOut(page, 13);
     await page.getByRole('button', { name: 'New page' }).click();
     await page.getByTestId('page-title').fill('Pictures');

@@ -1,0 +1,59 @@
+/** The starter site (docs/editor/starter.md): valid pages, laid out with no violations, seeded once into empty storage. */
+import { createSolver, validatePage } from '@layout-synth/layout';
+import { verify } from '@layout-synth/layout-verify';
+import { describe, expect, it } from 'vitest';
+import { derivePage } from '../src/model/page';
+import { composePage } from '../src/model/site';
+import { loadSite } from '../src/model/siteStore';
+import { seedStarter, starterSite, STARTER_HOME } from '../src/model/starter';
+import { PageStore, type KeyValueStorage } from '../src/model/storage';
+import { parsePictureSrc, SUBJECT_SCENES } from '../src/theme/pictures';
+
+function memory(): KeyValueStorage {
+  const map = new Map<string, string>();
+  return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
+}
+
+describe('starterSite', () => {
+  const { site, pages } = starterSite();
+  const summaries = pages.map((p) => ({ id: p.id, title: p.title }));
+
+  it('has five pages with a menu, a footer and no problems, and verifies with no violations', () => {
+    expect(pages.map((p) => p.title)).toEqual(['Home', 'Shop', 'About', 'Contact', 'Thank you']);
+    for (const doc of pages) {
+      const { page, problems } = derivePage(composePage(doc, site, summaries));
+      expect([doc.id, [...problems]]).toEqual([doc.id, []]);
+      expect(() => validatePage(page)).not.toThrow();
+      const solver = createSolver(page);
+      expect(verify(page, solver.layout()).violations).toEqual([]);
+    }
+  });
+
+  it('is the same on every call, and draws its pictures from the subject scenes', () => {
+    expect(starterSite()).toEqual(starterSite());
+    const srcs = pages.flatMap((p) => p.blocks.flatMap((b) => (b.kind === 'image' ? [b.src] : [])));
+    expect(srcs.length).toBeGreaterThanOrEqual(8);
+    for (const src of srcs) expect(SUBJECT_SCENES).toContain(parsePictureSrc(src)?.scene);
+    expect(new Set(srcs).size).toBe(srcs.length);
+  });
+});
+
+describe('seedStarter', () => {
+  it('fills empty storage once, with Home open, and never overwrites a site or pages', () => {
+    const storage = memory();
+    expect(seedStarter(storage, '')).toBe(true);
+    const store = new PageStore(storage);
+    expect(store.index().pages.map((p) => p.title)).toEqual(['Home', 'Shop', 'About', 'Contact', 'Thank you']);
+    expect(store.index().current).toBe(STARTER_HOME);
+    expect(loadSite(storage, store)).toEqual(starterSite().site);
+    expect(seedStarter(storage, '')).toBe(false);
+    store.remove(STARTER_HOME);
+    expect(seedStarter(storage, '')).toBe(false);
+  });
+
+  it('leaves the storage empty for ?sample=engine', () => {
+    const storage = memory();
+    expect(seedStarter(storage, '?w=1315&sample=engine')).toBe(false);
+    expect(new PageStore(storage).index().pages).toEqual([]);
+  });
+});

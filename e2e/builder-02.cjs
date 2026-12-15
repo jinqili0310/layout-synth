@@ -81,7 +81,7 @@ async function main() {
     page.on('dialog', (d) => d.accept());
 
     await step('the website sample lays out every block; the verifier finds no violation', async () => {
-      await page.goto(`${editor.url}/?w=1315`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=1315`, { waitUntil: 'load' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'load' });
       await laidOut(page, 13);

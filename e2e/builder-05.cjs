@@ -276,7 +276,7 @@ async function main() {
     const errors = [];
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
-    await page.goto(`${editor.url}/`, { waitUntil: 'load' });
+    await page.goto(`${editor.url}/?sample=engine`, { waitUntil: 'load' });
     await website(page);
 
     await step('proportion and spacing change the summary and the boxes as designed', () => stepStyle(page));

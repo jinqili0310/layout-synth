@@ -5,10 +5,16 @@
 import { plinth, portrait } from './pictureFigures';
 import { blobs, geometric, landscape, sun, waves } from './pictureScenes';
 import { mulberry32, rect, type Canvas } from './pictureShapes';
+import { bags, beans, cup, shopfront } from './pictureSubjects';
 
-export type Scene = 'landscape' | 'sun' | 'geometric' | 'waves' | 'blobs' | 'plinth' | 'portrait';
+type RandomScene = 'landscape' | 'sun' | 'geometric' | 'waves' | 'blobs' | 'plinth' | 'portrait';
+/** Scenes of a subject (pictureSubjects.ts): only ever named by a source, never drawn at random. */
+export type SubjectScene = 'cup' | 'beans' | 'bags' | 'shopfront';
+export type Scene = RandomScene | SubjectScene;
 
+/** The scenes `pictureFor` and "Shuffle" pick from. */
 export const SCENES: readonly Scene[] = ['landscape', 'sun', 'geometric', 'waves', 'blobs', 'plinth', 'portrait'];
+export const SUBJECT_SCENES: readonly SubjectScene[] = ['cup', 'beans', 'bags', 'shopfront'];
 
 /** Four hex colours (#rrggbb lowercase) from the section's theme scheme. */
 export interface PicturePalette {
@@ -23,10 +29,14 @@ export const PICTURE_PREFIX = 'picture:';
 const WIDTH = 480;
 const SEED_LIMIT = 2 ** 32;
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const DRAW: Record<Scene, (c: Canvas) => string[]> = { landscape, sun, geometric, waves, blobs, plinth, portrait };
+const DRAW: Record<Scene, (c: Canvas) => string[]> = { landscape, sun, geometric, waves, blobs, plinth, portrait, cup, beans, bags, shopfront };
 
 function isScene(value: string): value is Scene {
-  return (SCENES as readonly string[]).includes(value);
+  return (SCENES as readonly string[]).includes(value) || isSubjectScene(value);
+}
+
+export function isSubjectScene(value: string): value is SubjectScene {
+  return (SUBJECT_SCENES as readonly string[]).includes(value);
 }
 
 function isSeed(seed: number): boolean {
@@ -76,10 +86,14 @@ export function pictureFor(key: string): { scene: Scene; seed: number } {
   return { scene: sceneAt(mix(seed ^ 0x9e3779b9)), seed };
 }
 
-/** The next seed for "Shuffle": deterministic, different from `seed`, and also returns a scene (may change scene). */
+/**
+ * The next seed for "Shuffle": deterministic, different from `seed`, and also returns a scene (may change a random
+ * scene; a subject scene keeps its subject).
+ */
 export function shuffled(scene: Scene, seed: number): { scene: Scene; seed: number } {
   let next = mix((seed + 0x9e3779b9) >>> 0);
   if (next === seed) next = (seed + 1) >>> 0;
+  if (isSubjectScene(scene)) return { scene, seed: next };
   const index = SCENES.indexOf(scene);
   const change = mix(next) % 3 !== 0;
   return { scene: change ? sceneAt(index + 1 + (next % (SCENES.length - 1))) : scene, seed: next };

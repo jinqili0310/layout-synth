@@ -70,7 +70,7 @@ async function main() {
     let file = '';
 
     await step('page list, outline, canvas and palette are on screen', async () => {
-      await page.goto(`${editor.url}/?w=1315`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=1315`, { waitUntil: 'load' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'load' });
       await laidOut(page, 13);

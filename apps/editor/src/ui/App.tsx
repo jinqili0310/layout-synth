@@ -19,6 +19,7 @@ import { AddTab } from './AddTab';
 import { AllPages } from './AllPages';
 import { BlockTab } from './BlockTab';
 import { browserStorage } from './browserStorage';
+import { seedStarter } from '../model/starter';
 import { Canvas } from './Canvas';
 import { FirstSteps } from './FirstSteps';
 import { canvasLayers } from './CanvasLayers';
@@ -52,6 +53,7 @@ import { useVerify } from './useVerify';
 import { useView } from './useView';
 
 const storage = browserStorage();
+seedStarter(storage, window.location.search);
 const TYPED_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['text', 'h1', 'h2', 'h3']);
 
 interface Panels {

@@ -23,7 +23,7 @@ async function recorder(browser, url, out, name) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('dialog', (d) => d.accept());
-  await page.goto(`${url}/?all=1`, { waitUntil: 'load' });
+  await page.goto(`${url}/?sample=engine&all=1`, { waitUntil: 'load' });
   const enc = encoder && openEncoder(encoder, join(out, name));
   const frame = enc ? enc.frame : (p, n = 1) => p.waitForTimeout((n * 1000) / FPS);
   return { context, page, dir, errors, frame, enc, path: join(out, `${name}.webm`) };

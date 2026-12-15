@@ -1,0 +1,43 @@
+{
+  "format": "editor-starter/1",
+  "site": {
+    "name": "Fernwood Coffee",
+    "footer": "(c) 2026 Fernwood Coffee. 14 Mill Lane, Bridgeford. Open every day from 7 to 5.",
+    "theme": "letter"
+  },
+  "products": [
+    {
+      "id": "house",
+      "name": "House blend",
+      "price": "$14",
+      "size": "250 g bag",
+      "scene": "bags",
+      "notes": ["Milk chocolate and hazelnut", "Smooth with or without milk", "Brazil and Colombia"],
+      "about": "Our everyday coffee: round, sweet and easy to like, whether you brew it in a cafetiere or an espresso machine."
+    },
+    {
+      "id": "ridge",
+      "name": "Ridge single origin",
+      "price": "$18",
+      "size": "250 g bag",
+      "scene": "beans",
+      "notes": ["Blackcurrant and brown sugar", "Bright and juicy as a filter", "Washed, from Nyeri in Kenya"],
+      "about": "A seasonal coffee from one farm, roasted light so you taste where it grew. When it is gone, it is gone until next year."
+    },
+    {
+      "id": "night",
+      "name": "Night shift decaf",
+      "price": "$15",
+      "size": "250 g bag",
+      "scene": "cup",
+      "notes": ["Cocoa and dried fig", "Decaffeinated with water only", "Grown in Huila, Colombia"],
+      "about": "All the comfort of a good cup without keeping you up. Decaffeinated by the Swiss water process, with no chemicals."
+    }
+  ],
+  "club": {
+    "plan": "Coffee club",
+    "price": "$28",
+    "period": "per month",
+    "features": ["Two bags a month, roasted that week", "Change or pause at any time", "Free delivery", "Ten percent off in the shop"]
+  }
+}

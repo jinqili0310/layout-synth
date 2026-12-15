@@ -63,7 +63,7 @@ async function main() {
     const editor$ = (name) => page.getByRole('textbox', { name, exact: true });
 
     await step('a fresh browser opens on the sample page, fully laid out', async () => {
-      await page.goto(`${editor.url}/?w=1280`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=1280`, { waitUntil: 'load' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'load' });
       await laidOut(13);

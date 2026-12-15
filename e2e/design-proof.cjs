@@ -64,7 +64,7 @@ async function heuristicShots(page, spec, key, info, findings, density = 'normal
 }
 
 async function screenshots(browser, url, findings) {
-  const { context, page, errors } = await openTab(browser, `${url}/?all=1`, { width: VIEW_WIDTH, height: 1000 });
+  const { context, page, errors } = await openTab(browser, `${url}/?sample=engine&all=1`, { width: VIEW_WIDTH, height: 1000 });
   try {
     for (const spec of PAGES) {
       await openPage(page, spec.testId, spec.blocks);
@@ -81,7 +81,7 @@ async function screenshots(browser, url, findings) {
 
 /** The sample page at tight and roomy spacing, every heuristic; normal is the main set. */
 async function densityShots(browser, url, findings) {
-  const { context, page, errors } = await openTab(browser, `${url}/?all=1`, { width: VIEW_WIDTH, height: 1000 });
+  const { context, page, errors } = await openTab(browser, `${url}/?sample=engine&all=1`, { width: VIEW_WIDTH, height: 1000 });
   const spec = { ...PAGES[0], widths: DENSITY_WIDTHS };
   try {
     await openPage(page, spec.testId, spec.blocks);

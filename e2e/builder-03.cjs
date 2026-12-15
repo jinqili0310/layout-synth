@@ -51,7 +51,7 @@ async function main() {
     page.on('dialog', (d) => d.accept());
 
     await step('"+" on the right edge adds a block beside the selected one', async () => {
-      await page.goto(`${editor.url}/?w=1315`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=1315`, { waitUntil: 'load' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'load' });
       await laidOut(page, 13);

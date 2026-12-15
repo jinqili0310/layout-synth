@@ -238,7 +238,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('dialog', (d) => d.accept());
-    await page.goto(`${editor.url}?w=1315&all=1`, { waitUntil: 'load' });
+    await page.goto(`${editor.url}?sample=engine&w=1315&all=1`, { waitUntil: 'load' });
     await openSample(page);
     await step('one Look card per pack, each recolours the page', () => stepLooks(page));
     await step('every pack passes the independent check on the canvas and the export', () => stepPacks(page, context));

@@ -186,7 +186,7 @@ async function main() {
   const browser = await chromium.launch();
   const { results, step } = stepper();
   try {
-    const { page, errors } = await openTab(browser, `${editor.url}/?w=1280`);
+    const { page, errors } = await openTab(browser, `${editor.url}/?sample=engine&w=1280`);
     await step('the sample page opens, fully laid out', () => laidOut(page, SAMPLE_BLOCKS));
     await step('every heuristic lays the page out differently and verifies clean', () => everyHeuristic(page));
     await step('every device preset sets its width and fold; another width drops it', () => everyDevice(page));

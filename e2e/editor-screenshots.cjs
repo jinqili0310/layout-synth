@@ -17,10 +17,10 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 });
-    await page.goto(`${editor.url}/?w=1440`, { waitUntil: 'load' });
+    await page.goto(`${editor.url}/?sample=engine&w=1440`, { waitUntil: 'load' });
     await page.evaluate(() => localStorage.clear());
     const shot = async (name, w) => {
-      await page.goto(`${editor.url}/?w=${w}`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=${w}`, { waitUntil: 'load' });
       await settled(page);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(300);

@@ -8,7 +8,7 @@ import { DEFAULT_SITE_NAME, defaultSite, SITE_FOOTER, SITE_TOP, type Site, type 
 import type { KeyValueStorage, PageStore } from './storage';
 import type { SectionTone } from './doc';
 
-const SITE_KEY = 'layout-editor:site';
+export const SITE_KEY = 'layout-editor:site';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

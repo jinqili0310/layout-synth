@@ -220,7 +220,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('dialog', (d) => d.accept());
-    await page.goto(`${editor.url}?w=1315&all=1`, { waitUntil: 'load' });
+    await page.goto(`${editor.url}?sample=engine&w=1315&all=1`, { waitUntil: 'load' });
     await laidOut(page, 13);
     await page.getByTestId('tab-style').click();
     await step('nothing drawn at rest', () => stepRest(page));

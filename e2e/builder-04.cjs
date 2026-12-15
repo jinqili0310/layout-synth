@@ -99,7 +99,7 @@ async function main() {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
 
     await step('"Turn into…" is enabled for every kind, with what the block is for and where it sits', async () => {
-      await page.goto(`${editor.url}/?w=1315`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=1315`, { waitUntil: 'load' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'load' });
       await laidOut(page, 13);

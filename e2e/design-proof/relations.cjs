@@ -51,7 +51,7 @@ async function heuristicRelations(page, out, spec, key, info, list) {
 
 /** Shoots every page × heuristic; returns one entry per screenshot. */
 async function relationShots(browser, url, out, labels) {
-  const { context, page, errors } = await openTab(browser, `${url}/?all=1`, { width: VIEW_WIDTH, height: 1000 });
+  const { context, page, errors } = await openTab(browser, `${url}/?sample=engine&all=1`, { width: VIEW_WIDTH, height: 1000 });
   const list = [];
   try {
     for (const spec of PAGES) {

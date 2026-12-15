@@ -268,7 +268,7 @@ async function main() {
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('dialog', (d) => d.accept());
-    await page.goto(`${editor.url}?w=1315&all=1`, { waitUntil: 'load' });
+    await page.goto(`${editor.url}?sample=engine&w=1315&all=1`, { waitUntil: 'load' });
     await laidOut(page, 13);
     await step('a pointer sweep lights at most one gap and no label', () => stepSweep(page));
     await step('no gap outline, chip, hit zone or handle touches a selected block\'s chrome', () => stepChrome(page));
