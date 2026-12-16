@@ -6,6 +6,7 @@
  * deleted; the first edit (model/menu.ts) turns them into the site's own list, `menu`.
  */
 import limitsJson from '../../../../docs/layout/data/limits.json';
+import type { BackToTop } from './backToTop';
 import { fitsLabel } from './convertBuild';
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
 
@@ -25,6 +26,8 @@ export interface Site {
   menu?: MenuLink[];
   /** Colours of the top and footer sections, as role names. */
   tones?: Partial<Record<SiteBlockId, SectionTone>>;
+  /** The "Back to top" button of every page (model/backToTop.ts); absent means off. */
+  backToTop?: BackToTop;
 }
 
 /**

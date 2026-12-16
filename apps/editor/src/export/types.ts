@@ -1,5 +1,6 @@
 /** What a downloaded page carries: its layout, its blocks, the pictures it shows, and where its links go. */
 import type { Block, Density, Fonts, Heuristic, Layout, SpacingOffsets } from '@layout-synth/layout';
+import type { BackToTop } from '../model/backToTop';
 import type { SectionTone } from '../model/doc';
 import type { PageTargets } from './targets';
 
@@ -11,6 +12,8 @@ export interface LiveData extends PageTargets {
   files: Record<string, string>;
   /** The page an order or a sent form ends on. */
   thanks?: string;
+  /** The site's "Back to top" button (topButton.ts); absent means none. */
+  backToTop?: BackToTop;
 }
 
 export interface ExportedPage {

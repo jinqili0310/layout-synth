@@ -6,7 +6,7 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
 
 ## Model
 
-- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones?, menu? }`. Pages never store the site's
+- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones?, backToTop?, menu? }`. Pages never store the site's
   blocks. `composePage` adds the top (id `site-top`) first and the footer (id `site-footer`) last to the page the
   editor shows; `splitPage` takes them out of an edited page again. A changed brand becomes the site's name, a
   changed footer text the site's footer, and a section colour on either is kept on the site.
@@ -86,6 +86,40 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   footer link goes to its page.
 - The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The
   selected top or footer shows a tab reading "Menu bar · every page".
+
+## Back to top (R47)
+
+An optional floating button that takes a visitor back to the top of a long page (`model/backToTop.ts`,
+`export/topButton.ts`, `ui/BackToTopFields.tsx`).
+
+- **Setting.** "Back to top" in the site's settings, under the top and footer: **Off** (the default), **Round
+  icon button** or **Icon and "Top"**, and, when on, the corner: **Bottom right** (the default) or **Bottom left**.
+  Stored as `site.backToTop = { style: 'icon' | 'label', corner?: 'left' }`, just before `menu`; absent means off,
+  so a site that never turned it on stores, lays out and exports byte for byte as before. Each change is one undo
+  step (no coalescing) and persists with the site.
+- **Size and place, from the scale.** The button is the scale's control size, a one-line chip (SPEC 2.5): 2 text
+  lines high at the width's tier, in its body font and text size; the labelled style has one em of padding beside
+  the label. It is fixed to the chosen bottom corner, one page **margin** in from the window's side and bottom, so
+  it clears the edge on every device.
+- **Colour.** No single role passes over every section colour (the title role over an accent or inverse section is
+  1.0 to 3.6 : 1 in the packs), so it uses the inverse pair with an outline: a `title` fill, a `surface` arrow and
+  label (14.9 to 21 : 1), and a 2 px ring in the page's `background` role. Over every section colour of every pack
+  either the fill or the ring is at least 3 : 1 against the section (the non-text rule), checked by
+  `test/backToTop.test.ts`; keyboard focus adds the accent focus ring.
+- **Behaviour (Preview and Download).** Hidden, and not focusable, at the top; it fades in (200 ms, none under
+  `prefers-reduced-motion`) once the visitor scrolls past one window height. Pressing it scrolls smoothly to the top
+  (instantly under reduced motion) and moves focus to the top of the page: the menu bar's brand link when the page
+  starts with one, otherwise the page itself. It is a `<button>` with `aria-label="Back to top"`, so it is in the
+  tab order once shown. Near the bottom it lifts one **gutter** above the footer as the footer comes into view, and
+  above the cart's bag when both are in the bottom right; it is inert while the cart drawer is open. There is no
+  cookie banner in the editor's output.
+- **Canvas.** With the setting on, the canvas draws a static marker of the button in its corner of the page's last
+  screen, so the user sees where it will sit; it has no scroll behaviour and is skipped by the theme check.
+
+Tests: `apps/editor/test/backToTop.test.ts` and `e2e/builder-07-back-to-top.cjs` (screenshots in
+`docs/layout/e2e-screenshots/builder-07-back-to-top/`): hidden at the top, shown past one screen, Enter goes back to
+the top and focuses the brand, contrast, side inset and footer clearance in Download at 1440, 820 and 390 px, the
+left corner and label, one undo step per change, reload.
 
 Tests: `apps/editor/test/site.test.ts`, `apps/editor/test/menu.test.ts`, `e2e/builder-07-site.cjs` and
 `e2e/builder-07-menu.cjs` (screenshots in `docs/layout/e2e-screenshots/builder-07-site/` and `builder-07-menu/`,

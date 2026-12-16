@@ -5,6 +5,7 @@
  * columns is migrated when the site loads (footerMigrate.ts), and stored at once.
  */
 import { isSectionColour } from '../theme/packs';
+import { readBackToTop } from './backToTop';
 import { migrateFooter } from './footerMigrate';
 import { DEFAULT_SITE_NAME, defaultSite, SITE_FOOTER, SITE_TOP, type MenuLink, type Site, type SiteBlockId, type SiteFooter } from './site';
 import type { KeyValueStorage, PageStore } from './storage';
@@ -60,7 +61,9 @@ export function readSite(value: unknown): Site | undefined {
   }
   const tones = readTones(value.tones);
   if (tones) site.tones = tones;
-  // After the tones: the order a menu edit writes them in (menu.ts), so a reload stores the same JSON.
+  const backToTop = readBackToTop(value.backToTop);
+  if (backToTop) site.backToTop = backToTop;
+  // Last: the order a menu edit writes them in (menu.ts, backToTop.ts), so a reload stores the same JSON.
   if (Array.isArray(value.menu)) site.menu = readMenu(value.menu);
   return site;
 }

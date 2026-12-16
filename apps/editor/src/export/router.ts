@@ -8,6 +8,7 @@ import { Cart } from './cart';
 import { liveDecorate, type LiveActions } from './live';
 import { render } from './render';
 import { packById } from '../theme/packs';
+import { TopButton } from './topButton';
 import type { Target } from './targets';
 import type { ExportedPage, SiteBundle } from './types';
 
@@ -40,12 +41,14 @@ export class Site {
   private at = -1;
   private shown: Shown | undefined;
   private readonly cart: Cart;
+  private readonly top: TopButton;
   private readonly framed = window.parent !== window;
 
   constructor(private readonly root: HTMLElement, start: ExportedPage, private readonly bundle: SiteBundle | undefined) {
     for (const page of [start, ...(bundle?.pages ?? [])]) if (page.live) this.pages.set(page.live.id, page);
     this.cart = new Cart({ page: root, checkout: () => this.end(), changed: () => this.post() });
-    document.body.appendChild(this.cart.element);
+    this.top = new TopButton(root, this.cart.element);
+    document.body.append(this.top.element, this.cart.element);
     this.history.push(start.live?.id ?? '');
     this.at = 0;
     this.show(start);
@@ -56,14 +59,17 @@ export class Site {
     if (!this.shown) return;
     const { data, blocks, options } = this.shown;
     const actions = this.actions(data, options);
-    render(data, this.root, blocks, data.live ? liveDecorate(data.live.links, actions) : undefined);
+    const placement = render(data, this.root, blocks, data.live ? liveDecorate(data.live.links, actions) : undefined);
     if (data.live) this.root.dataset.page = data.live.id;
     const bg = getComputedStyle(this.root).getPropertyValue('--lp-bg');
     document.documentElement.style.background = bg;
     document.body.style.background = bg;
     for (const name of ['--lp-bg', '--lp-surface', '--lp-soft', '--lp-line', '--lp-field', '--lp-ink', '--lp-muted', '--lp-title', '--lp-accent', '--lp-on-accent', '--lp-tint', '--lp-body']) {
-      this.cart.element.style.setProperty(name, getComputedStyle(this.root).getPropertyValue(name));
+      const value = getComputedStyle(this.root).getPropertyValue(name);
+      this.cart.element.style.setProperty(name, value);
+      this.top.element.style.setProperty(name, value);
     }
+    this.top.update(data.live?.backToTop, placement.frame.tier);
   }
 
   go(id: string): void {
@@ -104,6 +110,7 @@ export class Site {
     document.title = data.title;
     this.draw();
     window.scrollTo(0, 0);
+    this.top.place();
     this.post();
   }
 

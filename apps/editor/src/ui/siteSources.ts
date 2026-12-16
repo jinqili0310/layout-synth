@@ -39,6 +39,7 @@ export function liveData(self: SitePage, page: LayoutPage, pages: readonly SiteP
     files: Object.fromEntries(pages.map((p) => [p.id, fileNameFor(p.title)])),
     ...(thanks ? { thanks } : {}),
     ...pageTargets(self, page.blocks, pages, site && { menu: menuEntries(site, pages).map((e) => e.page), help: helpEntries(site, pages).map((e) => e.page) }, chosen),
+    ...(site?.backToTop ? { backToTop: site.backToTop } : {}),
   };
 }
 

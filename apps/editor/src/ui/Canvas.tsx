@@ -21,6 +21,8 @@ import type { ScrollView } from '../model/readingSection';
 import type { Area, GapRect } from '../model/gaps';
 import type { Steps } from '../model/spacing';
 import { PAGE_PADDING } from '../export/types';
+import type { BackToTop } from '../model/backToTop';
+import { BackToTopMarker } from './BackToTopMarker';
 import { GapLayer } from './GapLayer';
 import { MoveLayer } from './MoveLayer';
 import { PageBoxes } from './PageBoxes';
@@ -53,6 +55,8 @@ export interface CanvasProps {
   outlines: boolean;
   selectedId: string | undefined;
   foldHeight: number | undefined;
+  /** The site's "Back to top" button, marked where it will sit. */
+  backToTop?: BackToTop;
   /** Scroll this block into view whenever `n` changes. */
   reveal: { id: string; n: number } | undefined;
   empty: ReactNode;
@@ -206,6 +210,7 @@ export function Canvas(props: CanvasProps) {
               {props.pageLayer && !previewing && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
             </div>
             {boxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}
+            {props.backToTop && <BackToTopMarker setting={props.backToTop} tier={placement.frame.tier} bottom={Math.min(pageHeight, seen.bottom + PAGE_PADDING)} />}
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
           {!previewing && <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}

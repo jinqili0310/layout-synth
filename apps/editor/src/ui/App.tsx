@@ -217,7 +217,7 @@ export function App() {
         {doc.blocks.length > 0 && <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} picking={tryAnother.picker.key !== undefined} opener={tryAnother.opener} onTone={sections.setTone} onAnother={() => tryAnother.picker.open(sections.key)} />}
         <Canvas
           placement={tryAnother.placement} blocks={tryAnother.blocks} preview={tryAnother.layer.frame?.key} placeholders={derived.placeholders} captions={derived.captions} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
-          drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
+          drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} backToTop={site.site.backToTop} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
           drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} live={liveDrag} movePreview={watches.move} addPreview={watches.add} gaps={gaps.props}

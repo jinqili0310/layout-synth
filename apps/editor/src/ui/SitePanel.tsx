@@ -1,8 +1,10 @@
 /**
  * The site's settings: its name, the menu bar across the top of every page with its links (MenuList.tsx) and the
- * footer at the bottom of every page: its info text, its column titles, its Help links and its copyright line.
+ * footer at the bottom of every page: its info text, its column titles, its Help links and its copyright line, and the
+ * "Back to top" button (BackToTopFields.tsx).
  */
 import { cleanFooter, cleanName, cleanNote, DEFAULT_HELP_TITLE, DEFAULT_LINKS_TITLE, labelProblem, newFooter, type Site, type SiteFooter, type SitePage } from '../model/site';
+import { BackToTopFields } from './BackToTopFields';
 import { HelpList, MenuList } from './MenuList';
 
 export interface SitePanelProps {
@@ -102,6 +104,7 @@ export function SitePanel({ site, pages, onSite }: SitePanelProps) {
       </label>
       <TopFields site={site} pages={pages} onSite={onSite} />
       <FooterFields site={site} pages={pages} onSite={onSite} />
+      <BackToTopFields site={site} onSite={onSite} />
     </section>
   );
 }

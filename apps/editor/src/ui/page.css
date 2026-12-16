@@ -219,3 +219,45 @@
 .lc-hero-text { color: var(--lp-muted, inherit); }
 .lp-bleed .lp-image, .lp-bleed.lp-picture svg, .lp-bleed .lp-picture svg { border-radius: 0; }
 .lp-slant .lp-image, .lp-slant.lp-picture svg, .lp-slant .lp-picture svg { border-radius: 0; }
+
+/*
+ * The "Back to top" button (export/topButton.ts) and the editor's marker of where it sits: the inverse pair (the
+ * title role behind the surface role) ringed in the page background, so it stands out over every section colour.
+ * Its size is the scale's control: 2 text lines high, one em of padding beside a label (SPEC 2.5).
+ */
+.lp-top {
+  position: fixed;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  height: var(--lp-top-height, 48px);
+  min-width: var(--lp-top-height, 48px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lp-title);
+  color: var(--lp-surface);
+  box-shadow: 0 0 0 2px var(--lp-bg);
+  font-family: var(--lp-body, 'Inter Layout');
+  font-size: var(--lp-top-size, 16px);
+  line-height: var(--lp-top-line, 24px);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms, visibility 0s linear 200ms;
+}
+.lp-top[data-style='label'] { padding: 0 1em; }
+.lp-top[hidden] { display: none; }
+.lp-top.lp-top-shown { opacity: 1; visibility: visible; transition: opacity 200ms; }
+.lp-top:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.lp-top-icon { display: block; flex: none; width: 1em; height: 1em; }
+.lp-top-marker { position: absolute; opacity: 1; visibility: visible; cursor: default; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-top, .lp-top.lp-top-shown { transition: none; }
+}

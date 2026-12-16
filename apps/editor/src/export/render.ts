@@ -6,7 +6,7 @@
 import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type PageFonts } from '@layout-synth/layout';
 import { compositeMarks } from '../model/compositeMarks';
 import { markStyle } from '../model/markHelpers';
-import { centreOffset, drawnRect, pictureHeight, placeLayout, slantClip, type PlacedBox } from '../model/geometry';
+import { centreOffset, drawnRect, pictureHeight, placeLayout, slantClip, type PlacedBox, type Placement } from '../model/geometry';
 import { bottomPadding, sectionBands } from '../model/sections';
 import type { SectionTone } from '../model/doc';
 import { layoutFonts, packPageFonts } from '../theme/fonts';
@@ -103,7 +103,7 @@ function bandNodes(data: ExportedPage, boxes: readonly PlacedBox[], keys: Readon
 /** Called for each drawn box, to make its marks work (live.ts). */
 export type Decorate = (node: HTMLElement, block: Block) => void;
 
-export function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>, decorate?: Decorate): void {
+export function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>, decorate?: Decorate): Placement {
   const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(document.documentElement.clientWidth)));
   const pack = packById(data.theme);
   const placement = placeLayout(data.layout, blocks, { ...data, fonts: layoutFonts(pack) }, w);
@@ -133,4 +133,5 @@ export function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMa
   root.dataset.width = String(w);
   root.dataset.theme = pack.id;
   root.replaceChildren(...bandNodes(data, placement.boxes, keys), content);
+  return placement;
 }
