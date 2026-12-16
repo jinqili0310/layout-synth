@@ -60,7 +60,8 @@ you type, as in the rest of the editor. Everything is saved with the page.
 The canvas draws the form in two ways, chosen by **On the page** in the Block tab:
 
 - **Show all** (the default) draws every entry, which is the layout the solver gives the page. Each conditional
-  field or section has a small badge on its first line, in the accent colour, saying when it shows (`when-badge`).
+  field or section has a small badge on its first line, in the accent colour, saying when it shows (`when-badge`). The badge is editor chrome drawn over the box, like the canvas overlays,
+  so it is marked `data-theme-skip` for the theme check; Preview and Download never draw it.
 - **Try answers** draws the form as a visitor would see it. Below the toggle are the answers that decide it: one
   control for each shown question that a check names. Choosing an answer re-solves the page for that state, so
   you can see each state on the canvas before you preview it. Try answers changes nothing in the page.

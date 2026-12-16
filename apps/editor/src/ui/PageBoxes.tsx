@@ -173,7 +173,7 @@ function CompositeBox({ box, block, mark, fonts, tips }: { box: PlacedBox; block
         </span>
       ))}
       {block.kind === 'form' && formBadges(block, marks).map((b) => (
-        <span key={b.entry} className="lc-when-badge" data-testid="when-badge" data-entry={b.entry} style={{ top: b.top }}>{b.text}</span>
+        <span key={b.entry} className="lc-when-badge" data-theme-skip="editor" data-testid="when-badge" data-entry={b.entry} style={{ top: b.top }}>{b.text}</span>
       ))}
     </div>
   );
