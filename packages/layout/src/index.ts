@@ -20,3 +20,4 @@ export {
   COMPOSITE_KINDS, breakChips, compositeNeed, compositeParts, isComposite, partLayout, plotLines,
   type CompositeBlock, type CompositeKind, type Part, type PartBox,
 } from './composite';
+export { SECTION_STYLES, STYLE_LABELS, applyStyle, isFixedBlock, isSectionStyle, stylesFor, type SectionStyle, type StyleBlock } from './styles';

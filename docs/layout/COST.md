@@ -300,6 +300,13 @@ Since stage 2 of the builder a page also mixes the composite kinds of SPEC 2.5 (
 each page draws a composite share of 0, 0.1, 0.25 or 0.5, and every composite kind's fields are drawn across
 the limits SPEC 2.5 allows.
 
+Since stage 7 about a third of the pages also have section styles (`styledBlocks`, from a seeded stream of its
+own so the other draws are unchanged): each section, split at headings, takes one of the styles that suit it
+half the time (`packages/layout/src/styles.ts`; the editor's "Try another layout" offers the same styles). A
+style only rewrites the section's `span` and `beside` hints and its order, so the styled pages go through the
+same solve, verify and edit checks. The run in `FUZZ-REPORT.md` includes them: 100 pages, 0 violations, 0
+failures.
+
 The full run, seed 1, 100 pages, is in `FUZZ-REPORT.md`: 65,541 blocks (6,285 headings, 21,671 images,
 13,523 composites; 8 to 1,000 per page; 31 pages with 950 or more, 14 with exactly 1,000; 30 pages without
 headings; all six presets), 224,100 widths checked, **zero violations** (including `ratio.split`,

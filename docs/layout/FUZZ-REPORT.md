@@ -11,16 +11,16 @@ moved layout) and the move undone (compared with the original); and one update c
 |---|---|
 | Pages | 100 |
 | Blocks | 65541 in all; 8 to 1000 per page; 31 pages with 950 or more, 14 with exactly 1000 |
-| Kinds | 6285 headings, 21671 images, 13523 composites; 30 pages without headings |
+| Kinds | 6368 headings, 21620 images, 13408 composites; 29 pages without headings |
 | Heuristics | augmented-fourth, golden, major-third, minor-third, perfect-fifth, perfect-fourth |
-| Densities | normal, roomy, tight; 18 heuristic x density pairs |
+| Densities | normal, roomy, tight; 18 heuristic x density pairs; 31 pages with spacing offsets; 46 pages with fonts (SPEC 2.7) |
 | Widths checked | 2241 per page (320 to 2560 px, every integer, with the device table's image cap), 224100 in all |
-| Row instances | 592929 in all; largest layout 3.04 MB |
+| Row instances | 540711 in all; largest layout 2.88 MB |
 | Edits | 1100 in all: 200 inserts, 200 deletes, 300 updates, 200 moves, 200 splices (undos included; a move counts once) |
 | **Violations** | **0** |
 | **Edit-and-undo identity failures** | **0** of 500 |
 | **Edits unequal to a full solve** | **0** of 200 |
-| Run time | 1233.53 s |
+| Run time | 1615.33 s |
 
 ## Violations by kind
 
@@ -34,111 +34,111 @@ None.
 
 | | Count | Median | p95 | Max |
 |---|---|---|---|---|
-| Full solve | 100 | 3.45 s | 9.90 s | 10.95 s |
-| Verify (2,241 widths) | 100 | 384.8 ms | 598.3 ms | 847.5 ms |
-| Single edit | 1100 | 34.0 ms | 95.0 ms | 328.8 ms |
+| Full solve | 100 | 4.32 s | 11.09 s | 13.36 s |
+| Verify (2,241 widths) | 100 | 539.1 ms | 1.16 s | 1.49 s |
+| Single edit | 1100 | 41.7 ms | 131.0 ms | 604.2 ms |
 
 ## Pages
 
 | Page | Blocks | Headings | Images | Composites | Heuristic | Density | Instances | KB | Solve | Verify | Edit (median) | Failures |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 1000 | 298 | 620 | 82 | golden | tight | 9396 | 1650 | 4.11 s | 500.2 ms | 48.0 ms | 0 |
-| 1 | 11 | 0 | 6 | 2 | golden | normal | 97 | 16 | 71.4 ms | 5.8 ms | 32.2 ms | 0 |
-| 2 | 213 | 12 | 15 | 24 | golden | roomy | 1163 | 206 | 376.9 ms | 102.6 ms | 15.0 ms | 0 |
-| 3 | 331 | 0 | 18 | 176 | minor-third | tight | 2391 | 392 | 1.60 s | 160.8 ms | 34.0 ms | 0 |
-| 4 | 998 | 300 | 242 | 0 | minor-third | normal | 6188 | 1158 | 2.23 s | 432.3 ms | 15.2 ms | 0 |
-| 5 | 511 | 52 | 225 | 234 | minor-third | roomy | 4695 | 869 | 2.92 s | 217.8 ms | 30.0 ms | 0 |
-| 6 | 871 | 38 | 502 | 331 | major-third | tight | 10991 | 1999 | 7.87 s | 396.2 ms | 50.9 ms | 0 |
-| 7 | 792 | 0 | 467 | 210 | major-third | normal | 8352 | 1580 | 5.71 s | 371.9 ms | 48.9 ms | 0 |
-| 8 | 1000 | 0 | 616 | 230 | major-third | roomy | 13811 | 2555 | 9.95 s | 517.6 ms | 74.1 ms | 0 |
-| 9 | 69 | 0 | 32 | 0 | perfect-fourth | tight | 517 | 106 | 298.0 ms | 29.1 ms | 19.2 ms | 0 |
-| 10 | 152 | 13 | 10 | 0 | perfect-fourth | normal | 706 | 130 | 186.6 ms | 66.4 ms | 9.0 ms | 0 |
-| 11 | 530 | 0 | 312 | 52 | perfect-fourth | roomy | 4525 | 960 | 3.75 s | 234.9 ms | 47.9 ms | 0 |
-| 12 | 952 | 0 | 57 | 251 | augmented-fourth | tight | 5553 | 925 | 3.08 s | 489.6 ms | 32.9 ms | 0 |
-| 13 | 891 | 39 | 227 | 238 | augmented-fourth | normal | 6946 | 1183 | 4.67 s | 433.6 ms | 21.8 ms | 0 |
-| 14 | 388 | 44 | 21 | 0 | augmented-fourth | roomy | 2959 | 495 | 1.83 s | 208.7 ms | 38.1 ms | 0 |
-| 15 | 14 | 0 | 5 | 0 | perfect-fifth | tight | 115 | 20 | 57.0 ms | 6.4 ms | 13.3 ms | 0 |
-| 16 | 1000 | 316 | 56 | 487 | perfect-fifth | normal | 5373 | 846 | 2.53 s | 414.2 ms | 27.5 ms | 0 |
-| 17 | 964 | 0 | 44 | 0 | perfect-fifth | roomy | 4695 | 894 | 1.61 s | 494.3 ms | 13.0 ms | 0 |
-| 18 | 272 | 7 | 20 | 64 | golden | tight | 2334 | 388 | 1.61 s | 145.3 ms | 38.2 ms | 0 |
-| 19 | 439 | 133 | 24 | 96 | golden | normal | 1993 | 319 | 948.1 ms | 183.0 ms | 21.7 ms | 0 |
-| 20 | 998 | 9 | 43 | 96 | golden | roomy | 5697 | 1001 | 3.12 s | 572.6 ms | 29.7 ms | 0 |
-| 21 | 491 | 25 | 126 | 57 | minor-third | tight | 5338 | 950 | 2.83 s | 254.4 ms | 37.6 ms | 0 |
-| 22 | 138 | 0 | 28 | 44 | minor-third | normal | 944 | 171 | 551.1 ms | 60.7 ms | 26.4 ms | 0 |
-| 23 | 947 | 86 | 211 | 0 | minor-third | roomy | 10997 | 1896 | 5.45 s | 545.3 ms | 46.4 ms | 0 |
-| 24 | 1000 | 334 | 236 | 0 | major-third | tight | 6627 | 1238 | 3.08 s | 447.6 ms | 16.4 ms | 0 |
-| 25 | 508 | 151 | 301 | 56 | major-third | normal | 3384 | 738 | 2.09 s | 180.2 ms | 22.0 ms | 0 |
-| 26 | 621 | 158 | 27 | 166 | major-third | roomy | 3162 | 533 | 1.29 s | 262.1 ms | 13.1 ms | 0 |
-| 27 | 908 | 0 | 218 | 99 | perfect-fourth | tight | 6492 | 1202 | 3.55 s | 434.2 ms | 30.4 ms | 0 |
-| 28 | 963 | 100 | 365 | 498 | perfect-fourth | normal | 7954 | 1477 | 5.49 s | 421.8 ms | 27.5 ms | 0 |
-| 29 | 457 | 0 | 185 | 0 | perfect-fourth | roomy | 3933 | 770 | 2.17 s | 214.9 ms | 32.0 ms | 0 |
-| 30 | 115 | 0 | 9 | 55 | augmented-fourth | tight | 834 | 135 | 492.1 ms | 55.5 ms | 27.5 ms | 0 |
-| 31 | 333 | 38 | 77 | 35 | augmented-fourth | normal | 3040 | 513 | 1.83 s | 168.0 ms | 42.0 ms | 0 |
-| 32 | 1000 | 48 | 57 | 101 | augmented-fourth | roomy | 8064 | 1329 | 5.42 s | 590.6 ms | 43.0 ms | 0 |
-| 33 | 193 | 18 | 8 | 0 | perfect-fifth | tight | 910 | 166 | 340.8 ms | 88.1 ms | 15.5 ms | 0 |
-| 34 | 844 | 0 | 216 | 77 | perfect-fifth | normal | 7032 | 1218 | 4.24 s | 468.8 ms | 35.7 ms | 0 |
-| 35 | 267 | 0 | 105 | 0 | perfect-fifth | roomy | 3251 | 548 | 1.49 s | 138.6 ms | 39.0 ms | 0 |
-| 36 | 976 | 52 | 389 | 240 | golden | tight | 12987 | 2104 | 6.18 s | 467.2 ms | 56.0 ms | 0 |
-| 37 | 992 | 61 | 583 | 348 | golden | normal | 12865 | 2102 | 6.88 s | 452.4 ms | 37.0 ms | 0 |
-| 38 | 987 | 106 | 390 | 102 | golden | roomy | 9948 | 1719 | 5.39 s | 512.0 ms | 36.2 ms | 0 |
-| 39 | 602 | 23 | 374 | 57 | minor-third | tight | 8975 | 1603 | 5.32 s | 294.4 ms | 61.4 ms | 0 |
-| 40 | 1000 | 0 | 629 | 233 | minor-third | normal | 17086 | 3040 | 9.90 s | 508.7 ms | 65.6 ms | 0 |
-| 41 | 861 | 80 | 350 | 89 | minor-third | roomy | 8033 | 1527 | 4.59 s | 446.4 ms | 44.4 ms | 0 |
-| 42 | 472 | 0 | 112 | 250 | major-third | tight | 4696 | 810 | 3.54 s | 239.8 ms | 55.2 ms | 0 |
-| 43 | 990 | 0 | 46 | 89 | major-third | normal | 5010 | 876 | 2.37 s | 455.6 ms | 18.4 ms | 0 |
-| 44 | 999 | 0 | 404 | 280 | major-third | roomy | 11166 | 2063 | 8.51 s | 528.9 ms | 56.0 ms | 0 |
-| 45 | 856 | 262 | 339 | 216 | perfect-fourth | tight | 6584 | 1225 | 4.29 s | 364.6 ms | 18.8 ms | 0 |
-| 46 | 285 | 2 | 13 | 61 | perfect-fourth | normal | 1523 | 267 | 627.7 ms | 127.6 ms | 20.5 ms | 0 |
-| 47 | 942 | 257 | 586 | 99 | perfect-fourth | roomy | 6798 | 1505 | 4.79 s | 367.5 ms | 26.5 ms | 0 |
-| 48 | 1000 | 112 | 49 | 0 | augmented-fourth | tight | 4591 | 814 | 1.14 s | 449.3 ms | 13.6 ms | 0 |
-| 49 | 584 | 64 | 354 | 139 | augmented-fourth | normal | 7087 | 1179 | 3.89 s | 263.3 ms | 48.9 ms | 0 |
-| 50 | 175 | 55 | 48 | 39 | augmented-fourth | roomy | 1425 | 233 | 515.5 ms | 75.7 ms | 15.9 ms | 0 |
-| 51 | 152 | 0 | 10 | 72 | perfect-fifth | tight | 977 | 161 | 679.0 ms | 79.0 ms | 36.0 ms | 0 |
-| 52 | 1000 | 100 | 240 | 504 | perfect-fifth | normal | 7784 | 1278 | 5.45 s | 505.0 ms | 31.3 ms | 0 |
-| 53 | 811 | 0 | 496 | 70 | perfect-fifth | roomy | 12760 | 2131 | 7.82 s | 424.8 ms | 74.4 ms | 0 |
-| 54 | 625 | 66 | 385 | 0 | golden | tight | 8211 | 1386 | 4.44 s | 350.1 ms | 62.7 ms | 0 |
-| 55 | 888 | 270 | 49 | 0 | golden | normal | 3994 | 646 | 1.28 s | 460.4 ms | 21.4 ms | 0 |
-| 56 | 1000 | 0 | 265 | 232 | golden | roomy | 10303 | 1730 | 9.20 s | 590.4 ms | 62.7 ms | 0 |
-| 57 | 973 | 255 | 56 | 112 | minor-third | tight | 4621 | 806 | 1.88 s | 423.0 ms | 18.0 ms | 0 |
-| 58 | 628 | 60 | 34 | 160 | minor-third | normal | 3913 | 688 | 3.77 s | 598.3 ms | 33.3 ms | 0 |
-| 59 | 644 | 12 | 31 | 142 | minor-third | roomy | 4005 | 706 | 1.92 s | 399.0 ms | 20.6 ms | 0 |
-| 60 | 987 | 9 | 401 | 237 | major-third | tight | 8589 | 1621 | 6.00 s | 485.1 ms | 34.1 ms | 0 |
-| 61 | 232 | 0 | 10 | 0 | major-third | normal | 1827 | 311 | 1.13 s | 129.8 ms | 26.9 ms | 0 |
-| 62 | 449 | 26 | 22 | 223 | major-third | roomy | 3304 | 543 | 2.39 s | 229.4 ms | 33.5 ms | 0 |
-| 63 | 884 | 0 | 227 | 204 | perfect-fourth | tight | 7666 | 1377 | 5.61 s | 468.2 ms | 38.4 ms | 0 |
-| 64 | 1000 | 283 | 610 | 107 | perfect-fourth | normal | 11300 | 2088 | 5.68 s | 420.7 ms | 21.4 ms | 0 |
-| 65 | 201 | 3 | 80 | 0 | perfect-fourth | roomy | 1792 | 341 | 854.0 ms | 98.4 ms | 23.9 ms | 0 |
-| 66 | 827 | 7 | 295 | 444 | augmented-fourth | tight | 8701 | 1406 | 4.93 s | 384.8 ms | 36.7 ms | 0 |
-| 67 | 257 | 90 | 46 | 0 | augmented-fourth | normal | 1403 | 242 | 679.2 ms | 109.5 ms | 22.2 ms | 0 |
-| 68 | 977 | 46 | 378 | 499 | augmented-fourth | roomy | 9705 | 1608 | 6.06 s | 477.5 ms | 50.3 ms | 0 |
-| 69 | 698 | 4 | 293 | 335 | perfect-fifth | tight | 6663 | 1125 | 5.83 s | 334.0 ms | 58.7 ms | 0 |
-| 70 | 704 | 217 | 288 | 0 | perfect-fifth | normal | 8167 | 1333 | 2.36 s | 330.2 ms | 35.3 ms | 0 |
-| 71 | 897 | 269 | 375 | 0 | perfect-fifth | roomy | 8002 | 1367 | 3.44 s | 421.1 ms | 31.7 ms | 0 |
-| 72 | 1000 | 37 | 263 | 98 | golden | tight | 9727 | 1602 | 3.58 s | 551.9 ms | 20.7 ms | 0 |
-| 73 | 805 | 82 | 48 | 0 | golden | normal | 5079 | 899 | 3.45 s | 460.6 ms | 32.4 ms | 0 |
-| 74 | 917 | 0 | 240 | 454 | golden | roomy | 8646 | 1453 | 5.99 s | 475.1 ms | 46.4 ms | 0 |
-| 75 | 668 | 8 | 403 | 168 | minor-third | tight | 9592 | 1669 | 5.97 s | 318.7 ms | 50.6 ms | 0 |
-| 76 | 979 | 9 | 605 | 365 | minor-third | normal | 11574 | 2161 | 7.30 s | 455.0 ms | 41.6 ms | 0 |
-| 77 | 489 | 135 | 209 | 41 | minor-third | roomy | 4805 | 882 | 2.11 s | 219.0 ms | 18.7 ms | 0 |
-| 78 | 223 | 0 | 88 | 57 | major-third | tight | 2109 | 400 | 1.23 s | 108.7 ms | 25.7 ms | 0 |
-| 79 | 335 | 23 | 196 | 116 | major-third | normal | 3218 | 616 | 2.07 s | 141.6 ms | 39.6 ms | 0 |
-| 80 | 1000 | 50 | 561 | 389 | major-third | roomy | 8785 | 1755 | 7.30 s | 508.0 ms | 47.6 ms | 0 |
-| 81 | 579 | 0 | 33 | 152 | perfect-fourth | tight | 3268 | 574 | 2.22 s | 327.3 ms | 22.5 ms | 0 |
-| 82 | 904 | 269 | 534 | 101 | perfect-fourth | normal | 7958 | 1609 | 5.22 s | 363.3 ms | 45.1 ms | 0 |
-| 83 | 936 | 285 | 230 | 0 | perfect-fourth | roomy | 6719 | 1257 | 3.76 s | 456.5 ms | 27.3 ms | 0 |
-| 84 | 994 | 11 | 245 | 0 | augmented-fourth | tight | 9224 | 1585 | 6.41 s | 561.0 ms | 47.1 ms | 0 |
-| 85 | 211 | 65 | 59 | 18 | augmented-fourth | normal | 1353 | 242 | 635.9 ms | 94.5 ms | 15.7 ms | 0 |
-| 86 | 8 | 0 | 3 | 0 | augmented-fourth | roomy | 57 | 12 | 31.4 ms | 4.5 ms | 18.3 ms | 0 |
-| 87 | 985 | 0 | 586 | 250 | perfect-fifth | tight | 13518 | 2236 | 7.10 s | 488.0 ms | 48.5 ms | 0 |
-| 88 | 1000 | 100 | 596 | 88 | perfect-fifth | normal | 12077 | 2109 | 9.38 s | 488.9 ms | 86.0 ms | 0 |
-| 89 | 786 | 44 | 467 | 190 | perfect-fifth | roomy | 8557 | 1494 | 8.99 s | 534.7 ms | 83.2 ms | 0 |
-| 90 | 315 | 16 | 118 | 168 | golden | tight | 3112 | 519 | 3.46 s | 237.6 ms | 81.1 ms | 0 |
-| 91 | 946 | 13 | 371 | 461 | golden | normal | 11513 | 1902 | 10.95 s | 769.0 ms | 94.6 ms | 0 |
-| 92 | 986 | 89 | 234 | 516 | golden | roomy | 8485 | 1397 | 10.56 s | 847.5 ms | 92.9 ms | 0 |
-| 93 | 304 | 10 | 16 | 21 | minor-third | tight | 1505 | 262 | 845.1 ms | 224.5 ms | 19.7 ms | 0 |
-| 94 | 289 | 4 | 74 | 0 | minor-third | normal | 1972 | 396 | 1.48 s | 222.0 ms | 25.7 ms | 0 |
-| 95 | 278 | 1 | 10 | 26 | minor-third | roomy | 1531 | 273 | 776.1 ms | 206.8 ms | 16.2 ms | 0 |
-| 96 | 1000 | 14 | 413 | 492 | major-third | tight | 8632 | 1593 | 10.39 s | 747.6 ms | 64.0 ms | 0 |
-| 97 | 752 | 8 | 49 | 0 | major-third | normal | 5980 | 1071 | 5.55 s | 692.8 ms | 34.4 ms | 0 |
-| 98 | 20 | 0 | 11 | 0 | major-third | roomy | 295 | 51 | 172.0 ms | 14.6 ms | 52.8 ms | 0 |
-| 99 | 96 | 2 | 21 | 8 | perfect-fourth | tight | 718 | 125 | 456.0 ms | 69.3 ms | 18.8 ms | 0 |
+| 0 | 1000 | 309 | 589 | 102 | golden | tight (margin 2, gutter 2, rowGap 2, sectionGap 2); display inter | 8782 | 1639 | 9.14 s | 1.07 s | 50.6 ms | 0 |
+| 1 | 11 | 0 | 8 | 1 | golden | normal | 72 | 15 | 95.1 ms | 8.7 ms | 54.0 ms | 0 |
+| 2 | 213 | 13 | 4 | 21 | golden | roomy; body dm-sans | 1429 | 270 | 853.5 ms | 135.8 ms | 31.3 ms | 0 |
+| 3 | 331 | 0 | 14 | 170 | minor-third | tight | 2574 | 434 | 1.57 s | 206.4 ms | 27.2 ms | 0 |
+| 4 | 998 | 299 | 250 | 0 | minor-third | normal; display lora, body inter | 5689 | 1181 | 3.34 s | 579.5 ms | 37.6 ms | 0 |
+| 5 | 511 | 53 | 197 | 261 | minor-third | roomy (margin 1, gutter -1, rowGap -1, sectionGap 2) | 3524 | 766 | 3.20 s | 279.2 ms | 46.4 ms | 0 |
+| 6 | 871 | 61 | 514 | 296 | major-third | tight; display fraunces | 9873 | 2086 | 7.54 s | 517.7 ms | 73.5 ms | 0 |
+| 7 | 792 | 0 | 486 | 183 | major-third | normal (margin 2, gutter 1, sectionGap -1) | 7524 | 1645 | 6.38 s | 488.0 ms | 61.0 ms | 0 |
+| 8 | 1000 | 0 | 587 | 262 | major-third | roomy (rowGap -1); display fraunces, body inter | 13502 | 2878 | 10.44 s | 617.2 ms | 62.4 ms | 0 |
+| 9 | 69 | 0 | 26 | 0 | perfect-fourth | tight (margin 1, gutter -1, rowGap -2, sectionGap 1) | 510 | 112 | 321.4 ms | 41.4 ms | 25.6 ms | 0 |
+| 10 | 152 | 11 | 8 | 0 | perfect-fourth | normal | 636 | 130 | 204.8 ms | 88.0 ms | 5.3 ms | 0 |
+| 11 | 530 | 0 | 308 | 53 | perfect-fourth | roomy | 5194 | 1096 | 4.32 s | 343.6 ms | 55.2 ms | 0 |
+| 12 | 952 | 0 | 48 | 247 | augmented-fourth | tight; body fraunces | 4825 | 892 | 3.22 s | 594.4 ms | 24.7 ms | 0 |
+| 13 | 891 | 61 | 222 | 231 | augmented-fourth | normal | 6338 | 1217 | 5.21 s | 560.1 ms | 28.6 ms | 0 |
+| 14 | 388 | 34 | 21 | 0 | augmented-fourth | roomy; display lora, body dm-serif-display | 2652 | 497 | 2.07 s | 255.8 ms | 37.9 ms | 0 |
+| 15 | 14 | 0 | 6 | 0 | perfect-fifth | tight; display lora, body dm-sans | 102 | 19 | 90.3 ms | 7.5 ms | 56.5 ms | 0 |
+| 16 | 1000 | 298 | 50 | 485 | perfect-fifth | normal | 4623 | 751 | 2.13 s | 556.6 ms | 19.7 ms | 0 |
+| 17 | 964 | 0 | 53 | 0 | perfect-fifth | roomy (gutter 1, sectionGap -1) | 6070 | 1258 | 6.38 s | 605.2 ms | 53.1 ms | 0 |
+| 18 | 272 | 1 | 13 | 68 | golden | tight (margin 2, gutter 2, rowGap 1); display space-grotesk, body inter | 2180 | 403 | 2.06 s | 296.7 ms | 47.0 ms | 0 |
+| 19 | 439 | 141 | 24 | 95 | golden | normal | 2007 | 357 | 1.56 s | 302.6 ms | 25.7 ms | 0 |
+| 20 | 998 | 9 | 47 | 87 | golden | roomy | 4500 | 942 | 5.13 s | 918.8 ms | 24.7 ms | 0 |
+| 21 | 491 | 36 | 120 | 52 | minor-third | tight; display inter, body inter | 4641 | 884 | 7.15 s | 747.4 ms | 47.7 ms | 0 |
+| 22 | 138 | 0 | 41 | 35 | minor-third | normal; display dm-sans, body inter | 963 | 201 | 1.27 s | 148.1 ms | 67.5 ms | 0 |
+| 23 | 947 | 100 | 248 | 0 | minor-third | roomy | 9157 | 1789 | 10.02 s | 1.07 s | 49.7 ms | 0 |
+| 24 | 1000 | 313 | 222 | 0 | major-third | tight (gutter 1, sectionGap -2); display dm-serif-display, body fraunces | 6565 | 1268 | 7.32 s | 1.04 s | 26.8 ms | 0 |
+| 25 | 508 | 163 | 296 | 49 | major-third | normal; display fraunces, body space-grotesk | 4014 | 859 | 4.07 s | 455.7 ms | 63.2 ms | 0 |
+| 26 | 621 | 195 | 35 | 166 | major-third | roomy (margin 1, rowGap 1, sectionGap -2) | 2684 | 501 | 2.53 s | 531.5 ms | 18.4 ms | 0 |
+| 27 | 908 | 0 | 220 | 93 | perfect-fourth | tight | 7038 | 1391 | 7.14 s | 1.14 s | 63.3 ms | 0 |
+| 28 | 963 | 80 | 387 | 496 | perfect-fourth | normal | 7335 | 1471 | 8.82 s | 804.3 ms | 75.5 ms | 0 |
+| 29 | 457 | 0 | 177 | 0 | perfect-fourth | roomy (gutter -1, rowGap -1, sectionGap -1) | 5076 | 1026 | 3.20 s | 335.0 ms | 42.9 ms | 0 |
+| 30 | 115 | 0 | 6 | 61 | augmented-fourth | tight; body dm-sans | 584 | 102 | 425.5 ms | 74.5 ms | 26.5 ms | 0 |
+| 31 | 333 | 22 | 79 | 39 | augmented-fourth | normal (margin -1, gutter 2, rowGap 1, sectionGap 1); display space-grotesk, body space-grotesk | 2530 | 464 | 2.00 s | 270.9 ms | 59.8 ms | 0 |
+| 32 | 1000 | 41 | 47 | 92 | augmented-fourth | roomy | 6455 | 1215 | 8.58 s | 974.4 ms | 63.6 ms | 0 |
+| 33 | 193 | 21 | 9 | 0 | perfect-fifth | tight | 1098 | 219 | 909.3 ms | 185.1 ms | 28.6 ms | 0 |
+| 34 | 844 | 0 | 220 | 69 | perfect-fifth | normal; display dm-serif-display, body dm-sans | 7139 | 1324 | 9.17 s | 952.0 ms | 73.9 ms | 0 |
+| 35 | 267 | 3 | 109 | 0 | perfect-fifth | roomy; display space-grotesk, body inter | 1961 | 405 | 2.62 s | 242.0 ms | 71.6 ms | 0 |
+| 36 | 976 | 51 | 387 | 221 | golden | tight | 11578 | 1996 | 10.06 s | 1.09 s | 65.3 ms | 0 |
+| 37 | 992 | 50 | 588 | 354 | golden | normal (rowGap -2, sectionGap 1) | 11970 | 2079 | 10.01 s | 1.20 s | 102.6 ms | 0 |
+| 38 | 987 | 95 | 416 | 90 | golden | roomy | 8217 | 1595 | 8.58 s | 678.4 ms | 32.5 ms | 0 |
+| 39 | 602 | 29 | 347 | 66 | minor-third | tight (gutter 2, rowGap 1) | 9657 | 1761 | 5.53 s | 732.8 ms | 97.0 ms | 0 |
+| 40 | 1000 | 0 | 614 | 233 | minor-third | normal | 12122 | 2428 | 11.09 s | 752.9 ms | 73.4 ms | 0 |
+| 41 | 861 | 70 | 348 | 85 | minor-third | roomy (margin -2, gutter -2, sectionGap 1); display lora, body dm-serif-display | 7045 | 1535 | 7.44 s | 960.1 ms | 72.9 ms | 0 |
+| 42 | 472 | 0 | 110 | 249 | major-third | tight | 5090 | 1014 | 4.12 s | 607.8 ms | 145.4 ms | 0 |
+| 43 | 990 | 0 | 38 | 86 | major-third | normal; display space-grotesk, body inter | 4852 | 972 | 5.52 s | 1.11 s | 62.0 ms | 0 |
+| 44 | 999 | 0 | 421 | 242 | major-third | roomy | 7400 | 1591 | 12.86 s | 849.2 ms | 77.9 ms | 0 |
+| 45 | 856 | 242 | 345 | 232 | perfect-fourth | tight (sectionGap -2) | 6442 | 1251 | 4.54 s | 649.9 ms | 27.6 ms | 0 |
+| 46 | 285 | 3 | 18 | 72 | perfect-fourth | normal; display fraunces | 1456 | 262 | 799.7 ms | 284.9 ms | 21.0 ms | 0 |
+| 47 | 942 | 270 | 571 | 101 | perfect-fourth | roomy; body lora | 5836 | 1418 | 4.34 s | 518.7 ms | 26.6 ms | 0 |
+| 48 | 1000 | 98 | 37 | 0 | augmented-fourth | tight (margin 2, gutter 1, sectionGap -1); display space-grotesk, body inter | 3768 | 738 | 1.29 s | 547.4 ms | 11.5 ms | 0 |
+| 49 | 584 | 54 | 343 | 144 | augmented-fourth | normal; display fraunces, body space-grotesk | 6030 | 1073 | 4.07 s | 352.1 ms | 46.4 ms | 0 |
+| 50 | 175 | 49 | 39 | 51 | augmented-fourth | roomy | 957 | 171 | 837.0 ms | 154.8 ms | 16.0 ms | 0 |
+| 51 | 152 | 0 | 13 | 68 | perfect-fifth | tight (gutter 2, rowGap -1, sectionGap 2); body inter | 1075 | 194 | 856.4 ms | 123.1 ms | 36.0 ms | 0 |
+| 52 | 1000 | 108 | 263 | 478 | perfect-fifth | normal | 5615 | 1019 | 8.31 s | 1.49 s | 69.2 ms | 0 |
+| 53 | 811 | 0 | 500 | 55 | perfect-fifth | roomy; body space-grotesk | 11539 | 2055 | 12.33 s | 891.5 ms | 101.1 ms | 0 |
+| 54 | 625 | 62 | 371 | 0 | golden | tight | 10115 | 1731 | 7.10 s | 666.7 ms | 79.8 ms | 0 |
+| 55 | 888 | 260 | 49 | 0 | golden | normal (margin 1, gutter 1, rowGap -2, sectionGap -2) | 3280 | 651 | 1.10 s | 488.2 ms | 13.5 ms | 0 |
+| 56 | 1000 | 0 | 240 | 263 | golden | roomy | 9492 | 1693 | 7.66 s | 697.7 ms | 73.0 ms | 0 |
+| 57 | 973 | 326 | 53 | 107 | minor-third | tight (margin 2, gutter -1, sectionGap -2); display lora | 4136 | 767 | 3.22 s | 1.25 s | 28.7 ms | 0 |
+| 58 | 628 | 62 | 35 | 159 | minor-third | normal; body inter | 4323 | 813 | 3.40 s | 399.3 ms | 33.1 ms | 0 |
+| 59 | 644 | 7 | 24 | 156 | minor-third | roomy; display dm-serif-display, body lora | 3080 | 563 | 2.53 s | 625.4 ms | 24.7 ms | 0 |
+| 60 | 987 | 12 | 387 | 252 | major-third | tight; display dm-sans, body lora | 7933 | 1624 | 6.62 s | 893.4 ms | 26.3 ms | 0 |
+| 61 | 232 | 0 | 11 | 0 | major-third | normal | 1733 | 324 | 1.13 s | 154.0 ms | 43.6 ms | 0 |
+| 62 | 449 | 21 | 26 | 218 | major-third | roomy; display dm-serif-display | 2540 | 462 | 2.19 s | 261.1 ms | 22.3 ms | 0 |
+| 63 | 884 | 0 | 235 | 195 | perfect-fourth | tight; display inter, body space-grotesk | 7423 | 1409 | 6.45 s | 580.5 ms | 32.5 ms | 0 |
+| 64 | 1000 | 289 | 614 | 97 | perfect-fourth | normal; display fraunces, body fraunces | 8552 | 1892 | 6.14 s | 541.0 ms | 26.8 ms | 0 |
+| 65 | 201 | 3 | 79 | 0 | perfect-fourth | roomy | 1520 | 324 | 2.07 s | 229.0 ms | 64.6 ms | 0 |
+| 66 | 827 | 7 | 312 | 435 | augmented-fourth | tight (margin 2, gutter 2, rowGap 2, sectionGap 2) | 7360 | 1272 | 7.37 s | 628.9 ms | 46.2 ms | 0 |
+| 67 | 257 | 67 | 87 | 0 | augmented-fourth | normal | 2111 | 400 | 1.78 s | 171.1 ms | 25.4 ms | 0 |
+| 68 | 977 | 45 | 402 | 487 | augmented-fourth | roomy; display dm-serif-display, body space-grotesk | 9679 | 1667 | 8.43 s | 928.7 ms | 66.6 ms | 0 |
+| 69 | 698 | 9 | 273 | 361 | perfect-fifth | tight | 6695 | 1151 | 5.25 s | 459.5 ms | 51.5 ms | 0 |
+| 70 | 704 | 225 | 275 | 0 | perfect-fifth | normal | 6427 | 1147 | 2.49 s | 443.2 ms | 18.9 ms | 0 |
+| 71 | 897 | 287 | 344 | 0 | perfect-fifth | roomy; display fraunces | 6958 | 1384 | 4.53 s | 565.9 ms | 27.2 ms | 0 |
+| 72 | 1000 | 57 | 245 | 103 | golden | tight (margin 1, rowGap 1, sectionGap -1); body fraunces | 8887 | 1677 | 4.31 s | 672.9 ms | 24.3 ms | 0 |
+| 73 | 805 | 86 | 47 | 0 | golden | normal | 5158 | 994 | 4.32 s | 539.1 ms | 45.9 ms | 0 |
+| 74 | 917 | 0 | 253 | 429 | golden | roomy | 7762 | 1369 | 6.98 s | 1.31 s | 68.7 ms | 0 |
+| 75 | 668 | 8 | 427 | 147 | minor-third | tight | 9830 | 1786 | 5.70 s | 425.0 ms | 52.9 ms | 0 |
+| 76 | 979 | 7 | 600 | 372 | minor-third | normal (margin -1, gutter 1, rowGap -2, sectionGap -2); display space-grotesk, body fraunces | 9299 | 1903 | 10.56 s | 672.5 ms | 50.8 ms | 0 |
+| 77 | 489 | 136 | 203 | 51 | minor-third | roomy | 6128 | 1094 | 2.68 s | 369.6 ms | 30.0 ms | 0 |
+| 78 | 223 | 0 | 97 | 54 | major-third | tight; display inter, body dm-sans | 2220 | 422 | 1.70 s | 186.8 ms | 53.4 ms | 0 |
+| 79 | 335 | 20 | 182 | 133 | major-third | normal (margin 2, gutter 2, rowGap 2, sectionGap 1) | 3157 | 657 | 2.53 s | 232.6 ms | 43.4 ms | 0 |
+| 80 | 1000 | 51 | 584 | 365 | major-third | roomy | 7819 | 1714 | 9.47 s | 850.2 ms | 42.3 ms | 0 |
+| 81 | 579 | 0 | 33 | 137 | perfect-fourth | tight | 2872 | 554 | 2.33 s | 350.4 ms | 17.0 ms | 0 |
+| 82 | 904 | 250 | 557 | 97 | perfect-fourth | normal (margin -1, gutter 1, rowGap 1, sectionGap -2) | 8137 | 1699 | 5.04 s | 480.4 ms | 37.9 ms | 0 |
+| 83 | 936 | 293 | 236 | 0 | perfect-fourth | roomy (margin -2, gutter -1, rowGap -2, sectionGap 2); display lora, body dm-serif-display | 5883 | 1229 | 3.79 s | 525.7 ms | 25.5 ms | 0 |
+| 84 | 994 | 7 | 261 | 0 | augmented-fourth | tight (margin 2, sectionGap 2) | 9040 | 1689 | 8.68 s | 707.2 ms | 60.1 ms | 0 |
+| 85 | 211 | 80 | 32 | 21 | augmented-fourth | normal; display space-grotesk, body space-grotesk | 1013 | 188 | 687.7 ms | 167.5 ms | 12.0 ms | 0 |
+| 86 | 8 | 0 | 4 | 2 | augmented-fourth | roomy; display lora, body fraunces | 104 | 17 | 62.1 ms | 8.0 ms | 21.5 ms | 0 |
+| 87 | 985 | 0 | 613 | 226 | perfect-fifth | tight (margin 2, rowGap -1) | 8666 | 1663 | 13.36 s | 725.8 ms | 83.9 ms | 0 |
+| 88 | 1000 | 105 | 572 | 104 | perfect-fifth | normal | 10172 | 2082 | 9.57 s | 603.9 ms | 54.8 ms | 0 |
+| 89 | 786 | 38 | 461 | 203 | perfect-fifth | roomy (gutter 1, sectionGap 1) | 8103 | 1526 | 7.41 s | 489.3 ms | 98.7 ms | 0 |
+| 90 | 315 | 11 | 130 | 154 | golden | tight | 2491 | 458 | 4.61 s | 348.7 ms | 98.9 ms | 0 |
+| 91 | 946 | 6 | 379 | 469 | golden | normal; display dm-serif-display | 11103 | 1894 | 8.71 s | 909.1 ms | 91.4 ms | 0 |
+| 92 | 986 | 110 | 219 | 498 | golden | roomy; display inter, body inter | 7841 | 1432 | 7.75 s | 830.2 ms | 79.0 ms | 0 |
+| 93 | 304 | 19 | 13 | 31 | minor-third | tight; display lora, body space-grotesk | 1320 | 256 | 960.3 ms | 297.4 ms | 23.4 ms | 0 |
+| 94 | 289 | 2 | 73 | 0 | minor-third | normal | 2585 | 532 | 1.99 s | 318.8 ms | 12.1 ms | 0 |
+| 95 | 278 | 2 | 13 | 25 | minor-third | roomy; display dm-sans, body dm-serif-display | 1498 | 310 | 748.0 ms | 215.1 ms | 25.1 ms | 0 |
+| 96 | 1000 | 8 | 405 | 502 | major-third | tight (gutter 1, rowGap 1) | 8785 | 1829 | 11.44 s | 1.16 s | 82.0 ms | 0 |
+| 97 | 752 | 4 | 40 | 0 | major-third | normal (margin 2, gutter -2, rowGap 2) | 6179 | 1196 | 8.57 s | 1.00 s | 53.3 ms | 0 |
+| 98 | 20 | 0 | 11 | 0 | major-third | roomy (margin 1, gutter 2, rowGap -2); display lora, body space-grotesk | 69 | 21 | 148.7 ms | 10.7 ms | 49.3 ms | 0 |
+| 99 | 96 | 3 | 24 | 14 | perfect-fourth | tight; display dm-serif-display, body dm-serif-display | 738 | 140 | 491.1 ms | 66.5 ms | 25.0 ms | 0 |

@@ -7,12 +7,13 @@
  * many, rotated through every heuristic x density (page i: density i mod 3, heuristic floor(i / 3) mod 6, so
  * every 18 pages cover the product and the pages at the block limit see every heuristic). About a third of the
  * pages also carry random legal per-role `spacing` offsets (SPEC 2.1), drawn from a stream of their own so the
- * blocks of a page do not depend on it; about half carry random `fonts` (SPEC 2.7), from another stream. Words are
+ * blocks of a page do not depend on it; about half carry random `fonts` (SPEC 2.7), from another stream; about a
+ * third have section styles (styles.ts) applied to their sections, from a third stream. Words are
  * kept within the width limits in every bundled font (SPEC 2.4). Every page is checked with validatePage, so a generator bug cannot pass as a solver result.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
 import {
-  DENSITIES, SPACING_ROLES, spacingProblems, validatePage, widestWordAdvance, FONTS,
+  DENSITIES, SPACING_ROLES, applyStyle, spacingProblems, stylesFor, validatePage, widestWordAdvance, FONTS,
   type Block, type Composition, type Density, type Fonts, type Heuristic, type LayoutPage, type SpacingOffsets,
 } from '../../src/index';
 import { randomComposite } from './composites';
@@ -238,10 +239,33 @@ function pageComposition(seed: number, index: number): { composition?: Compositi
   return composition === undefined ? {} : { composition };
 }
 
+/** Share of fuzz pages whose sections are given section styles (styles.ts). */
+const STYLE_SHARE = 1 / 3;
+
+/**
+ * The page's blocks with section styles, from a stream of their own: on about a third of the pages each section
+ * (split at headings) takes, half the time, one of the styles that suit it.
+ */
+export function styledBlocks(seed: number, index: number, blocks: readonly Block[]): Block[] {
+  const next = seededRandom(Math.imul(seed ^ 0x3c6ef372, 1_000_081) + index);
+  if (next() >= STYLE_SHARE) return [...blocks];
+  const sections: Block[][] = [];
+  for (const block of blocks) {
+    const last = sections[sections.length - 1];
+    if (block.kind === 'heading' || !last) sections.push([block]);
+    else last.push(block);
+  }
+  return sections.flatMap((section) => {
+    const styles = stylesFor(section);
+    if (styles.length === 0 || next() < 0.5) return section;
+    return applyStyle(pick(next, styles), section) ?? section;
+  });
+}
+
 export function fuzzPage(seed: number, index: number, maxBlocks: number = LIMITS.maxBlocks): LayoutPage {
   const next = seededRandom(Math.imul(seed, 1_000_003) + index);
   const shape = pageShape(next, index, maxBlocks);
-  const blocks = Array.from({ length: shape.blocks }, (_, i) => randomBlock(next, `p${index}b${i}`, shape));
+  const blocks = styledBlocks(seed, index, Array.from({ length: shape.blocks }, (_, i) => randomBlock(next, `p${index}b${i}`, shape)));
   const page: LayoutPage = {
     format: 'layout-page/1', heuristic: shape.heuristic, ...(shape.density === 'normal' ? {} : { density: shape.density }),
     ...pageSpacing(seed, index, shape), ...pageFonts(seed, index), ...pageComposition(seed, index), ...(shape.variant === undefined ? {} : { variant: shape.variant }), blocks,
