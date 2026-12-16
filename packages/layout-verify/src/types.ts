@@ -52,7 +52,7 @@ export type CompositeBlock = Hints & (
   | { id: string; kind: 'qa'; question: string; answer: string }
   | { id: string; kind: 'divider' }
   | { id: string; kind: 'buttons'; labels: string[] }
-  | { id: string; kind: 'menu'; brand: string; links: string[]; arrangement?: 'split' | 'middle' | 'centred' | 'button' | 'compact' }
+  | { id: string; kind: 'menu'; brand: string; links: string[]; arrangement?: 'split' | 'middle' | 'centred' | 'button' | 'compact'; logo?: number }
   | { id: string; kind: 'card'; title: string; text: string; icon?: string }
   | { id: string; kind: 'number'; value: string; label: string }
   | { id: string; kind: 'price'; plan: string; amount: string; period?: string; features: string[] }

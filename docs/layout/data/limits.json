@@ -31,7 +31,7 @@
       "quote": { "textChars": 1000, "citeChars": 100 },
       "qa": { "questionChars": 200, "answerChars": 2000 },
       "buttons": { "labels": [1, 3] },
-      "menu": { "links": [0, 6], "arrangements": ["split", "middle", "centred", "button", "compact"] },
+      "menu": { "links": [0, 6], "arrangements": ["split", "middle", "centred", "button", "compact"], "logo": [3, 12] },
       "card": { "titleChars": 100, "textChars": 500, "icons": ["cup", "bean", "leaf", "truck", "gift", "clock", "heart", "star", "pin", "mail"] },
       "number": { "labelChars": 200 },
       "price": { "planChars": 60, "periodChars": 30, "features": [0, 8], "featureChars": 120 },

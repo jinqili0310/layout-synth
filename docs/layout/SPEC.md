@@ -158,7 +158,7 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 | `qa` | `question`: words, at most 200; `answer`: words, at most 2000 | `lines(question, 0)`, `lines(answer, 0)` |
 | `divider` | none | `space(1)` |
 | `buttons` | `labels`: 1 to 3 labels | `chips(labels, 1)` |
-| `menu` | `brand`: label; `links`: 0 to 6 labels; optional `arrangement`: `split`, `middle`, `centred`, `button` or `compact` | `chips([brand, ...links], 0)`, `space(1)`; with an `arrangement`, `bar(arrangement)`, `space(1)` (Menu bar arrangements, below the table) |
+| `menu` | `brand`: label; `links`: 0 to 6 labels; optional `arrangement`: `split`, `middle`, `centred`, `button` or `compact`; optional `logo`: an integer from 3 to 12 | `chips([brand, ...links], 0)`, `space(1)`, the brand's unit `(logo + 1) U / 2` wider when there is a `logo`; with an `arrangement`, `bar(arrangement)`, `space(1)` (Menu bar arrangements, below the table) |
 | `card` | `title`: words, at most 100; `text`: words, at most 500; optional `icon`: one of `cup`, `bean`, `leaf`, `truck`, `gift`, `clock`, `heart`, `star`, `pin`, `mail` | `space(1)`, `lines(title, 3)` (`lines(title, 5)` with an `icon`), `lines(text, 3)`, `space(1)` |
 | `number` | `value`: display word; `label`: words, at most 200 | `lines(label, 0)`, `display(value, 0)` |
 | `price` | `plan`: words, at most 60; `amount`: display word; optional `period`: words, at most 30; `features`: 0 to 8 words of at most 120 | `space(1)`, `lines(plan, 3)`, `display(amount, 3)`, `lines(period, 3)?`, `space(1)` when there is a feature, `lines(feature, 4)` for each feature, `space(1)` |
@@ -189,7 +189,8 @@ its platform; what it links to is the renderer's (a link a merchant gives), not 
 
 **Menu bar arrangements.** A menu bar without an `arrangement` is one run of chips that wraps (the table). With
 one, its first part is `bar(F)`: one line, or two when it draws `centred`, in which the brand and the links are
-placed by `F` and never wrap. With `U` units to the em, `b` is the brand's advance, `l_i` the links' advances,
+placed by `F` and never wrap. With `U` units to the em, `b` is the brand's advance (with a `logo` `m`, plus
+`(m + 1) U / 2`), `l_i` the links' advances,
 `R(x...)` a run (the advances plus `U` between neighbours), `Λ = R(l_0 ... l_n-1)`, `Λ' = R(l_1 ... l_n-1)`, the
 button `β = l_0 + 2U` and the menu button `K = 3U/2`. `fits(x)` is `x * s <= (W - 1) * U`, the measure of 4.3.
 
@@ -206,6 +207,11 @@ without links it draws no menu button. `bar(F)` overflows when the compact form 
 with links, `fits(b)` without. So every arrangement keeps at least an em between its brand, links and buttons at
 every width, nothing wraps or overlaps, and a narrow box gets the compact form by rule. `beta` is 0 for every
 menu bar: its brand sits on its first line.
+
+**Logo.** A menu bar's `logo` `m` is a box `m/2` em wide and at most `L` tall at the start of the brand's chip, then
+half an em before the brand's text; the brand's advance grows by `(m + 1) U / 2` wherever it is measured (its chip,
+and `b` above), so a logo never overlaps the links and collapses the bar by the same rule. A renderer draws the
+logo's picture inside that box keeping its aspect ratio (scaled down to fit, never past the box).
 
 Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
 icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines

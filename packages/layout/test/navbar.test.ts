@@ -82,6 +82,33 @@ describe('menu bar arrangements', () => {
     expect(rules({ arrangement: 'mega' })).toEqual(['composite.enum']);
   });
 
+  it('widens the brand by a logo m by (m + 1) U / 2, in the chips and the bar, and collapses earlier', () => {
+    const chipsOf = (block: Menu): number => {
+      const part = compositeParts(block)[0];
+      return part?.kind === 'chips' ? (part.units[0] ?? 0) : -1;
+    };
+    expect(chipsOf({ ...menu, logo: 5 }) - chipsOf(menu)).toBe(3 * U);
+    expect(barOf({ ...menu, arrangement: 'split', logo: 3 }).brand - barOf({ ...menu, arrangement: 'split' }).brand).toBe(2 * U);
+    const firstCompact = (block: Menu): number => {
+      let width = 2560;
+      while (barForm(barOf(block), 16, width) !== 'compact') width -= 1;
+      return width;
+    };
+    expect(firstCompact({ ...menu, arrangement: 'split', logo: 12 })).toBeGreaterThan(firstCompact({ ...menu, arrangement: 'split' }));
+  });
+
+  it('rejects a logo outside 3 to 12 or not an integer', () => {
+    const rules = (logo: unknown) => validatePage(page([{ ...menu, logo } as Block])).map((i) => i.rule);
+    expect(rules(3)).toEqual([]);
+    expect(rules(12)).toEqual([]);
+    for (const bad of [2, 13, 4.5, '4']) expect(rules(bad)).toEqual(['composite.range']);
+  });
+
+  it.each([undefined, ...ARRANGEMENTS])('verifies a page with a %s menu bar and a wide logo from 320 to 2560 px', (arrangement) => {
+    const input = page([{ ...menu, arrangement, logo: 12 }, { id: 't', kind: 'text', text: 'Small batch coffee, roasted by hand every week.' }]);
+    expect(verify(input, solve(input)).violations).toEqual([]);
+  });
+
   it.each(ARRANGEMENTS)('verifies a page with a %s menu bar from 320 to 2560 px', (arrangement) => {
     const input = page([
       { ...menu, arrangement },

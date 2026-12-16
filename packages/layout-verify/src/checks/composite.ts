@@ -6,7 +6,7 @@ import { DEFAULT_PAGE_FONTS, LIMITS, UNITS_PER_EM, type FontTable, type PageFont
 import { breakLines, fits, measureText, wordAdvance } from '../text';
 import type { CompositeBlock, FormEntry } from '../types';
 import { footerBaseline, footerParts } from './footer';
-import { barPart } from './navbar';
+import { barPart, menuBrandAdvance } from './navbar';
 import { surfaceNeed, surfaceParts, type PartFn } from './surface';
 
 export type { PartGrid, PartNeed } from './surface';
@@ -19,7 +19,15 @@ function textPartIn(text: string, insetEm: number, font: FontTable): PartFn {
 
 /** `chips(X, p)`: labels padded by p em each side, one em apart, broken greedily; each line is p+1 lines tall. */
 function chipPartIn(labels: readonly string[], padEm: number, font: FontTable): PartFn {
-  const widths = labels.map((label) => wordAdvance(label, font) + 2 * padEm * UNITS_PER_EM);
+  return chipWidths(labels.map((label) => wordAdvance(label, font) + 2 * padEm * UNITS_PER_EM), padEm);
+}
+
+/** A menu bar's chips: its brand (with any logo) and links, unpadded. */
+function menuChipPart(block: Extract<CompositeBlock, { kind: 'menu' }>, font: FontTable): PartFn {
+  return chipWidths([menuBrandAdvance(block, font), ...block.links.map((link) => wordAdvance(link, font))], 0);
+}
+
+function chipWidths(widths: readonly number[], padEm: number): PartFn {
   return (size, width) => {
     let rows = 0;
     let used = -1;
@@ -93,7 +101,7 @@ function partsOf(block: CompositeBlock, fonts: PageFontTables): PartFn[] {
     case 'qa': return [textPart(block.question, 0), textPart(block.answer, 0)];
     case 'divider': return [blank(1)];
     case 'buttons': return [chipPart(block.labels, 1)];
-    case 'menu': return [block.arrangement === undefined ? chipPart([block.brand, ...block.links], 0) : barPart(block, font), blank(1)];
+    case 'menu': return [block.arrangement === undefined ? menuChipPart(block, font) : barPart(block, font), blank(1)];
     case 'number': return [textPart(block.label, 0), displayPart(block.value, 0)];
     case 'chart': return [textPart(block.title, 0), plot, blank(1)];
     case 'rating': return [textPart(block.question, 0), blank(2)];

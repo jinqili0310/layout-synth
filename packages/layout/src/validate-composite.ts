@@ -14,6 +14,7 @@ type FieldRule =
   | { type: 'words[]'; count: readonly number[]; chars: number; optional?: boolean }
   | { type: 'enum[]'; count: readonly number[]; values: readonly string[]; optional?: boolean }
   | { type: 'true'; optional: true }
+  | { type: 'int'; range: readonly number[]; optional: true }
   | { type: 'label[]'; count: readonly number[]; optional?: boolean }
   | { type: 'style' }
   | { type: 'bars'; count: readonly number[] }
@@ -31,7 +32,7 @@ export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, Fi
   qa: { question: words(K.qa.questionChars), answer: words(K.qa.answerChars) },
   divider: {},
   buttons: { labels: labels(K.buttons.labels) },
-  menu: { brand: { type: 'label' }, links: labels(K.menu.links), arrangement: { type: 'enum', values: K.menu.arrangements, optional: true } },
+  menu: { brand: { type: 'label' }, links: labels(K.menu.links), arrangement: { type: 'enum', values: K.menu.arrangements, optional: true }, logo: { type: 'int', range: K.menu.logo, optional: true } },
   card: { title: words(K.card.titleChars), text: words(K.card.textChars), icon: { type: 'enum', values: K.card.icons, optional: true } },
   number: { value: { type: 'display' }, label: words(K.number.labelChars) },
   price: {
@@ -122,6 +123,11 @@ function enumsIssue(name: string, value: unknown, count: readonly number[], valu
   return new Set(value).size === value.length ? undefined : ['composite.repeat', `${name} names an entry twice`];
 }
 
+/** An integer in `[lo, hi]` (a menu's logo width). */
+function intIssue(name: string, value: unknown, [lo = 0, hi = 0]: readonly number[]): Issue | undefined {
+  return Number.isInteger(value) && Number(value) >= lo && Number(value) <= hi ? undefined : ['composite.range', `${name} must be an integer from ${lo} to ${hi}`];
+}
+
 function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | undefined {
   if ('optional' in rule && rule.optional && value === undefined) return undefined;
   switch (rule.type) {
@@ -137,6 +143,7 @@ function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | unde
     case 'entries': return arrayIssue(name, value, rule.count, () => undefined) ?? (Array.isArray(value) ? formEntriesIssue(value, labelIssue, wordsOf) : undefined);
     case 'enum[]': return enumsIssue(name, value, rule.count, rule.values);
     case 'true': return value === true ? undefined : ['composite.enum', `${name} must be true when it is set`];
+    case 'int': return intIssue(name, value, rule.range);
   }
 }
 

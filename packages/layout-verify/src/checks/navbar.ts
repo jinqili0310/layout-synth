@@ -12,6 +12,11 @@ type Menu = Extract<CompositeBlock, { kind: 'menu' }>;
 const U = UNITS_PER_EM;
 const MENU_BUTTON = (3 * U) / 2;
 
+/** The brand's advance: its word, plus a logo's `m/2` em and half an em of gap when it has a logo `m`. */
+export function menuBrandAdvance(block: Menu, font: FontTable): number {
+  return wordAdvance(block.brand, font) + (block.logo === undefined ? 0 : ((block.logo + 1) * U) / 2);
+}
+
 /** Advances with an em between neighbours. */
 function runOf(widths: readonly number[]): number {
   return widths.reduce((sum, w, i) => sum + w + (i === 0 ? 0 : U), 0);
@@ -21,7 +26,7 @@ function runOf(widths: readonly number[]): number {
 export function menuKeepsArrangement(block: Menu, font: FontTable, size: number, width: number): boolean {
   const widths = block.links.map((link) => wordAdvance(link, font));
   if (widths.length === 0) return false;
-  const b = wordAdvance(block.brand, font);
+  const b = menuBrandAdvance(block, font);
   const all = runOf(widths);
   const ok = (units: number): boolean => fits(units, size, width);
   switch (block.arrangement) {
@@ -37,7 +42,7 @@ export function menuKeepsArrangement(block: Menu, font: FontTable, size: number,
 export function barPart(block: Menu, font: FontTable): PartFn {
   return (size, width) => {
     if (menuKeepsArrangement(block, font, size, width)) return { lines: block.arrangement === 'centred' ? 2 : 1, overflow: false };
-    const b = wordAdvance(block.brand, font);
+    const b = menuBrandAdvance(block, font);
     return { lines: 1, overflow: !fits(block.links.length === 0 ? b : b + U + MENU_BUTTON, size, width) };
   };
 }

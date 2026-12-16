@@ -5,7 +5,7 @@
 import { LIMITS, UNITS_PER_EM, pair } from './data';
 import { DEFAULT_FONT, type FontData } from './fonts';
 import { footerParts } from './footer';
-import { barLines, type BarPart } from './navbar';
+import { barLines, logoUnits, type BarPart } from './navbar';
 import { breakLines, countLines, measureText, wordAdvance, type MeasuredText } from './text';
 import type { Block, FormBlock, TextBlock, HeadingBlock, ImageBlock } from './types.generated';
 
@@ -60,7 +60,14 @@ type Builders = ReturnType<typeof builders>;
 function bar(block: Extract<CompositeBlock, { kind: 'menu' }>, font: FontData): Part {
   const labels = [block.brand, ...block.links];
   const links = Int32Array.from(block.links, (link) => measureText(link, font).units);
-  return { kind: 'bar', role: 'menu', arrangement: block.arrangement ?? 'split', labels, brand: measureText(block.brand, font).units, links };
+  return { kind: 'bar', role: 'menu', arrangement: block.arrangement ?? 'split', labels, brand: measureText(block.brand, font).units + logoUnits(block.logo), links };
+}
+
+/** `chips([brand, ...links], 0)`, the brand's unit widened by its logo. */
+function menuChips(block: Extract<CompositeBlock, { kind: 'menu' }>, chips: Builders['chips']): Part {
+  const part = chips('menu', [block.brand, ...block.links], 0);
+  if (part.kind === 'chips' && block.logo !== undefined) part.units[0] = (part.units[0] ?? 0) + logoUnits(block.logo);
+  return part;
 }
 
 function priceParts(block: Extract<CompositeBlock, { kind: 'price' }>, { lines, display, optional }: Builders): Part[] {
@@ -98,7 +105,7 @@ export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_F
     case 'qa': return [lines('question', block.question, 0), lines('answer', block.answer, 0)];
     case 'divider': return [space('rule', 1)];
     case 'buttons': return [chips('buttons', block.labels, 1)];
-    case 'menu': return block.arrangement === undefined ? [chips('menu', [block.brand, ...block.links], 0), space('pad', 1)] : [bar(block, font), space('pad', 1)];
+    case 'menu': return [block.arrangement === undefined ? menuChips(block, chips) : bar(block, font), space('pad', 1)];
     case 'card': return [space('pad', 1), lines('title', block.title, block.icon ? 5 : 3), lines('text', block.text, 3), space('pad', 1)];
     case 'number': return [lines('label', block.label, 0), display('value', block.value, 0)];
     case 'price': return priceParts(block, b);

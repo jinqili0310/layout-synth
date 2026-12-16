@@ -273,7 +273,8 @@
         "span": { "$ref": "#/definitions/Span" },
         "brand": { "$ref": "#/definitions/Label" },
         "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } },
-        "arrangement": { "description": "How the menu bar places its brand and links (SPEC 2.5); one wrapping run of chips when absent.", "enum": ["split", "middle", "centred", "button", "compact"] }
+        "arrangement": { "description": "How the menu bar places its brand and links (SPEC 2.5); one wrapping run of chips when absent.", "enum": ["split", "middle", "centred", "button", "compact"] },
+        "logo": { "description": "A logo before the brand, this many half-ems wide (SPEC 2.5); no logo when absent.", "type": "integer", "minimum": 3, "maximum": 12 }
       }
     },
     "CardBlock": {

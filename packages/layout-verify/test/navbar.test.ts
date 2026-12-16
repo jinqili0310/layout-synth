@@ -1,8 +1,12 @@
 /** Menu bar arrangements in the verifier (SPEC 2.5 "Menu bar arrangements"): lines, the collapse, input and red cases. */
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PAGE_FONTS } from '../src/data';
 import { needOf } from '../src/checks/geometry';
+import { menuKeepsArrangement } from '../src/checks/navbar';
 import { verify } from '../src/verify';
-import type { Block, Page } from '../src/types';
+import type { Block, CompositeBlock, Page } from '../src/types';
+
+type Menu = Extract<CompositeBlock, { kind: 'menu' }>;
 import { constructAlone } from './construct';
 
 const page = (blocks: Block[]): Page => ({ format: 'layout-page/1', heuristic: { kind: 'golden' }, blocks });
@@ -38,6 +42,25 @@ describe('menu bar arrangements in the verifier', () => {
     const split = page([{ ...menu, arrangement: 'split' } as Block]);
     const centred = page([{ ...menu, arrangement: 'centred' } as Block]);
     expect(codes(centred, constructAlone(split))).not.toEqual([]);
+  });
+
+  it('widens the brand by its logo, so a split bar collapses at a wider width', () => {
+    const split = { ...menu, arrangement: 'split' } as Menu;
+    const lastKept = (block: Menu): number => {
+      let width = 2560;
+      while (menuKeepsArrangement(block, DEFAULT_PAGE_FONTS.body, 16, width)) width -= 1;
+      return width;
+    };
+    expect(lastKept({ ...split, logo: 12 })).toBeGreaterThan(lastKept(split));
+  });
+
+  it('passes a wide logo at its exact need, and reports chips laid out without the logo', () => {
+    for (const arrangement of [undefined, 'split', 'centred']) expect(codes(page([{ ...menu, arrangement, logo: 12 } as Block]))).toEqual([]);
+    expect(codes(page([{ ...menu, logo: 12 } as Block]), constructAlone(page([menu])))).not.toEqual([]);
+  });
+
+  it('reports a logo outside 3 to 12', () => {
+    for (const logo of [2, 13, 4.5]) expect(codes(page([{ ...menu, logo } as Block])).filter((c) => c.startsWith('input.'))).not.toEqual([]);
   });
 
   it('reports an unknown arrangement', () => {

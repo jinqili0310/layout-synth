@@ -230,6 +230,10 @@ export interface MenuBlock {
    * How the menu bar places its brand and links (SPEC 2.5); one wrapping run of chips when absent.
    */
   arrangement?: "split" | "middle" | "centred" | "button" | "compact";
+  /**
+   * A logo before the brand, this many half-ems wide (SPEC 2.5); no logo when absent.
+   */
+  logo?: number;
 }
 /**
  * Composite block (SPEC 2.5).

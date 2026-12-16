@@ -60,7 +60,7 @@ function widthProblem(block: Block): string | undefined {
   return undefined;
 }
 
-const NOT_TEXT: ReadonlySet<string> = new Set(['id', 'kind', 'style', 'beside', 'span', 'variant', 'icon', 'mark', 'social', 'arrangement']);
+const NOT_TEXT: ReadonlySet<string> = new Set(['id', 'kind', 'style', 'beside', 'span', 'variant', 'icon', 'mark', 'social', 'arrangement', 'logo']);
 const FOOTER = LIMITS.composite.kinds.footer;
 
 /** SPEC 2.5 footer: a known arrangement, distinct known social entries, a mark only as `true` (the schema says so too). */
@@ -76,10 +76,13 @@ function footerProblem(block: CompositeBlock): string | undefined {
 
 const MENU = LIMITS.composite.kinds.menu;
 
-/** SPEC 2.5 menu bar: a known arrangement when it has one. */
+/** SPEC 2.5 menu bar: a known arrangement when it has one, a logo of 3 to 12 half-ems when it has one. */
 function menuProblem(block: CompositeBlock): string | undefined {
-  if (block.kind !== 'menu' || block.arrangement === undefined) return undefined;
-  return MENU.arrangements.includes(block.arrangement) ? undefined : `arrangement ${String(block.arrangement)} is not one of ${MENU.arrangements.join(', ')}`;
+  if (block.kind !== 'menu') return undefined;
+  const { arrangement, logo } = block;
+  if (arrangement !== undefined && !MENU.arrangements.includes(arrangement)) return `arrangement ${String(arrangement)} is not one of ${MENU.arrangements.join(', ')}`;
+  const [lo = 3, hi = 12] = MENU.logo;
+  return logo === undefined || (Number.isInteger(logo) && logo >= lo && logo <= hi) ? undefined : `logo must be an integer from ${lo} to ${hi}`;
 }
 
 /** Words, labels and display words of a composite block (SPEC 2.4; counts and lengths are in the schema). */

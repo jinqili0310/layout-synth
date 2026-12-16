@@ -17,6 +17,11 @@ export interface BarPart {
   links: Int32Array;
 }
 
+/** A logo `m` before the brand (SPEC 2.5): `m/2` em and half an em of gap; nothing without one. */
+export function logoUnits(logo: number | undefined): number {
+  return logo === undefined ? 0 : ((logo + 1) * U) / 2;
+}
+
 /** The menu button: 1.5 em, drawn `L` square. */
 export const MENU_BUTTON_UNITS = (3 * U) / 2;
 
