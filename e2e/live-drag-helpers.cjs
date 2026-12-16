@@ -20,16 +20,11 @@ async function tally(page) {
 const geometry = (page) => page.locator('[data-testid=page] .lp-box').evaluateAll((els) => els
   .map((el) => [el.dataset.block, el.style.left, el.style.top, el.style.width, el.style.height].join(' ')).sort().join('\n'));
 /**
- * What the editor stored, less its once-only hint flags (the first drag marks the snap hint seen; no page change),
- * with each page as the editor reads it back: a stored `theme` equal to the default pack is dropped on reading
- * (model/storage.ts), so the starter seed and its first save are the same page.
+ * What the editor stored, byte for byte, less its once-only hint flags (the first drag marks the snap hint seen;
+ * no page change).
  */
-const stored = (page) => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/-seen$|first-steps$/.test(k)).sort().map((k) => {
-  const text = localStorage.getItem(k);
-  if (!k.startsWith('layout-editor:page:')) return [k, text];
-  const { theme, ...rest } = JSON.parse(text);
-  return [k, JSON.stringify(theme === 'letter' ? rest : { theme, ...rest })];
-})));
+const stored = (page) => page.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((k) => !/-seen$|first-steps$/.test(k)).sort()
+  .map((k) => [k, localStorage.getItem(k)])));
 /** The lines of layout `a` that are not in `b`, for a failure message. */
 const lines = (a, b) => a.split('\n').filter((l) => !b.split('\n').includes(l)).slice(0, 4).join('; ');
 const frame = (page) => page.getByTestId('live-frame').evaluate((el) => ({ ...el.dataset }));

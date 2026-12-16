@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDoc, type EditorDoc } from '../src/model/doc';
+import { starterPages } from '../src/model/starter';
 import { PageStore, readDoc, type KeyValueStorage } from '../src/model/storage';
+import { testPages } from '../src/model/testPages';
 
 /** A Storage with a byte quota that throws the browser's QuotaExceededError when full. */
 class FakeStorage implements KeyValueStorage {
@@ -45,6 +47,33 @@ describe('PageStore', () => {
     expect(result).toMatchObject({ ok: false, reason: 'quota' });
     if (!result.ok) expect(result.message).toMatch(/Not saved/);
     expect(store.load('p')).toEqual(small);
+  });
+
+  it('stores the same bytes for the same page, whatever order its fields were set in', () => {
+    const full: EditorDoc = {
+      ...withText(emptyDoc('p', 'P'), 'hello'), variant: 2, density: 'roomy', composition: 'lively', spacing: { rowGap: 1 },
+      theme: 'letter', tones: { start: 'soft' }, styles: { start: { style: 'stacked', order: ['b'] } },
+    };
+    const reversed = Object.fromEntries(Object.entries(full).reverse()) as unknown as EditorDoc;
+    const bytes = (doc: EditorDoc): string | null => {
+      const storage = new FakeStorage();
+      new PageStore(storage).save(doc);
+      return storage.getItem('layout-editor:page:p');
+    };
+    expect(bytes(reversed)).toBe(bytes(full));
+  });
+
+  it('stores a page read back from storage as the same bytes, so undo restores what was stored (every starter and test page)', () => {
+    for (const doc of [...starterPages(), ...testPages()]) {
+      const storage = new FakeStorage();
+      const store = new PageStore(storage);
+      store.save(doc);
+      const first = storage.getItem(`layout-editor:page:${doc.id}`);
+      const loaded = store.load(doc.id);
+      expect(loaded, doc.id).toBeDefined();
+      if (loaded) store.save(loaded);
+      expect(storage.getItem(`layout-editor:page:${doc.id}`), doc.id).toBe(first);
+    }
   });
 
   it('forgets a deleted page and moves the current page to another', () => {
