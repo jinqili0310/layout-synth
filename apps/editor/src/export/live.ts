@@ -32,7 +32,20 @@ function swap(span: Element, tag: string): HTMLElement {
 function link(span: Element, target: Target, actions: LiveActions): HTMLElement {
   const node = swap(span, 'a');
   node.setAttribute('href', actions.href(target));
+  if ('external' in target) {
+    node.setAttribute('target', '_blank');
+    node.setAttribute('rel', 'noopener noreferrer');
+  }
   node.addEventListener('click', (e) => actions.follow(target, e));
+  return node;
+}
+
+/** A button whose chosen link no longer goes anywhere: it says so instead of doing nothing quietly. */
+function brokenButton(span: Element, why: string): HTMLElement {
+  const node = button(span, 'button');
+  node.setAttribute('aria-disabled', 'true');
+  node.dataset.broken = 'true';
+  node.title = why;
   return node;
 }
 
@@ -51,7 +64,8 @@ function showChoice(chips: readonly HTMLElement[], chosen: number): void {
 
 function chipNode(span: Element, target: Target | null, block: Block, index: number, actions: LiveActions): HTMLElement | undefined {
   if (target === null) return span.classList.contains('lc-button') ? button(span, 'button') : undefined;
-  if ('page' in target || 'anchor' in target) return link(span, target, actions);
+  if ('page' in target || 'anchor' in target || 'href' in target) return link(span, target, actions);
+  if ('broken' in target) return brokenButton(span, target.broken);
   if (target.action === 'submit') return button(span, 'submit');
   const node = button(span, 'button');
   if (target.action === 'add') node.addEventListener('click', () => actions.add(block.id, index));
@@ -134,9 +148,9 @@ export function liveDecorate(links: Readonly<Record<string, (Target | null)[]>>,
     const targets = links[block.id];
     if (!targets) return;
     if (block.kind === 'footer') return liveFooter(node, targets, actions);
-    if (['menu', 'buttons', 'form'].includes(block.kind)) liveChips(node, block, targets, actions);
+    if (['menu', 'buttons', 'hero', 'form'].includes(block.kind)) liveChips(node, block, targets, actions);
     if (block.kind === 'form') return liveForm(node, block, actions);
-    if (['menu', 'buttons'].includes(block.kind)) return;
+    if (['menu', 'buttons', 'hero'].includes(block.kind)) return;
     const first = targets[0];
     if (first) cover(node, block, first, actions);
   };

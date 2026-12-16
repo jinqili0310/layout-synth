@@ -20,6 +20,8 @@ import { sectionName } from '../model/sections';
 import { AddTab } from './AddTab';
 import { AllPages } from './AllPages';
 import { BlockTab } from './BlockTab';
+import { useButtonLinks } from './useButtonLinks';
+import { useDeletePage } from './pageDelete';
 import { browserStorage } from './browserStorage';
 import { seedStarter } from '../model/starter';
 import { landingPlan, type LandingPlan } from '../model/landing';
@@ -133,6 +135,8 @@ export function App() {
   const { doc, change } = site;
   const [allPages, setAllPages] = useState(false);
   const derived = useMemo(() => derivePage(doc), [doc]);
+  const links = useButtonLinks(doc, derived, site.pages);
+  const deletePage = useDeletePage({ open: docs.doc, pages: site.pages, load: useCallback((id: string) => docs.store.load(id), [docs.store]), remove: docs.remove });
   const pack = packById(doc.theme);
   const live = useLayout(derived.drawn);
   const steps = useFirstSteps(storage);
@@ -187,7 +191,7 @@ export function App() {
           onWebsite={() => docs.create(websiteDoc(newId('p')))}
           onRandom={(n, seed) => docs.create(randomDoc(newId('p'), { seed, blocks: Math.min(n, LIMITS.maxBlocks - sharedBlocks(site.site)) }))}
           onDevice={(id) => { view.setFit(false); view.setDevice(id); }}
-          onOutlines={view.setOutlines} onVerify={runVerify} onDelete={() => docs.remove(doc.id)}
+          onOutlines={view.setOutlines} onVerify={runVerify} onDelete={() => deletePage(doc.id, true)}
         />
       </TopBar>
       {docs.save.status === 'failed' && <div className="banner" role="alert" data-testid="save-error">{docs.save.message}</div>}
@@ -196,7 +200,7 @@ export function App() {
           siteName={site.site.name} onAllPages={() => setAllPages(true)}
           pages={docs.pages} currentId={doc.id} title={doc.title} onOpen={docs.open} onNew={() => docs.create()}
           outline={{
-            blocks: doc.blocks, tones: doc.tones, pack, problems: derived.problems, selectedId: editing.selectedId, selectedSection: section.key, currentSection: sections.key,
+            blocks: doc.blocks, tones: doc.tones, pack, problems: links.problems, selectedId: editing.selectedId, selectedSection: section.key, currentSection: sections.key,
             onSelect: select, onSelectSection: section.select, onAddToSection: section.addTo, onMove: editing.edits.moveToSlot,
           }}
           footer={<FirstSteps state={steps.state} onClose={steps.close} />}
@@ -217,7 +221,7 @@ export function App() {
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
           drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} live={liveDrag} movePreview={watches.move} addPreview={watches.add} gaps={gaps.props}
-          onSelect={editing.select} onEdit={editing.edit} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth} onView={sections.onView}
+          onSelect={editing.select} onEdit={editing.edit} tips={links.tips} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth} onView={sections.onView}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
       </main>
@@ -225,7 +229,7 @@ export function App() {
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
           {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} pack={pack} onAdd={(kind) => addBlock(kind)} onAddPicture={(src) => addBlock('image', undefined, src)} />}
           {panels.tab === 'block' && selected && isSiteId(selected.id) && <div className="tab-body">{sitePanel}</div>}
-          {panels.tab === 'block' && !(selected && isSiteId(selected.id)) && <BlockTab block={selected} problem={selected && derived.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} />}
+          {panels.tab === 'block' && !(selected && isSiteId(selected.id)) && <BlockTab block={selected} problem={selected && links.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} links={links.choices} />}
           {panels.tab === 'style' && (
             <StyleTab
               heuristicKey={heuristicKey(doc.heuristic)} steps={gaps.props.steps} selectedRole={gaps.selected?.role} refused={gaps.refused} onStep={(role, delta) => gaps.step(delta, role)} frame={cv.placement?.frame}
@@ -239,7 +243,7 @@ export function App() {
       {allPages && (
         <AllPages
           site={site.site} pages={site.pages} summaries={docs.pages} currentId={doc.id}
-          onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
+          onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={(id: string) => deletePage(id, false)} onNew={() => docs.create()} onClose={() => setAllPages(false)}
         />
       )}
       <TryAnotherPicker tryAnother={tryAnother} doc={doc} pack={pack} placeholders={derived.placeholders} captions={derived.captions} />

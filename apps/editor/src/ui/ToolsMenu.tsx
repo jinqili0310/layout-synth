@@ -90,7 +90,7 @@ export function ToolsMenu(props: ToolsMenuProps) {
             <span className={verify.status === 'done' && verify.report.ok ? 'verify ok' : 'verify'} data-testid="verify-result">{verifyLabel(verify)}</span>
           </div>
           <div className="menu-sep" />
-          <button type="button" className="btn danger" onClick={() => window.confirm(`Delete "${props.title}"?`) && props.onDelete()}>Delete page</button>
+          <button type="button" className="btn danger" data-testid="delete-page" onClick={props.onDelete}>Delete page</button>
         </div>
       )}
     </div>

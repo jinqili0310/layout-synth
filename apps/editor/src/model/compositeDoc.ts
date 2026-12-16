@@ -4,11 +4,18 @@
  * every text normalised, empty list entries dropped and empty optional fields left out.
  */
 import { COMPOSITE_KINDS, type Block, type CompositeBlock, type CompositeKind } from '@layout-synth/layout';
+import type { ButtonLink } from './buttonLinks';
 import { normalizeText } from './normalize';
 
 type Loose<T> = T extends readonly (infer E)[] ? Loose<E>[] : T extends object ? { [K in keyof T]: Loose<T[K]> } : T;
 
-export type DocComposite = Loose<CompositeBlock>;
+/** Buttons may keep the link each one was given (buttonLinks.ts); the solver never sees it. */
+type WithTargets<T> = T extends { kind: 'buttons' | 'hero' } ? T & { targets?: (ButtonLink | null)[] } : T;
+
+export type DocComposite = WithTargets<Loose<CompositeBlock>>;
+
+/** Fields of a doc block that are not the layout block's (the solver's validator would refuse them). */
+const EDITOR_ONLY = new Set(['targets']);
 
 const WEEK: [string, number][] = [['Mon', 120], ['Tue', 180], ['Wed', 150], ['Thu', 210], ['Fri', 260], ['Sat', 320], ['Sun', 240]];
 
@@ -44,7 +51,7 @@ export function isCompositeKind(kind: unknown): kind is CompositeKind {
 export function compositeTexts(block: DocComposite): string[] {
   const out: string[] = [];
   const walk = (value: unknown, key: string): void => {
-    if (key === 'id' || key === 'kind' || key === 'style' || key === 'value' || key === 'icon') return;
+    if (key === 'id' || key === 'kind' || key === 'style' || key === 'value' || key === 'icon' || EDITOR_ONLY.has(key)) return;
     if (typeof value === 'string') out.push(value);
     else if (Array.isArray(value)) value.forEach((entry) => walk(entry, ''));
     else if (typeof value === 'object' && value !== null) Object.entries(value).forEach(([k, v]) => walk(v, k));
@@ -73,6 +80,7 @@ export function compositeCandidate(block: DocComposite): Block {
   const out: Record<string, unknown> = {};
   const optional = OPTIONAL[block.kind] ?? [];
   for (const [key, value] of Object.entries(block)) {
+    if (EDITOR_ONLY.has(key)) continue;
     const normal = key === 'id' || key === 'kind' || key === 'style' || key === 'icon' ? value : normalizeField(value);
     if (optional.includes(key) && normal === '') continue;
     out[key] = normal;

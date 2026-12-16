@@ -4,6 +4,7 @@
  */
 import { isSectionStyle, SPACING_ROLES, spacingProblems, type SpacingOffsets, type SpacingRole } from '@layout-synth/layout';
 import { newId } from '../ids';
+import { cleanTargets, hasButtonLinks } from './buttonLinks';
 import { isDocComposite } from './compositeDoc';
 import { cleanHints, VARIANTS } from './hints';
 import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc, type SectionTone, type StyleChoice } from './doc';
@@ -82,7 +83,7 @@ export function readDoc(value: unknown): EditorDoc | undefined {
   const key = value.heuristic.kind === 'golden' ? 'golden' : String(value.heuristic.ratio);
   const choice = HEURISTIC_CHOICES.find((c) => c.key === key);
   if (!choice) return undefined;
-  const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: uniqueIds(value.blocks.map(cleanHints).map(themedPicture)) };
+  const doc: EditorDoc = { id: value.id, title: value.title, heuristic: choice.heuristic, blocks: uniqueIds(value.blocks.map(cleanHints).map(themedPicture).map(readTargets)) };
   const variant = value.variant;
   if (typeof variant === 'number' && Number.isInteger(variant) && variant > 0 && variant < VARIANTS) doc.variant = variant;
   if (value.density === 'tight' || value.density === 'roomy') doc.density = value.density;
@@ -105,6 +106,16 @@ function readStyles(value: unknown): Record<string, StyleChoice> | undefined {
     return [[key, { style: raw.style, order: raw.order.map(String) }]];
   });
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/** Button links (buttonLinks.ts): wrong shapes become Automatic, and a list with nothing chosen is dropped. */
+function readTargets(block: DocBlock): DocBlock {
+  if (!hasButtonLinks(block) || !('targets' in block)) return block;
+  const clean = cleanTargets(block.targets, block.labels.length);
+  if (JSON.stringify(clean) === JSON.stringify(block.targets)) return block;
+  const out: Record<string, unknown> = { ...block, targets: clean };
+  if (!clean) delete out.targets;
+  return out as DocBlock;
 }
 
 /**

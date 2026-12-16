@@ -20,6 +20,8 @@ export type OnStep = (step: StepId) => void;
 
 export interface BlockEdits {
   change(block: DocBlock): void;
+  /** Replaces a block as its own undo step: a choice (a button's link), not typing. */
+  replace(block: DocBlock): void;
   /** Replaces a block with its conversion to another kind: always its own undo step, and leaves inline editing. */
   convert(block: DocBlock): void;
   remove(id: string, editPrevious?: boolean): void;
@@ -44,10 +46,12 @@ export interface BlockEdits {
 export interface Editing {
   selectedId: string | undefined;
   editingId: string | undefined;
+  /** The button being typed into on the canvas, by its index among the laid-out labels (buttonLinks.ts). */
+  chip: number | undefined;
   insertion: Insertion | undefined;
   notice: string | undefined;
   select(id: string | undefined): void;
-  edit(id: string | undefined): void;
+  edit(id: string | undefined, chip?: number): void;
   setInsertion(insertion: Insertion | undefined): void;
   edits: BlockEdits;
 }
@@ -93,22 +97,25 @@ export function useEditing(doc: EditorDoc, change: Change, onStep: OnStep = () =
   const [editingId, setEditingId] = useState<string | undefined>();
   const [insertion, setInsertion] = useState<Insertion | undefined>();
   const [notice, setNotice] = useState<string | undefined>();
+  const [chip, setChip] = useState<number | undefined>();
 
   const select = useCallback((id: string | undefined) => {
     setSelectedId(id);
     setInsertion(undefined);
     setEditingId((current) => (current === id ? current : undefined));
+    setChip(undefined);
   }, []);
-  const edit = useCallback((id: string | undefined) => {
+  const edit = useCallback((id: string | undefined, index?: number) => {
     if (id !== undefined) setSelectedId(id);
     setInsertion(undefined);
     setEditingId(id);
+    setChip(index);
   }, []);
   const placed = useCallback((block: DocBlock) => (isTyped(block) ? edit(block.id) : select(block.id)), [edit, select]);
   const insert = useInsert(change, placed, setNotice);
   const edits = useBlockEdits(doc, change, { insert, select, edit, insertion, selectedId, setNotice, onStep });
   useFinishCaption(editingId, edits);
-  return { selectedId, editingId, insertion, notice, select, edit, setInsertion, edits };
+  return { selectedId, editingId, chip, insertion, notice, select, edit, setInsertion, edits };
 }
 
 interface EditDeps {
@@ -157,6 +164,7 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       stepsOf(doc.blocks.find((b) => b.id === block.id), block).forEach(onStep);
       change((d) => replaceBlock(d, block), `block:${block.id}`);
     },
+    replace: (block) => change((d) => replaceBlock(d, block)),
     convert: (block) => {
       change((d) => replaceBlock(d, block));
       select(block.id);

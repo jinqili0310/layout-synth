@@ -143,11 +143,21 @@ function FileImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: '
   );
 }
 
-/** A composite block (SPEC 2.5) drawn as its marks; it is edited in the Block tab, not on the canvas. */
-function CompositeBox({ box, block, mark, fonts }: { box: PlacedBox; block: CompositeBlock; mark: string; fonts: MarkFonts }) {
+const LINKED = new Set(['buttons', 'hero']);
+
+/** A button's index and tooltip: where it links to (useButtonLinks.ts), so a selected button opens for typing. */
+function chipOf(block: CompositeBlock, cls: string, index: number, tips: readonly string[] | undefined): { 'data-chip'?: number; title?: string } {
+  if (!LINKED.has(block.kind) || !cls.includes('lc-button')) return {};
+  const tip = tips?.[index];
+  return { 'data-chip': index, ...(tip ? { title: `Links to ${tip}` } : {}) };
+}
+
+/** A composite block (SPEC 2.5) drawn as its marks; it is edited in the Block tab, its buttons' labels also here. */
+function CompositeBox({ box, block, mark, fonts, tips }: { box: PlacedBox; block: CompositeBlock; mark: string; fonts: MarkFonts; tips: readonly string[] | undefined }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
   const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, fonts, { centre: box.centre === true, grid: box.grid });
+  let chips = 0;
   return (
     <div
       className={`lp-box lp-composite lp-kind-${block.kind}${mark}`}
@@ -157,7 +167,7 @@ function CompositeBox({ box, block, mark, fonts }: { box: PlacedBox; block: Comp
       style={{ left: box.x, top: box.y, width: box.width, height: box.height, fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px` }}
     >
       {marks.map((m, i) => (
-        <span key={i} className={`lc ${m.cls}`} style={markStyle(m)} title={m.tip} data-item={m.item}>
+        <span key={i} className={`lc ${m.cls}`} style={markStyle(m)} title={m.tip} data-item={m.item} {...chipOf(block, m.cls, m.cls.includes('lc-button') ? chips++ : -1, tips)}>
           {m.cls.includes('lc-banner-track') ? <span className="lc-banner-run">{m.text}</span> : m.text}
         </span>
       ))}
@@ -177,9 +187,11 @@ export interface PageBoxesProps {
   tones: ReadonlyMap<string, SectionTone>;
   /** The theme pack: pictures are drawn in its colours, and text in its fonts. */
   pack: Pack;
+  /** Per buttons or hero block, where each button links to, in words (useButtonLinks.ts). */
+  tips?: ReadonlyMap<string, readonly string[]>;
   onSelect(id: string): void;
-  /** A click on a text block or a caption: it opens for typing if it was already selected. */
-  onEdit(id: string): void;
+  /** A click on a text block, a caption or a button (`chip`, its index): it opens for typing if it was already selected. */
+  onEdit(id: string, chip?: number): void;
   /** A double click on a text block always opens it for typing. */
   onEditNow(id: string): void;
   /** A press that may become a move (useBlockMove.ts). */
@@ -196,7 +208,14 @@ function captionMarkOf(placeholder: Placeholder | undefined, editing: boolean): 
 
 const onCaption = (e: MouseEvent<HTMLElement>): boolean => e.target instanceof Element && e.target.closest('.lp-caption') !== null;
 
-export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, captions, editingId, tones, pack, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
+/** The index of the button clicked in a buttons or hero block. */
+function chipAt(e: MouseEvent<HTMLElement>): number | undefined {
+  const chip = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-chip]') : null;
+  const n = chip ? Number(chip.dataset.chip) : NaN;
+  return Number.isInteger(n) ? n : undefined;
+}
+
+export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, captions, editingId, tones, pack, tips, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
   const fonts = packPageFonts(pack);
   return (
     <>
@@ -209,13 +228,13 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         const typing = (e: MouseEvent<HTMLElement>): boolean => typed || (block.kind === 'image' && onCaption(e));
         const node = block.kind === 'image' ? <ImageBox box={box} block={block} pack={pack} tone={tone} captionMark={captionMarkOf(captions.get(box.id), box.id === editingId)} />
           : typed ? <TextBox box={box} block={block} mark={mark} font={block.kind === 'heading' ? fonts.display : fonts.body} />
-          : <CompositeBox box={box} block={block} mark={mark} fonts={fonts} />;
+          : <CompositeBox box={box} block={block} mark={mark} fonts={fonts} tips={tips?.get(box.id)} />;
         return (
           <div
             key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tone}` : 'lp-hit'} data-tone={tones.has(box.id) ? tone : undefined}
             data-lane={box.lane} data-col={box.col} data-span={box.span}
             onPointerDown={(e) => onGrab(e, box.id)} onMouseDown={() => onSelect(box.id)}
-            onClick={(e) => typing(e) && onEdit(box.id)} onDoubleClick={(e) => typing(e) && onEditNow(box.id)}
+            onClick={(e) => (typing(e) ? onEdit(box.id) : LINKED.has(block.kind) && chipAt(e) !== undefined && onEdit(box.id, chipAt(e)))} onDoubleClick={(e) => typing(e) && onEditNow(box.id)}
           >
             {node}
           </div>

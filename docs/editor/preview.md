@@ -43,6 +43,11 @@ opens (`apps/editor/src/export/targets.ts`), so every existing page works and re
 
 A button with no target is still a working button with hover and press styles; it just goes nowhere.
 
+These are the **Automatic** links. Since R48 the merchant can choose any button's link in the Block tab: a
+page, a section, Add to cart, an email, a phone number or an https address that opens in a new tab. A chosen
+link replaces the guess for that button only, a broken chosen link goes nowhere, and each hero button is its own
+link (`docs/editor/buttons.md`).
+
 On the starter (Fernwood Coffee):
 - Home's "Shop coffee" opens Shop, and "Visit us" scrolls to the "Visit us" heading.
 - Shop's Ridge card and picture open Ridge single origin, which has three grind options and two add buttons:

@@ -1,10 +1,19 @@
 /** The Block tab's fields for a composite block (SPEC 2.5): one input per field, lists one entry per line. */
 import type { CompositeKind } from '@layout-synth/layout';
+import { hasButtonLinks } from '../model/buttonLinks';
 import type { DocComposite } from '../model/compositeDoc';
 import { LIMITS } from '../model/limits';
+import { ButtonsField, type ButtonEdits } from './ButtonsField';
 import { IconField } from './IconField';
+import type { LinkChoices } from './useButtonLinks';
 
-type FieldType = 'text' | 'line' | 'lines' | 'style' | 'bars' | 'icon';
+type FieldType = 'text' | 'line' | 'lines' | 'style' | 'bars' | 'icon' | 'buttons';
+
+/** What the buttons' field needs besides the block: the choices of "Links to", and the undo-aware edits. */
+export interface ButtonsContext {
+  choices: LinkChoices;
+  edits: ButtonEdits;
+}
 
 interface FieldSpec {
   key: string;
@@ -19,7 +28,7 @@ const FIELDS: Readonly<Record<CompositeKind, readonly FieldSpec[]>> = {
   quote: [f('text', 'Quote', 'text'), f('cite', 'Who said it (optional)', 'line')],
   qa: [f('question', 'Question', 'text'), f('answer', 'Answer', 'text')],
   divider: [],
-  buttons: [f('labels', 'Buttons, one per line (1 to 3)', 'lines')],
+  buttons: [f('labels', 'Buttons (1 to 3)', 'buttons')],
   menu: [f('brand', 'Name', 'line'), f('links', 'Links, one per line (up to 6)', 'lines')],
   card: [f('icon', 'Icon', 'icon'), f('title', 'Title', 'line'), f('text', 'Text', 'text')],
   number: [f('value', 'Number', 'line'), f('label', 'What the number means', 'text')],
@@ -30,7 +39,7 @@ const FIELDS: Readonly<Record<CompositeKind, readonly FieldSpec[]>> = {
   form: [f('title', 'Title', 'line'), f('fields', 'Fields, one per line (1 to 8)', 'lines'), f('submit', 'Button', 'line')],
   footer: [f('text', 'Text', 'text'), f('links', 'Links, one per line (up to 6)', 'lines'), f('help', 'Help links, one per line (up to 6)', 'lines')],
   banner: [f('items', 'Messages, one per line', 'lines')],
-  hero: [f('title', 'Title', 'text'), f('text', 'Text (optional)', 'text'), f('labels', 'Buttons, one per line (up to 3)', 'lines')],
+  hero: [f('title', 'Title', 'text'), f('text', 'Text (optional)', 'text'), f('labels', 'Buttons (up to 3)', 'buttons')],
 };
 
 const BAR_MAX = LIMITS.composite.barValueMax;
@@ -69,10 +78,11 @@ function BarsField({ bars, onChange }: { bars: readonly Bar[]; onChange(bars: Ba
   );
 }
 
-function Field({ spec, block, onChange }: { spec: FieldSpec; block: DocComposite; onChange(block: DocComposite): void }) {
+function Field({ spec, block, onChange, buttons }: { spec: FieldSpec; block: DocComposite; onChange(block: DocComposite): void; buttons?: ButtonsContext }) {
   const value = (block as unknown as Record<string, unknown>)[spec.key];
   const set = (next: unknown): void => onChange(withField(block, spec.key, next));
   const testId = `field-${spec.key}`;
+  if (spec.type === 'buttons' && hasButtonLinks(block) && buttons) return <ButtonsField block={block} choices={buttons.choices} edits={buttons.edits} />;
   if (spec.type === 'bars') return <BarsField bars={Array.isArray(value) ? (value as Bar[]) : []} onChange={set} />;
   if (spec.type === 'icon') return <IconField value={typeof value === 'string' ? value : undefined} onChange={set} />;
   if (spec.type === 'style') {
@@ -85,7 +95,7 @@ function Field({ spec, block, onChange }: { spec: FieldSpec; block: DocComposite
       </label>
     );
   }
-  if (spec.type === 'lines') {
+  if (spec.type === 'lines' || spec.type === 'buttons') {
     const text = Array.isArray(value) ? value.join('\n') : '';
     return <label className="field-label">{spec.label}<textarea className="input text-area" data-testid={testId} rows={4} value={text} onChange={(e) => set(e.target.value.split('\n'))} /></label>;
   }
@@ -95,8 +105,8 @@ function Field({ spec, block, onChange }: { spec: FieldSpec; block: DocComposite
     : <label className="field-label">{spec.label}<input className="input" data-testid={testId} value={text} onChange={(e) => set(e.target.value)} /></label>;
 }
 
-export function CompositeFields({ block, onChange }: { block: DocComposite; onChange(block: DocComposite): void }) {
+export function CompositeFields({ block, onChange, buttons }: { block: DocComposite; onChange(block: DocComposite): void; buttons?: ButtonsContext }) {
   const specs = FIELDS[block.kind];
   if (specs.length === 0) return <p className="muted">A divider has nothing to fill in.</p>;
-  return <>{specs.map((spec) => <Field key={spec.key} spec={spec} block={block} onChange={onChange} />)}</>;
+  return <>{specs.map((spec) => <Field key={spec.key} spec={spec} block={block} onChange={onChange} buttons={buttons} />)}</>;
 }

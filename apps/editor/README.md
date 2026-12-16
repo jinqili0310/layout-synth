@@ -89,7 +89,8 @@ The builder has three panes around the page.
   the window's width, so the file reflows like the canvas without the solver; its buttons, options, fields and bag
   work as in Preview, and its page links point to the sibling pages' file names).
 - **Blocks**: text, title, heading, small heading and image, plus the composite blocks of SPEC 2.5: hero (a big
-  title in the display font, a sentence and up to three buttons), bulleted and numbered list, quote, question and answer, divider, chart, menu bar, card, big number, price,
+  title in the display font, a sentence and up to three buttons, each with its own label and link: a page, a
+  section, Add to cart, email, phone or an https address, Automatic by default; `docs/editor/buttons.md`), bulleted and numbered list, quote, question and answer, divider, chart, menu bar, card, big number, price,
   buttons, moving banner, footer, rating question, step-by-step form and form. A composite is drawn from the
   solver's own part layout (`compositeMarks.ts`), the same on the canvas and in a download; click it to select
   it and fill it in on the Block tab. The moving banner stands still when the system asks for reduced motion.
@@ -134,6 +135,7 @@ node e2e/builder-06-theme.cjs     # Look cards, colour check on canvas and Downl
 node e2e/builder-07-composition.cjs # starter beside pairs side by side at 1440 and 820, hero, Composition, bleed and slant, section Try another
 node e2e/builder-07-preview.cjs   # Preview as a working site: links, Back, options, bag, checkout, form, Escape; device presets
 node e2e/builder-07-menu.cjs      # menu bar links: add, remove, reorder, relabel, six at most, pages, undo, Preview, reload
+node e2e/builder-07-buttons.cjs   # button labels and links: Block tab, canvas label, each link kind, broken links, undo, Preview, Download
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input

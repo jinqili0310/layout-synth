@@ -144,10 +144,11 @@ export class Site {
 
   private label(block: string, index: number): string | undefined {
     const b = this.shown?.blocks.get(block);
-    return b?.kind === 'buttons' ? b.labels[index] : undefined;
+    return b?.kind === 'buttons' || b?.kind === 'hero' ? b.labels[index] : undefined;
   }
 
   private href(t: Target): string {
+    if ('href' in t) return t.href;
     if ('anchor' in t) return `#${t.anchor}`;
     if ('page' in t) return this.bundle ? `#/${t.page}` : this.shown?.data.live?.files[t.page] ?? '#';
     return '#';

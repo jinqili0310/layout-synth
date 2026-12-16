@@ -8,7 +8,9 @@ import { kindLabel } from '../model/labels';
 import { SITE_FOOTER, SITE_TOP, type Site, type SitePage } from '../model/site';
 import { PAGE_PADDING } from '../export/types';
 import { withCaption } from '../model/captions';
+import { hasButtonLinks } from '../model/buttonLinks';
 import { CaptionEditor } from './CaptionEditor';
+import { ChipEditor } from './ChipEditor';
 import { InlineEditor, type InlineEditorProps } from './InlineEditor';
 import { MenuChrome } from './MenuChrome';
 import type { ResizePreview } from './liveWatch';
@@ -63,6 +65,10 @@ function editorLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>): 
   const { placement, doc, editing } = input;
   const block = doc.blocks.find((b) => b.id === editing.editingId);
   if (block?.kind === 'image') return captionLayer(input, block, byId.get(block.id));
+  const chipBox = block && byId.get(block.id);
+  if (hasButtonLinks(block) && chipBox && editing.chip !== undefined) {
+    return <ChipEditor key={`${block.id}:${editing.chip}`} block={block} box={chipBox} chip={editing.chip} onChange={editing.edits.change} onDone={() => editing.edit(undefined)} />;
+  }
   if (!placement || !isTypedBlock(block)) return null;
   const box = byId.get(block.id) ?? fallbackBox(placement, doc, block.id, byId);
   const { edits } = editing;

@@ -1,14 +1,22 @@
 /**
  * Where each menu item, button, form and product card of a page goes in Preview and in a download
- * (docs/editor/preview.md). Nothing is stored: the targets follow from the labels and the site's pages (the menu's
- * links from the pages they link to), so every page works as a visitor's page without the merchant setting
- * anything, and the same page always gives the same targets.
+ * (docs/editor/preview.md). The targets follow from the labels and the site's pages (the menu's links from the pages
+ * they link to), so every page works as a visitor's page without the merchant setting anything, and the same page
+ * always gives the same targets. A button can also be given its own link (model/buttonLinks.ts, docs/editor/buttons.md),
+ * which replaces the guess for that button only.
  */
 import type { Block } from '@layout-synth/layout';
+import { addressHref, type ButtonLink } from '../model/buttonLinks';
 import { linkLabel, SITE_FOOTER, SITE_TOP, type SitePage } from '../model/site';
 
-/** Another page, a block of this page, or an action of the in-page cart. */
-export type Target = { page: string } | { anchor: string } | { action: 'add' | 'choose' | 'submit' };
+/**
+ * Another page, a block of this page, an action of the in-page cart, an address outside the site (an email, a phone,
+ * or a web page, which opens in a new tab), or a chosen link that no longer goes anywhere (the editor flags it).
+ */
+export type Target = { page: string } | { anchor: string } | { action: 'add' | 'choose' | 'submit' } | { href: string; external?: true } | { broken: string };
+
+/** The links chosen for buttons: per block id, one per label the page lays out (null: the guess). */
+export type ChosenLinks = Readonly<Record<string, readonly (ButtonLink | null)[]>>;
 
 /** What the page's cart adds: the page's product, from its first price block. */
 export interface CartProduct {
@@ -82,6 +90,24 @@ function buttonTargets(labels: readonly string[], blocks: readonly Block[], page
   });
 }
 
+/** A chosen link as a target, if it still goes somewhere. */
+function chosenTarget(link: ButtonLink, blocks: readonly Block[], pages: readonly SitePage[], product: boolean): Target {
+  if ('page' in link) return pages.some((p) => p.id === link.page) ? { page: link.page } : { broken: 'The page this button linked to was deleted.' };
+  if ('anchor' in link) return blocks.some((b) => b.id === link.anchor) ? { anchor: link.anchor } : { broken: 'The section this button linked to was removed.' };
+  if ('action' in link) return product ? { action: 'add' } : { broken: 'This page has nothing to add to the cart.' };
+  const href = addressHref(link);
+  if (href === undefined) return { broken: 'This button\'s address is not valid.' };
+  return 'url' in link ? { href, external: true } : { href };
+}
+
+function withChosen(guess: (Target | null)[], chosen: readonly (ButtonLink | null)[] | undefined, blocks: readonly Block[], pages: readonly SitePage[], product: boolean): (Target | null)[] {
+  if (!chosen) return guess;
+  return guess.map((t, i) => {
+    const link = chosen[i];
+    return link ? chosenTarget(link, blocks, pages, product) : t;
+  });
+}
+
 /** A card or price whose name is a page's title (the text before a comma, as "Ridge single origin, $18"). */
 function coverTarget(block: Block, pages: readonly SitePage[], self: string): Target | undefined {
   const name = block.kind === 'card' ? block.title : block.kind === 'price' ? block.plan : undefined;
@@ -106,7 +132,17 @@ function siteLinks(block: Block, site: SiteLinks | undefined): (Target | null)[]
   return [...block.links.map((_, i) => toPage(site.menu[i])), ...(block.help ?? []).map((_, i) => toPage(site.help?.[i]))];
 }
 
-function itemTargets(block: Block, blocks: readonly Block[], pages: readonly SitePage[], self: string, product: boolean, menu?: SiteLinks): (Target | null)[] | undefined {
+interface ItemContext {
+  blocks: readonly Block[];
+  pages: readonly SitePage[];
+  self: string;
+  product: boolean;
+  menu?: SiteLinks;
+  chosen?: ChosenLinks;
+}
+
+function itemTargets(block: Block, ctx: ItemContext): (Target | null)[] | undefined {
+  const { blocks, pages, self, product, menu } = ctx;
   const go = (label: string): Target | null => {
     const page = pageFor(label, pages);
     return page ? { page } : null;
@@ -116,7 +152,7 @@ function itemTargets(block: Block, blocks: readonly Block[], pages: readonly Sit
     case 'menu': return [pages[0] ? { page: pages[0].id } : null, ...(shared ?? block.links.map(go))];
     case 'footer': return shared ?? [...block.links, ...(block.help ?? [])].map(go);
     case 'buttons':
-    case 'hero': return buttonTargets(block.labels, blocks, pages, self, product);
+    case 'hero': return withChosen(buttonTargets(block.labels, blocks, pages, self, product), ctx.chosen?.[block.id], blocks, pages, product);
     case 'form': return [{ action: 'submit' }];
     default: {
       const cover = coverTarget(block, pages, self);
@@ -127,13 +163,15 @@ function itemTargets(block: Block, blocks: readonly Block[], pages: readonly Sit
 
 /**
  * Every target of a page (its blocks as laid out, the site's top and footer included); `site` is the pages of the
- * site's menu and Help links, in order. A footer's targets are its menu links, then its Help links.
+ * site's menu and Help links, in order. A footer's targets are its menu links, then its Help links. `chosen` is the
+ * links the merchant chose for buttons.
  */
-export function pageTargets(self: SitePage, blocks: readonly Block[], pages: readonly SitePage[], site?: SiteLinks): PageTargets {
+export function pageTargets(self: SitePage, blocks: readonly Block[], pages: readonly SitePage[], site?: SiteLinks, chosen?: ChosenLinks): PageTargets {
   const product = productOf(blocks, self.title);
   const links: PageTargets['links'] = {};
+  const ctx: ItemContext = { blocks, pages, self: self.id, product: product !== undefined, ...(site ? { menu: site } : {}), ...(chosen ? { chosen } : {}) };
   blocks.forEach((block, i) => {
-    const targets = itemTargets(block, blocks, pages, self.id, product !== undefined, site);
+    const targets = itemTargets(block, ctx);
     if (targets) links[block.id] = targets;
     const next = blocks[i + 1];
     // A picture with its card beside it goes where the card goes.

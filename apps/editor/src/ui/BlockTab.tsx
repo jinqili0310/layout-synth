@@ -12,6 +12,7 @@ import { CompositeFields } from './CompositeFields';
 import { Icon } from './icons';
 import { ImageFields } from './ImageFields';
 import { TurnInto } from './TurnInto';
+import type { LinkChoices } from './useButtonLinks';
 import type { BlockEdits } from './useEditing';
 
 export interface BlockTabProps {
@@ -20,6 +21,8 @@ export interface BlockTabProps {
   /** Where the layout put the block at the current width ("At 1280 px: …"), when it is on the page. */
   geometry: string | undefined;
   edits: BlockEdits;
+  /** The choices of a button's "Links to" (useButtonLinks.ts). */
+  links: LinkChoices;
 }
 
 function widthValue(raw: string): number | undefined {
@@ -86,9 +89,9 @@ function contentHelp(block: DocBlock): string {
   return 'Each field fills one part of the block. Short words fit best.';
 }
 
-function BlockFields({ block, edits }: { block: DocBlock; edits: BlockEdits }) {
+function BlockFields({ block, edits, links }: { block: DocBlock; edits: BlockEdits; links: LinkChoices }) {
   if (block.kind === 'image') return <ImageFields key={block.id} block={block} onChange={edits.change} />;
-  if (!isTypedBlock(block)) return <CompositeFields block={block} onChange={edits.change} />;
+  if (!isTypedBlock(block)) return <CompositeFields block={block} onChange={edits.change} buttons={{ choices: links, edits: { type: edits.change, choose: edits.replace } }} />;
   return (
     <label className="field-label">
       Text
@@ -97,17 +100,17 @@ function BlockFields({ block, edits }: { block: DocBlock; edits: BlockEdits }) {
   );
 }
 
-function Content({ block, edits }: { block: DocBlock; edits: BlockEdits }) {
+function Content({ block, edits, links }: { block: DocBlock; edits: BlockEdits; links: LinkChoices }) {
   return (
     <section className="block-section" aria-label="Content">
       <h3 className="section-title">{block.kind === 'image' ? 'Picture' : 'Content'}</h3>
       <p className="section-help">{contentHelp(block)}</p>
-      <BlockFields block={block} edits={edits} />
+      <BlockFields block={block} edits={edits} links={links} />
     </section>
   );
 }
 
-export function BlockTab({ block, problem, geometry, edits }: BlockTabProps) {
+export function BlockTab({ block, problem, geometry, edits, links }: BlockTabProps) {
   if (!block) return <div className="tab-body"><p className="muted empty-state">Select a block on the page to change it here.</p></div>;
   return (
     <div className="tab-body" data-testid="block-tab" data-block-id={block.id}>
@@ -117,7 +120,7 @@ export function BlockTab({ block, problem, geometry, edits }: BlockTabProps) {
       </div>
       <TurnInto block={block} onConvert={edits.convert} />
       {geometry !== undefined && <p className="geometry" data-testid="block-geometry">{geometry}</p>}
-      <Content block={block} edits={edits} />
+      <Content block={block} edits={edits} links={links} />
       <WidthLimits block={block} onChange={edits.change} />
       <LayoutHints block={block} onChange={edits.change} />
       {problem && !problem.empty && <div className="problem" role="alert">{problem.message}</div>}

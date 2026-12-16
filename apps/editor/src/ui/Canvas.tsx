@@ -76,7 +76,9 @@ export interface CanvasProps {
   /** A preview frame's key (previewLayer.ts): `placement` is a candidate layout, drawn without the editing chrome. */
   preview?: string;
   onSelect(id: string): void;
-  onEdit(id: string): void;
+  onEdit(id: string, chip?: number): void;
+  /** Where each button links to, for the buttons' tooltips (useButtonLinks.ts). */
+  tips?: ReadonlyMap<string, readonly string[]>;
   onBackground(): void;
   onPanelWidth(width: number): void;
   /** The scroll view, reported at most once a frame (for the section bar). */
@@ -178,7 +180,7 @@ export function Canvas(props: CanvasProps) {
     const grip = e.target instanceof Element && !e.target.closest('button') ? e.target.closest<HTMLElement>('[data-grip]') : null;
     if (grip?.dataset.grip) move.start(e, grip.dataset.grip);
   };
-  const onClickEdit = useCallback((id: string) => grabbed.current === id && onEdit(id), [onEdit]);
+  const onClickEdit = useCallback((id: string, chip?: number) => grabbed.current === id && onEdit(id, chip), [onEdit]);
   const onBackground = (e: MouseEvent<HTMLElement>): void => {
     if (!(e.target instanceof Element) || !e.target.closest('.lp-hit, .chrome, .lp-editor, .gap-hit')) props.onBackground();
   };
@@ -200,7 +202,7 @@ export function Canvas(props: CanvasProps) {
               <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
             ))}
             <div ref={content} className="lp-content" style={{ top: PAGE_PADDING }}>
-              <PageBoxes boxes={visible} blocks={lv?.blocks ?? props.blocks} placeholders={lv?.placeholders ?? props.placeholders} captions={props.captions} editingId={props.editingId} tones={lv?.tones ?? props.tones} pack={props.pack} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
+              <PageBoxes boxes={visible} blocks={lv?.blocks ?? props.blocks} placeholders={lv?.placeholders ?? props.placeholders} captions={props.captions} editingId={props.editingId} tones={lv?.tones ?? props.tones} pack={props.pack} tips={props.tips} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
               {props.pageLayer && !previewing && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
             </div>
             {boxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}
