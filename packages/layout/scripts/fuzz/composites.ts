@@ -4,7 +4,7 @@
  * 4.5 em, hero title words up to 6.5 em (the widest ones are built glyph by glyph), and bar values from 0 to the limit.
  */
 import { LIMITS, UNITS_PER_EM } from '../../src/data';
-import { widestTextUnits, widestWordAdvance, type Block } from '../../src/index';
+import { widestTextUnits, widestWordAdvance, type Block, type FormCondition, type FormEntry, type FormField, type FormFieldType, type FormRule } from '../../src/index';
 
 type Random = () => number;
 const int = (next: Random, lo: number, hi: number): number => lo + Math.floor(next() * (hi - lo + 1));
@@ -72,6 +72,83 @@ function maybe<K extends string>(next: Random, key: K, make: () => string): Part
   return next() < 0.5 ? ({ [key]: make() } as Partial<Record<K, string>>) : {};
 }
 
+const F = K.form;
+const TYPES: readonly FormFieldType[] = ['short', 'long', 'email', 'phone', 'number', 'date', 'radio', 'dropdown', 'checkboxes', 'yesno'];
+const OPS: Record<string, readonly FormRule['op'][]> = {
+  text: ['is', 'is-not', 'contains', 'answered', 'empty'],
+  number: ['is', 'is-not', 'more-than', 'less-than', 'answered', 'empty'],
+  choice: ['is', 'is-not', 'any-of', 'answered', 'empty'],
+  checkboxes: ['contains', 'any-of', 'answered', 'empty'],
+};
+
+/** 2 to 8 options that differ once folded (SPEC 2.5, Forms). */
+function options(next: Random): [string, string, ...string[]] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const want = int(next, F.options[0] ?? 2, F.options[1] ?? 8);
+  for (let i = 0; out.length < want && i < 40; i++) {
+    const o = i < 20 ? label(next) : `Choice ${i}`;
+    if (!seen.has(o.trim().toLowerCase())) (seen.add(o.trim().toLowerCase()), out.push(o));
+  }
+  const [a = 'Yes', b = 'No', ...rest] = out.length >= 2 ? out : ['Yes', 'No'];
+  return [a, b, ...rest];
+}
+
+const kindOf = (f: FormField) => (f.type === 'number' ? 'number' : f.type === 'checkboxes' ? 'checkboxes' : f.options || f.type === 'yesno' ? 'choice' : 'text');
+const optionsOf = (f: FormField): readonly string[] => (f.type === 'yesno' ? ['Yes', 'No'] : f.options ?? []);
+
+/** A rule on an earlier field, with an op and a value its type allows. */
+function rule(next: Random, field: FormField): FormRule {
+  const kind = kindOf(field);
+  const op: FormRule['op'] = pick(next, OPS[kind] ?? OPS.text ?? []);
+  if (op === 'answered' || op === 'empty') return { field: field.id, op };
+  if (kind === 'number') return { field: field.id, op, value: next() < 0.1 ? pick(next, [-F.valueMax, F.valueMax]) : int(next, -5, 200) };
+  if (kind === 'text') return { field: field.id, op, value: label(next) };
+  const all = optionsOf(field);
+  if (op !== 'any-of') return { field: field.id, op, value: pick(next, all) };
+  const chosen = all.filter(() => next() < 0.5);
+  const [first = pick(next, all), ...rest] = chosen;
+  return { field: field.id, op, value: [first, ...rest] };
+}
+
+function condition(next: Random, earlier: readonly FormField[]): FormCondition | undefined {
+  if (earlier.length === 0 || next() < 0.6) return undefined;
+  const rules = some(next, [1, next() < 0.7 ? 1 : F.rules[1] ?? 4], () => rule(next, pick(next, earlier)));
+  return next() < 0.5 ? { rules } : { match: pick(next, ['all', 'any'] as const), rules };
+}
+
+function field(next: Random, i: number, earlier: readonly FormField[]): FormField {
+  const type = pick(next, TYPES);
+  const choice = type === 'radio' || type === 'dropdown' || type === 'checkboxes';
+  const when = condition(next, earlier);
+  return {
+    id: `f${i}`, type, label: label(next), ...(choice ? { options: options(next) } : {}), ...(next() < 0.3 ? { required: true } : {}),
+    ...maybe(next, 'help', () => words(next, F.helpChars)), ...(!choice && type !== 'yesno' && next() < 0.3 ? { placeholder: label(next) } : {}),
+    ...(when ? { when } : {}),
+  };
+}
+
+/** A form's entries: fields of every type, sections that each own a field, and conditions on earlier fields only. */
+function entries(next: Random): [FormEntry, ...FormEntry[]] {
+  const count = int(next, F.fields[0] ?? 1, F.fields[1] ?? 16);
+  const out: FormEntry[] = [];
+  const earlier: FormField[] = [];
+  for (let i = 0; i < count; i++) {
+    const last = out.at(-1);
+    const room = count - i >= 2 && typeof last === 'object' && !('section' in last);
+    if (room && next() < 0.2) {
+      const when = condition(next, earlier);
+      out.push({ id: `s${i}`, section: words(next, F.sectionChars), ...(when ? { when } : {}) });
+      continue;
+    }
+    const made = field(next, i, earlier);
+    earlier.push(made);
+    out.push(made);
+  }
+  const [first = field(next, 0, []), ...rest] = out;
+  return [first, ...rest];
+}
+
 const bar = (next: Random) => ({ label: label(next), value: next() < 0.1 ? pick(next, [0, C.barValueMax]) : int(next, 0, 5000) });
 
 export function randomComposite(next: Random, id: string): Block {
@@ -91,7 +168,7 @@ export function randomComposite(next: Random, id: string): Block {
     () => ({ id, kind: 'chart', title: words(next, K.chart.titleChars), bars: some(next, K.chart.bars, () => bar(next)) }),
     () => ({ id, kind: 'rating', question: words(next, K.rating.questionChars) }),
     () => ({ id, kind: 'steps', ...maybe(next, 'title', () => words(next, K.steps.titleChars)), steps: [label(next), ...some(next, K.steps.steps.map((n) => n - 1), () => label(next))] }),
-    () => ({ id, kind: 'form', title: words(next, K.form.titleChars), fields: some(next, K.form.fields, () => label(next)), submit: label(next) }),
+    () => ({ id, kind: 'form', title: words(next, K.form.titleChars), fields: next() < 0.3 ? some(next, K.form.fields, () => label(next)) : entries(next), submit: label(next) }),
     () => ({ id, kind: 'footer', text: words(next, K.footer.textChars), links: list(next, K.footer.links, () => label(next)) }),
     () => ({ id, kind: 'banner', items: some(next, K.banner.items, () => label(next)) }),
     () => ({ id, kind: 'hero', title: words(next, K.hero.titleChars, titleWord), ...maybe(next, 'text', () => words(next, K.hero.textChars)), labels: list(next, K.hero.labels, () => label(next)) }),

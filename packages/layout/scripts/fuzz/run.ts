@@ -5,7 +5,7 @@
  * edits are inserts, deletes, updates, a move there and back and a splice and its undo; edit blocks carry hints.
  * Pages and layouts are passed to the verifier as the objects the solver returned, not re-read from JSON.
  */
-import { verify } from '@layout-synth/layout-verify';
+import { pageStates, projectPage, verify } from '@layout-synth/layout-verify';
 import { LIMITS } from '../../src/data';
 import { createSolver, serializeLayout, solve, type Block, type LayoutPage, type Solver } from '../../src/index';
 import { fuzzPage, randomBlock, seededRandom, type BlockMix, type Random } from './pages';
@@ -44,6 +44,9 @@ export interface PageResult {
   /** Edit states compared with a full solve of the edited page, and those that differed. */
   fullSolveChecks: number;
   fullSolveFailures: string[];
+  /** Form visibility states checked beyond the all-shown page (SPEC 2.5, Forms), and whether each form's were all of them. */
+  formStates: number;
+  formStatesExact: boolean;
 }
 
 export type EditKind = 'insert' | 'delete' | 'update' | 'move' | 'splice';
@@ -142,6 +145,36 @@ function checkEdits(page: LayoutPage, original: string, solver: Solver, next: Ra
   if (serializeLayout(edited.layout) !== serializeLayout(solve(solver.page))) result.fullSolveFailures.push(n > 0 ? `update ${at}` : 'insert 0');
 }
 
+const addCounts = (into: Record<string, number>, counts: Readonly<Record<string, number | undefined>>) => {
+  for (const [code, n] of Object.entries(counts)) into[code] = (into[code] ?? 0) + (n ?? 0);
+};
+
+/**
+ * Each conditional form's visibility states, one form at a time with the others all shown (the page's own product
+ * of states would take hours on the largest pages): the solver lays out the projected form as an incremental update,
+ * the verifier checks the whole page at every width, and restoring the form must give back the identical layout.
+ */
+function checkFormStates(page: LayoutPage, original: string, result: PageResult): void {
+  const solver = createSolver(page);
+  for (const [at, block] of page.blocks.entries()) {
+    if (block.kind !== 'form') continue;
+    const { states, exact } = pageStates({ ...page, blocks: [block] });
+    result.formStatesExact &&= exact;
+    const hiding = states.filter((s) => (s.get(block.id)?.length ?? 0) > 0);
+    for (const state of hiding) {
+      const [projected] = projectPage({ ...page, blocks: [block] }, state).blocks;
+      if (!projected) continue;
+      const layout = edit(result, 'update', () => solver.update(at, projected)).layout;
+      result.formStates++;
+      addCounts(result.violations, verify(solver.page, layout, { maxViolations: 20 }).counts);
+    }
+    if (hiding.length === 0) continue;
+    result.identityChecks++;
+    const back = edit(result, 'update', () => solver.update(at, block));
+    if (serializeLayout(back.layout) !== original) result.identityFailures.push(`form ${block.id} states and restore`);
+  }
+}
+
 export function runPage(seed: number, index: number, maxBlocks: number): PageResult {
   const page = fuzzPage(seed, index, maxBlocks);
   const solveTimes: number[] = [];
@@ -158,8 +191,9 @@ export function runPage(seed: number, index: number, maxBlocks: number): PageRes
     fonts: Object.entries(page.fonts ?? {}).map(([role, id]) => `${role} ${id}`).join(', '),
     instances: layout.rows.length, bytes: Buffer.byteLength(original), solveMs: solveTimes[0] ?? 0, verifyMs: verifyTimes[0] ?? 0,
     violations: { ...report.counts } as Record<string, number>, editMs: [],
-    edits: { insert: 0, delete: 0, update: 0, move: 0, splice: 0 }, identityChecks: 0, identityFailures: [], fullSolveChecks: 0, fullSolveFailures: [],
+    edits: { insert: 0, delete: 0, update: 0, move: 0, splice: 0 }, identityChecks: 0, identityFailures: [], fullSolveChecks: 0, fullSolveFailures: [], formStates: 0, formStatesExact: true,
   };
+  checkFormStates(page, original, result);
   checkEdits(page, original, solver, seededRandom(Math.imul(seed, 7_919) + index), result);
   return result;
 }
