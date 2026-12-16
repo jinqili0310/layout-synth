@@ -4,29 +4,20 @@
  * They keep the classes and positions of the marks, so the page looks the same as on the canvas.
  */
 import type { Block } from '@layout-synth/layout';
+import { liveForm, type FormActions } from './liveForm';
 import type { Decorate } from './render';
+import { swap } from './swap';
 import type { Target } from './targets';
 
-export interface LiveActions {
+export interface LiveActions extends FormActions {
   /** The address of a link (Preview routes it; a download opens the sibling file). */
   href(target: Target): string;
   /** A link was followed; Preview shows the page itself instead of loading the address. */
   follow(target: Target, event: MouseEvent): void;
   add(block: string, index: number): void;
-  submit(): void;
   /** The chosen option of a row of options (the first until the visitor picks one). */
   chosen(block: string): number;
   choose(block: string, index: number): void;
-}
-
-function swap(span: Element, tag: string): HTMLElement {
-  const node = document.createElement(tag);
-  node.className = span.className;
-  if (span instanceof HTMLElement) node.style.cssText = span.style.cssText;
-  node.textContent = span.textContent;
-  if (span instanceof HTMLElement && span.title) node.title = span.title;
-  span.replaceWith(node);
-  return node;
 }
 
 function link(span: Element, target: Target, actions: LiveActions): HTMLElement {
@@ -74,7 +65,7 @@ function chipNode(span: Element, target: Target | null, block: Block, index: num
 
 function liveChips(node: HTMLElement, block: Block, targets: readonly (Target | null)[], actions: LiveActions): void {
   const options: HTMLElement[] = [];
-  [...node.querySelectorAll('.lc-chip')].forEach((span, i) => {
+  [...node.querySelectorAll('.lc-chip:not(.lc-choice)')].forEach((span, i) => {
     const target = targets[i] ?? null;
     const made = chipNode(span, target, block, i, actions);
     if (made && target && 'action' in target && target.action === 'choose') options.push(made);
@@ -104,32 +95,6 @@ function liveFooter(node: HTMLElement, targets: readonly (Target | null)[], acti
       made.setAttribute('aria-hidden', 'true');
     }
     seen.add(item);
-  });
-}
-
-/**
- * A form whose fields take typing and whose button sends it. The marks stay where render.ts put them, as direct
- * children of the box, and join an empty form through the form attribute.
- */
-function liveForm(node: HTMLElement, block: Block & { kind: 'form' }, actions: LiveActions): void {
-  const form = document.createElement('form');
-  form.id = `lp-form-${block.id}`;
-  form.className = 'lp-form';
-  form.setAttribute('aria-label', block.title);
-  node.appendChild(form);
-  [...node.querySelectorAll('.lc-field')].forEach((span, i) => {
-    const input = swap(span, 'input') as HTMLInputElement;
-    const entry = block.fields[i];
-    const label = typeof entry === 'string' ? entry : `Field ${i + 1}`;
-    input.name = label;
-    input.setAttribute('aria-label', label);
-    input.setAttribute('form', form.id);
-    if (/e-?mail/i.test(label)) input.type = 'email';
-  });
-  node.querySelectorAll('button[type=submit]').forEach((b) => b.setAttribute('form', form.id));
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    actions.submit();
   });
 }
 

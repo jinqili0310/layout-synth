@@ -7,7 +7,7 @@ type Value = string | number | readonly string[] | undefined;
 
 const fold = (text: string) => text.trim().toLowerCase();
 
-function isEmpty(answer: Answer): boolean {
+export function isEmptyAnswer(answer: Answer): boolean {
   if (answer === undefined) return true;
   return typeof answer === 'string' ? answer.trim() === '' : answer.length === 0;
 }
@@ -42,8 +42,8 @@ export const formOps: Readonly<Record<Op, OpRule>> = {
   'is-not': { words: 'is not', holds: (a, v) => !equals(a, v) },
   'any-of': { words: 'is any of', holds: anyOf },
   contains: { words: 'contains', holds: contains },
-  answered: { words: 'is answered', holds: (a) => !isEmpty(a) },
-  empty: { words: 'is empty', holds: isEmpty },
+  answered: { words: 'is answered', holds: (a) => !isEmptyAnswer(a) },
+  empty: { words: 'is empty', holds: isEmptyAnswer },
   'more-than': { words: 'is more than', holds: (a, v) => numberOf(a) > limit(v) },
   'less-than': { words: 'is less than', holds: (a, v) => numberOf(a) < limit(v) },
 };

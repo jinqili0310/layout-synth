@@ -14,7 +14,16 @@ export const LIVE_CSS = `
 .lp-page .lc-button[aria-pressed=true]{box-shadow:0 0 0 2px var(--lp-bg),0 0 0 4px var(--lp-accent)}
 .lp-page :focus-visible,.lp-chrome :focus-visible{outline:2px solid var(--lp-accent);outline-offset:2px}
 .lp-page:focus{outline:none}
-.lp-page input.lc-field{font:inherit;color:var(--lp-ink);padding:0 .5em;outline-offset:0}
+.lp-page input.lc-field,.lp-page select.lc-field,.lp-page textarea.lc-field{font:inherit;color:var(--lp-ink);padding:0 .5em;outline-offset:0;margin:0}
+.lp-page textarea.lc-field{padding:.25em .5em;resize:none}
+.lp-page select.lc-field{-webkit-appearance:auto;appearance:auto}
+.lp-page input.lc-dot,.lp-page input.lc-tick{-webkit-appearance:none;appearance:none;margin:0;cursor:pointer}
+.lp-page input.lc-dot:checked{border:.3em solid var(--lp-accent)}
+.lp-page input.lc-tick:checked{border-color:var(--lp-accent);background:var(--lp-accent)}
+.lp-page label.lc{cursor:pointer}
+.lp-page button.lc.lc-choice{border:1px solid var(--lp-field);background:var(--lp-surface);color:var(--lp-ink)}
+.lp-page button.lc.lc-choice.lc-on{border-color:var(--lp-accent);background:var(--lp-accent);color:var(--lp-on-accent)}
+.lp-page .lp-invalid{border-color:var(--lp-accent);box-shadow:0 0 0 1px var(--lp-accent)}
 .lp-form{display:none}
 .lp-cover{position:absolute;inset:0;z-index:1;border-radius:8px;color:inherit}
 .lp-cover:hover{box-shadow:0 0 0 2px var(--lp-accent)}

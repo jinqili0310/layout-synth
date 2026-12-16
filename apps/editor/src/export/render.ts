@@ -87,6 +87,9 @@ function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement
     else if (mark.text !== undefined) span.textContent = mark.text;
     if (mark.tip !== undefined) span.title = mark.tip;
     if (mark.item !== undefined) span.dataset.item = String(mark.item);
+    if (mark.field !== undefined) span.dataset.field = mark.field;
+    if (mark.option !== undefined) span.dataset.option = mark.option;
+    if (mark.entry !== undefined) span.dataset.entry = mark.entry;
     node.appendChild(span);
   }
 }

@@ -5,6 +5,8 @@
  */
 import type { Block } from '@layout-synth/layout';
 import { Cart } from './cart';
+import { reflow } from './flip';
+import { blockMap, PageForms } from './formRuntime';
 import { liveDecorate, type LiveActions } from './live';
 import { render } from './render';
 import { packById } from '../theme/packs';
@@ -32,11 +34,21 @@ interface Shown {
   data: ExportedPage;
   blocks: Map<string, Block>;
   options: Map<string, number>;
+  forms: PageForms;
+}
+
+/** What a page drew and what its forms sent, for checks of the working page (e2e). */
+declare global {
+  interface Window {
+    lpDrawn?: { page: unknown; layout: unknown };
+    lpSent?: { block: string; answers: Record<string, string | readonly string[]> }[];
+  }
 }
 
 export class Site {
   private readonly pages = new Map<string, ExportedPage>();
   private readonly options = new Map<string, Map<string, number>>();
+  private readonly forms = new Map<string, PageForms>();
   private readonly history: string[] = [];
   private at = -1;
   private shown: Shown | undefined;
@@ -57,10 +69,15 @@ export class Site {
   /** Lays the shown page out again, at the window's width now. */
   draw(): void {
     if (!this.shown) return;
-    const { data, blocks, options } = this.shown;
-    const actions = this.actions(data, options);
-    const placement = render(data, this.root, blocks, data.live ? liveDecorate(data.live.links, actions) : undefined);
+    const { data, options, forms } = this.shown;
+    const actions = this.actions(data, options, forms);
+    const drawn = forms.drawn();
+    const blocks = blockMap(drawn.page.blocks);
+    this.shown.blocks = blocks;
+    const placement = render({ ...data, layout: drawn.layout }, this.root, blocks, data.live ? liveDecorate(data.live.links, actions) : undefined);
     if (data.live) this.root.dataset.page = data.live.id;
+    this.root.dataset.formState = drawn.key;
+    window.lpDrawn = { page: drawn.page, layout: drawn.layout };
     const bg = getComputedStyle(this.root).getPropertyValue('--lp-bg');
     document.documentElement.style.background = bg;
     document.body.style.background = bg;
@@ -105,7 +122,9 @@ export class Site {
   private show(data: ExportedPage): void {
     const id = data.live?.id ?? '';
     if (!this.options.has(id)) this.options.set(id, new Map());
-    this.shown = { data, blocks: new Map(data.blocks.map((b) => [b.id, b])), options: this.options.get(id) ?? new Map() };
+    const forms = this.forms.get(id) ?? new PageForms(data);
+    this.forms.set(id, forms);
+    this.shown = { data, blocks: blockMap(data.blocks), options: this.options.get(id) ?? new Map(), forms };
     this.useTheme(data.theme);
     document.title = data.title;
     this.draw();
@@ -128,7 +147,7 @@ export class Site {
     else window.location.assign(this.shown?.data.live?.files[thanks] ?? '#');
   }
 
-  private actions(data: ExportedPage, options: Map<string, number>): LiveActions {
+  private actions(data: ExportedPage, options: Map<string, number>, forms: PageForms): LiveActions {
     const live = data.live;
     return {
       href: (t) => this.href(t),
@@ -141,7 +160,14 @@ export class Site {
         const detail = [product.detail, ...chosen, ...label].filter((s): s is string => Boolean(s)).join(', ');
         this.cart.add({ name: product.name, price: product.price, ...(detail ? { detail } : {}) });
       },
-      submit: () => this.end(),
+      answers: (block) => forms.answersOf(block),
+      answer: (block, field, value) => {
+        if (forms.answer(block, field, value)) reflow(this.root, () => this.draw());
+      },
+      send: (block, answers) => {
+        window.lpSent = [...(window.lpSent ?? []), { block, answers }];
+        this.end();
+      },
       chosen: (block) => options.get(block) ?? 0,
       choose: (block, index) => {
         options.set(block, index);

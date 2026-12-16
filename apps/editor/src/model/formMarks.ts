@@ -30,8 +30,11 @@ function control(c: Ctx, field: FormField, box: PartBox): void {
 function option(c: Ctx, field: FormField, box: PartBox, k: number): void {
   const dot = Math.round(0.75 * c.size);
   const cls = field.type === 'checkboxes' ? 'lc-tick' : 'lc-dot';
-  c.out.push({ cls, left: 0.05 * c.size, top: box.top + (c.L - dot) / 2, width: dot, height: dot, field: field.id, option: field.options?.[k] ?? '' });
+  const value = field.options?.[k] ?? '';
+  c.out.push({ cls, left: 0.05 * c.size, top: box.top + (c.L - dot) / 2, width: dot, height: dot, field: field.id, option: value });
+  const first = c.out.length;
   lineMarks(c, box, 'lc-option');
+  for (const line of c.out.slice(first)) Object.assign(line, { field: field.id, option: value });
 }
 
 /** Line marks of a part, the first one tagged with the entry it starts. */

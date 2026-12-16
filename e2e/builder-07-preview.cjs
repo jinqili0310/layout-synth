@@ -2,7 +2,7 @@
  * Preview is a visitor's site (R28) at a device's size (R29); docs/editor/preview.md. Checks, on the starter:
  *   1. In Preview at Fit window: the menu goes to Shop, the product opens (by keyboard), a grind is picked (by
  *      keyboard), Add to bag puts it in the bag (count 1, its grind listed), Check out goes to Thank you, Back
- *      returns, the Contact form takes typing and Send goes to Thank you, and Escape leaves Preview on the page it
+ *      returns, the Contact form takes typing (choosing Order shows the order number) and Send goes to Thank you, and Escape leaves Preview on the page it
  *      started from. Recorded as a clip.
  *   2. Every device preset frames the site at its width: the page inside lays out at exactly that width, nothing is
  *      wider than the frame, the page verifies with 0 violations (the verifier's CLI on the frame's own page data),
@@ -76,14 +76,18 @@ async function checkoutAndContact(page, frame, video) {
   await shown(page, 'Ridge single origin');
   await frame.locator('[data-block=site-top] a', { hasText: 'Contact' }).click();
   await shown(page, 'Contact');
-  const fields = frame.locator('[data-block=contact-form] input');
-  const values = ['Ada Visitor', 'ada@example.com', 'F-1042', 'Is the Ridge good as espresso?'];
-  expect((await fields.count()) === values.length, `form fields: ${await fields.count()}`);
-  for (const [i, value] of values.entries()) {
-    await fields.nth(i).click();
+  const form = frame.locator('[data-block=contact-form]');
+  const typeInto = async (label, value) => {
+    const field = form.getByLabel(label, { exact: true });
+    await field.click();
     await page.keyboard.type(value, { delay: video ? 20 : 0 });
-    expect((await fields.nth(i).inputValue()) === value, `field ${i} did not take typing`);
-  }
+    expect((await field.inputValue()) === value, `${label} did not take typing`);
+  };
+  await typeInto('Name', 'Ada Visitor');
+  await typeInto('Email', 'ada@example.com');
+  await form.getByLabel("What's it about?: Order", { exact: true }).check();
+  await typeInto('Order number', 'F-1042');
+  await typeInto('Message', 'Is the Ridge good as espresso?');
   await frame.locator('[data-block=contact-form] button', { hasText: 'Send' }).click();
   await shown(page, 'Thank you');
 }

@@ -3,7 +3,7 @@ import type { LayoutPage } from '@layout-synth/layout';
 import { describe, expect, it } from 'vitest';
 import { compositeMarks } from '../src/model/compositeMarks';
 import { formBadges } from '../src/model/formMarks';
-import { pageInState } from '../src/model/formPage';
+import { missingRequired, pageInState, stateKey, submission } from '../src/model/formPage';
 import { starterContactForm } from '../src/model/starterPages';
 import { createSolverHost } from '../src/worker/handler';
 
@@ -47,5 +47,19 @@ describe('the worker\'s check', () => {
     // Nothing or Other chosen, Order, Wholesale, and every entry shown (the editor's view).
     expect(reply.type === 'verified' && reply.states).toBe(4);
     expect(reply.type === 'verified' && reply.report.ok).toBe(true);
+  });
+});
+
+describe('sending a form', () => {
+  it('sends only the shown questions, and asks for the shown required ones left empty', () => {
+    const answers = { name: 'Ada', topic: 'Wholesale', order: 'F-1', company: ' ', volume: '20' };
+    expect(submission(contact, answers)).toEqual({ name: 'Ada', topic: 'Wholesale', volume: '20' });
+    expect(missingRequired(contact, answers)).toEqual(['email', 'company']);
+    expect(missingRequired(contact, { name: 'Ada', email: 'a@b.c', topic: 'Order' })).toEqual([]);
+  });
+
+  it('names the visibility state of a page, the same for answers that show the same entries', () => {
+    expect(stateKey(page, { [contact.id]: { topic: 'Other' } })).toBe(stateKey(page, {}));
+    expect(stateKey(page, { [contact.id]: { topic: 'Order' } })).not.toBe(stateKey(page, {}));
   });
 });
