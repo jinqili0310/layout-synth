@@ -74,9 +74,17 @@ function footerProblem(block: CompositeBlock): string | undefined {
   return mark === undefined || mark === true ? undefined : 'mark must be true when it is set';
 }
 
+const MENU = LIMITS.composite.kinds.menu;
+
+/** SPEC 2.5 menu bar: a known arrangement when it has one. */
+function menuProblem(block: CompositeBlock): string | undefined {
+  if (block.kind !== 'menu' || block.arrangement === undefined) return undefined;
+  return MENU.arrangements.includes(block.arrangement) ? undefined : `arrangement ${String(block.arrangement)} is not one of ${MENU.arrangements.join(', ')}`;
+}
+
 /** Words, labels and display words of a composite block (SPEC 2.4; counts and lengths are in the schema). */
 function compositeProblem(block: CompositeBlock): string | undefined {
-  const footer = footerProblem(block);
+  const footer = footerProblem(block) ?? menuProblem(block);
   if (footer !== undefined) return footer;
   const { composite } = LIMITS;
   const [ln, ld] = terms(composite.labelEm);

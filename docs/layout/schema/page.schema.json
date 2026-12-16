@@ -272,7 +272,8 @@
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "brand": { "$ref": "#/definitions/Label" },
-        "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } }
+        "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } },
+        "arrangement": { "description": "How the menu bar places its brand and links (SPEC 2.5); one wrapping run of chips when absent.", "enum": ["split", "middle", "centred", "button", "compact"] }
       }
     },
     "CardBlock": {

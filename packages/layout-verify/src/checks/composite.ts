@@ -6,6 +6,7 @@ import { DEFAULT_PAGE_FONTS, LIMITS, UNITS_PER_EM, type FontTable, type PageFont
 import { breakLines, fits, measureText, wordAdvance } from '../text';
 import type { CompositeBlock, FormEntry } from '../types';
 import { footerBaseline, footerParts } from './footer';
+import { barPart } from './navbar';
 import { surfaceNeed, surfaceParts, type PartFn } from './surface';
 
 export type { PartGrid, PartNeed } from './surface';
@@ -92,7 +93,7 @@ function partsOf(block: CompositeBlock, fonts: PageFontTables): PartFn[] {
     case 'qa': return [textPart(block.question, 0), textPart(block.answer, 0)];
     case 'divider': return [blank(1)];
     case 'buttons': return [chipPart(block.labels, 1)];
-    case 'menu': return [chipPart([block.brand, ...block.links], 0), blank(1)];
+    case 'menu': return [block.arrangement === undefined ? chipPart([block.brand, ...block.links], 0) : barPart(block, font), blank(1)];
     case 'number': return [textPart(block.label, 0), displayPart(block.value, 0)];
     case 'chart': return [textPart(block.title, 0), plot, blank(1)];
     case 'rating': return [textPart(block.question, 0), blank(2)];

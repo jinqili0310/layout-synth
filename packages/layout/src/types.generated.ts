@@ -226,6 +226,10 @@ export interface MenuBlock {
    * @maxItems 6
    */
   links: Label[];
+  /**
+   * How the menu bar places its brand and links (SPEC 2.5); one wrapping run of chips when absent.
+   */
+  arrangement?: "split" | "middle" | "centred" | "button" | "compact";
 }
 /**
  * Composite block (SPEC 2.5).

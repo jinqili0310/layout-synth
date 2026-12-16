@@ -132,6 +132,7 @@ is that font's. `U` is `unitsPerEm` (4.1). A part is one of:
 | `chips(X, 0, K)` | As `chips(X, 0)`, the labels followed by one unit of advance `3U/2` for each entry of `K` (an icon: `1.5 s` wide, `L` in every tier, so it is drawn `L` square); `lines * L`, 0 when both are empty. `icons(K)` is `chips([], 0, K)`. | A unit overflows the measure. |
 | `display(x, i)` | One line of the word `x` at size `2s`: `2L`. | `2 * advance(x) * s > (W - i*s - 1) * U`. |
 | `title(x, i)` | The words of `x`, measured in the page's **display** font, broken as in 4.3 at size `2s` and measure `W - i*s - 1`: `lines * 2L`. | A word overflows that measure. |
+| `bar(F)` | A menu bar's brand and links placed by the arrangement `F` (Menu bar arrangements, below): `2L` when it draws `centred`, else `L`. | Its compact form does not fit. |
 | `space(k)` | `k * L`. | Never. |
 | `plot` | `k * L` with `k = min(12, max(4, floor(W / (3L))))`. | Never. |
 | `columns(C1, C2, C3)` | Three lists of parts, laid side by side on the grid when they fit, else stacked; see below. | Only when stacked and a part overflows. |
@@ -157,7 +158,7 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 | `qa` | `question`: words, at most 200; `answer`: words, at most 2000 | `lines(question, 0)`, `lines(answer, 0)` |
 | `divider` | none | `space(1)` |
 | `buttons` | `labels`: 1 to 3 labels | `chips(labels, 1)` |
-| `menu` | `brand`: label; `links`: 0 to 6 labels | `chips([brand, ...links], 0)`, `space(1)` |
+| `menu` | `brand`: label; `links`: 0 to 6 labels; optional `arrangement`: `split`, `middle`, `centred`, `button` or `compact` | `chips([brand, ...links], 0)`, `space(1)`; with an `arrangement`, `bar(arrangement)`, `space(1)` (Menu bar arrangements, below the table) |
 | `card` | `title`: words, at most 100; `text`: words, at most 500; optional `icon`: one of `cup`, `bean`, `leaf`, `truck`, `gift`, `clock`, `heart`, `star`, `pin`, `mail` | `space(1)`, `lines(title, 3)` (`lines(title, 5)` with an `icon`), `lines(text, 3)`, `space(1)` |
 | `number` | `value`: display word; `label`: words, at most 200 | `lines(label, 0)`, `display(value, 0)` |
 | `price` | `plan`: words, at most 60; `amount`: display word; optional `period`: words, at most 30; `features`: 0 to 8 words of at most 120 | `space(1)`, `lines(plan, 3)`, `display(amount, 3)`, `lines(period, 3)?`, `space(1)` when there is a feature, `lines(feature, 4)` for each feature, `space(1)` |
@@ -186,6 +187,26 @@ the brand's initial on a shape in the accent role, `L` square at the start of th
 in a `row`), or `2L` square centred in its `space(2)` in a `centred` footer. An icon is a bundled line drawing of
 its platform; what it links to is the renderer's (a link a merchant gives), not the block's.
 
+**Menu bar arrangements.** A menu bar without an `arrangement` is one run of chips that wraps (the table). With
+one, its first part is `bar(F)`: one line, or two when it draws `centred`, in which the brand and the links are
+placed by `F` and never wrap. With `U` units to the em, `b` is the brand's advance, `l_i` the links' advances,
+`R(x...)` a run (the advances plus `U` between neighbours), `Λ = R(l_0 ... l_n-1)`, `Λ' = R(l_1 ... l_n-1)`, the
+button `β = l_0 + 2U` and the menu button `K = 3U/2`. `fits(x)` is `x * s <= (W - 1) * U`, the measure of 4.3.
+
+| `F` | Drawn as | It fits when |
+| --- | --- | --- |
+| `split` | the brand at the left, the links' run ending at the right edge | `fits(b + 2U + Λ)` |
+| `middle` | the brand at the left, the links' run centred in the box | `fits(2 * (b + 2U) + Λ)` |
+| `centred` | the brand centred on the first line, the links' run centred on the second | `fits(b)` and `fits(Λ)` |
+| `button` | the links after the first at the left, the brand centred, the first link as a button `β` wide ending at the right edge | `fits(2 * max(Λ', β) + b + 4U)` |
+| `compact` | the brand at the left, a menu button `K` wide ending at the right edge; the links are in the list it opens | always |
+
+A bar draws `F` when it has a link and `F` fits at `W`; otherwise it **collapses** to `compact`, one line, and
+without links it draws no menu button. `bar(F)` overflows when the compact form does not fit: `fits(b + U + K)`
+with links, `fits(b)` without. So every arrangement keeps at least an em between its brand, links and buttons at
+every width, nothing wraps or overlaps, and a narrow box gets the compact form by rule. `beta` is 0 for every
+menu bar: its brand sits on its first line.
+
 Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
 icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines
 computed above, as in 4.4.
@@ -205,7 +226,7 @@ lines. That offset `beta` (an integer number of half lines) is:
 
 - a text box: 0;
 - a composite box: walk its parts from the top, adding `2k` for each `space(k)` and skipping a `chips` part with
-  no units (no labels and no icons); at the first `lines` or `columns` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
+  no units (no labels and no icons); at the first `lines`, `columns` or `bar` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
   is centred in its `(p + 1) * L` line). No kind's first text-bearing part is a `display` or a `plot`. Kinds
   without text (`divider`, `banner`) have no first baseline, and neither has `hero`, whose first part is a
   `title` at twice the text size: it reads as a heading, not along its siblings' line;

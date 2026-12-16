@@ -31,7 +31,7 @@ export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, Fi
   qa: { question: words(K.qa.questionChars), answer: words(K.qa.answerChars) },
   divider: {},
   buttons: { labels: labels(K.buttons.labels) },
-  menu: { brand: { type: 'label' }, links: labels(K.menu.links) },
+  menu: { brand: { type: 'label' }, links: labels(K.menu.links), arrangement: { type: 'enum', values: K.menu.arrangements, optional: true } },
   card: { title: words(K.card.titleChars), text: words(K.card.textChars), icon: { type: 'enum', values: K.card.icons, optional: true } },
   number: { value: { type: 'display' }, label: words(K.number.labelChars) },
   price: {

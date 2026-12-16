@@ -10,6 +10,7 @@ export { solve } from './solve';
 export { evaluateLayout, type ChosenRow } from './instances';
 export { HINT_MIN_COLUMNS, MAX_ROW_BOXES, MEASURE_RANGE, WEIGHTS, preferredSpan } from './cost';
 export { firstBaseline } from './composite';
+export { MENU_BUTTON_UNITS, barForm, barLines, barPlace, type BarArrangement, type BarItem, type BarPart, type BarPlace } from './navbar';
 export { defaultLane, defaultSpan } from './defaults';
 export { SPLITS, nominalSpans, placeRow, ratioTier, siblingRatio, splitWidths } from './ratio';
 export type { RowChoice } from './row';

@@ -5,6 +5,7 @@
 import { LIMITS, UNITS_PER_EM, pair } from './data';
 import { DEFAULT_FONT, type FontData } from './fonts';
 import { footerParts } from './footer';
+import { barLines, type BarPart } from './navbar';
 import { breakLines, countLines, measureText, wordAdvance, type MeasuredText } from './text';
 import type { Block, FormBlock, TextBlock, HeadingBlock, ImageBlock } from './types.generated';
 
@@ -28,7 +29,9 @@ export type Part =
   | { kind: 'display'; role: string; advance: number; inset: number }
   | { kind: 'space'; role: string; lines: number }
   | { kind: 'plot'; role: string }
-  | { kind: 'columns'; role: string; columns: readonly (readonly Part[])[] };
+  | { kind: 'columns'; role: string; columns: readonly (readonly Part[])[] }
+  /** A menu bar's brand and links placed by an arrangement (navbar.ts). */
+  | BarPart;
 
 /** The grid a box sits on: the tier's column count and gutter (only `columns` parts read it, SPEC 2.5). */
 export interface PartGrid {
@@ -52,6 +55,13 @@ function builders(font: FontData, displayFont: FontData) {
 }
 
 type Builders = ReturnType<typeof builders>;
+
+/** `bar(F)`: the brand's and links' advances in the body font (SPEC 2.5 "Menu bar arrangements"). */
+function bar(block: Extract<CompositeBlock, { kind: 'menu' }>, font: FontData): Part {
+  const labels = [block.brand, ...block.links];
+  const links = Int32Array.from(block.links, (link) => measureText(link, font).units);
+  return { kind: 'bar', role: 'menu', arrangement: block.arrangement ?? 'split', labels, brand: measureText(block.brand, font).units, links };
+}
 
 function priceParts(block: Extract<CompositeBlock, { kind: 'price' }>, { lines, display, optional }: Builders): Part[] {
   const features = block.features.map((f, i) => lines(`feature-${i}`, f, 4));
@@ -88,7 +98,7 @@ export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_F
     case 'qa': return [lines('question', block.question, 0), lines('answer', block.answer, 0)];
     case 'divider': return [space('rule', 1)];
     case 'buttons': return [chips('buttons', block.labels, 1)];
-    case 'menu': return [chips('menu', [block.brand, ...block.links], 0), space('pad', 1)];
+    case 'menu': return block.arrangement === undefined ? [chips('menu', [block.brand, ...block.links], 0), space('pad', 1)] : [bar(block, font), space('pad', 1)];
     case 'card': return [space('pad', 1), lines('title', block.title, block.icon ? 5 : 3), lines('text', block.text, 3), space('pad', 1)];
     case 'number': return [lines('label', block.label, 0), display('value', block.value, 0)];
     case 'price': return priceParts(block, b);
@@ -110,7 +120,7 @@ export function firstBaseline(parts: readonly Part[]): number {
   let beta = 0;
   for (const part of parts) {
     if (part.kind === 'space') beta += 2 * part.lines;
-    else if (part.kind === 'lines' || part.kind === 'columns') return beta;
+    else if (part.kind === 'lines' || part.kind === 'columns' || part.kind === 'bar') return beta;
     else if (part.kind === 'title') return -1;
     else if (part.kind === 'chips') {
       if (part.units.length > 0) return beta + part.pad;
@@ -194,6 +204,10 @@ export function partHeight(part: Part, size: number, lineHeight: number, width: 
     }
     case 'display': return 2 * part.advance * size > (width - part.inset * size - 1) * UNITS_PER_EM ? -1 : 2 * lineHeight;
     case 'space': return part.lines * lineHeight;
+    case 'bar': {
+      const lines = barLines(part, size, width);
+      return lines < 0 ? -1 : lines * lineHeight;
+    }
     case 'plot': return plotLines(width, lineHeight) * lineHeight;
     case 'columns': {
       const placed = placeColumns(part, size, lineHeight, width, grid);
