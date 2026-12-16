@@ -57,7 +57,7 @@ Because a row is centred only when it cannot be top-aligned, `align.needless` ho
 
 Within the interval the row takes the height with the least *height cost* (slack plus crop, below). That
 cost is piecewise linear in `H` and concave between breakpoints (each image's uncropped height
-`ad * W / an`), so only these candidates are tried: both ends, and for each image the multiples of `b` just
+`ad * W / an`, plus its caption's height `c`), so only these candidates are tried: both ends, and for each image the multiples of `b` just
 below and above its uncropped height. Candidates are tried from the smallest; a later one must be strictly
 cheaper to win, so ties go to the shorter row.
 
@@ -73,7 +73,7 @@ cheaper to win, so ties go to the shorter row.
 | measure | 2 | `d^2`, `d` = characters per line outside `[45, 75]` (`MEASURE_RANGE`), for text of 2 or more lines | Comfortable line length. Characters per line = `floor((W - 1) * 2048 * chars / (size * units))`. |
 | image comfort | 1/4 | `floor(s^2 / 4)`, `s` = shortfall of `W` below `max(160, floor(contentWidth / 4))` | Images are not squeezed into slivers. |
 | slack | 4 | per px of `H - need` in each text box | Text boxes end close to their last line. |
-| crop | 2 | per per-mille of image area cut: `floor(1000 \|an H - ad W\| / max(an H, ad W))` | Images keep as much of themselves as possible. |
+| crop | 2 | per per-mille of image area cut: `floor(1000 \|an P - ad W\| / max(an P, ad W))`, `P = H - c` the picture's height under a caption of height `c` (SPEC 3.4) | Images keep as much of themselves as possible. |
 | beside | 3000 | per row whose first block has `beside: true`, at 8 or 12 columns (SPEC 2.6) | The author asked for this block to share a row. |
 | span | 600 | per column between a box's span and its block's preferred span, at 8 or 12 columns (SPEC 2.6); with no `span` of its own, a card or price prefers 4 twelfths and a big number 3 (SPEC 3.7) | The author asked for a width (set by resizing in the editor), or the kind has a default share. |
 

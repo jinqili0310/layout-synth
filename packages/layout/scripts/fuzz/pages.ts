@@ -109,7 +109,16 @@ function image(next: Random, id: string, boundShare: number): Block {
   // Square crop (SPEC 2.4): an * (100 + t) >= 100 * ad.
   const tMin = Math.max(tLo, Math.ceil((100 * ad) / an - 100));
   const tolerance = next() < 0.4 && tMin <= LIMITS.image.cropToleranceDefault ? {} : { cropTolerance: next() < 0.3 ? tMin : int(next, tMin, tHi) };
-  return { id, kind: 'image', src: `https://img.example/${id}.jpg`, aspect: [an, ad], ...tolerance, ...bounds(next, boundShare), ...edges(next) };
+  return { id, kind: 'image', src: `https://img.example/${id}.jpg`, aspect: [an, ad], ...tolerance, ...caption(next), ...bounds(next, boundShare), ...edges(next) };
+}
+
+/** An image's optional caption (SPEC 2.2): absent on most images, else one word up to the character limit. */
+function caption(next: Random): { caption?: string } {
+  const roll = next();
+  if (roll < 0.6) return {};
+  const { captionChars, captionWordEm } = LIMITS.image;
+  const count = roll < 0.95 ? int(next, 1, 12) : captionChars;
+  return { caption: words(next, count, captionChars, captionWordEm) };
 }
 
 /** An image's `bleed` and `slant` (SPEC 2.8): each absent (the composition decides), true or false. */

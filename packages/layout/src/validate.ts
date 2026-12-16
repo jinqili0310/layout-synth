@@ -16,7 +16,7 @@ const WORDS = /^[\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+( [\u0021-\u007E\u00A1
 const FIELDS: Readonly<Record<string, readonly string[]>> = {
   text: ['id', 'kind', 'text', 'minWidth', 'maxWidth', 'beside', 'span', 'variant'],
   heading: ['id', 'kind', 'level', 'text', 'variant'],
-  image: ['id', 'kind', 'src', 'alt', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth', 'beside', 'span', 'variant', 'bleed', 'slant'],
+  image: ['id', 'kind', 'src', 'alt', 'caption', 'aspect', 'cropTolerance', 'minWidth', 'maxWidth', 'beside', 'span', 'variant', 'bleed', 'slant'],
   ...Object.fromEntries(Object.entries(COMPOSITE_RULES).map(([kind, rules]) => [kind, ['id', 'kind', ...Object.keys(rules), 'beside', 'span', 'variant']])),
 };
 const MAX_WIDTH_BOUND = 100000;
@@ -109,6 +109,13 @@ function textIssue(block: Record_, maxChars: number, maxEm: readonly number[]): 
   return wide === undefined ? undefined : ['text.word-width', `word "${wide.slice(0, 40)}" is wider than ${num}/${den} em`];
 }
 
+/** An image's caption (SPEC 2.2, 2.4): words, at most `captionChars`, each word at most `captionWordEm`. */
+function captionIssue(block: Record_): [string, string] | undefined {
+  if (block.caption === undefined) return undefined;
+  const found = textIssue({ text: block.caption }, LIMITS.image.captionChars, LIMITS.image.captionWordEm);
+  return found && [found[0].replace('text.', 'caption.'), `caption: ${found[1].replace(/^text /, '')}`];
+}
+
 function imageIssue(block: Record_): [string, string] | undefined {
   const { image } = LIMITS;
   if (!isString(block.src, 1, 2048) || (block.alt !== undefined && !isString(block.alt, 0, 500))) return ['block.shape', 'src must be 1 to 2048 characters and alt at most 500'];
@@ -146,7 +153,7 @@ function hintIssue(block: Record_): [string, string] | undefined {
 }
 
 function kindIssue(block: Record_): [string, string] | undefined {
-  if (block.kind === 'image') return imageIssue(block) ?? widthIssue(block);
+  if (block.kind === 'image') return imageIssue(block) ?? captionIssue(block) ?? widthIssue(block);
   if (block.kind === 'text') return textIssue(block, LIMITS.text.maxChars, LIMITS.text.maxWordEm) ?? widthIssue(block);
   if (typeof block.kind === 'string' && block.kind in COMPOSITE_RULES) return compositeIssue(block, block.kind);
   const [lo, hi] = pair(LIMITS.heading.levels, 'limits heading.levels');

@@ -37,8 +37,9 @@ function randomImage(next: () => number, i: number): Block {
   const an = ad + Math.floor(next() * (3 * ad + 1));
   const bleed = flag(next);
   const slant = flag(next);
+  const caption = next() < 0.3 ? { caption: words(next, 1 + Math.floor(next() * 15)) } : {};
   return {
-    id: `b${i}`, kind: 'image', src: `img${i}.jpg`, aspect: [an, ad], cropTolerance: 10 + Math.floor(next() * 41),
+    id: `b${i}`, kind: 'image', src: `img${i}.jpg`, aspect: [an, ad], cropTolerance: 10 + Math.floor(next() * 41), ...caption,
     ...(bleed === undefined ? {} : { bleed }), ...(slant === undefined ? {} : { slant }),
   };
 }

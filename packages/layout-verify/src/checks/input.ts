@@ -42,6 +42,15 @@ function imageProblem(block: ImageBlock): string | undefined {
   return undefined;
 }
 
+/** SPEC 2.4: a caption is at most `captionChars` characters, each word at most `captionWordEm`. */
+function captionProblem(block: ImageBlock): string | undefined {
+  const { caption } = block;
+  if (caption === undefined) return undefined;
+  if (caption.length > LIMITS.image.captionChars) return `caption is longer than ${LIMITS.image.captionChars} characters`;
+  const problem = wordProblem(caption, LIMITS.image.captionWordEm);
+  return problem === undefined ? undefined : `caption: ${problem}`;
+}
+
 function widthProblem(block: Block): string | undefined {
   if (block.kind !== 'text' && block.kind !== 'image') return undefined;
   const { minWidthAtMost, maxWidthAtLeast } = LIMITS.boxWidth;
@@ -125,7 +134,7 @@ function densityProblem(page: Page): string | undefined {
 function blockProblem(block: Block): string | undefined {
   const hint = hintProblem(block);
   if (hint !== undefined) return hint;
-  if (block.kind === 'image') return imageProblem(block) ?? widthProblem(block);
+  if (block.kind === 'image') return imageProblem(block) ?? captionProblem(block) ?? widthProblem(block);
   if (isComposite(block)) return compositeProblem(block);
   const rule = block.kind === 'text' ? LIMITS.text : LIMITS.heading;
   if (block.text.length > rule.maxChars) return `text is longer than ${rule.maxChars} characters`;

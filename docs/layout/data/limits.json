@@ -11,7 +11,9 @@
     "maxAspect": [4, 1],
     "cropToleranceRange": [10, 50],
     "cropToleranceDefault": 15,
-    "minCroppedAspect": [1, 1]
+    "minCroppedAspect": [1, 1],
+    "captionChars": 200,
+    "captionWordEm": [8, 1]
   },
   "boxWidth": { "minWidthAtMost": 224, "maxWidthAtLeast": 720 },
   "composite": {

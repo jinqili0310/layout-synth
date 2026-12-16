@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGrid, fillGrid } from '../src/checks/geometry';
 import { spacingProblems } from '../src/checks/spacing';
-import { DENSITIES, FONT_TABLES, PRESETS, UNITS_PER_EM, imageCapAt, tiersAt, type Density, type FontTable, type SpacingOffsets } from '../src/data';
+import { DENSITIES, FONT_TABLES, LIMITS, PRESETS, UNITS_PER_EM, imageCapAt, tiersAt, type Density, type FontTable, type SpacingOffsets } from '../src/data';
 import { widestAdvance } from '../src/text';
 import { SPACING_FIELDS } from '../src/scales';
 import { verify } from '../src/verify';
@@ -79,7 +79,7 @@ function worstComposites({ part: PART_WORD, label: LABEL, display: DISPLAY, titl
 function worstCasePage(heuristic: Heuristic, density?: Density, spacing?: SpacingOffsets, font: FontTable = DEFAULT_FONT): Page {
   const words = wordsOf(font);
   const { heading: HEADING_WORD, text: TEXT_WORD } = words;
-  const image = (id: string, aspect: number[], cropTolerance: number): Block => ({ id, kind: 'image', src: `${id}.jpg`, aspect, cropTolerance, minWidth: 224, maxWidth: 720 });
+  const image = (id: string, aspect: number[], cropTolerance: number, caption?: string): Block => ({ id, kind: 'image', src: `${id}.jpg`, aspect, cropTolerance, minWidth: 224, maxWidth: 720, ...(caption === undefined ? {} : { caption }) });
   const blocks: Block[] = [
     { id: 'h1', kind: 'heading', level: 1, text: `${HEADING_WORD} ${HEADING_WORD}` },
     { id: 'h2', kind: 'heading', level: 2, text: HEADING_WORD },
@@ -91,6 +91,7 @@ function worstCasePage(heuristic: Heuristic, density?: Density, spacing?: Spacin
     image('portrait', [2, 3], 50),
     image('nearly-square', [10, 11], 10),
     image('odd-terms', [9973, 2500], 10),
+    image('captioned', [2, 3], 50, repeated(words.part, LIMITS.image.captionChars)),
     ...worstComposites(words),
   ];
   const fonts = font === DEFAULT_FONT ? {} : { fonts: { display: font.id, body: font.id } };

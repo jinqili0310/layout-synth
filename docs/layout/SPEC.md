@@ -68,10 +68,11 @@ Every block has an `id` (unique within the page) and a `kind`:
 | --- | --- | --- |
 | `text` | `text`, optional `minWidth`, `maxWidth` | A paragraph. |
 | `heading` | `level` (1 to 3), `text` | A heading. Headings have no width bounds: they always take the full lane. |
-| `image` | `src`, optional `alt`, `aspect` `[an, ad]`, optional `cropTolerance`, `minWidth`, `maxWidth`, `bleed`, `slant` | An image with intrinsic aspect `an / ad` (width / height). `bleed` and `slant` are booleans (2.8). |
+| `image` | `src`, optional `alt`, `caption`, `aspect` `[an, ad]`, optional `cropTolerance`, `minWidth`, `maxWidth`, `bleed`, `slant` | An image with intrinsic aspect `an / ad` (width / height). `bleed` and `slant` are booleans (2.8). `caption` is words (below) drawn under the picture, inside the image box (3.4, 5.1). |
 | composite | see 2.5 | A list, quote, question and answer, divider, buttons, menu bar, card, big number, price, chart, rating, step-by-step form, form, footer, moving banner or hero. |
 
-Defaults: `minWidth` = 0, `maxWidth` = unbounded, `cropTolerance` = 15 (percent).
+Defaults: `minWidth` = 0, `maxWidth` = unbounded, `cropTolerance` = 15 (percent). An image without `caption` has
+no caption; a page without captions lays out exactly as before captions existed.
 
 `text` is a sequence of words separated by single spaces (U+0020), with no leading or trailing space. A word
 is a non-empty run of supported characters: U+0021 to U+007E and U+00A1 to U+00FF except U+00AD. Line breaks,
@@ -100,6 +101,7 @@ invalid page with a message naming the block and the rule; the verifier reports 
 | Image aspect range | `2/3 <= an/ad <= 4`, i.e. `3 * an >= 2 * ad` and `an <= 4 * ad` |
 | Crop tolerance `t` | integer percent in `[10, 50]` |
 | Croppable to square or wider | `an * (100 + t) >= 100 * ad` |
+| Caption | at most 200 characters; every word `advance_f(word) <= 8 * U` (8 em; `captionChars`, `captionWordEm`) |
 | `minWidth` | integer in `[0, 224]` |
 | `maxWidth` | integer `>= 720` (or absent) |
 | `spacing` | each field an integer in `[-8, 8]`; the tiers at the page's density and spacing obey the spacing rules of 3.5 |
@@ -302,6 +304,12 @@ it, after which its `span` places it like any other block (2.6, 3.7).
 - A heading of level `l` has font size `headingSizes[l-1]` and line height `headingLineHeights[l-1]`, in the
   display font.
 - A composite box (2.5) has font size `textSize` and line height `textLineHeight`, in the body font.
+- An image's **caption** (2.2) is set at `textSize` on `textLineHeight` `L` in the body font, broken as in 4.3 in
+  the box's width `W` (not the drawn width of 5.1, so a bleeding picture's caption stays on the box's columns).
+  Its height is `c = lines * L`, and `c = 0` for an image without a caption. The box's top `P = H - c` is the
+  **picture**; every image rule (`clip.crop`, `cap.image`, the slant of 5.1) is judged on `P`, not `H`, so a
+  caption never crops or caps the picture more than the rules allow. `textSize` is the smallest step of the type
+  scale, so a caption is the page's small text; the box's `fontSize` is still absent (5).
 - Font sizes and line heights are the same in every font: a font changes only advances (4.2).
 - Rows are separated vertically by `rowGap`, except that a row whose first box is a heading is preceded by
   `sectionGap` (the first row of a page has no gap above it).
@@ -411,7 +419,8 @@ lane of 3.3 or a span hint of 2.6; there are no free sizes. The editor's reasons
 own, other than a block that stands alone (3.3), is in the default lane of the block's kind; except that an image
 whose default lane is `wide` is in the `text` lane at the widths where it cannot fit the `wide` lane alone: where
 a box as wide as the whole `wide` lane has no height `H`, a multiple of `b`, that passes `clip.crop`, `cap.image`
-and `clip.width` (6.5). In tiers of 4 columns blocks stack as the costs decide.
+and `clip.width` (6.5). A caption moves that band by its height `c`, a multiple of `b` (3.4), so it never changes
+the lane an image takes. In tiers of 4 columns blocks stack as the costs decide.
 
 A default span is a cost only, exactly like a `span` hint the author set (2.6), and it is not a size: it does not
 make the block resized. Rows of several boxes are not bound by a default lane; the costs decide their lane. A
@@ -560,13 +569,18 @@ the page's own top and bottom padding are the renderer's.
 (`lines * lineHeight`, or 2.5's `need`) draws its content from `top + floorDiv(H - need, 2)`; the box itself is
 still `y` to `y + H`. Without `align` content starts at the box's top.
 
+**Captions.** An image box of height `H` with a caption of height `c` (3.4) draws its picture on
+`[y, y + P)`, `P = H - c`, and its caption's lines on `[y + P, y + H)`, across `[x, x + W)`, left-aligned as in 4.4.
+In a centred row the picture still fills `P` and the caption still ends at the box's bottom: neither has slack.
+
 **Bleed.** An image box with `bleed` is drawn on `[x - m*left, x + W + m*right)`, where `left` and `right` are 1
 on the sides `bleed` names and `m` is the tier's margin; its **drawn width** is `W' = W + m * (left + right)`.
 Other boxes, and images without `bleed`, have `W' = W`. Since `x0 >= m` and `w - x0 - C >= m` (3.2), the drawn
 rect stays inside `[0, w]`.
 
-**Slant.** A slanted image box is clipped to a polygon inside its drawn rect, with depth
-`d = floorDiv(min(W', H), 6)` and, relative to the drawn rect's top-left corner:
+**Slant.** A slanted image box's picture is clipped to a polygon inside its drawn rect, with `H` the picture's
+height `P` (3.4; `P = H` without a caption), depth `d = floorDiv(min(W', H), 6)` and, relative to the drawn rect's
+top-left corner:
 `left`: `(d, 0) (W', 0) (W', H) (0, H)`; `right`: `(0, 0) (W', 0) (W' - d, H) (0, H)`;
 `bottom`: `(0, 0) (W', 0) (W', H - d) (0, H)`. The cut only removes picture; nothing is drawn outside the box.
 
@@ -651,17 +665,17 @@ construction: its outer edges are the lane's, and its boxes are one gutter apart
 | --- | --- |
 | `align.baseline` | `H mod b != 0` for a row, so its bottom (and the next row's top) is off the baseline grid. Row tops are `0` plus heights plus gaps, and gaps are multiples of `b`, so this is the only way a row top leaves the grid. |
 | `clip.text` | A text or heading box has `lines * lineHeight > H`, or a composite box has `need > H` (2.5). |
-| `clip.word` | A text or heading box contains a word that overflows its measure (4.3), or a part of a composite box overflows (2.5). |
+| `clip.word` | A text or heading box contains a word that overflows its measure (4.3), a part of a composite box overflows (2.5), or an image's caption contains a word that overflows the measure of its box (3.4). |
 | `dead.slack` | In a row without `align`: a text or heading box has `H - lines * lineHeight > lineHeight` (more than one empty line below its last line), or a composite box has `H - need > textLineHeight`. |
 | `dead.centre` | A row with `align` has no image box and `H - need > lineHeight` for each of its boxes (`need` and `lineHeight` as in `dead.slack`): it is more than one line taller than its tallest content. Reported for the first box. |
 | `align.needless` | A row with `align`, at this width, would pass `align.firstBaseline` and `dead.slack` as a row without `align`: it did not need to be centred (2.8). Reported for the first box. |
-| `clip.crop` | An image box's aspect `W' / H` is outside `[A * (1 - t), A * (1 + t)]` with `A = an / ad`, `t` = tolerance / 100 and `W'` its drawn width (5.1). Exactly: it passes when `(100 - t) * an * H <= 100 * ad * W' <= (100 + t) * an * H`. |
+| `clip.crop` | An image box's picture aspect `W' / P` is outside `[A * (1 - t), A * (1 + t)]` with `A = an / ad`, `t` = tolerance / 100, `W'` its drawn width (5.1) and `P = H - c` its picture height (3.4). Exactly: it passes when `(100 - t) * an * P <= 100 * ad * W' <= (100 + t) * an * P` (so never when `P <= 0`). |
 | `clip.width` | A text or image box has `W < minWidth` or `W > maxWidth`. |
-| `cap.image` | An image box has `H > cap(w)` (section 7). |
+| `cap.image` | An image box's picture has `P > cap(w)` (section 7, `P` of 3.4). |
 | `ratio.siblings` | In a tier of 8 or more columns, two adjacent boxes of a row, of widths `hi >= lo`, have no `k` in `0..4` with `50 * abs(P0 * hi - Pk * lo) <= Pk * lo` (3, `ratioPowers`): their ratio is not a power of `r` within 2% (3.6). |
 
 An image is drawn with `object-fit: cover` centred in its drawn rect, so it always covers it; `clip.crop`
-bounds how much of it is cut away. `clip.width` and `ratio.siblings` judge the box's `W`, not `W'`. Text may be taller than any viewport; only images are capped.
+bounds how much of it is cut away. `clip.width` and `ratio.siblings` judge the box's `W`, not `W'`. Text may be taller than any viewport; only images are capped, and only their pictures: a caption is text.
 
 ## 7. Device table and the image height cap
 
@@ -695,7 +709,7 @@ tier as `frame`. In each tier, each block gets a row instance of its own coverin
 more columns any other block without a `span` in its default lane (3.7), except that a default-`wide` image is in the `text` lane at
 the widths where it does not fit the `wide` lane (one row instance per run of widths in the same lane); every other block in the `text` lane. One box spans
 the whole lane, `fontSize` as in 3.4. Heights at each `w`: a text or heading box gets
-`lines * lineHeight`; a composite box gets its `need`; an image box gets `H = ceilTo(100 * ad * W / (an * (100 + t)), b)`. Steps are merged
+`lines * lineHeight`; a composite box gets its `need`; an image box gets `H = ceilTo(100 * ad * W / (an * (100 + t)), b) + c`, `c` its caption's height (3.4). Steps are merged
 where consecutive heights are equal.
 
 **Proof, rule by rule.**
@@ -709,7 +723,7 @@ where consecutive heights are equal.
   more columns the `text` and `wide` lanes never do (3.3), so no box bleeds and `W' = W` below; `image.slant`:
   each slanted image is alone, so its `slant` is `"bottom"`, which `L*` writes.
 - `align.baseline`: every `lineHeight` in `presets.json` is a multiple of `b`, and image heights are rounded up
-  to a multiple of `b`.
+  to a multiple of `b` (a caption adds `lines * L`, a multiple of `b`).
 - `clip.text`, `dead.slack`: `H = lines * lineHeight` exactly (`H = need` for a composite box; `need` is a
   multiple of `L`, which is a multiple of `b`).
 - `clip.word`: the text lane is at least 228 px wide at every width in every preset, density and valid spacing
@@ -721,16 +735,16 @@ where consecutive heights are equal.
   The word and label limits hold in every font (2.4), so this is true in whichever fonts the page names.
   A composite part's widest unit plus its inset is at most 13 em (a 9 em label with 2 em of padding, a 4.5 em
   display word at `2s` plus 2 em of inset, an 8 em word plus 2 em of inset, or a hero's 6.5 em title word at
-  `2s`); `textSize` is 16 px in every tier, so that is at most 208 px, inside the 227 px measure (a composite in the `wide` or `full` lane, a menu bar
+  `2s`), and a caption word is at most 8 em; `textSize` is 16 px in every tier, so that is at most 208 px, inside the 227 px measure (a composite in the `wide` or `full` lane, a menu bar
   or footer among them, is in a lane that contains the `text` lane, so its measure is at least as wide).
 - `clip.width`: the text lane is between 228 and 712 px wide at every width in every preset, density and valid
   spacing (`spacing.text`; 712 is the perfect-fifth tight 12-column tier at 2560 px), and limits require
   `minWidth <= 224` and `maxWidth >= 720`.
-- `clip.crop`: `H` is at least the lower bound `100 * ad * W / (an * (100 + t))`. The band between that and the
+- `clip.crop`: the picture height `P = H - c` is at least the lower bound `100 * ad * W / (an * (100 + t))`. The band between that and the
   upper bound `100 * ad * W / (an * (100 - t))` has width `W * (ad / an) * 200 t / (10000 - t^2)`, smallest when
   `an / ad = 4` and `t = 10`: `W * 0.0505 >= 228 * 0.0505 > 11 > 8 >= b` (`W >= 228` by `spacing.text`). Rounding the lower bound up to a
   multiple of `b` therefore stays inside the band.
-- `cap.image`: the croppable-to-square rule gives `100 * ad / (an * (100 + t)) <= 1`, so `H <= ceilTo(W, b)`.
+- `cap.image`: the croppable-to-square rule gives `100 * ad / (an * (100 + t)) <= 1`, so `P <= ceilTo(W, b)`.
   For every preset, density, valid spacing and `w`, `ceilTo(textLane(w), b) <= cap(w)`; the smallest margin is
   1 px (golden and augmented-fourth presets at `w = 918`, text lane 416 px, cap 423 px rounded down to 416). Only
   the 8-column tier meets the landscape-phone cap, and its lanes are the same at every density and spacing

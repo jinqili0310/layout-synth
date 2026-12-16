@@ -34,6 +34,8 @@ export interface ImageBlock extends Hints {
   kind: 'image';
   src: string;
   alt?: string;
+  /** SPEC 2.2: words drawn under the picture, inside the box (3.4). */
+  caption?: string;
   aspect: number[];
   cropTolerance?: number;
   minWidth?: number;

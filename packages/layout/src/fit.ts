@@ -4,7 +4,7 @@
  */
 import { ceilDiv, floorDiv, imageComfortCost, measureCost } from './cost';
 import type { WidthFrame } from './frame';
-import { linesAt, longestLinesAt, needAt, type Prepared, type PreparedComposite, type PreparedImage, type PreparedText } from './prepare';
+import { captionLinesAt, linesAt, longestLinesAt, needAt, type Prepared, type PreparedComposite, type PreparedImage, type PreparedText } from './prepare';
 import { charsPerLine } from './text';
 
 export interface BoxFit {
@@ -15,6 +15,8 @@ export interface BoxFit {
   fixed: number;
   /** Text: the height its lines need (slack is measured from it). Image: 0. */
   need: number;
+  /** Image: its caption's height `c` (SPEC 3.4), so the picture is the top `height - caption`; 0 otherwise. */
+  caption: number;
   /** The drawn width (SPEC 5.1): the box width, plus the margins an image bleeds into. */
   width: number;
   image: PreparedImage | undefined;
@@ -32,7 +34,7 @@ function fitText(item: PreparedText, width: number, frame: WidthFrame): BoxFit |
   if (overflow) return undefined;
   const need = lines * lineHeight;
   const fixed = item.kind === 'text' ? measureCost(charsPerLine(item.text, size, width), lines) : 0;
-  return { lo: need, hi: need + lineHeight, fixed, need, width, image: undefined };
+  return { lo: need, hi: need + lineHeight, fixed, need, caption: 0, width, image: undefined };
 }
 
 /** Whether pictures may bleed and slant here (SPEC 2.8): only in tiers of 8 or more columns. */
@@ -55,13 +57,17 @@ export function sidesOf(col: number, span: number, columns: number): number {
   return (col === 0 ? 1 : 0) | (col + span === columns ? 2 : 0);
 }
 
+/** The picture's band of heights (clip.crop, cap.image) on its drawn width, moved down by its caption (SPEC 3.4). */
 function fitImage(item: PreparedImage, width: number, frame: WidthFrame, sides: number): BoxFit | undefined {
   const { an, ad, tolerance: t } = item;
+  const { lines, overflow } = captionLinesAt(item, frame.tier.textSize, width);
+  if (overflow) return undefined;
+  const caption = lines * frame.tier.textLineHeight;
   const drawn = bleeds(item, frame) ? width + frame.tier.margin * ((sides & 1) + (sides >> 1)) : width;
   const lo = ceilDiv(100 * ad * drawn, (100 + t) * an);
   const hi = Math.min(floorDiv(100 * ad * drawn, (100 - t) * an), frame.cap);
   if (lo > hi) return undefined;
-  return { lo, hi, fixed: imageComfortCost(width, frame.contentWidth), need: 0, width: drawn, image: item };
+  return { lo: lo + caption, hi: hi + caption, fixed: imageComfortCost(width, frame.contentWidth), need: 0, caption, width: drawn, image: item };
 }
 
 /** A composite box (SPEC 2.5): like text, need to need + one line; it pays the image comfort cost and its longest text's measure cost. */
@@ -75,7 +81,7 @@ function fitComposite(item: PreparedComposite, width: number, frame: WidthFrame)
     const measure = width - longest.inset * size;
     fixed += measureCost(charsPerLine(longest.text, size, measure), longestLinesAt(item, size, width));
   }
-  return { lo: need, hi: need + lineHeight, fixed, need, width, image: undefined };
+  return { lo: need, hi: need + lineHeight, fixed, need, caption: 0, width, image: undefined };
 }
 
 /** The block in a box of `width`; `sides` (sidesOf) widens a bleeding image's drawn width. */

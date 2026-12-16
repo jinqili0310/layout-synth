@@ -142,6 +142,7 @@
         "span": { "$ref": "#/definitions/Span" },
         "src": { "type": "string", "minLength": 1, "maxLength": 2048 },
         "alt": { "type": "string", "maxLength": 500 },
+        "caption": { "description": "SPEC 2.2: words drawn under the picture, inside the image box; at most 200 characters, each word at most 8 em (SPEC 2.4).", "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] },
         "aspect": {
           "description": "Intrinsic aspect ratio [width, height] of the image, in lowest or any terms.",
           "type": "array",

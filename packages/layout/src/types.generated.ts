@@ -114,6 +114,10 @@ export interface ImageBlock {
   src: string;
   alt?: string;
   /**
+   * SPEC 2.2: words drawn under the picture, inside the image box; at most 200 characters, each word at most 8 em (SPEC 2.4).
+   */
+  caption?: Words;
+  /**
    * Intrinsic aspect ratio [width, height] of the image, in lowest or any terms.
    *
    * @minItems 2

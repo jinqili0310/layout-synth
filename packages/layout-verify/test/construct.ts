@@ -8,7 +8,7 @@
  */
 import { LIMITS, imageCapAt, pageFontTables, presetFor, tiersAt, type LaneName, type PageFontTables, type Preset, type Tier } from '../src/data';
 import { DEFAULT_LANE_COLUMNS, laneOfKind } from '../src/checks/defaults';
-import { createGrid, fillGrid, needOf, type Grid, type Need } from '../src/checks/geometry';
+import { captionOf, createGrid, fillGrid, needOf, type Grid, type Need } from '../src/checks/geometry';
 import { expectedFontSize } from '../src/checks/structure';
 import { presetKey, type Block, type Box, type Composition, type FrameRange, type Layout, type Page, type Row } from '../src/types';
 
@@ -18,14 +18,17 @@ interface PageStyle {
   composition: Composition;
 }
 
+/** An image's smallest snapped picture height P at a box width (SPEC 8), without its caption. */
+function pictureHeight(block: Block & { kind: 'image' }, width: number, baseline: number): number {
+  const an = block.aspect[0] ?? 1;
+  const ad = block.aspect[1] ?? 1;
+  const t = block.cropTolerance ?? LIMITS.image.cropToleranceDefault;
+  const lower = Math.ceil((100 * ad * width) / (an * (100 + t)));
+  return baseline * Math.ceil(lower / baseline);
+}
+
 function boxHeight(block: Block, need: Need | undefined, width: number, tier: Tier, baseline: number): number {
-  if (block.kind === 'image') {
-    const an = block.aspect[0] ?? 1;
-    const ad = block.aspect[1] ?? 1;
-    const t = block.cropTolerance ?? LIMITS.image.cropToleranceDefault;
-    const lower = Math.ceil((100 * ad * width) / (an * (100 + t)));
-    return baseline * Math.ceil(lower / baseline);
-  }
+  if (block.kind === 'image') return pictureHeight(block, width, baseline);
   const size = expectedFontSize(block, tier) ?? 0;
   const lineHeight = block.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
   return need ? need(size, width, lineHeight).lines * lineHeight : 0;
@@ -50,7 +53,7 @@ function laneWidth(grid: Grid, tier: Tier, lane: LaneName): number {
 function imageFits(block: Block, width: number, w: number, tier: Tier, baseline: number): boolean {
   if (block.kind !== 'image') return true;
   if (width < (block.minWidth ?? 0) || (block.maxWidth !== undefined && width > block.maxWidth)) return false;
-  const h = boxHeight(block, undefined, width, tier, baseline);
+  const h = pictureHeight(block, width, baseline);
   const t = block.cropTolerance ?? LIMITS.image.cropToleranceDefault;
   return h <= imageCapAt(w) && (100 - t) * (block.aspect[0] ?? 1) * h <= 100 * (block.aspect[1] ?? 1) * width;
 }
@@ -70,12 +73,14 @@ function aloneBox(block: Block, tier: Tier, lane: LaneName, composition: Composi
 function aloneRows(block: Block, tier: Tier, preset: Preset, style: PageStyle): Row[] {
   const grid = createGrid();
   const need = needOf(block, style.fonts);
+  const caption = captionOf(block, style.fonts);
   const rows: Row[] = [];
   for (let w = tier.minWidth; w <= tier.maxWidth; w++) {
     fillGrid(grid, w, tier, preset.maxContentWidth);
     let lane = laneIn(block, tier);
     if (lane === 'wide' && !imageFits(block, laneWidth(grid, tier, 'wide'), w, tier, preset.baseline)) lane = 'text';
-    const h = boxHeight(block, need, laneWidth(grid, tier, lane), tier, preset.baseline);
+    const width = laneWidth(grid, tier, lane);
+    const h = boxHeight(block, need, width, tier, preset.baseline) + (caption?.(tier.textSize, width).lines ?? 0) * tier.textLineHeight;
     const row = rows.at(-1);
     if (row && row.lane === lane) {
       row.to = w;

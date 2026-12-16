@@ -44,9 +44,18 @@ export interface BoxState {
   box: Box;
   block: Block | undefined;
   need: Need | undefined;
+  /** An image's caption lines at a box width (SPEC 3.4); undefined without a caption. */
+  caption: ((size: number, width: number) => PartNeed) | undefined;
   lineHeight: number;
   lastWidth: number;
   last: PartNeed;
+}
+
+/** An image's caption, broken in the body font at the box's width (SPEC 3.4); undefined for other blocks and images without one. */
+export function captionOf(block: Block | undefined, fonts: PageFontTables = DEFAULT_PAGE_FONTS): BoxState['caption'] {
+  if (block?.kind !== 'image' || block.caption === undefined) return undefined;
+  const text = measureText(block.caption, fonts.body);
+  return (size, width) => breakLines(text, size, width);
 }
 
 /** The need function of a text, heading or composite block in the page's fonts (SPEC 2.7); undefined for images. */
@@ -70,7 +79,7 @@ export function rowState(row: Row, ok: boolean, tier: Tier, blocks: Map<string, 
   const boxes = row.boxes.map((box): BoxState => {
     const block = blocks.get(box.block);
     const lineHeight = block?.kind === 'heading' ? (tier.headingLineHeights[block.level - 1] ?? 0) : tier.textLineHeight;
-    return { box, block, need: needOf(block, fonts), lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
+    return { box, block, need: needOf(block, fonts), caption: captionOf(block, fonts), lineHeight, lastWidth: -1, last: { lines: 0, overflow: false } };
   });
   return { row, ok, boxes, cursor: 0, baselinesAgree: checkBaselines(row, blocks).length === 0 };
 }
@@ -96,7 +105,15 @@ function checkText(state: BoxState, width: number, height: number, emit: Emit): 
   if (needed > height) emit('clip.text', id, `${lines} lines of ${state.lineHeight} px need ${needed} px, the box is ${height} px`);
 }
 
-/** clip.crop against the drawn width W' of a bleeding box (SPEC 5.1), and cap.image. */
+/** The caption's height c at box width `width` (SPEC 3.4), with clip.word for a caption word wider than the measure. */
+function captionHeight(state: BoxState, width: number, tier: Tier, emit: Emit): number {
+  if (!state.caption) return 0;
+  const { lines, overflow } = state.caption(tier.textSize, width);
+  if (overflow) emit('clip.word', state.box.block, `a caption word is wider than the measure of a ${width} px box`);
+  return lines * tier.textLineHeight;
+}
+
+/** clip.crop against the drawn width W' of a bleeding box (SPEC 5.1), and cap.image, both on the picture's height P = H - c (3.4). */
 function checkImage(block: Block, size: { width: number; height: number; cap: number }, emit: Emit): void {
   if (block.kind !== 'image') return;
   const { width, height, cap } = size;
@@ -140,7 +157,8 @@ export function checkRowAt(state: RowState, ctx: WidthContext, emit: Emit): void
     if (!centred && isSlack(box, height)) {
       emit('dead.slack', box.box.block, `${height - box.last.lines * box.lineHeight} px below the last line, more than one line of ${box.lineHeight} px`);
     }
-    checkImage(box.block, { width: drawnWidth(box.box, width, ctx.tier.margin), height, cap: ctx.cap }, emit);
+    const picture = height - captionHeight(box, width, ctx.tier, emit);
+    checkImage(box.block, { width: drawnWidth(box.box, width, ctx.tier.margin), height: picture, cap: ctx.cap }, emit);
     checkWidth(box.block, width, emit);
   });
   if (centred) checkCentred(state, height, emit);

@@ -30,7 +30,7 @@ export { compositions, distinctLanes } from './plans';
 export function heightCost(fits: readonly BoxFit[], height: number): number {
   let cost = 0;
   for (const fit of fits) {
-    if (fit.image) cost += WEIGHTS.crop * cropPermille(fit.image.an, fit.image.ad, fit.width, height);
+    if (fit.image) cost += WEIGHTS.crop * cropPermille(fit.image.an, fit.image.ad, fit.width, height - fit.caption);
     else cost += WEIGHTS.slack * (height - fit.need);
   }
   return cost;
@@ -44,7 +44,7 @@ function chooseHeight(fits: readonly BoxFit[], lo: number, hi: number, b: number
   const candidates = [lo, hi];
   for (const fit of fits) {
     if (!fit.image) continue;
-    const ideal = Math.floor((fit.image.ad * fit.width) / fit.image.an);
+    const ideal = Math.floor((fit.image.ad * fit.width) / fit.image.an) + fit.caption;
     const below = ideal - (ideal % b);
     candidates.push(below, below + b);
   }

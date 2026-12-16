@@ -43,6 +43,9 @@ export interface PreparedImage extends Bounds {
   /** The block's own bleed and slant (SPEC 2.8); undefined takes the composition's default. */
   bleed: boolean | undefined;
   slant: boolean | undefined;
+  /** The caption (SPEC 2.2, 3.4) measured in the body font, and its line counts per font size by box width. */
+  caption: MeasuredText | undefined;
+  captionLines: Map<number, Int32Array>;
 }
 
 export interface PreparedComposite extends Bounds {
@@ -92,6 +95,7 @@ function prepareBlock(block: Block, fonts: PageFonts): Prepared {
       kind: 'image', id: block.id, ...hintsOf(block, -1), minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY,
       an: block.aspect[0], ad: block.aspect[1], tolerance: block.cropTolerance ?? LIMITS.image.cropToleranceDefault,
       bleed: block.bleed, slant: block.slant,
+      caption: block.caption === undefined ? undefined : measureText(block.caption, fonts.body), captionLines: new Map(),
     };
   }
   const bounds = block.kind === 'text' ? { minWidth: block.minWidth ?? 0, maxWidth: block.maxWidth ?? Number.POSITIVE_INFINITY } : { minWidth: 0, maxWidth: Number.POSITIVE_INFINITY };
@@ -104,21 +108,30 @@ export function prepareBlocks(blocks: readonly Block[], fonts: PageFonts = pageF
   return blocks.map((block) => prepareBlock(block, fonts));
 }
 
-/** Line count of a prepared text at a font size and box width, cached per (size, width). */
-export function linesAt(item: PreparedText, size: number, width: number): LineCount {
-  const overflow = item.text.widest * size > (width - 1) * UNITS_PER_EM;
-  if (width < 1 || width > MAX_WIDTH) return { lines: countLines(item.text, size, width).lines, overflow };
-  let table = item.lines.get(size);
+function cachedLines(text: MeasuredText, cache: Map<number, Int32Array>, size: number, width: number): LineCount {
+  const overflow = text.widest * size > (width - 1) * UNITS_PER_EM;
+  if (width < 1 || width > MAX_WIDTH) return { lines: countLines(text, size, width).lines, overflow };
+  let table = cache.get(size);
   if (!table) {
     table = new Int32Array(MAX_WIDTH + 1);
-    item.lines.set(size, table);
+    cache.set(size, table);
   }
   let lines = table[width] ?? 0;
   if (lines === 0) {
-    lines = countLines(item.text, size, width).lines;
+    lines = countLines(text, size, width).lines;
     table[width] = lines;
   }
   return { lines, overflow };
+}
+
+/** Line count of a prepared text at a font size and box width, cached per (size, width). */
+export function linesAt(item: PreparedText, size: number, width: number): LineCount {
+  return cachedLines(item.text, item.lines, size, width);
+}
+
+/** Line count of an image's caption at a font size and box width (SPEC 3.4); no lines without a caption. */
+export function captionLinesAt(item: PreparedImage, size: number, width: number): LineCount {
+  return item.caption ? cachedLines(item.caption, item.captionLines, size, width) : { lines: 0, overflow: false };
 }
 
 /** A composite box's need at a font size, line height and width (SPEC 2.5), cached; -1 when a part overflows. */
