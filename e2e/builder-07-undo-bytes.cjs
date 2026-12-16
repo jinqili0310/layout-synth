@@ -8,7 +8,8 @@
  * On a fresh Home (the starter site, Look: Letter) at 1440, each edit kind in turn: moving a block by drag and by
  * Alt+↓, resizing by the corner, dragging a row gap, adding a block from the Add tab, typing into a block, deleting
  * a block, the Look, the density, the composition, the proportion, a section colour, "Try another layout", a
- * question and a section added to the Contact form, renaming the page, Back to top and the site name. Each must change what is stored, and one undo must give the stored bytes
+ * question and a section added to the Contact form, renaming the page, Back to top, a footer social link, tagline and
+ * arrangement (R45) and the site name. Each must change what is stored, and one undo must give the stored bytes
  * back. Only the once-only hint flags (`*-seen`, first steps) are left out: they record what the user has seen, not the page.
  * No page error and no console error is allowed.
  */
@@ -92,6 +93,11 @@ async function openContact(page) {
   await panelTab(page, 'block');
 }
 
+async function openFooter(page) {
+  await selectBlock(page, 'site-footer');
+  await panelTab(page, 'block');
+}
+
 async function tryAnother(page) {
   await openPicker(page, 'home-week');
   await page.locator('[data-testid=variant-option]:not([data-current])').first().click();
@@ -135,6 +141,9 @@ const EDITS = [
     await panelTab(page, 'style');
     await page.getByTestId('site-back-to-top').selectOption('label');
   }],
+  ['add a footer social link', (page) => page.getByTestId('social-add').selectOption('tiktok'), openFooter],
+  ['edit the footer tagline', (page) => page.getByTestId('site-footer-tagline').fill('Roasted by the mill since 1921'), openFooter],
+  ['pick a footer arrangement', (page) => page.locator('[data-testid=footer-style][data-arrangement=centred]').click(), openFooter],
   ['rename the site', (page) => styleClick(page, 'site-name-input').then(() => page.getByTestId('site-name-input').fill('Fernwood & Co'))],
 ];
 
