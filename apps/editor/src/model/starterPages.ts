@@ -2,6 +2,7 @@
  * The starter site's first five pages, from G5 (docs/editor/starter.md): Home, Shop, About, Contact and Thank you. The
  * ecommerce pages added with them are in shopPages.ts.
  */
+import type { FormBlock, FormRule } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc } from './doc';
 import { START_SECTION } from './sections';
 import { DATA, page, picture, productCards } from './starterData';
@@ -60,11 +61,30 @@ export function about(): EditorDoc {
   ], { 'about-how': 'soft' });
 }
 
+/** The Contact page's form: what the note is about decides whether it asks for an order number or wholesale details. */
+export function starterContactForm(): FormBlock {
+  const about = (value: string) => ({ rules: [{ field: 'topic', op: 'is' as const, value }] as [FormRule] });
+  return {
+    id: 'contact-form', kind: 'form', title: 'Send us a note', submit: 'Send',
+    fields: [
+      { id: 'name', type: 'short', label: 'Name', required: true },
+      { id: 'email', type: 'email', label: 'Email', required: true },
+      { id: 'topic', type: 'radio', label: "What's it about?", options: ['Order', 'Wholesale', 'Other'], required: true },
+      { id: 'order', type: 'short', label: 'Order number', help: 'It is on your receipt.', when: about('Order') },
+      { id: 'wholesale', section: 'Wholesale', when: about('Wholesale') },
+      { id: 'company', type: 'short', label: 'Company', required: true },
+      { id: 'volume', type: 'number', label: 'Kilos a month' },
+      { id: 'note', section: 'Your message' },
+      { id: 'message', type: 'long', label: 'Message' },
+    ],
+  };
+}
+
 export function contact(): EditorDoc {
   return page('contact', 'Contact', [
     { id: 'contact-title', kind: 'heading', level: 1, text: 'Contact us' },
     { id: 'contact-intro', kind: 'text', text: 'Questions about an order, wholesale or the coffee club? Send us a note and we will reply within a working day.' },
-    { id: 'contact-form', kind: 'form', title: 'Send us a note', fields: ['Name', 'Email', 'Order number', 'Message'], submit: 'Send' },
+    starterContactForm(),
     { id: 'contact-hours', kind: 'heading', level: 2, text: 'Opening hours' },
     { id: 'contact-times', kind: 'list', style: 'bulleted', items: ['Monday to Friday, 7 to 5', 'Saturday and Sunday, 8 to 4', 'Roasting days are Tuesdays'] },
     { id: 'contact-where', kind: 'qa', question: 'Where can I park?', answer: 'There is free parking for an hour on Mill Lane, and a bike rack by our door.', beside: true },

@@ -1,6 +1,7 @@
 /** Building blocks of compositeMarks.ts: text lines, chips, display words and shapes placed from a part layout. */
 import type { CompositeBlock, PartBox } from '@layout-synth/layout';
 import fontMetrics from '../../../../docs/layout/data/font-metrics.json';
+import { formRoleText } from './formRoles';
 
 const UNITS_PER_EM = fontMetrics.unitsPerEm;
 
@@ -16,6 +17,9 @@ export interface Mark {
   lineHeight?: number;
   /** Hover text (chart bars). */
   tip?: string;
+  /** The form field a control mark belongs to, and the option it stands for (forms). */
+  field?: string;
+  option?: string;
   /** Drawn on the whole box (a card's plate, a footer's band): it stays put when a centred row moves the content. */
   plate?: boolean;
   /** Which link of a footer the mark draws (its menu links first, then its Help links), for Preview. */
@@ -36,6 +40,7 @@ const LISTS: Readonly<Record<string, string>> = { item: 'items', feature: 'featu
 const TITLES: Readonly<Record<string, string>> = { 'link-title': 'linksTitle', 'help-title': 'helpTitle' };
 
 export function roleText(block: CompositeBlock, role: string): string {
+  if (block.kind === 'form') return formRoleText(block, role);
   const record = block as unknown as Record<string, unknown>;
   const titled = TITLES[role];
   if (titled !== undefined) return typeof record[titled] === 'string' ? String(record[titled]) : '';

@@ -5,6 +5,7 @@
  */
 import { COMPOSITE_KINDS, type Block, type CompositeBlock, type CompositeKind } from '@layout-synth/layout';
 import type { ButtonLink } from './buttonLinks';
+import { formCandidateEntries, formTexts, isDocFormEntries } from './formDoc';
 import { normalizeText } from './normalize';
 
 type Loose<T> = T extends readonly (infer E)[] ? Loose<E>[] : T extends object ? { [K in keyof T]: Loose<T[K]> } : T;
@@ -50,6 +51,7 @@ export function isCompositeKind(kind: unknown): kind is CompositeKind {
 /** Every text the block holds, in field order (bar values are not text). */
 export function compositeTexts(block: DocComposite): string[] {
   const out: string[] = [];
+  if (block.kind === 'form') return [block.title, ...formTexts(block.fields), block.submit];
   const walk = (value: unknown, key: string): void => {
     if (key === 'id' || key === 'kind' || key === 'style' || key === 'value' || key === 'icon' || EDITOR_ONLY.has(key)) return;
     if (typeof value === 'string') out.push(value);
@@ -81,7 +83,8 @@ export function compositeCandidate(block: DocComposite): Block {
   const optional = OPTIONAL[block.kind] ?? [];
   for (const [key, value] of Object.entries(block)) {
     if (EDITOR_ONLY.has(key)) continue;
-    const normal = key === 'id' || key === 'kind' || key === 'style' || key === 'icon' ? value : normalizeField(value);
+    const form = block.kind === 'form' && key === 'fields' && Array.isArray(value);
+    const normal = key === 'id' || key === 'kind' || key === 'style' || key === 'icon' ? value : form ? formCandidateEntries(value) : normalizeField(value);
     if (optional.includes(key) && normal === '') continue;
     out[key] = normal;
   }
@@ -108,7 +111,8 @@ export function isDocComposite(value: Record<string, unknown>): value is DocComp
   const sample = defaultComposite(value.id, value.kind) as unknown as Record<string, unknown>;
   const optional = OPTIONAL[value.kind] ?? [];
   if (value.kind === 'list' && value.style !== 'bulleted' && value.style !== 'numbered') return false;
+  if (value.kind === 'form' && !isDocFormEntries(value.fields)) return false;
   const missing = (key: string): boolean => (optional.includes(key) || OPTIONAL_LISTS.includes(key)) && value[key] === undefined;
-  return Object.entries(sample).every(([key, field]) => missing(key) || sameShape(value[key], field))
+  return Object.entries(sample).every(([key, field]) => (value.kind === 'form' && key === 'fields') || missing(key) || sameShape(value[key], field))
     && optional.every((key) => value[key] === undefined || typeof value[key] === 'string');
 }

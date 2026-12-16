@@ -8,6 +8,7 @@ import { buildFrom, blockOfKind } from './convertBuild';
 import { clean, isBlank, picker, ROLES, type Content, type Taken } from './convertPick';
 import type { DocBlock } from './doc';
 import { withoutUndefined } from './edits';
+import { entryLabel } from './formLogic';
 import type { AddKind } from './labels';
 
 export interface Conversion {
@@ -43,7 +44,7 @@ export function contentOf(block: DocBlock): Content {
     case 'chart': return { title: clean(block.title), lines: lines(block.bars.map((bar) => bar.label)) };
     case 'rating': return { title: clean(block.question), lines: [] };
     case 'steps': return { title: clean(block.title), lines: lines(block.steps) };
-    case 'form': return { title: clean(block.title), lines: lines(block.fields) };
+    case 'form': return { title: clean(block.title), lines: lines(block.fields.map(entryLabel)) };
     case 'footer': return { body: clean(block.text), lines: lines(block.links) };
     case 'banner': return { lines: lines(block.items) };
     case 'hero': return { title: clean(block.title), body: clean(block.text), lines: lines(block.labels) };

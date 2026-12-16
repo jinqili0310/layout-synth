@@ -10,6 +10,7 @@ import { widestTextUnits, widestWordAdvance, type CompositeKind } from '@layout-
 import { defaultComposite, type DocComposite } from './compositeDoc';
 import type { Fits, Picker } from './convertPick';
 import { emptyBlock, type DocBlock } from './doc';
+import { entryLabel } from './formLogic';
 import type { AddKind } from './labels';
 import { placeholderImage } from './samples';
 
@@ -110,7 +111,7 @@ const steps: Build = (p, id) => {
 const form: Build = (p, id) => {
   const d = defaults(id, 'form');
   const title = p.take(['title', 'note'], chars(K.form.titleChars)) ?? d.title;
-  return { ...d, title, fields: p.lines(pair(K.form.fields), fitsLabel, d.fields) };
+  return { ...d, title, fields: p.lines(pair(K.form.fields), fitsLabel, d.fields.map(entryLabel)) };
 };
 
 const hero: Build = (p, id) => {

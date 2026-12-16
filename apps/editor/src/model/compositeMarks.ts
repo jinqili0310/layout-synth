@@ -4,6 +4,7 @@
  * draw the same marks, and page.css styles them; nothing is left to the browser's own text layout.
  */
 import { DEFAULT_FONT, compositeNeed, compositeParts, partLayout, type CompositeBlock, type FontData, type PartBox, type PartGrid } from '@layout-synth/layout';
+import { formEntryMarks } from './formMarks';
 import { chipBoxes, chipMarks, displayMark, lineMarks, plate, shape, titleMarks, type Ctx, type Mark } from './markHelpers';
 import { cardMarks, footerMarks, priceMarks } from './surfaceMarks';
 
@@ -61,9 +62,8 @@ function stars(c: Ctx, box: PartBox | undefined): void {
   for (let i = 0; i < 5; i++) shape(c, 'lc-star', i * size * 1.1, box.top + (box.height - size) / 2, size, size);
 }
 
-function fieldRow(c: Ctx, top: number, label: string | undefined): void {
-  if (label === undefined) shape(c, 'lc-field-label-bar', 0, top + c.L * 0.3, Math.min(c.width, 6 * c.size), c.L * 0.4);
-  else c.out.push({ cls: 'lc-field-label', left: 0, top, width: c.width, height: c.L, text: label });
+function fieldRow(c: Ctx, top: number): void {
+  shape(c, 'lc-field-label-bar', 0, top + c.L * 0.3, Math.min(c.width, 6 * c.size), c.L * 0.4);
   shape(c, 'lc-field', 0, top + c.L * 1.1, c.width, c.L * 1.6);
 }
 
@@ -78,15 +78,12 @@ function steps(c: Ctx, parts: Parts): void {
     }
   }
   const fields = parts.get('fields');
-  if (fields) for (let i = 0; i < 2; i++) fieldRow(c, fields.top + i * 3 * c.L, undefined);
+  if (fields) for (let i = 0; i < 2; i++) fieldRow(c, fields.top + i * 3 * c.L);
 }
 
 function form(c: Ctx, parts: Parts, block: CompositeBlock & { kind: 'form' }): void {
   linesOf(c, parts, 'title', 'lc-title');
-  block.fields.forEach((label, i) => {
-    const box = parts.get(`field-${i}`);
-    if (box) fieldRow(c, box.top, label);
-  });
+  formEntryMarks(c, parts, block);
   const submit = parts.get('submit');
   if (submit) chipMarks(c, submit, () => 'lc-button lc-button-primary');
 }

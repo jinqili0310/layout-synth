@@ -119,7 +119,8 @@ function liveForm(node: HTMLElement, block: Block & { kind: 'form' }, actions: L
   node.appendChild(form);
   [...node.querySelectorAll('.lc-field')].forEach((span, i) => {
     const input = swap(span, 'input') as HTMLInputElement;
-    const label = block.fields[i] ?? `Field ${i + 1}`;
+    const entry = block.fields[i];
+    const label = typeof entry === 'string' ? entry : `Field ${i + 1}`;
     input.name = label;
     input.setAttribute('aria-label', label);
     input.setAttribute('form', form.id);
