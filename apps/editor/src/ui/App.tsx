@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { newId } from '../ids';
-import { heuristicFromKey, heuristicKey, type EditorDoc } from '../model/doc';
+import { heuristicFromKey, heuristicKey, type DocBlock, type EditorDoc } from '../model/doc';
 import { dropContextOf, dropSubjectOf } from '../model/dropContext';
 import type { Placement } from '../model/geometry';
 import { PAGE_PADDING } from '../export/types';
@@ -49,7 +49,8 @@ import { useExport } from './useExport';
 import { useFirstSteps } from './useFirstSteps';
 import { useGaps, type Gaps } from './useGaps';
 import { useLayout } from './useLayout';
-import { useMovePreview } from './useMovePreview';
+import { useLiveWatches } from './liveWatch';
+import { useLiveDrag } from './useLiveDrag';
 import { useSectionSelect, type SectionSelect } from './useSectionSelect';
 import { useSections } from './useSections';
 import { useShortcuts } from './useShortcuts';
@@ -138,10 +139,12 @@ export function App() {
   const editing = useEditing(doc, change, steps.tick);
   const view = useView();
   const cv = useCanvasView(view, live);
+  const liveDrag = useLiveDrag(doc, cv.placement?.w ?? view.width, live);
+  const watches = useLiveWatches(liveDrag);
   const ui = usePanels();
   const { verify, runVerify } = useVerify(live, derived.drawn);
   const exporter = useExport(doc, derived, live, { site: site.site, pages: site.pages, load: useCallback((id: string) => docs.store.load(id), [docs.store]) });
-  const gaps = useGaps(doc, change, cv.placement?.w ?? view.width, {
+  const gaps = useGaps(doc, change, watches.spacing, {
     blockSelected: editing.selectedId !== undefined,
     onSelect: useCallback(() => {
       editing.select(undefined);
@@ -163,16 +166,15 @@ export function App() {
     placement: cv.placement, scale: cv.scale, doc, editing,
     onSettings: () => ui.showTab('block'),
     onPlus: (at) => { editing.setInsertion(at); ui.showTab('add'); },
-    onSlash: slashHandler(site, editing, ui), site,
-  }, cv.byId);
+    onSlash: slashHandler(site, editing, ui), site, liveResize: watches.resize,
+  }, liveDrag.view?.byId ?? cv.byId);
   const selected = doc.blocks.find((b) => b.id === editing.selectedId);
-  const addBlock = (kind: AddKind, slot?: number, picture?: string): void => {
-    editing.edits.add(kind, slot, picture);
+  const addBlock = (kind: AddKind, slot?: number, picture?: string, made?: DocBlock): void => {
+    editing.edits.add(kind, slot, picture, made);
     if (!TYPED_KINDS.has(kind) && kind !== 'divider') ui.showTab('block');
   };
   const { panels } = ui;
   const { drop, dropContext, subjectOf } = useDrops(doc, editing, cv.placement, addBlock);
-  const movePreview = useMovePreview(doc, cv.placement?.w ?? view.width);
   const sitePanel = <SitePanel site={site.site} pages={site.pages} onSite={site.updateSite} />;
 
   return (
@@ -214,7 +216,7 @@ export function App() {
           drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
-          drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} movePreview={movePreview} gaps={gaps.props}
+          drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} live={liveDrag} movePreview={watches.move} addPreview={watches.add} gaps={gaps.props}
           onSelect={editing.select} onEdit={editing.edit} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth} onView={sections.onView}
         />
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />

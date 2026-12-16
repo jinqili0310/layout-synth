@@ -11,14 +11,14 @@
  * faintly, with no hit zones.
  */
 import type { Heuristic } from '@layout-synth/layout';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { PAGE_PADDING } from '../export/types';
 import { chromeArea, columnGutters, handleRect, hitRect, outside, pageGaps, resized, type Area, type GapRect } from '../model/gaps';
 import type { Placement } from '../model/geometry';
 import { relationLabel, tierOf } from '../model/spacing';
 import { screenRect } from './SelectionChrome';
 import type { GapDrag } from './useGapDrag';
-import type { PreviewBoxes } from './useMovePreview';
+import type { PreviewBoxes } from './liveWatch';
 
 export interface GapLayerProps {
   placement: Placement;
@@ -137,7 +137,9 @@ export function GapLayer(props: GapLayerProps) {
   const chrome = p.boxes.find((b) => b.id === props.chromeOf);
   const keepOut = [...(chrome ? chromeArea(chrome, scale) : []), ...(props.keepOut ?? [])];
   const obstacles = [...p.boxes, ...keepOut];
-  const gaps = pageGaps(p).filter((g) => inRange(g, range)).flatMap((g) => outside(g, keepOut));
+  // Every gap of the page, once per placement: a drag re-renders this layer on each pointer move and frame.
+  const all = useMemo(() => pageGaps(p), [p]);
+  const gaps = all.filter((g) => inRange(g, range)).flatMap((g) => outside(g, keepOut));
   const view = drag.view ?? drag.after?.view;
   const selected = props.selected && gaps.find((g) => g.key === props.selected?.key);
   const focus = view?.gap ?? (props.moving ? undefined : selected);

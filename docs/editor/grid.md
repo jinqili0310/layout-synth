@@ -71,11 +71,8 @@ a second click, or a double-click, opens it for typing.** Blocks show a grab cur
 - **One legality for both.** The list comes from `legalTargets` and the drop from `judgeDrop`
   (`model/dropJudge.ts`), and both apply the same rules in `model/dropRules.ts`. A unit test checks that every
   drop the judge allows is in the list, and that each listed target, hit at its own point, judges to itself.
-- **Reflow preview.** After the pointer has rested on a target for 150 ms, the page after that drop
-  (`model/moveDrop.ts`, the same function the drop commits) is solved incrementally on a second worker
-  (`ui/useMovePreview.ts`), and the solved boxes are drawn faintly with the block at its solved size. Replies for
-  a target that is no longer hovered are dropped, so dragging never waits on the solver. In the e2e the preview
-  takes about 20–40 ms after the rest, and the drop gives exactly the previewed boxes.
+- **Live reflow.** While the block is held over a legal target, the page itself shows the layout that drop
+  gives: the other blocks re-flow around the block's spot. See "Live drag" below.
 - A drop is one undo step; undoing it gives the identical layout.
 - The result is only ever a block order plus span / beside hints, so the solver still places everything.
 
@@ -95,6 +92,59 @@ a second click, or a double-click, opens it for typing.** Blocks show a grab cur
   (the drop is refused with a reason); dropping on the middle half of a block reorders as before.
 - Hints count only from 8 columns (SPEC 2.6). At 4 columns the resize label and the Style tab's summary say
   "Widths apply on wider screens".
+
+## Live drag
+
+Every drag on the canvas renders live (R43): moving a block, resizing it by its side, dragging a gap, and dragging
+a block from the Add tab onto the page. While the pointer is held, the page shows the real layout the drop would
+give, not a ghost.
+
+- **Real solver frames.** Each frame is the page after that gesture (`model/liveDrag.ts`, `docAfterGesture`, the
+  same function the drop commits), re-solved incrementally on a dedicated worker (`ui/liveDrag.ts`). So it keeps
+  the grid, the scale and every rule; nothing is placed by pixels. On a spot the rules refuse, the "can't drop
+  here" cue shows and the layout stays as it was.
+  - Moving: the other blocks re-flow around the block's prospective spot.
+  - Resizing: the width steps through the snapped spans, and the row re-solves as the handle passes each snap
+    point.
+  - Gap: every gap of the role takes the new step, and the page re-flows.
+  - Adding: the new block appears in place. It is made once at drag start, so the preview and the drop add the
+    very same block.
+- **Smooth.**
+  - A solve is asked for only when the gesture's key changes (the target with its snapped split, the span, the
+    gap steps; `gestureKey`), not on every pointer move.
+  - Asks are coalesced to at most one per animation frame. A newer ask replaces one that has not been sent, and
+    replies for an older key are dropped.
+  - Boxes glide between solved positions with transforms (`ui/useFlip.ts`, 140 ms). There is no glide under
+    `prefers-reduced-motion`.
+  - Pages above `COMPARE_MAX_BLOCKS` (400) blocks are solved at most every `LARGE_PAGE_MS` (120 ms), so a big page
+    lags a little but never freezes.
+- **Commit equals preview.** Letting go commits the target under the pointer (`finish()`), as one undo step. When
+  its frame is on screen, the commit is that frame byte for byte, and the frame stays until the editor's own layout
+  is the same page. A release in the few ms before the frame comes commits the target its cue names, solved by the
+  editor. Undo gives the identical pre-drag layout.
+  Escape, or letting go off the page or on a refused spot, restores the original, with no history entry and
+  nothing stored. Frames are never stored mid-drag.
+- **Keyboard.** Alt+↑/↓ (move) and Alt+↑/↓ on a selected gap already commit a solved layout at once. There is no
+  keyboard resize.
+- **Not live.** Moving a block in the outline (sidebar), and adding to an empty page, keep their drop cues.
+- **Reusable.** `useLiveDrag(doc, width, mainLayout)` (`ui/useLiveDrag.ts`) returns `{ view, active, begin, want,
+  finish, cancel, drawn }`:
+  1. `begin()` starts a preview of the current page.
+  2. `want(gesture)` asks for a candidate. Any candidate page can be previewed with
+     `{ kind: 'doc', key, doc }`, e.g. a layout picker's option.
+  3. `finish()` returns the gesture to commit (apply it with `docAfterGesture`); `cancel()` restores the page.
+
+  The canvas draws `view` instead of the page. `ui/liveWatch.ts` adapts it to each drag's cues.
+- **Measured** (`e2e/builder-07-live-drag.cjs`, production build, Chromium, 1440 px):
+
+  | Page | Target change → re-flowed frame | Solve round trip | Main thread per frame |
+  | --- | --- | --- | --- |
+  | Home (starter), sweep of 12 targets | median 25–31 ms, p95 83–137 ms | median 24–30 ms | median 1.8–2.5 ms, p95 2.7–3.9 ms |
+  | Home, a resize snap | 17–23 ms | 16–28 ms | about 2 ms |
+  | 1,000 random blocks (throttled) | median 190–366 ms | median 64–85 ms | median 7.7–10.5 ms, p95 13.5 ms |
+
+  There were no long tasks on Home, and the frame gap p95 was 16.7 ms. The solver runs off the main thread, so its
+  time adds latency, not jank. The main-thread work stays under one 16 ms frame.
 
 ## Contract changes (SPEC)
 
@@ -169,7 +219,17 @@ a second click, or a double-click, opens it for typing.** Blocks show a grab cur
   - At the start of a move, the slots, beside spots and section grids drawn equal both the model's count and a
     count worked out from the drawn page alone. A heading gets no beside spots, and neither does any block at
     390 px.
-  - Hovering a slot, a beside spot and a slot in another section activates exactly that target. Its preview
+  - Hovering a slot, a beside spot and a slot in another section activates exactly that target. Its live frame
     arrives, and the drop gives the previewed boxes and `Verified: 0 violations`; undo restores the layout.
   - On an illegal spot nothing is active and nothing is previewed.
   - Screenshots go to `docs/layout/e2e-screenshots/builder-05-targets/`.
+- **e2e `builder-07-live-drag.cjs`.** On a fresh Home at 1440 and 820 px, with `?live-verify`:
+  - Mid-move, before the pointer is let go, the sibling boxes are at the solver's positions for the target and
+    nothing is stored. The drop commits the identical layout, a reload (a full solve) draws it again, and undo
+    restores the identical layout and storage.
+  - Escape mid-drag restores the layout at once and stores nothing.
+  - Mid-resize, the width shows each snapped span.
+  - A gap drag and an add from the Add tab preview live and commit what they showed.
+  - Every shown frame has 0 violations.
+  - The frame timings are printed, and `LIVE_BIG=1` adds the 1,000-block page.
+  - Mid-drag screenshots at 1440 and 390 px go to `docs/layout/e2e-screenshots/builder-07-live-drag/`.

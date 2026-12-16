@@ -6,6 +6,7 @@
  * that judge the drop, so a target shown always drops and every allowed drop is shown.
  */
 import type { WidthFrame } from '@layout-synth/layout';
+import { memo, useMemo } from 'react';
 import type { LegalTarget, SectionArea } from '../model/dropJudge';
 import { freeParts } from '../model/gaps';
 import type { PlacedBox } from '../model/geometry';
@@ -32,7 +33,14 @@ function inRange(t: LegalTarget, range: TargetMapProps['range']): boolean {
   return y1 >= range.top && y0 <= range.bottom;
 }
 
-function SectionGrid({ frame, scale, pad, area, boxes }: Pick<TargetMapProps, 'frame' | 'scale' | 'pad' | 'boxes'> & { area: SectionArea }) {
+type GridProps = Pick<TargetMapProps, 'frame' | 'scale' | 'pad' | 'boxes'> & { area: SectionArea };
+
+function sameGrid(a: GridProps, b: GridProps): boolean {
+  return a.frame === b.frame && a.scale === b.scale && a.pad === b.pad && a.boxes === b.boxes && a.area.key === b.area.key && a.area.top === b.area.top && a.area.bottom === b.area.bottom;
+}
+
+// Memoized: the pointer moving changes only which target is active, so the grids are not redrawn (docs/editor/grid.md, "Live drag").
+const SectionGrid = memo(function SectionGrid({ frame, scale, pad, area, boxes }: GridProps) {
   const { first, last } = frame.tier.lanes.full;
   const reach = SECTION_REACH / scale;
   const y0 = area.top - reach;
@@ -49,9 +57,9 @@ function SectionGrid({ frame, scale, pad, area, boxes }: Pick<TargetMapProps, 'f
       ))}
     </div>
   );
-}
+}, sameGrid);
 
-function Target({ t, scale, pad, active }: { t: LegalTarget; scale: number; pad: number; active: boolean }) {
+const Target = memo(function Target({ t, scale, pad, active }: { t: LegalTarget; scale: number; pad: number; active: boolean }) {
   const on = active ? ' active' : '';
   if (t.kind === 'slot') {
     const { x0, x1, y } = t.line;
@@ -76,11 +84,12 @@ function Target({ t, scale, pad, active }: { t: LegalTarget; scale: number; pad:
       <span className={`drop-spot-label${on}`} style={at}>{t.target.split?.sideLabel[t.target.side ?? 'left']}</span>
     </>
   );
-}
+});
 
 export function TargetMap(props: TargetMapProps) {
   const { scale, pad, active } = props;
-  const shown = props.targets.filter((t) => inRange(t, props.range));
+  const { targets, range } = props;
+  const shown = useMemo(() => targets.filter((t) => inRange(t, range)), [targets, range]);
   return (
     <div className="target-map" data-testid="target-map" data-total={props.targets.length} data-shown={shown.length} aria-hidden="true">
       {props.sections.map((area) => <SectionGrid key={area.key} frame={props.frame} scale={scale} pad={pad} area={area} boxes={props.boxes} />)}

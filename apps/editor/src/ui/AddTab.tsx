@@ -10,6 +10,12 @@ export const ADD_DRAG_TYPE = 'application/x-layout-add';
 const HEADING_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['h1', 'h2', 'h3', 'menu', 'footer']);
 export const ADD_HEADING_TYPE = 'application/x-layout-add-heading';
 
+/** The palette item being dragged: a drag's data can only be read at the drop, the live preview needs it before. */
+let dragged: AddKind | undefined;
+export function draggedAddKind(): AddKind | undefined {
+  return dragged;
+}
+
 export interface AddTabProps {
   /** "under Heading "Prices"": where a clicked block goes. */
   hint: string;
@@ -73,6 +79,10 @@ function PaletteGroup({ name, items, onAdd }: { name: string; items: readonly Pa
               e.dataTransfer.setData(ADD_DRAG_TYPE, item.kind);
               if (HEADING_KINDS.has(item.kind)) e.dataTransfer.setData(ADD_HEADING_TYPE, '1');
               e.dataTransfer.effectAllowed = 'copy';
+              dragged = item.kind;
+            }}
+            onDragEnd={() => {
+              dragged = undefined;
             }}
             onClick={() => onAdd(item.kind)}
           />

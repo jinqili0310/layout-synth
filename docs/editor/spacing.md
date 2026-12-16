@@ -85,8 +85,8 @@ drawn at rest.
   moving a block, and the resize cursor stays on until the drop. A press elsewhere on the gap drags nothing.
   - The pointer's travel along the gap's axis asks for a size, and the nearest step on the scale is shown. The
     chips jump from step to step; they never follow the pointer smoothly.
-  - On a legal step, every gap of the role is drawn at the new size, and after 150 ms of rest the solved page at
-    that step is drawn faintly. The incremental solver does this in the worker, as for block moves.
+  - On a legal step, every gap of the role takes the new size and the page re-flows live, as for block moves (see
+    "Live drag" in grid.md).
   - On a refused step, the label names the rule (e.g. "A section gap can't be smaller than the row gap"), the
     cursor is "not allowed", and there is no preview.
   - Letting go on a legal step commits it as one undo step, and undo restores the identical layout. Letting go on

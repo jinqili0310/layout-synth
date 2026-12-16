@@ -3,10 +3,12 @@
  * solver's, in page pixels. Only the boxes near the visible part are drawn, so 1,000-block pages scroll. The
  * editing layers come from CanvasLayers.tsx: one inside the scaled page (the text editor), one over it at
  * screen size (selection chrome). Blocks move by grabbing them (useBlockMove.ts) to the legal spots only
- * (model/dropJudge.ts); the cues come from MoveLayer.tsx.
+ * (model/dropJudge.ts); the cues come from MoveLayer.tsx. While any drag goes on, the page the drop would give is
+ * drawn instead of the page (`live`, useLiveDrag.ts), its boxes sliding between solved positions (`useBoxMotion`,
+ * previewLayer.ts); the targets and cues stay those of the page itself.
  */
 import type { Block, Heuristic } from '@layout-synth/layout';
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { DropContext, DropSubject } from '../model/dropJudge';
 import { judgeDrop, legalTargets, sectionAreas } from '../model/dropJudge';
 import { useBoxMotion } from './previewLayer';
@@ -24,9 +26,9 @@ import { MoveLayer } from './MoveLayer';
 import { PageBoxes } from './PageBoxes';
 import { useBlockMove } from './useBlockMove';
 import { useGapDrag } from './useGapDrag';
-import type { SpacingPreview } from './useSpacingPreview';
-import type { MovePreview } from './useMovePreview';
+import type { AddPreview, MovePreview, SpacingPreview } from './liveWatch';
 import { commitMove, useCanvasDrop, type DropActions, type DropJudge } from './useCanvasDrop';
+import type { LiveDragApi } from './useLiveDrag';
 
 export { PAGE_PADDING };
 /** Space around the page on the workspace, each side. */
@@ -64,8 +66,11 @@ export interface CanvasProps {
   dropContext: DropContext | undefined;
   subjectOf(id: string): DropSubject | undefined;
   heuristicKey: string;
-  /** Solves and shows the page a move would give while the pointer rests on a target. */
+  /** The live drag preview: the page a drag would give, drawn while it goes on (useLiveDrag.ts). */
+  live?: LiveDragApi;
+  /** Tells the live preview where a block is moved, and a palette block added (liveWatch.ts). */
   movePreview?: MovePreview;
+  addPreview?: AddPreview;
   /** The page's gaps as small blocks (GapLayer.tsx). */
   gaps: GapProps;
   /** A preview frame's key (previewLayer.ts): `placement` is a candidate layout, drawn without the editing chrome. */
@@ -140,24 +145,28 @@ export function Canvas(props: CanvasProps) {
   const stage = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const previewing = props.preview !== undefined;
-  useBoxMotion(content, props.preview);
   const w = placement?.w ?? 0;
-  const pageHeight = Math.max((placement?.height ?? 0) + PAGE_PADDING + bottomPadding(placement?.boxes ?? [], PAGE_PADDING), placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
+  const lv = props.live?.view;
+  const drawn = lv?.placement ?? placement;
+  const pageHeight = Math.max(heightOf(placement), heightOf(lv?.placement), placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
   const { ref, view } = usePanel(props.onPanelWidth, props.onView, pageHeight * scale);
   const boxes = useMemo(() => placement?.boxes ?? [], [placement]);
+  const drawnBoxes = useMemo(() => drawn?.boxes ?? [], [drawn]);
+  useBoxMotion(content, lv?.key ?? props.preview);
+  useDrawnTime(props.live);
   const top = drawAll ? -Infinity : (view.top - GUTTER) / scale - PAGE_PADDING - OVERSCAN;
   const bottom = drawAll ? Infinity : (view.top - GUTTER + view.height) / scale - PAGE_PADDING + OVERSCAN;
   const seen = { top: (view.top - GUTTER) / scale - PAGE_PADDING, bottom: (view.top - GUTTER + view.height) / scale - PAGE_PADDING };
-  const visible = useMemo(() => (drawAll ? boxes : boxesInView(boxes, top, bottom)), [boxes, drawAll, top, bottom]);
+  const visible = useMemo(() => (drawAll ? drawnBoxes : boxesInView(drawnBoxes, top, bottom)), [drawnBoxes, drawAll, top, bottom]);
   useReveal(ref, boxes, scale, props.reveal);
   const judge = useJudge(stage, scale, props.dropContext, props.subjectOf);
-  const drop = useCanvasDrop(props.drop, judge);
+  const drop = useCanvasDrop(props.drop, judge, props.addPreview);
   const { drop: actions } = props;
   const move = useBlockMove(judge, useCallback((id, target) => commitMove(actions, id, target), [actions]), props.movePreview);
   const { gaps } = props;
   const gapDrag = useGapDrag({
     heuristic: gaps.heuristic, steps: gaps.steps, width: w, scale, local: judge.local, select: gaps.onSelect, commit: gaps.onCommit,
-    hover: gaps.preview.hover, end: gaps.preview.end,
+    hover: gaps.preview.hover, begin: gaps.preview.begin, drop: gaps.preview.drop, end: gaps.preview.end,
   });
   const grabbed = useRef<string | undefined>(undefined);
   const { onEdit, onSelect } = props;
@@ -177,7 +186,7 @@ export function Canvas(props: CanvasProps) {
   return (
     <div className="canvas-panel" ref={ref} data-testid="canvas" data-gutter={GUTTER} onMouseDown={onBackground} onClickCapture={move.onClickCapture}>
       {placement && (
-        <div ref={stage} className="canvas-stage" data-testid="canvas-stage" style={{ width: w * scale, height: pageHeight * scale }} onPointerDown={onGrip} onDragOver={drop.onDragOver} onDragLeave={drop.onDragLeave} onDrop={drop.onDrop}>
+        <div ref={stage} className={props.live?.active ? 'canvas-stage lp-live' : 'canvas-stage'} data-testid="canvas-stage" style={{ width: w * scale, height: pageHeight * scale }} onPointerDown={onGrip} onDragOver={drop.onDragOver} onDragLeave={drop.onDragLeave} onDrop={drop.onDrop}>
           <div
             className={props.outlines ? 'lp-page lp-outlines' : 'lp-page'}
             data-testid="page"
@@ -187,11 +196,11 @@ export function Canvas(props: CanvasProps) {
             data-preview={props.preview}
             style={{ width: w, height: pageHeight, transform: `scale(${scale})` }}
           >
-            {props.bands.map((band) => (
+            {(lv?.bands ?? props.bands).map((band) => (
               <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
             ))}
             <div ref={content} className="lp-content" style={{ top: PAGE_PADDING }}>
-              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} captions={props.captions} editingId={props.editingId} tones={props.tones} pack={props.pack} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
+              <PageBoxes boxes={visible} blocks={lv?.blocks ?? props.blocks} placeholders={lv?.placeholders ?? props.placeholders} captions={props.captions} editingId={props.editingId} tones={lv?.tones ?? props.tones} pack={props.pack} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
               {props.pageLayer && !previewing && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
             </div>
             {boxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}
@@ -200,6 +209,7 @@ export function Canvas(props: CanvasProps) {
           {!previewing && <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}
             drag={gapDrag} preview={gaps.preview.shown} range={drawAll ? undefined : { top, bottom }} view={seen} chromeOf={props.selectedId} keepOut={props.sectionArea && [props.sectionArea]} onSelect={gaps.onSelect}
           />}
+          <LiveMark live={props.live} />
           {!previewing && props.sectionLayer}
           {!previewing && props.screenLayer}
           <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after}
@@ -208,6 +218,30 @@ export function Canvas(props: CanvasProps) {
         </div>
       )}
     </div>
+  );
+}
+
+/** The page's height on the canvas: the solved height, the top padding and the last section's bottom padding. */
+function heightOf(p: Placement | undefined): number {
+  return p ? p.height + PAGE_PADDING + bottomPadding(p.boxes, PAGE_PADDING) : 0;
+}
+
+/** The canvas drew a live frame: the main-thread time to build it and to render it, up to it being on screen. */
+function useDrawnTime(live: LiveDragApi | undefined): void {
+  const view = live?.view;
+  useLayoutEffect(() => {
+    if (view) live?.drawn(view.build + performance.now() - view.since);
+  }, [view]);
+}
+
+/** The live frame on screen, for the e2e: its key, the solves so far, and the verifier's counts (?live-verify). */
+function LiveMark({ live }: { live: LiveDragApi | undefined }) {
+  const record = window.__liveDrag;
+  return (
+    <i
+      hidden data-testid="live-frame" data-active={live?.active ? '1' : '0'} data-key={live?.view?.key ?? ''} data-ms={live?.view?.ms ?? ''}
+      data-solves={record?.stats.solves ?? 0} data-frames={record?.stats.frames ?? 0} data-verified={record?.verified ?? 0} data-violations={record?.violations ?? 0}
+    />
   );
 }
 

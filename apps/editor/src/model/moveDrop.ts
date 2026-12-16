@@ -1,6 +1,6 @@
 /**
  * The page a move gives: the same functions serve the drop (ui/useEditing.ts) and the reflow preview shown while
- * a target is hovered (ui/useMovePreview.ts), so the preview is the layout the drop will have.
+ * a target is hovered (ui/liveWatch.ts), so the preview is the layout the drop will have.
  */
 import type { EditorDoc } from './doc';
 import type { DropTarget } from './dropJudge';

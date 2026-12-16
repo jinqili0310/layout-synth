@@ -30,6 +30,10 @@ export interface GapDragDeps {
   commit(steps: Steps): void;
   /** Told the steps under the pointer (undefined: none allowed), so the reflow can be previewed. */
   hover?(steps: Steps | undefined): void;
+  begin?(): void;
+  /** The drop: the steps whose page is on screen, which is what is committed. */
+  drop?(): Steps | undefined;
+  /** No drop: the page as it was. */
   end?(): void;
 }
 
@@ -99,11 +103,11 @@ export function useGapDrag(deps: GapDragDeps): GapDrag {
       if (drop) d.select(p.gap);
       return;
     }
-    d.end?.();
     setView(undefined);
     const last = p.view;
     const ok = drop && last !== undefined && last.option.reason === undefined && last.option.step !== d.steps[p.gap.role];
-    if (ok && last) d.commit(last.steps);
+    if (ok && last) d.commit(d.drop?.() ?? last.steps);
+    else d.end?.();
     if (last) setAfter({ view: last, dropped: ok });
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAfter(undefined), AFTER_MS);
@@ -156,6 +160,7 @@ export function useGapDrag(deps: GapDragDeps): GapDrag {
 
 function begin(p: Press, d: GapDragDeps): void {
   p.active = true;
+  d.begin?.();
   p.options = stepOptions(d.heuristic, d.steps, p.gap.role, d.width);
   p.current = p.options.find((o) => o.step === d.steps[p.gap.role]);
   const tier = tierOf(d.heuristic, d.steps, d.width);

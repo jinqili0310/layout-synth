@@ -9,7 +9,7 @@ import type { EditorDoc } from '../model/doc';
 import type { GapRect } from '../model/gaps';
 import { stepRole, stepsOf, withSteps, type Steps } from '../model/spacing';
 import type { GapProps } from './Canvas';
-import { useSpacingPreview } from './useSpacingPreview';
+import type { SpacingPreview } from './liveWatch';
 
 export interface Gaps {
   props: GapProps;
@@ -21,11 +21,10 @@ export interface Gaps {
   step(delta: number, role?: SpacingRole): boolean;
 }
 
-export function useGaps(doc: EditorDoc, change: (update: (d: EditorDoc) => EditorDoc, coalesce?: string) => void, width: number, opts: { blockSelected: boolean; onSelect(): void }): Gaps {
+export function useGaps(doc: EditorDoc, change: (update: (d: EditorDoc) => EditorDoc, coalesce?: string) => void, preview: SpacingPreview, opts: { blockSelected: boolean; onSelect(): void }): Gaps {
   const [selected, setSelected] = useState<GapRect | undefined>();
   const [refused, setRefused] = useState<Gaps['refused']>();
   const steps = useMemo(() => stepsOf(doc), [doc]);
-  const preview = useSpacingPreview(doc, width);
   const { blockSelected, onSelect } = opts;
   useEffect(() => {
     if (blockSelected) setSelected(undefined);

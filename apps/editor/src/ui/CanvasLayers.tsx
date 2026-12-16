@@ -11,6 +11,7 @@ import { withCaption } from '../model/captions';
 import { CaptionEditor } from './CaptionEditor';
 import { InlineEditor, type InlineEditorProps } from './InlineEditor';
 import { MenuChrome } from './MenuChrome';
+import type { ResizePreview } from './liveWatch';
 import type { ResizeSpec } from './ResizeHandles';
 import { InsertLine, screenRect, SelectionChrome } from './SelectionChrome';
 import type { Editing } from './useEditing';
@@ -25,6 +26,8 @@ export interface LayersInput {
   onSlash(id: string): void;
   /** The site, for the menu bar's link controls. */
   site: { site: Site; pages: readonly SitePage[]; updateSite(update: (site: Site) => Site, coalesce?: string): void };
+  /** Draws a resize of block `id` live (liveWatch.ts). */
+  liveResize?(id: string): ResizePreview;
 }
 
 type EditorBox = InlineEditorProps['box'];
@@ -82,7 +85,7 @@ function resizeSpec(input: LayersInput, placement: Placement, box: PlacedBox, on
   const band = placement.bands.find((b) => b.y === box.y);
   return {
     box, frame: placement.frame, lane: band?.lane ?? 'full', row: { y: box.y, height: band?.height ?? box.height },
-    heuristicKey: heuristicKey(input.doc.heuristic), scale: input.scale, onResize,
+    heuristicKey: heuristicKey(input.doc.heuristic), scale: input.scale, onResize, live: input.liveResize?.(box.id),
   };
 }
 

@@ -31,10 +31,11 @@ export interface BlockEdits {
   moveToSlot(id: string, slot: number, ownRow?: boolean): void;
   duplicate(id: string): void;
   /** `picture` is a placeholder picture src (theme/pictures.ts) for a new image, as the Add tab previewed it. */
-  add(kind: AddKind, slot?: number, picture?: string): void;
+  /** `made`: the block a live drag preview already showed (liveWatch.ts), so the very same block is added. */
+  add(kind: AddKind, slot?: number, picture?: string, made?: DocBlock): void;
   /** Drops a block (moved, or new from the palette) beside another, with the span hints of the snapped split. */
   moveBeside(id: string, drop: BesideDrop): void;
-  addBeside(kind: AddKind, drop: BesideDrop): void;
+  addBeside(kind: AddKind, drop: BesideDrop, made?: DocBlock): void;
   insertAfter(id: string, kind: AddKind): void;
   /** Removes an image's caption if it has no words (captions.ts), in the same undo step as its typing. */
   finishCaption(id: string): void;
@@ -173,8 +174,8 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       const block = doc.blocks.find((b) => b.id === id);
       if (block) insert((d) => indexOf(d, id) + 1, { ...block, id: newId('b') });
     },
-    add: (kind, slot, picture) => {
-      const added = addedBlock(kind, insertion, slot);
+    add: (kind, slot, picture, made) => {
+      const added = made && slot !== undefined ? { block: made, beside: false } : addedBlock(kind, insertion, slot);
       const { beside } = added;
       const block = picture !== undefined && added.block.kind === 'image' ? { ...added.block, src: picture } : added.block;
       onStep('add');
@@ -189,8 +190,8 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
         return block ? placeBeside(d, block, drop) : d;
       });
     },
-    addBeside: (kind, drop) => {
-      const block = newBlock(kind);
+    addBeside: (kind, drop, made) => {
+      const block = made ?? newBlock(kind);
       const room = insertBlocks(doc, doc.blocks.length, [block]);
       if (!room.ok) {
         setNotice(room.message);

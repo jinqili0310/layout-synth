@@ -2,8 +2,8 @@
  * Moving a block by grabbing it (docs/editor/grid.md, "Moving blocks"). Pointer events, not HTML5 drag and drop:
  * a press only becomes a move once the pointer travels 4 px, so a click still selects and edits. While moving, an
  * outline of the block stays under the pointer at the point it was grabbed, and every pointer position is judged
- * (model/dropJudge.ts) so only a legal target is shown; letting go on one moves the block as one undo step,
- * anywhere else (or Escape) sends it back with a short animation.
+ * (model/dropJudge.ts) so only a legal target is shown, and the page the drop there gives is drawn live (liveWatch.ts);
+ * letting go on one commits that page as one undo step, anywhere else (or Escape) sends it back with a short animation.
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { DropSubject, DropTarget, DropVerdict, LegalTarget, SectionArea } from '../model/dropJudge';
@@ -23,10 +23,13 @@ export interface MoveView extends DragView {
   sections: readonly SectionArea[];
 }
 
-/** Told where the move is, so the reflow at the target under the pointer can be previewed (useMovePreview.ts). */
+/** Told where the move is, so the page at the target under the pointer is drawn live (liveWatch.ts). */
 export interface MoveWatch {
   begin(): void;
   hover(id: string, key: string | undefined, target: DropTarget | undefined): void;
+  /** The drop on a legal target: the target whose page is on screen, which is what is committed. */
+  drop(): DropTarget | undefined;
+  /** No drop: the page as it was. */
   end(): void;
 }
 
@@ -79,16 +82,17 @@ export function useBlockMove(judge: DropJudge, commit: (id: string, target: Drop
     detach.current();
     setBodyState(false, false);
     if (!p?.active) return;
-    deps.current.watch?.end();
     suppress.current = Date.now();
     if (p.hint) snapHintSeen();
     const current = viewOf(p, deps.current.judge, clientX, clientY);
     setView(undefined);
     window.clearTimeout(timer.current);
+    const watch = deps.current.watch;
     if (drop && p.verdict?.kind === 'drop' && current) {
-      deps.current.commit(p.id, p.verdict.target);
+      deps.current.commit(p.id, watch?.drop() ?? p.verdict.target);
       setAfter({ kind: 'settle', view: current });
     } else {
+      watch?.end();
       setAfter((a) => ({ kind: 'back', id: p.id, dx: clientX - p.x, dy: clientY - p.y, n: (a?.kind === 'back' ? a.n : 0) + 1 }));
     }
     timer.current = window.setTimeout(() => setAfter(undefined), drop && p.verdict?.kind === 'drop' ? SETTLE_MS : BACK_MS);

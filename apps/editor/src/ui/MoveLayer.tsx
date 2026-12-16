@@ -4,7 +4,7 @@
  * the row's grid with the snapped split and a ghost where the block would sit) with a label by the pointer; or,
  * where nothing may go, only the reason. From the start of a move every legal target is drawn faintly
  * (TargetMap.tsx), and once the pointer has rested on one, the solved page the drop gives is drawn as faint
- * boxes (useMovePreview.ts). After a drop the cues settle; after an illegal drop the block flies back.
+ * boxes (liveWatch.ts). After a drop the cues settle; after an illegal drop the block flies back.
  */
 import type { CSSProperties } from 'react';
 import { besideCues } from '../model/dropContext';
@@ -15,7 +15,7 @@ import { DragCues } from './DragCues';
 import { InsertLine, screenRect } from './SelectionChrome';
 import type { DragView } from './useCanvasDrop';
 import type { MoveAfter } from './useBlockMove';
-import type { PreviewBoxes } from './useMovePreview';
+import type { PreviewBoxes } from './liveWatch';
 import { TargetMap, type TargetMapProps } from './TargetMap';
 
 export interface MoveLayerProps {
