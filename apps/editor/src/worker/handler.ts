@@ -2,7 +2,7 @@
  * The worker's logic, apart from the worker global so it can be tested directly: one solver per loaded page,
  * edits through its incremental API (only the row diff goes back), and the independent verifier on request.
  */
-import { createSolver, type Solver } from '@layout-synth/layout';
+import { createSolver, type Layout, type Solver } from '@layout-synth/layout';
 import { buildReport, verify, verifyFormStates, type Report } from '@layout-synth/layout-verify';
 import type { WorkerReply, WorkerRequest } from './protocol';
 
@@ -17,9 +17,23 @@ const MAX_VIOLATIONS = 50;
  * laid out by the solver; `states` counts the states checked.
  */
 function verifyAll(solver: Solver): { report: Report; states: number } {
-  const drawn = verify(solver.page, solver.layout(), { maxViolations: MAX_VIOLATIONS });
-  if (!solver.page.blocks.some((b) => b.kind === 'form' && b.fields.some((e) => typeof e !== 'string' && e.when))) return { report: drawn, states: 1 };
-  const all = verifyFormStates(solver.page, (projected) => createSolver(projected).layout(), { maxViolations: MAX_VIOLATIONS });
+  const page = solver.page;
+  const drawn = verify(page, solver.layout(), { maxViolations: MAX_VIOLATIONS });
+  if (!page.blocks.some((b) => b.kind === 'form' && b.fields.some((e) => typeof e !== 'string' && e.when))) return { report: drawn, states: 1 };
+  const applied = page.blocks.map((b) => JSON.stringify(b));
+  // Each state differs from the page only in its forms, so it is laid out by re-solving near them.
+  const toState = (blocks: readonly unknown[]) => {
+    let layout: Layout | undefined;
+    blocks.forEach((block, i) => {
+      const text = JSON.stringify(block);
+      if (text === applied[i]) return;
+      applied[i] = text;
+      layout = solver.update(i, block).layout;
+    });
+    return layout ?? solver.layout();
+  };
+  const all = verifyFormStates(page, (projected) => toState(projected.blocks), { maxViolations: MAX_VIOLATIONS });
+  toState(page.blocks);
   const others = all.states.slice(0, -1).flatMap((s) => s.violations);
   if (others.length === 0) return { report: drawn, states: all.states.length };
   return { report: buildReport([...drawn.violations, ...others], MAX_VIOLATIONS), states: all.states.length };

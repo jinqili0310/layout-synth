@@ -75,6 +75,10 @@ Verify checks every visibility state of every form, as SPEC 2.5 lists them, at e
 - the wholesale section shown;
 - everything shown.
 
+The worker lays each state out by re-solving the page near its forms only (`solver.update`), then gives the
+loaded page back unchanged. A page with many conditional forms still takes a while, because each state is
+verified on the whole page: the e2e's 1,000-block random page has 46 states.
+
 Each state is the solver's layout of the projection, so moving between states never overlaps, clips, leaves
 the grid or leaves dead space. Past 4096 combinations the verifier checks the fallback states that SPEC 2.5
 names. The editor's limits stay far below that: 16 entries and 4 checks per condition.
@@ -120,7 +124,7 @@ Contact's form "Send us a note" asks for:
   - legacy forms read as fields and keep their bytes;
   - the condition evaluator, including chains, and checks on later fields refused;
   - the editor's edits and badges, and the projection of a state;
-  - the 4 states the worker verifies for the starter;
+  - the 4 states the worker verifies for the starter, and the loaded page left unchanged by the check;
   - what is submitted, and which required questions are missing.
 - `packages/layout-verify/test` covers the verifier's own evaluator, its state enumeration and its fallback past
   the bound. `packages/layout/test` covers the solver's input rules for forms.

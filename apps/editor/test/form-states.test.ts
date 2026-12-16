@@ -6,6 +6,7 @@ import { formBadges } from '../src/model/formMarks';
 import { missingRequired, pageInState, stateKey, submission } from '../src/model/formPage';
 import { starterContactForm } from '../src/model/starterPages';
 import { createSolverHost } from '../src/worker/handler';
+import type { PageEditRequest } from '../src/worker/protocol';
 
 const contact = starterContactForm();
 const page: LayoutPage = { format: 'layout-page/1', heuristic: { kind: 'golden' }, blocks: [{ id: 't', kind: 'text', text: 'Hello there.' }, contact] };
@@ -47,6 +48,16 @@ describe('the worker\'s check', () => {
     // Nothing or Other chosen, Order, Wholesale, and every entry shown (the editor's view).
     expect(reply.type === 'verified' && reply.states).toBe(4);
     expect(reply.type === 'verified' && reply.report.ok).toBe(true);
+  });
+
+  it('leaves the loaded page as it was, so the next edit gives the same rows as without the check', () => {
+    const edit: PageEditRequest = { kind: 'splice', index: 0, deleteCount: 1, blocks: [{ id: 't', kind: 'text', text: 'Hello there, and welcome to the shop.' }] };
+    const checked = createSolverHost(() => 0);
+    checked.handle({ id: 1, type: 'load', page });
+    checked.handle({ id: 2, type: 'verify' });
+    const plain = createSolverHost(() => 0);
+    plain.handle({ id: 1, type: 'load', page });
+    expect(checked.handle({ id: 3, type: 'edit', edit })).toEqual(plain.handle({ id: 3, type: 'edit', edit }));
   });
 });
 
