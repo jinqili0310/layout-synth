@@ -18,6 +18,10 @@ surface.ts`, `runs.ts`) compute it separately; they share no code.
 - **Height.** Matching surfaces in one row share a height; the verifier's `dead.slack` allows up to two empty
   lines under a surface's content in such a row, and judges anything more as dead space.
 
+- **Band and banner insets (R49).** Section bands and the moving banner follow the tier's inset (SPEC 3.8,
+  `docs/editor/spacing.md` "Insets"): bands bleed half a floored section gap, and the banner track is inset by
+  16, 20 or 24 px on each side, so no content sits flush at a surface edge.
+
 ## The accent edge
 
 The coloured edge is the panel's own top border (`--lp-edge`, `--lp-edge-width`, `apps/editor/src/theme/css.ts`),

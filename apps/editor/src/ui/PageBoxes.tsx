@@ -157,7 +157,7 @@ function chipOf(block: CompositeBlock, cls: string, index: number, tips: readonl
 function CompositeBox({ box, block, mark, fonts, tips }: { box: PlacedBox; block: CompositeBlock; mark: string; fonts: MarkFonts; tips: readonly string[] | undefined }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
-  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, fonts, { centre: box.centre === true, grid: box.grid });
+  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, fonts, { centre: box.centre === true, grid: box.grid, inset: box.inset });
   let chips = 0;
   return (
     <div

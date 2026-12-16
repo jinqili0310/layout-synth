@@ -7,7 +7,7 @@ import { setDensity, setHeuristic } from '../src/model/edits';
 import { columnGutters, pageGaps, resized } from '../src/model/gaps';
 import { placeLayout } from '../src/model/geometry';
 import { derivePage } from '../src/model/page';
-import { presetOf, relation, relationLabel, stepOptions, stepRole, stepsOf, tierOf, withPreset, withSteps } from '../src/model/spacing';
+import { floorReason, presetOf, relation, relationLabel, stepOptions, stepRole, stepsOf, tierOf, withPreset, withSteps } from '../src/model/spacing';
 import { readDoc } from '../src/model/storage';
 import { nearestOption } from '../src/ui/useGapDrag';
 
@@ -119,5 +119,15 @@ describe('pageGaps', () => {
     const right = pageGaps(placement).find((g) => g.key === 'margin-right');
     const grown = right && resized(right, right.width + 10);
     expect(grown && grown.x + grown.width).toBe(right && right.x + right.width);
+  });
+});
+
+describe('inset floors (SPEC 3.8)', () => {
+  it('name the floor where a smaller step stops, and stay quiet where the step is honoured', () => {
+    expect(tierOf(golden, { ...zero, margin: -1 }, 390)?.margin).toBe(16);
+    expect(floorReason(golden, { ...zero, margin: -1 }, 'margin', 390)).toBe('Kept at 16 px here so content stays at least 16 px from its edge');
+    expect(floorReason(golden, zero, 'margin', 390)).toBeUndefined();
+    expect(floorReason(golden, { ...zero, margin: -1 }, 'margin', 1440)).toBeUndefined();
+    expect(floorReason(golden, { ...zero, sectionGap: -1 }, 'sectionGap', 1440)).toMatch(/^Kept at 56 px here so content stays at least 24 px/);
   });
 });

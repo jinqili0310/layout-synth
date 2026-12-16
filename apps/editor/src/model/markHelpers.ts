@@ -34,6 +34,8 @@ export interface Ctx {
   L: number;
   width: number;
   height: number;
+  /** The tier's inset (SPEC 3.8): how far a moving banner's track stays in from the strip's ends. */
+  inset: number;
   out: Mark[];
 }
 

@@ -4,7 +4,7 @@
  * moves one role. Whether a step is allowed is the solver's own rule (`spacingProblems`, SPEC 3.5), so a step
  * the editor offers always solves, and the verifier checks the same rules independently.
  */
-import { SPACING_ROLES, presetFor, spacingProblems, spacingSteps, type Density, type Heuristic, type SpacingOffsets, type SpacingRole, type TierData } from '@layout-synth/layout';
+import { SPACING_ROLES, insetOf, presetFor, spacingFloor, spacingProblems, spacingSteps, type Density, type Heuristic, type SpacingOffsets, type SpacingRole, type TierData } from '@layout-synth/layout';
 import type { EditorDoc } from './doc';
 
 export type Steps = Record<SpacingRole, number>;
@@ -15,7 +15,7 @@ export const ROLE_HELP: Record<SpacingRole, string> = {
   margin: 'Space between the page edge and the content.',
   gutter: 'Space between columns, and between blocks side by side.',
   rowGap: 'Space between one row of blocks and the next.',
-  sectionGap: 'Space above each heading, between sections.',
+  sectionGap: 'Space above each heading and around the menu and footer, between sections.',
 };
 
 const PRESET_STEP: Record<Exclude<SpacingPreset, 'custom'>, number> = { tight: -1, normal: 0, roomy: 1 };
@@ -64,6 +64,18 @@ export function tierOf(heuristic: Heuristic, steps: Steps, w: number): TierData 
 export function pinnedReason(tier: TierData, role: SpacingRole): string | undefined {
   if (tier.columns !== 8 || (role !== 'margin' && role !== 'gutter')) return undefined;
   return `Fixed between ${tier.minWidth} and ${tier.maxWidth} px by the 8-column window`;
+}
+
+/** Why the role stops at its inset floor at w (SPEC 3.8) when its step asks for less, or undefined when it doesn't. */
+export function floorReason(heuristic: Heuristic, steps: Steps, role: SpacingRole, w: number): string | undefined {
+  const scale = presetFor(heuristic).spacingScale;
+  const base = tierOf(heuristic, { margin: 0, gutter: 0, rowGap: 0, sectionGap: 0 }, w);
+  const tier = tierOf(heuristic, steps, w);
+  if (!base || !tier || pinnedReason(tier, role)) return undefined;
+  const floor = spacingFloor(role, tier.columns, scale);
+  const wanted = scale[scale.indexOf(base[role]) + steps[role]] ?? -1;
+  if (floor === 0 || wanted >= floor) return undefined;
+  return `Kept at ${floor} px here so content stays at least ${insetOf(tier.columns, scale)} px from its edge`;
 }
 
 export interface StepOption {

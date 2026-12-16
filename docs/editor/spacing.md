@@ -96,6 +96,28 @@ drawn at rest.
 - **During a block move.** Every gap is drawn faintly while a block moves, so the spacing around the drop spots
   stays visible.
 
+## Insets (R49, SPEC 3.8)
+
+Content keeps an inner inset from its surface's edge. The inset depends only on the width tier: the smallest
+spacing-scale member ≥ 16, 20 or 24 px for 4, 8 or 12 columns (`insetOf` in the solver and an independent copy in
+the verifier's `inset.ts`). It is never set per element.
+
+- **Floors.** In every density, the page margin is at least the inset, and the section gap is at least the
+  smallest member ≥ 2 × inset. Section colour bands bleed half a section gap, so band content is always at least
+  one inset from the band edge. A step below a floor is clamped (`moveTier`). The ladder shows the reason under
+  the role, e.g. "Kept at 16 px here so content stays at least 16 px from its edge"
+  (`ladder-<role>-floor`).
+- **Section openers.** A row opens a section (it gets the section gap, not the row gap) when its first box is a
+  heading, a menu bar or a footer, or when the row before it holds a menu bar. So the hero below the nav and the
+  footer each get a full band edge.
+- **Banners.** The moving banner's track is inset by the tier's inset on both sides
+  (`compositeMarks.ts` `banner`), so its text never starts flush at the strip edge.
+- **Verifier rule `inset`.** It checks that the margin and the section gap of every frame meet the floors.
+  The rule is red on the old solver: a 30-page seeded fuzz (seed 49) reports 54 `inset` violations against it.
+  The new code reports 0 in seed 49 (30 pages) and seed 1 (100 pages).
+- **Byte-identity.** Stored documents don't change: the floors only clamp the solved values. A site saved
+  with tight density reloads without being rewritten.
+
 ## No Spacer block
 
 Gaps come only from the rules. A free-standing spacer would bring back free pixel values and break the rule that

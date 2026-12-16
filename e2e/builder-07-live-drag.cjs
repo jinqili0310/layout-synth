@@ -164,7 +164,10 @@ async function stepAdd(page, url, width) {
   const mid = await geometry(page);
   // Playwright sends no dragover while the pointer rests, so the drop needs a fresh one, as a browser would send.
   for (const dx of [2, 4]) await page.mouse.move(to.x + to.width / 2 + dx, to.y + 3);
-  const added = mid.split('\n').length - before.split('\n').length;
+  // Count new block ids, not lines: the canvas draws only boxes near the view, so a box can leave the drawn set.
+  const ids = (g) => new Set(g.split('\n').map((l) => l.split(' ')[0]));
+  const had = ids(before);
+  const added = [...ids(mid)].filter((id) => !had.has(id)).length;
   expect(added === 1, `mid-drag, the page shows ${added} new blocks, not 1`);
   await page.mouse.up();
   await settled(page);

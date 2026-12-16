@@ -31,7 +31,9 @@
   }
 
   function verticalChecks(row, prev, design) {
-    const heading = row.boxes[0].kind === 'heading';
+    // SPEC 3.4: a row opens a section when it starts with a heading, menu bar or footer, or follows a menu bar.
+    const opener = (k) => k === 'heading' || k === 'menu' || k === 'footer';
+    const heading = opener(row.boxes[0].kind) || (!!prev && prev.boxes.some((b) => b.kind === 'menu'));
     const want = prev ? (heading ? design.tier.sectionGap : design.tier.rowGap) : 0;
     const gap = prev ? row.y - (prev.y + prev.h) : row.y;
     row.gapAbove = gap;

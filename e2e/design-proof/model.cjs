@@ -72,14 +72,16 @@ function tierValues(tier, s, density = 'normal') {
   const atMost = (x) => s.spacing.filter((v) => v <= x).pop();
   const frameFixed = tier.columns === 8 ? 0 : 1;
   const move = (value, moves) => (moves ? stepped(s.spacing, value, density) : value);
+  // SPEC 3.8: a stepped margin and section gap never go below the tier's inset floors.
+  const inset = atLeast({ 4: 16, 8: 20, 12: 24 }[tier.columns]);
   const headingSizes = [1, 2, 3].map((l) => {
     const ks = [1, 2, 3, 4].filter((k) => k <= 4 - l && s.typeScale[k] <= tier.cap);
     return s.typeScale[ks.length ? Math.max(...ks) : 1];
   });
   return {
     columns: tier.columns, minWidth: tier.from, maxWidth: tier.to,
-    margin: move(atLeast(tier.margin), frameFixed), gutter: move(atMost(tier.gutter), frameFixed),
-    rowGap: move(atMost(24), 1), sectionGap: move(atLeast(48), 1), textSize: 16, textLineHeight: ceilTo(24, s.b),
+    margin: Math.max(move(atLeast(tier.margin), frameFixed), inset), gutter: move(atMost(tier.gutter), frameFixed),
+    rowGap: move(atMost(24), 1), sectionGap: Math.max(move(atLeast(48), 1), atLeast(2 * inset)), textSize: 16, textLineHeight: ceilTo(24, s.b),
     headingSizes, headingLineHeights: headingSizes.map((h) => ceilTo((6 * h) / 5, s.b)), lanes: tier.lanes,
   };
 }
@@ -117,6 +119,15 @@ function designAt(key, w, density = 'normal') {
   return { key, density, ratio: r, symbol, split, w, ...s, tier: values, grid: grid(w, tier, values, s.maxContentWidth, s.powers), imageCap: imageCap(w) };
 }
 
+/** SPEC 3.8: the floors of a stepped margin and section gap at width `w`: the tier's inset and twice it, on the scale. */
+function floorsAt(key, w) {
+  const s = scales(RATIOS[key].r);
+  const tier = TIERS.find((t) => w >= t.from && w <= t.to);
+  const atLeast = (x) => s.spacing.find((v) => v >= x);
+  const inset = atLeast({ 4: 16, 8: 20, 12: 24 }[tier.columns]);
+  return { margin: inset, sectionGap: atLeast(2 * inset) };
+}
+
 /** Differences between the recomputed design and docs/layout/data/presets.json, as readable lines. */
 function presetDifferences() {
   const { presets } = JSON.parse(readFileSync(join(DATA, 'presets.json'), 'utf8'));
@@ -143,4 +154,4 @@ function presetDifferences() {
   return out;
 }
 
-module.exports = { designAt, presetDifferences, PRESET_KEYS: Object.keys(RATIOS), DENSITIES: Object.keys(DENSITY_STEP) };
+module.exports = { designAt, floorsAt, presetDifferences, PRESET_KEYS: Object.keys(RATIOS), DENSITIES: Object.keys(DENSITY_STEP) };

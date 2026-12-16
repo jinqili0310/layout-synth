@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { startEditor, stepper, expect, openTab } = require('./editor-server.cjs');
-const { designAt, presetDifferences, PRESET_KEYS, DENSITIES } = require('./design-proof/model.cjs');
+const { designAt, floorsAt, presetDifferences, PRESET_KEYS, DENSITIES } = require('./design-proof/model.cjs');
 const { setWidth, openPage, useHeuristic, setPanels, measureAndDraw, extent } = require('./design-proof/browser.cjs');
 const { recordSweep, recordInsertDelete } = require('./design-proof/record.cjs');
 const { relationShots } = require('./design-proof/relations.cjs');
@@ -97,13 +97,17 @@ async function densityShots(browser, url, findings) {
   }
 }
 
-/** Measured spacing of the density shots: each gutter and gap differs from normal where SPEC 3.5 moves it. */
+/** Measured spacing of the density shots: each gutter and gap differs from normal where SPEC 3.5 moves it, or sits at its floor. */
 function densityMoves(findings) {
   const shots = findings.filter((f) => f.density !== 'normal');
   const moved = shots.filter((f) => {
     const t = designAt(f.heuristic, f.width, f.density).tier;
     const n = designAt(f.heuristic, f.width).tier;
-    return t.rowGap !== n.rowGap && t.sectionGap !== n.sectionGap && (t.columns === 8 || (t.gutter !== n.gutter && t.margin !== n.margin));
+    // A margin or section gap held at its inset floor (SPEC 3.8) counts as moved: the floor is the density's value.
+    const floor = floorsAt(f.heuristic, f.width);
+    const margin = t.margin !== n.margin || t.margin === floor.margin;
+    const sectionGap = t.sectionGap !== n.sectionGap || t.sectionGap === floor.sectionGap;
+    return t.rowGap !== n.rowGap && sectionGap && (t.columns === 8 || (t.gutter !== n.gutter && margin));
   });
   return { shots: shots.length, moved: moved.length };
 }

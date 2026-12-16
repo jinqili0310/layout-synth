@@ -80,7 +80,7 @@ function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement
   node.classList.add('lp-composite', `lp-kind-${block.kind}`);
   node.style.fontSize = `${size}px`;
   node.style.lineHeight = `${L}px`;
-  for (const mark of compositeMarks(block, size, L, box.width, box.height, fonts, { centre: box.centre === true, grid: box.grid })) {
+  for (const mark of compositeMarks(block, size, L, box.width, box.height, fonts, { centre: box.centre === true, grid: box.grid, inset: box.inset })) {
     const span = el('span', `lc ${mark.cls}`);
     Object.assign(span.style, markStyle(mark));
     if (mark.text !== undefined && mark.cls.includes('lc-banner-track')) span.appendChild(el('span', 'lc-banner-run')).textContent = mark.text;

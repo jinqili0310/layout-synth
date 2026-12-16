@@ -94,7 +94,8 @@ function banner(c: Ctx, parts: Parts, items: readonly string[]): void {
   if (!box) return;
   const text = items.join('   \u00b7   ');
   shape(c, 'lc-banner', 0, box.top + c.L * 0.15, c.width, box.height - c.L * 0.3);
-  c.out.push({ cls: 'lc-banner-track', left: 0, top: box.top + (box.height - c.L) / 2, width: c.width, height: c.L, text: `${text}   \u00b7   ${text}   \u00b7   ` });
+  const inset = Math.min(c.inset, Math.floor(c.width / 4));
+  c.out.push({ cls: 'lc-banner-track', left: inset, top: box.top + (box.height - c.L) / 2, width: c.width - 2 * inset, height: c.L, text: `${text}   \u00b7   ${text}   \u00b7   ` });
 }
 
 function drawKind(c: Ctx, parts: Parts): void {
@@ -149,6 +150,8 @@ export interface MarkFonts {
 export interface MarkPlace {
   centre?: boolean;
   grid?: PartGrid;
+  /** The tier's inset (SPEC 3.8), for surfaces drawn inside the box. */
+  inset?: number;
 }
 
 /**
@@ -158,7 +161,7 @@ export interface MarkPlace {
 export function compositeMarks(block: CompositeBlock, size: number, L: number, width: number, height: number, fonts: MarkFonts = { body: DEFAULT_FONT, display: DEFAULT_FONT }, place: MarkPlace = {}): Mark[] {
   const list = compositeParts(block, fonts.body, fonts.display);
   const parts = new Map(partLayout(list, size, L, width, place.grid).map((box) => [box.part.role, box]));
-  const c: Ctx = { block, size, L, width, height, out: [] };
+  const c: Ctx = { block, size, L, width, height, inset: place.inset ?? 0, out: [] };
   drawKind(c, parts);
   const dy = place.centre ? Math.floor((height - compositeNeed(list, size, L, width, place.grid)) / 2) : 0;
   return dy <= 0 ? c.out : c.out.map((mark) => (mark.plate ? mark : { ...mark, top: mark.top + dy }));

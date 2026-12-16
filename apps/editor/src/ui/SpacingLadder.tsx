@@ -5,12 +5,14 @@
  */
 import type { Heuristic, SpacingRole, TierData } from '@layout-synth/layout';
 import { useEffect, useRef } from 'react';
-import { ROLE_HELP, ROLE_NAMES, SPACING_ROLES, pinnedReason, relationLabel, scaleStep, stepRole, type Steps } from '../model/spacing';
+import { ROLE_HELP, ROLE_NAMES, SPACING_ROLES, floorReason, pinnedReason, relationLabel, scaleStep, stepRole, type Steps } from '../model/spacing';
 
 export interface SpacingLadderProps {
   heuristic: Heuristic;
   steps: Steps;
   tier: TierData;
+  /** The viewport width the ladder describes. */
+  width: number;
   selectedRole: SpacingRole | undefined;
   refused: { role: SpacingRole; message: string } | undefined;
   onStep(role: SpacingRole, delta: number): void;
@@ -42,6 +44,7 @@ export function SpacingLadder(props: SpacingLadderProps) {
       {SPACING_ROLES.map((role) => {
         const value = tier[role];
         const pinned = pinnedReason(tier, role);
+        const floored = floorReason(heuristic, props.steps, role, props.width);
         const on = role === props.selectedRole;
         return (
           <div key={role} className={on ? 'ladder-row on' : 'ladder-row'} data-testid={`ladder-${role}`} data-value={value} data-step={props.steps[role]} aria-current={on ? 'true' : undefined} title={ROLE_HELP[role]}>
@@ -52,6 +55,7 @@ export function SpacingLadder(props: SpacingLadderProps) {
             <StepButton props={props} role={role} delta={1} />
             {on && <span className="ladder-relation" data-testid="ladder-relation">{relationLabel(heuristic, tier, role)}</span>}
             {pinned && <span className="ladder-note">{`${pinned}; your step applies on other widths.`}</span>}
+            {floored && <span className="ladder-note" data-testid={`ladder-${role}-floor`}>{`${floored}; your step applies on other widths.`}</span>}
             {props.refused?.role === role && <span className="ladder-note refused" role="status" data-testid="ladder-refused">{props.refused.message}</span>}
           </div>
         );

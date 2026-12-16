@@ -2,6 +2,7 @@
 import { frameAt, presetFor, solve, type Block, type LayoutPage } from '@layout-synth/layout';
 import { fuzzPage } from '@layout-synth/layout/fuzz';
 import { describe, expect, it } from 'vitest';
+import { compositeMarks } from '../src/model/compositeMarks';
 import { boxesInView, placeLayout } from '../src/model/geometry';
 
 function placed(page: LayoutPage, w: number) {
@@ -40,6 +41,38 @@ describe('placeLayout', () => {
     expect(texts.length).toBeGreaterThan(0);
     expect(texts.every((b) => b.lineHeight === frame.tier.textLineHeight)).toBe(true);
     expect(placement.boxes.filter((b) => b.kind === 'image').every((b) => b.fontSize === undefined)).toBe(true);
+  });
+});
+
+describe('section openers and insets (SPEC 3.4, 3.8)', () => {
+  const site: LayoutPage = {
+    format: 'layout-page/1',
+    heuristic: { kind: 'golden' },
+    blocks: [
+      { id: 'menu', kind: 'menu', brand: 'Acme', links: ['Home', 'About'] },
+      { id: 'lead', kind: 'text', text: 'The first row after the menu opens the site-top section.' },
+      { id: 'more', kind: 'text', text: 'A row inside the section keeps the row gap.' },
+      { id: 'ticker', kind: 'banner', items: ['Free delivery', 'Roasted to order'] },
+      { id: 'foot', kind: 'footer', text: 'Made with layout-synth.', links: ['Privacy'] },
+    ],
+  };
+
+  it.each([390, 820, 1440])('puts the section gap after a menu bar and before a footer, at %i px', (w) => {
+    const placement = placed(site, w);
+    const { tier } = placement.frame;
+    const gapBefore = (id: string) => placement.bands.find((band) => placement.boxes.some((b) => b.id === id && b.y === band.y));
+    expect(gapBefore('lead')).toMatchObject({ gap: tier.sectionGap, section: true });
+    expect(gapBefore('more')).toMatchObject({ gap: tier.rowGap, section: false });
+    expect(gapBefore('foot')).toMatchObject({ gap: tier.sectionGap, section: true });
+  });
+
+  it.each([[390, 16], [820, 24], [1440, 24]])('draws a moving banner\'s track the tier\'s inset in from both ends, at %i px', (w, inset) => {
+    const box = placed(site, w).boxes.find((b) => b.id === 'ticker');
+    const block = site.blocks.find((b) => b.id === 'ticker');
+    if (!box || block?.kind !== 'banner') throw new Error('no banner');
+    expect(box.inset).toBe(inset);
+    const track = compositeMarks(block, 16, box.lineHeight ?? 24, box.width, box.height, undefined, { inset: box.inset }).find((m) => m.cls === 'lc-banner-track');
+    expect(track).toMatchObject({ left: inset, width: box.width - 2 * inset });
   });
 });
 

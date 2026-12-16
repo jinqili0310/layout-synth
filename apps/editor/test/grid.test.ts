@@ -83,7 +83,7 @@ describe('the proportion cards and the summary', () => {
 
   it('summarise the frame at the page density', () => {
     expect(gridSummary(golden(1440))).toMatch(/^12 columns · 32 px gutters · \d+ px margins · 24 px between rows · 56 px before a heading$/);
-    expect(gridSummary(golden(1440, 'tight'))).toMatch(/^12 columns · 24 px gutters · \d+ px margins · 16 px between rows · 32 px before a heading$/);
+    expect(gridSummary(golden(1440, 'tight'))).toMatch(/^12 columns · 24 px gutters · \d+ px margins · 16 px between rows · 56 px before a heading$/);
   });
 });
 

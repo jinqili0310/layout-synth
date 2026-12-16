@@ -135,7 +135,7 @@ export function StyleTab(props: StyleTabProps) {
         <h3 className="section-title">Spacing</h3>
         <DensityControl steps={props.steps} onDensity={props.onDensity} />
         {frame && (
-          <SpacingLadder heuristic={heuristicFromKey(props.heuristicKey)} steps={props.steps} tier={frame.tier} selectedRole={props.selectedRole} refused={props.refused} onStep={props.onStep} />
+          <SpacingLadder heuristic={heuristicFromKey(props.heuristicKey)} steps={props.steps} tier={frame.tier} width={frame.w} selectedRole={props.selectedRole} refused={props.refused} onStep={props.onStep} />
         )}
       </section>
       {frame && (
