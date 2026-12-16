@@ -10,7 +10,7 @@ buttons and forms were painted and did nothing (R28).
 
 ## What works
 
-- **Links.** The menu, the footer, buttons, and product cards or pictures open the site's other pages inside
+- **Links.** The menu, the footer (its Shop and Help columns, R34), buttons, and product cards or pictures open the site's other pages inside
   Preview. The bar shows the current page's title.
 - **History.** Back and Forward in the bar move through the pages visited in Preview. Exit preview, or Escape
   (also when focus is inside the site), returns to the editor on the page you started from.

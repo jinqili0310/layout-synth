@@ -52,7 +52,9 @@ async function rects(page) {
       const base = el.getBoundingClientRect().top - el.scrollTop;
       return Object.fromEntries([...document.querySelectorAll('[data-testid=page] .lp-box[data-block]')].map((box) => {
         const r = box.getBoundingClientRect();
-        return [box.dataset.block, { top: r.top - base, bottom: r.bottom - base, left: r.left, right: r.right }];
+        // Rounded to 0.01 px: the scroll offsets add float noise far below a pixel.
+        const q = (v) => Math.round(v * 100) / 100;
+        return [box.dataset.block, { top: q(r.top - base), bottom: q(r.bottom - base), left: q(r.left), right: q(r.right) }];
       }));
     }));
     if (top + client >= height) break;

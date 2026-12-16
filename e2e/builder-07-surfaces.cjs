@@ -60,21 +60,23 @@ async function press(page, redo) {
   await settled(page);
 }
 
-/** Every page with cards: surfaces, matching widths and the footer measured; 0 violations; screenshots. */
+/** Every page with cards: surfaces, matching widths and the footer measured; 0 violations; screenshots (taken first, so a red run on the old code has them too). */
 async function stepPages(page, w, look) {
   const notes = [];
+  const problems = [];
   for (const [name, groups] of Object.entries(RUNS)) {
     await openPage(page, name);
-    const data = await page.evaluate(readPage);
-    const problems = [...surfaceProblems(data), ...widthProblems(data, groups), ...footerProblems(data, w >= 820)];
-    expect(problems.length === 0, `${name}: ${problems.join('; ')}`);
-    const verified = await verifyNow(page);
-    expect(/Verified: 0 violations/.test(verified), `${name}: ${verified}`);
     if (name !== 'Shop') await shoot(page, `${PREFIX}-${name.toLowerCase()}-${w}-${look}.png`, page.getByTestId('page'));
+    if (name === 'Gifts') await shoot(page, `${PREFIX}-footer-${w}-${look}.png`, boxOf(page, 'site-footer'));
+    const data = await page.evaluate(readPage);
+    const found = [...surfaceProblems(data), ...widthProblems(data, groups), ...footerProblems(data, w >= 820)];
+    if (found.length > 0) problems.push(`${name}: ${found.join('; ')}`);
+    const verified = await verifyNow(page);
+    if (!/Verified: 0 violations/.test(verified)) problems.push(`${name}: ${verified}`);
     const widths = groups[0].map((id) => data.boxes.find((b) => b.id === id)?.width).join('/');
     notes.push(`${name} ${widths}`);
   }
-  await shoot(page, `${PREFIX}-footer-${w}-${look}.png`, boxOf(page, 'site-footer'));
+  expect(problems.length === 0, problems.join(' | '));
   return `${notes.join(', ')}; footer in ${w >= 820 ? 'columns' : 'a stack'}`;
 }
 

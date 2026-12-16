@@ -13,8 +13,9 @@ page, a footer, products with prices and pictures that match what they show.
   Coffee club, Brewing guide, About, Contact (the menu holds at most 6 links). Home is not in it, because the
   brand name leads to Home; the product page is reached from Shop and Home; FAQ, Shipping & returns and Thank you
   are help and checkout pages, so they are left out (All pages → "In the menu" puts any of them back). The footer
-  (inverse colour) repeats the menu's links, as every footer does here (`docs/editor/site.md`), and its text names
-  the help pages: "Help: FAQ, Shipping & returns, Contact us".
+  (inverse colour, `docs/editor/site.md` "Footer") has the brand with the address and hours, a "Shop" column
+  repeating the menu's links, a "Help" column linking FAQ, Shipping & returns and Contact ("Contact us"), and
+  "© 2026 Fernwood Coffee" under a divider. Its cards have no icons (R36, `docs/editor/surfaces.md`).
 - **Home**: a hero block (its title in the display font, a sentence and two buttons, SPEC 2.5) with the cup
   picture beside it, then a moving banner, in a soft section; "This week's
   coffees" with a picture and a card per product, side by side; "Why it tastes better" with two big numbers and a

@@ -31,6 +31,20 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
     a label loses words from its end until it fits.
   - Removing the last link is allowed; the menu bar then shows only the brand.
   - Links point at pages only. Outside URLs are a possible follow-up.
+- **Footer (R34, `docs/editor/surfaces.md`).** `SiteFooter { text, help?, linksTitle?, helpTitle?, note? }` is one
+  surface, the footer's section colour edge to edge with no inner box:
+  - a brand column: the site name over `text` (address and hours, editable);
+  - a "Shop" column: the menu's links (`menuEntries`), titled by `linksTitle`;
+  - a "Help" column: `help`, page links edited in the footer's Block tab like the menu list (add, remove, move,
+    relabel; pages only, at most six). Deleting a page drops its link; renaming updates links without a label;
+  - under a divider, `note`, the "© {year} {name}" line, last above the bottom padding.
+  At 8 or more grid columns the columns take 6, 3 and 3 of 12 (4, 2 and 2 of 8); at 4 columns, or when a column's
+  text doesn't fit, they stack. A column's title shows only over a non-empty list. Top and bottom padding are 48 px
+  each (`space(2)`), the page adds no padding below the footer, and the columns start at the content's left edge.
+- **Footer migration.** A footer saved as one `text` (before R34) is rewritten when the site loads
+  (`model/footerMigrate.ts`, from `siteStore.ts`), and saved at once, so it is not an undo step and edits made since
+  are kept: a leading "(c) …" sentence becomes the `note` with ©, a trailing "Help: A, B, C." becomes Help links
+  when every item names a page ("Contact us" links Contact with that label), and the rest is the info `text`.
 - `site-top` and `site-footer` are reserved: a pasted or loaded block with either id gets a fresh one.
 - **Stored** in localStorage under `layout-editor:site`, next to the pages. A browser with pages saved before
   sites existed gets a site named after the first saved menu bar's brand (else "My site") with the top and footer

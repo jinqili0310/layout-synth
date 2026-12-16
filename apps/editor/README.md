@@ -32,7 +32,9 @@ The builder has three panes around the page.
   block (kind and label). Click an entry to select its block; drag entries to reorder. **All pages** shows a card
   per page (open, rename, keep in or leave out of the menu, delete) and the site's settings: its name, a menu bar
   at the top of every page and a footer at the bottom, each edited once. The menu's links are the pages, so they
-  follow pages being added, renamed and deleted (`docs/editor/site.md`).
+  follow pages being added, renamed and deleted (`docs/editor/site.md`). The footer has a brand column, the menu's
+  links, Help links edited in its Block tab and a © line; cards and prices are padded surfaces of matching width,
+  and a card can show a bundled icon, none by default (`docs/editor/surfaces.md`).
 - **Canvas** (centre): the page at the chosen width, scaled to fit the workspace times the zoom. Click a
   block to select it; click it again (or double-click) to type. Enter adds a block below, Backspace on an
   empty block deletes it, "/" in an empty block opens the palette. Press anywhere on a block and drag to move

@@ -44,7 +44,8 @@ text part). Both come from a fixed list of six bundled fonts, each with its adva
 
 ## Packs (`docs/editor/themes.json`)
 
-A pack is a named set of **roles**, each one hex colour. The roles are:
+A pack is a named set of **roles**, each one hex colour, plus `edge`: whether cards and prices show a 3 px accent
+edge as their top border (`false` keeps the 1 px line; `docs/editor/surfaces.md`). The roles are:
 
 | Role | Used for |
 |---|---|
