@@ -9,6 +9,8 @@
  *   - pictures `svg.lp-pic[data-tone][data-scene][data-seed]` whose first painted shape is a full-size sky rect;
  *   - `[data-theme-skip]` subtrees and `.lp-fold` are skipped; raster <img> pixels are user content.
  * Violation kinds: off-pack, paint, picture-fill, picture-tone, picture-edge, contrast (and no-page, no-pack).
+ * A root whose id is a "Your colour" pack (`custom-<hex>-<base>-<fonts>`) is checked against the pack recovered from
+ * the page's own CSS (custom.cjs), which must itself pass every rule (custom-pack, custom-contrast).
  *
  *   const { loadThemes, checkPage } = require('./theme-check/check.cjs');
  *   const result = await checkPage(page, loadThemes());   // { ok, violations, counts }
@@ -22,6 +24,7 @@ const colour = require('./colour.cjs');
 const walk = require('./walk.cjs');
 const picture = require('./picture.cjs');
 const text = require('./text.cjs');
+const { withCustomPacks } = require('./custom.cjs');
 
 const ROOT = join(__dirname, '..', '..');
 const DEFAULT_THEMES = join(ROOT, 'docs', 'editor', 'themes.json');
@@ -106,8 +109,14 @@ function inPageSource(payload) {
  * violations (default 50); counts.violations counts them all.
  */
 async function checkPage(page, themes, opts = {}) {
-  const payload = { packs: payloadOf(themes), root: opts.root || null, max: opts.max === undefined ? 50 : opts.max };
-  return page.evaluate(inPageSource(payload));
+  const extra = await withCustomPacks(page, themes);
+  const max = opts.max === undefined ? 50 : opts.max;
+  const payload = { packs: payloadOf(extra.themes), root: opts.root || null, max };
+  const result = await page.evaluate(inPageSource(payload));
+  if (extra.violations.length === 0) return { ...result, custom: extra.custom };
+  const violations = [...extra.violations, ...result.violations].slice(0, max);
+  const total = result.counts.violations + extra.violations.length;
+  return { ok: false, violations, counts: { ...result.counts, violations: total }, custom: extra.custom };
 }
 
 module.exports = { loadThemes, packColours, sectionColours, pictureColours, contrast, checkPage };

@@ -69,8 +69,9 @@ The builder has three panes around the page.
   or a modular scale, with what each feels like and its sizes drawn at their real size; **Composition**: Calm,
   Lively or Daring, which decide on wide pages which rows may be centred and whether pictures run to the page
   edge and are cut on a slant, SPEC 2.8, `docs/editor/composition.md`). An image's Block tab can turn "Run to
-  the page edge" and "Slanted edge" on or off for that picture. There is no free colour
-  input anywhere: the page and every block use only the chosen pack's roles. Input outside the SPEC limits is
+  the page edge" and "Slanted edge" on or off for that picture. The last card, **Your
+  colour**, derives a whole pack from one picked colour, nudged for readability when needed (`docs/editor/themes.md`,
+  "Your colour"). The page and every block use only the chosen pack's roles, and there is no per-element colour. Input outside the SPEC limits is
   refused with a message and the block is left out of the layout until fixed.
 - **Toolbar**: phone, tablet and desktop widths; the width ruler, whose ticks are where the layout changes
   (tall: a new frame tier, short: a row instance starts, from the layout/2 output); the width in px; zoom;

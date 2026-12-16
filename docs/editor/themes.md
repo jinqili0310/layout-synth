@@ -91,9 +91,10 @@ section colour, by a unit test (`apps/editor/test/themes.test.ts`). The rules:
 - Editor chrome (panels, cues, selection) keeps its own colours.
 - The Style tab's **Look** cards show each pack's swatches and choose the pack.
 - The section bar's swatches are the current pack's section roles, drawn in the pack's colours.
-- There is no free colour input anywhere.
+- The only colour input is **Your colour** (below). It seeds a whole pack and never paints one element; there is
+  no per-element colour anywhere.
 - **Docs store names only:**
-  - `theme` holds a pack id; it is absent for Classic, so older docs' bytes don't change.
+  - `theme` holds a pack id (or a Your colour id); it is absent for Classic, so older docs' bytes don't change.
   - `tones` holds section role names.
   - `readDoc`, the one place a doc enters the editor, maps the old tone names: `white` becomes `background`, `grey`
     becomes `soft`, `dark` becomes `inverse`, and `accent` stays `accent`.
@@ -101,6 +102,41 @@ section colour, by a unit test (`apps/editor/test/themes.test.ts`). The rules:
     RGB; any other value is dropped.
   - Old sample pictures (inline SVG with `hsl()` colours) become generated pictures with a seed taken from their
     bytes.
+
+## Your colour (R38)
+
+The last Look card, **Your colour**, lets the user pick one colour. The editor derives a full pack from it
+(`theme/customPack.ts`), and from then on it is used exactly like the built-in packs.
+
+- **Input:** a native colour input or a typed hex value (`#rgb` or `#rrggbb`, applied on Enter or blur), a
+  Light / Dark base, and a font pairing chosen from the bundled pairings. By default the card starts from the
+  current Look's accent, base and pairing. No new fonts are added and no system stacks are used.
+- **Stored as an id:** `custom-<rrggbb>-<light|dark>-<pack>`, for example `custom-1d4ed8-light-letter`. `<pack>`
+  is the built-in pack whose fonts are used. The id is the doc's `theme`, the same per-page scope as any Look. A
+  pick is one undo step and survives a reload. `readDoc` drops a malformed id, and a doc that never had a pick is
+  byte-identical to before.
+- **Derivation:** deterministic, with no AI and no randomness; the same id always gives the same 17 roles.
+  - The pick is converted to OKLCH. The neutrals (bg, surface, soft, line, field, ink, muted, title and the
+    inverse roles) take the pick's hue at fixed lightness, with a small, capped share of its chroma, from one table
+    per base.
+  - `accent` is the pick itself if every contrast rule naming `accent` holds. Otherwise its OKLCH lightness is
+    moved, by bisection with the hue and chroma kept, to the nearest value at which they all hold (darker on a
+    light base, lighter on a dark one). The same applies to `inverseAccent`. `onAccent` and `accentSoft` follow
+    from the accent.
+  - Colours outside sRGB are brought in by reducing chroma.
+  - When the accent had to move, the card says so, for example "Adjusted for readability: #b58900 → #8e6a00".
+- **Everywhere:** because the result is an ordinary pack, the CSS rules, section colours, footer tone, buttons,
+  generated pictures, Preview and Download use it unchanged.
+- **Checked:**
+  - `customPack.test.ts` sweeps hues every 15° × 6 OKLCH lightness × 4 chroma values (586 picks with the edge
+    cases `#ffffff`, `#000000`, `#ffff00`, `#b58900` and the sRGB primaries) on both bases. Every contrast rule holds in every section colour, with 0 failures. The test also
+    checks determinism, an exact keep, nearest nudges (one step back fails), the id round trip and the storage
+    bytes.
+  - The independent checker (`e2e/theme-check/custom.cjs`) does not import the derivation. For a `custom-…`
+    page it reads the pack back from the page's CSS variables in each section colour, and checks every
+    `themes.json` rule against it before the usual colour and contrast walk.
+  - `e2e/builder-07-colour.cjs` covers the card, adjusted and kept picks with theme-check and Verify at 390, 820
+    and 1440 px, base and pairing switches, undo, determinism, reload, Download and Preview, and byte identity.
 
 ## Placeholder pictures (`theme/pictures.ts`)
 

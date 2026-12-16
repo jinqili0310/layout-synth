@@ -63,7 +63,8 @@ async function openSample(page) {
 
 async function stepLooks(page) {
   await panelTab(page, 'style');
-  const cards = await page.getByTestId('looks').locator('[role=radio]').count();
+  // The last card, Your colour (R38, builder-07-colour.cjs), derives a pack rather than naming one.
+  const cards = await page.getByTestId('looks').locator('[role=radio]:not([data-testid=look-custom])').count();
   expect(cards === PACKS.length, `${cards} Look cards for ${PACKS.length} packs`);
   const colours = new Set();
   for (const id of PACKS) {

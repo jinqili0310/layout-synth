@@ -16,7 +16,7 @@ export const LIVE_CSS = `
 .lp-page:focus{outline:none}
 .lp-page input.lc-field{font:inherit;color:var(--lp-ink);padding:0 .5em;outline-offset:0}
 .lp-form{display:none}
-.lp-cover{position:absolute;inset:0;z-index:1;border-radius:8px}
+.lp-cover{position:absolute;inset:0;z-index:1;border-radius:8px;color:inherit}
 .lp-cover:hover{box-shadow:0 0 0 2px var(--lp-accent)}
 .lp-chrome{font-family:var(--lp-body);color:var(--lp-ink);font-size:16px;line-height:24px}
 .lp-bag{position:fixed;right:16px;bottom:16px;z-index:20;padding:10px 18px;border-radius:999px;border:1px solid var(--lp-title);background:var(--lp-title);color:var(--lp-surface);font:inherit;cursor:pointer;outline:2px solid var(--lp-bg)}
