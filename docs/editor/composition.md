@@ -79,13 +79,16 @@ to the focused option. Escape, or closing the picker in any way without a pick, 
 history entry and no storage write. Preview frames are never stored. A page
 whose sections were never restyled keeps its bytes (`doc.styles` and the hints change only on a pick).
 
-`previewLayer.ts` is the shared transient layer for any "show a candidate, then commit or cancel" (the live drag
-can use it too):
+`previewLayer.ts` is the shared transient layer for any "show a candidate, then commit or cancel". The live drag
+(docs/editor/grid.md, "Live drag") draws its frames through it too:
 
-- `usePreviewLayer(placement) → { frame, show(frame | undefined), commit(), cancel(), switchMs }`, where
-  `PreviewFrame = { key, placement, blocks, violations? }`. `show` is coalesced per animation frame. `commit`
+- `usePreviewLayer<F extends PreviewFrame>(placement) → { frame, show(frame | undefined), commit(), cancel(),
+  switchMs }`, where `PreviewFrame = { key, placement, blocks, violations? }`. `show` is coalesced per animation frame. `commit`
   keeps the frame until the editor's placement changes (no flicker back). `cancel` drops it.
-- `useBoxMotion(rootRef, key)`: FLIP of the canvas's `.lp-box[data-block]` elements when `key` changes.
+- `useBoxMotion(rootRef, key)`: FLIP of the canvas's `.lp-box[data-block]` elements when `key` changes. The
+  rects come from the boxes' inline styles after every render, so a preview starts from the page as it is now.
+  Going back to the page (`key` undefined) is at once, so Escape restores the page exactly and a box is never
+  pressed mid-slide.
 - `Canvas` draws `frame.placement` and `frame.blocks` in place of the page's, and marks the page `data-preview`.
 
 **Speed** (production build, Apple M4 Max, `e2e/builder-07-variants.cjs`):

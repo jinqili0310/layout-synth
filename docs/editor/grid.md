@@ -114,9 +114,11 @@ give, not a ghost.
     gap steps; `gestureKey`), not on every pointer move.
   - Asks are coalesced to at most one per animation frame. A newer ask replaces one that has not been sent, and
     replies for an older key are dropped.
-  - Boxes glide between solved positions with transforms (`ui/useFlip.ts`, 140 ms). There is no glide under
-    `prefers-reduced-motion`.
-  - Pages above `COMPARE_MAX_BLOCKS` (400) blocks are solved at most every `LARGE_PAGE_MS` (120 ms), so a big page
+  - Frames are drawn through the shared preview layer (`ui/previewLayer.ts`, the one "Try another layout" uses;
+    docs/editor/composition.md): at most one per animation frame, the newest wins.
+  - Boxes slide between solved positions with transforms (`useBoxMotion`, 180 ms), and back to the page at once.
+    There is no motion under `prefers-reduced-motion` or above 400 drawn boxes.
+  - Pages above `LARGE_PAGE_BLOCKS` (400) blocks are solved at most every `LARGE_PAGE_MS` (120 ms), so a big page
     lags a little but never freezes.
 - **Commit equals preview.** Letting go commits the target under the pointer (`finish()`), as one undo step. When
   its frame is on screen, the commit is that frame byte for byte, and the frame stays until the editor's own layout
@@ -134,7 +136,9 @@ give, not a ghost.
      `{ kind: 'doc', key, doc }`, e.g. a layout picker's option.
   3. `finish()` returns the gesture to commit (apply it with `docAfterGesture`); `cancel()` restores the page.
 
-  The canvas draws `view` instead of the page. `ui/liveWatch.ts` adapts it to each drag's cues.
+  The canvas draws `view` instead of the page. `ui/liveWatch.ts` adapts it to each drag's cues. A `view` is a
+  `PreviewFrame` (previewLayer.ts) with the page's bands and tones added; a caller that already has a solved
+  candidate uses `usePreviewLayer` directly, as the layout picker does.
 - **Measured** (`e2e/builder-07-live-drag.cjs`, production build, Chromium, 1440 px):
 
   | Page | Target change → re-flowed frame | Solve round trip | Main thread per frame |
