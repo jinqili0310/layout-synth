@@ -94,8 +94,8 @@ const saysLaidOut = (text, done, total = done) => new RegExp(`(?<!\\d)${done} of
 let SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', '05');
 function useShots(layer) { SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', layer); }
 
-/** Saves a screenshot of the page, or of one element, once fonts and pictures have settled. */
-async function shoot(page, name, target) {
+/** Saves a screenshot of the page (or of its `clip` rectangle), or of one element, once fonts and pictures have settled. */
+async function shoot(page, name, target, clip) {
   mkdirSync(SHOTS, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode().catch(() => undefined))));
@@ -103,7 +103,7 @@ async function shoot(page, name, target) {
   await page.waitForTimeout(150);
   const path = join(SHOTS, name);
   if (target) await target.screenshot({ path, animations: 'disabled', caret: 'hide' });
-  else await page.screenshot({ path, animations: 'disabled', caret: 'hide' });
+  else await page.screenshot({ path, clip, animations: 'disabled', caret: 'hide' });
   return name;
 }
 

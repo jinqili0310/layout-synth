@@ -60,13 +60,29 @@ async function press(page, redo) {
   await settled(page);
 }
 
+/** A screenshot of the canvas around the blocks `ids` (the scaled page is taller than the window, so it is clipped). */
+async function shootRun(page, name, ids) {
+  await boxOf(page, ids[0]).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await settled(page);
+  const clip = await page.evaluate((ids) => {
+    const rects = ids.map((id) => document.querySelector(`[data-testid=page] .lp-box[data-block="${id}"]`)?.getBoundingClientRect()).filter(Boolean);
+    const view = document.querySelector('[data-testid=page]')?.getBoundingClientRect();
+    const top = Math.max(0, Math.min(...rects.map((r) => r.top)) - 24);
+    const bottom = Math.min(innerHeight, Math.max(...rects.map((r) => r.bottom)) + 24);
+    const left = Math.max(0, (view?.left ?? 0));
+    const right = Math.min(innerWidth, (view?.right ?? innerWidth));
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  }, ids);
+  await shoot(page, name, undefined, clip);
+}
+
 /** Every page with cards: surfaces, matching widths and the footer measured; 0 violations; screenshots (taken first, so a red run on the old code has them too). */
 async function stepPages(page, w, look) {
   const notes = [];
   const problems = [];
   for (const [name, groups] of Object.entries(RUNS)) {
     await openPage(page, name);
-    if (name !== 'Shop') await shoot(page, `${PREFIX}-${name.toLowerCase()}-${w}-${look}.png`, page.getByTestId('page'));
+    if (name !== 'Shop') await shootRun(page, `${PREFIX}-${name.toLowerCase()}-${w}-${look}.png`, groups.flat());
     if (name === 'Gifts') await shoot(page, `${PREFIX}-footer-${w}-${look}.png`, boxOf(page, 'site-footer'));
     const data = await page.evaluate(readPage);
     const found = [...surfaceProblems(data), ...widthProblems(data, groups), ...footerProblems(data, w >= 820)];
