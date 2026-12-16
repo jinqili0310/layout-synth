@@ -4,7 +4,7 @@
  */
 import { DEFAULT_PAGE_FONTS, LIMITS, UNITS_PER_EM, type FontTable, type PageFontTables } from '../data';
 import { breakLines, fits, measureText, wordAdvance } from '../text';
-import type { CompositeBlock } from '../types';
+import type { CompositeBlock, FormEntry } from '../types';
 import { surfaceNeed, surfaceParts, type PartFn } from './surface';
 
 export type { PartGrid, PartNeed } from './surface';
@@ -61,6 +61,20 @@ const plot: PartFn = (_size, width, lineHeight) => {
   return { lines: Math.min(PLOT_HI ?? 0, Math.max(PLOT_LO ?? 0, lines)), overflow: false };
 };
 
+/** SPEC 2.5, Forms: the parts of one form entry. */
+function entryParts(entry: FormEntry, textPart: (text: string, insetEm: number) => PartFn, chipPart: (labels: readonly string[], padEm: number) => PartFn): PartFn[] {
+  if (typeof entry === 'string') return [blank(3)];
+  if ('section' in entry) return [blank(1), textPart(entry.section, 0)];
+  const parts = [textPart(entry.required === true ? `${entry.label} *` : entry.label, 0)];
+  if (entry.help !== undefined) parts.push(textPart(entry.help, 0));
+  switch (entry.type) {
+    case 'radio': case 'checkboxes': return [...parts, ...(entry.options ?? []).map((option) => textPart(option, 2))];
+    case 'yesno': return [...parts, chipPart(['Yes', 'No'], 1)];
+    case 'long': return [...parts, blank(4)];
+    default: return [...parts, blank(2)];
+  }
+}
+
 /**
  * The parts of SPEC 2.5's table for a block, every text measured in the page's body font (SPEC 2.7) except a
  * hero's title, which is in the display font.
@@ -82,7 +96,7 @@ function partsOf(block: CompositeBlock, fonts: PageFontTables): PartFn[] {
     case 'chart': return [textPart(block.title, 0), plot, blank(1)];
     case 'rating': return [textPart(block.question, 0), blank(2)];
     case 'steps': return [...maybe(block.title, 0), chipPart(block.steps, 1), blank(6)];
-    case 'form': return [textPart(block.title, 0), ...block.fields.map(() => blank(3)), chipPart([block.submit], 1)];
+    case 'form': return [textPart(block.title, 0), ...block.fields.flatMap((entry) => entryParts(entry, textPart, chipPart)), chipPart([block.submit], 1)];
     case 'banner': return [blank(2)];
     case 'hero': return [titlePartIn(block.title, 0, fonts.display), ...maybe(block.text, 0), blank(1), chipPart(block.labels, 1)];
     default: return [];

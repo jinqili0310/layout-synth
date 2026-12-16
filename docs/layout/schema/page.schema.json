@@ -391,8 +391,69 @@
         "beside": { "$ref": "#/definitions/Beside" },
         "span": { "$ref": "#/definitions/Span" },
         "title": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
-        "fields": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/definitions/Label" } },
+        "fields": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "$ref": "#/definitions/FormEntry" } },
         "submit": { "$ref": "#/definitions/Label" }
+      }
+    },
+    "FormEntry": {
+      "description": "An entry of a form (SPEC 2.5, Forms): a label (a one-line text field), a field or a section.",
+      "anyOf": [{ "$ref": "#/definitions/Label" }, { "$ref": "#/definitions/FormField" }, { "$ref": "#/definitions/FormSection" }]
+    },
+    "FormFieldId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+    "FormFieldType": { "enum": ["short", "long", "email", "phone", "number", "date", "radio", "dropdown", "checkboxes", "yesno"] },
+    "FormField": {
+      "title": "FormField",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "label"],
+      "properties": {
+        "id": { "$ref": "#/definitions/FormFieldId" },
+        "type": { "$ref": "#/definitions/FormFieldType" },
+        "label": { "$ref": "#/definitions/Label" },
+        "help": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 200 }] },
+        "placeholder": { "$ref": "#/definitions/Label" },
+        "required": { "type": "boolean" },
+        "options": { "type": "array", "minItems": 2, "maxItems": 8, "items": { "$ref": "#/definitions/Label" } },
+        "when": { "$ref": "#/definitions/FormCondition" }
+      }
+    },
+    "FormSection": {
+      "title": "FormSection",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "section"],
+      "properties": {
+        "id": { "$ref": "#/definitions/FormFieldId" },
+        "section": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
+        "when": { "$ref": "#/definitions/FormCondition" }
+      }
+    },
+    "FormCondition": {
+      "title": "FormCondition",
+      "description": "Show the entry only when the rules hold (SPEC 2.5, Forms).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules"],
+      "properties": {
+        "match": { "enum": ["all", "any"] },
+        "rules": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/definitions/FormRule" } }
+      }
+    },
+    "FormRule": {
+      "title": "FormRule",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "op"],
+      "properties": {
+        "field": { "$ref": "#/definitions/FormFieldId" },
+        "op": { "enum": ["is", "is-not", "any-of", "contains", "answered", "empty", "more-than", "less-than"] },
+        "value": {
+          "anyOf": [
+            { "$ref": "#/definitions/Label" },
+            { "type": "number", "minimum": -1000000000, "maximum": 1000000000 },
+            { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/definitions/Label" } }
+          ]
+        }
       }
     },
     "FooterBlock": {

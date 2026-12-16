@@ -59,7 +59,7 @@ export type CompositeBlock = Hints & (
   | { id: string; kind: 'chart'; title: string; bars: { label: string; value: number }[] }
   | { id: string; kind: 'rating'; question: string }
   | { id: string; kind: 'steps'; title?: string; steps: string[] }
-  | { id: string; kind: 'form'; title: string; fields: string[]; submit: string }
+  | FormBlock
   | {
     id: string; kind: 'footer'; brand?: string; text: string; linksTitle?: string; links: string[];
     helpTitle?: string; help?: string[]; note?: string;
@@ -68,6 +68,18 @@ export type CompositeBlock = Hints & (
   | { id: string; kind: 'hero'; title: string; text?: string; labels: string[] });
 
 export type Block = TextBlock | HeadingBlock | ImageBlock | CompositeBlock;
+
+/** SPEC 2.5, Forms. */
+export type FormFieldType = 'short' | 'long' | 'email' | 'phone' | 'number' | 'date' | 'radio' | 'dropdown' | 'checkboxes' | 'yesno';
+export type FormOp = 'is' | 'is-not' | 'any-of' | 'contains' | 'answered' | 'empty' | 'more-than' | 'less-than';
+export interface FormRule { field: string; op: FormOp; value?: string | number | string[] }
+export interface FormCondition { match?: 'all' | 'any'; rules: FormRule[] }
+export interface FormField {
+  id: string; type: FormFieldType; label: string; help?: string; placeholder?: string; required?: boolean; options?: string[]; when?: FormCondition;
+}
+export interface FormSection { id: string; section: string; when?: FormCondition }
+export type FormEntry = string | FormField | FormSection;
+export interface FormBlock extends Hints { id: string; kind: 'form'; title: string; fields: FormEntry[]; submit: string }
 
 /** SPEC 2.8; absent means calm. */
 export type Composition = 'calm' | 'lively' | 'daring';

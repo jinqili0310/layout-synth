@@ -1,6 +1,7 @@
 /** Input rules of the composite blocks (SPEC 2.4 and 2.5): each kind's fields, counts, lengths and widths. */
 import { LIMITS, UNITS_PER_EM, pair } from './data';
 import { widestTextUnits, widestWordAdvance } from './text';
+import { formEntriesIssue } from './validate-form';
 
 type Record_ = Record<string, unknown>;
 
@@ -13,7 +14,8 @@ type FieldRule =
   | { type: 'words[]'; count: readonly number[]; chars: number }
   | { type: 'label[]'; count: readonly number[]; optional?: boolean }
   | { type: 'style' }
-  | { type: 'bars'; count: readonly number[] };
+  | { type: 'bars'; count: readonly number[] }
+  | { type: 'entries'; count: readonly number[] };
 
 const C = LIMITS.composite;
 const K = C.kinds;
@@ -37,7 +39,7 @@ export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, Fi
   chart: { title: words(K.chart.titleChars), bars: { type: 'bars', count: K.chart.bars } },
   rating: { question: words(K.rating.questionChars) },
   steps: { title: words(K.steps.titleChars, true), steps: labels(K.steps.steps) },
-  form: { title: words(K.form.titleChars), fields: labels(K.form.fields), submit: { type: 'label' } },
+  form: { title: words(K.form.titleChars), fields: { type: 'entries', count: K.form.fields }, submit: { type: 'label' } },
   footer: {
     brand: optionalLabel, text: words(K.footer.textChars), linksTitle: optionalLabel, links: labels(K.footer.links),
     helpTitle: optionalLabel, help: labels(K.footer.help, true), note: words(K.footer.noteChars, true),
@@ -75,6 +77,8 @@ function labelIssue(name: string, value: unknown): Issue | undefined {
   if (widestTextUnits(value) * LABEL_EM_D > LABEL_EM_N * UNITS_PER_EM) return ['composite.label-width', `${name} "${value}" is wider than ${LABEL_EM_N}/${LABEL_EM_D} em`];
   return undefined;
 }
+
+const wordsOf = (chars: number) => (name: string, value: unknown) => wordsIssue(name, value, chars);
 
 function displayIssue(name: string, value: unknown): Issue | undefined {
   if (typeof value !== 'string' || !WORD.test(value) || value.length > C.displayChars) return ['composite.display', `${name} must be one word of at most ${C.displayChars} characters`];
@@ -117,6 +121,7 @@ function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | unde
     case 'words[]': return arrayIssue(name, value, rule.count, (v, i) => wordsIssue(`${name} ${i}`, v, rule.chars));
     case 'label[]': return arrayIssue(name, value, rule.count, (v, i) => labelIssue(`${name} ${i}`, v));
     case 'bars': return arrayIssue(name, value, rule.count, barIssue);
+    case 'entries': return arrayIssue(name, value, rule.count, () => undefined) ?? (Array.isArray(value) ? formEntriesIssue(value, labelIssue, wordsOf) : undefined);
   }
 }
 

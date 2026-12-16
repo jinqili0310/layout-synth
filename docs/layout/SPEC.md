@@ -163,7 +163,7 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 | `chart` | `title`: words, at most 100; `bars`: 1 to 12 of `{label, value}`, `label` a label, `value` an integer in `[0, 10^9]` | `lines(title, 0)`, `plot`, `space(1)` |
 | `rating` | `question`: words, at most 200 | `lines(question, 0)`, `space(2)` |
 | `steps` | optional `title`: words, at most 100; `steps`: 2 to 6 labels | `lines(title, 0)?`, `chips(steps, 1)`, `space(6)` |
-| `form` | `title`: words, at most 100; `fields`: 1 to 8 labels; `submit`: label | `lines(title, 0)`, `space(3)` for each field, `chips([submit], 1)` |
+| `form` | `title`: words, at most 100; `fields`: 1 to 16 entries (Forms, below); `submit`: label | `lines(title, 0)`, the parts of each entry (Forms, below), `chips([submit], 1)` |
 | `footer` | optional `brand`: label; `text`: words, at most 500; `links`: 0 to 6 labels; optional `linksTitle`: label; optional `help`: 0 to 6 labels; optional `helpTitle`: label; optional `note`: words, at most 100 | `space(2)`, `columns(C1, C2, C3)`, `space(1)` and `lines(note, 0)` when there is a `note`, `space(2)`; `C1` is `lines(brand, 0)?`, `lines(text, 0)`; `C2` is `lines(linksTitle, 0)?` and `lines(link, 0)` for each link, and is empty when there are no links; `C3` is the same for `helpTitle` and `help` |
 | `banner` | `items`: 1 to 8 labels | `space(2)` (the items scroll sideways and are clipped, so they never overflow) |
 | `hero` | `title`: title words, at most 120; optional `text`: words, at most 600; `labels`: 0 to 3 labels | `title(title, 0)`, `lines(text, 0)?`, `space(1)`, `chips(labels, 1)` |
@@ -199,6 +199,84 @@ both have a first baseline must have equal `beta` (6.4, `align.firstBaseline`): 
 This is why `number` puts its label above its value (a `2s` display line cannot share a baseline with body
 text) and draws its accent rule inside the label's line, and why cards and prices share a row with each other
 but not with text.
+
+#### Forms
+
+A form's `fields` are 1 to 16 **entries**, at least one of them a field. An entry is one of:
+
+- a **label** (the original form): a field with that label and a one-line text control;
+- a **field** `{id, type, label, help?, placeholder?, required?, options?, when?}`: `id` matches
+  `^[a-z][a-z0-9-]{0,31}$`; `type` is one of `short`, `long`, `email`, `phone`, `number`, `date` (text types),
+  `radio`, `dropdown`, `checkboxes` (choice types, which need `options`: 2 to 8 labels, no two equal ignoring
+  case, and only they may have options) or `yesno` (whose options are `Yes` and `No`); `help` is words, at most
+  200; `placeholder` is a label; `required` is a boolean;
+- a **section** `{id, section, when?}`: `section` is its title, words, at most 100. The entries after a section,
+  up to the next section, are its fields; a section must have at least one.
+
+The ids of a form's fields and sections are unique within it. Parts, by entry:
+
+| Entry | Parts |
+| --- | --- |
+| label | `space(3)` |
+| field | `lines(label, 0)` (with ` *` appended to the label when `required` is true), `lines(help, 0)?`, then by `type`: `space(4)` for `long`; `lines(option, 2)` for each option of `radio` and `checkboxes`; `chips(["Yes", "No"], 1)` for `yesno`; `space(2)` for every other type |
+| section | `space(1)`, `lines(section, 0)` |
+
+A form's first part is still `lines(title, 0)`, so its `beta` stays 0.
+
+**Conditions.** `when` is `{match?, rules}`: `match` is `all` (the default) or `any`, and `rules` is 1 to 4
+rules `{field, op, value?}`. `field` is the id of a field (not a section) that comes **before** the entry that
+carries the rule, so a form's conditions can never form a cycle; a rule may name a field that has a condition
+of its own, so conditions chain. `op` and `value` must agree with the named field's type:
+
+| `op` | `value` | Allowed on |
+| --- | --- | --- |
+| `answered`, `empty` | none | every type |
+| `is`, `is-not` | a label; for a choice type or `yesno`, one of its options | every type except `checkboxes` and `number` |
+| `is`, `is-not` | a number | `number` |
+| `any-of` | 1 to 8 of its options | `radio`, `dropdown`, `checkboxes`, `yesno` |
+| `contains` | a label; for `checkboxes`, one of its options | text types except `number`, and `checkboxes` |
+| `more-than`, `less-than` | a number | `number` |
+
+Numbers are finite with absolute value at most `10^9`. A rule's value is checked against the field's type,
+never against an answer, so a valid page stays valid whatever a visitor types.
+
+**Answers and visibility.** An answer is a string for every type except `checkboxes`, whose answer is the set of
+checked options. It is **empty** when it is the empty string after trimming spaces, or the empty set. Entries
+are decided in order. A section is **on** when its `when` holds (or it has none). A field is **shown** when it is
+not in a section that is off and its `when` holds (or it has none). A section is **shown** when it is on and at
+least one of its fields is shown. A field that is not shown counts as empty in every later rule, and it is not
+validated or submitted. A rule holds as follows, comparing strings after trimming and ignoring case:
+`answered` when the answer is not empty, `empty` when it is; `is` when the answer equals `value` (numerically for
+`number`, where an answer that is not a number equals nothing) and `is-not` when `is` does not hold; `any-of`
+when the answer, or for `checkboxes` one of its checked options, is one of the values; `contains` when the answer
+contains `value` as a substring, or for `checkboxes` when `value` is checked; `more-than` and `less-than` when the
+answer is a number greater or less than `value`. `when` holds when all its rules hold (`all`) or at least one does
+(`any`).
+
+**Layout of a visibility state.** The solver never evaluates conditions: it lays out every entry it is given,
+so the layout of a page is its **all-shown** state. A renderer that shows a form with some entries hidden draws
+the **projection** of the page for that state: each form keeps only its shown entries, and every `when` is
+dropped. The projection is itself a valid page (the first field of a form has no earlier field to name, so it
+is always shown), and the renderer draws the solver's layout of the projection, which the invariants of
+section 6 hold for like any other.
+
+**The states the verifier checks.** For each form, the verifier enumerates **candidate answers** for every field
+that a rule names, and takes every combination of them:
+
+- `radio`, `dropdown`, `yesno`: empty, and each option;
+- `checkboxes`: every subset of the options that rules on it mention, and one unmentioned option alone when
+  there is one;
+- `number`: empty; each distinct number its rules mention, the midpoint of each two neighbours, the least minus
+  1 and the greatest plus 1 (`0` when they mention none);
+- other text types: empty; each value its rules mention; all its `contains` values joined by spaces; and the
+  first character from U+0021 to U+00FF that occurs in none of its rules' values, ignoring case.
+
+The form's states are the distinct sets of shown entries those combinations produce, plus the all-shown state.
+When a form's combinations exceed **4096** (`composite.kinds.form.states`), the verifier checks instead: all
+conditional entries hidden, all shown, and each conditional entry shown alone (with its section). A page's states
+are every combination of its forms' states, up to the same bound; past it, each form's states are checked with
+every other form in its all-shown state. The verifier asks the caller for the layout of each state's projection
+(`verifyFormStates`), so it checks the solver's layouts without importing the solver.
 
 ### 2.6 Hints
 
@@ -801,7 +879,9 @@ word limits come from the narrowest measures, and the width limits from the narr
 
 `packages/layout-verify` implements sections 3 to 7 from this document and the JSON data alone. It must not
 import anything from `packages/layout` (`@layout-synth/layout`), not even types; `yarn test` and `yarn typecheck`
-fail if it does (`packages/layout-verify/scripts/check-independence.ts`).
+fail if it does (`packages/layout-verify/scripts/check-independence.ts`). Forms with conditions (2.5, Forms)
+have one layout per visibility state; `verifyFormStates(page, layoutFor)` enumerates the states by the verifier's
+own evaluator, projects the page for each, asks `layoutFor` for its layout and verifies each.
 
 ```
 yarn layout:verify <page.json> <layout.json> [--json] [--max N]

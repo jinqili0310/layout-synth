@@ -5,7 +5,7 @@
 import { LIMITS, UNITS_PER_EM, pair } from './data';
 import { DEFAULT_FONT, type FontData } from './fonts';
 import { breakLines, countLines, measureText, wordAdvance, type MeasuredText } from './text';
-import type { Block, TextBlock, HeadingBlock, ImageBlock } from './types.generated';
+import type { Block, FormBlock, TextBlock, HeadingBlock, ImageBlock } from './types.generated';
 
 export type CompositeBlock = Exclude<Block, TextBlock | HeadingBlock | ImageBlock>;
 export type CompositeKind = CompositeBlock['kind'];
@@ -73,6 +73,23 @@ function footerParts(block: Extract<CompositeBlock, { kind: 'footer' }>, b: Buil
   return [space('pad', 2), columns, ...note, space('pad', 2)];
 }
 
+type Lines = (role: string, text: string, inset: number) => Part;
+type Chips = (role: string, labels: readonly string[], pad: number) => Part;
+
+/** A form's entries (SPEC 2.5, Forms): a label is `space(3)`; a field its label, help and control; a section a band and a title. */
+function formEntryParts(block: FormBlock, lines: Lines, chips: Chips): Part[] {
+  return block.fields.flatMap((entry, i): Part[] => {
+    if (typeof entry === 'string') return [space(`field-${i}`, 3)];
+    if ('section' in entry) return [space(`band-${entry.id}`, 1), lines(`section-${entry.id}`, entry.section, 0)];
+    const { id, type } = entry;
+    const head = [lines(`label-${id}`, entry.required === true ? `${entry.label} *` : entry.label, 0)];
+    if (entry.help !== undefined) head.push(lines(`help-${id}`, entry.help, 0));
+    if (type === 'radio' || type === 'checkboxes') return [...head, ...(entry.options ?? []).map((o, k) => lines(`option-${id}-${k}`, o, 2))];
+    if (type === 'yesno') return [...head, chips(`control-${id}`, ['Yes', 'No'], 1)];
+    return [...head, space(`control-${id}`, type === 'long' ? 4 : 2)];
+  });
+}
+
 /** The parts of SPEC 2.5's table, top to bottom, measured in the body `font` (titles in `displayFont`). */
 export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_FONT, displayFont: FontData = font): Part[] {
   const b = builders(font, displayFont);
@@ -90,7 +107,7 @@ export function compositeParts(block: CompositeBlock, font: FontData = DEFAULT_F
     case 'chart': return [lines('title', block.title, 0), { kind: 'plot', role: 'plot' }, space('labels', 1)];
     case 'rating': return [lines('question', block.question, 0), space('stars', 2)];
     case 'steps': return [...optional('title', block.title, 0), chips('steps', block.steps, 1), space('fields', 6)];
-    case 'form': return [lines('title', block.title, 0), ...block.fields.map((_, i) => space(`field-${i}`, 3)), chips('submit', [block.submit], 1)];
+    case 'form': return [lines('title', block.title, 0), ...formEntryParts(block, lines, chips), chips('submit', [block.submit], 1)];
     case 'footer': return footerParts(block, b);
     case 'banner': return [space('banner', 2)];
     case 'hero': return [title('title', block.title, 0), ...optional('text', block.text, 0), space('pad', 1), chips('buttons', block.labels, 1)];

@@ -2,6 +2,7 @@
 import { DENSITIES, LIMITS, MAX_WIDTH, MIN_WIDTH, UNITS_PER_EM } from '../data';
 import { widestAdvance } from '../text';
 import type { Block, CompositeBlock, ImageBlock, Page, Violation } from '../types';
+import { formProblem } from '../form/input';
 import { isComposite } from './composite';
 import { spacingProblems } from './spacing';
 
@@ -66,6 +67,7 @@ function compositeProblem(block: CompositeBlock): string | undefined {
   const [dn, dd] = terms(composite.displayEm);
   for (const [field, value] of Object.entries(block)) {
     if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span' || field === 'variant' || field === 'icon') continue;
+    if (block.kind === 'form' && field === 'fields') continue;
     for (const [kind, text] of compositeTexts(tagOf(block.kind, field), value)) {
       const adv = widestAdvance(text);
       if (kind === 'words' || kind === 'title') {
@@ -76,7 +78,13 @@ function compositeProblem(block: CompositeBlock): string | undefined {
       else if (kind === 'display' && adv * dd > dn * UNITS_PER_EM) return `${field} "${text}" is wider than ${dn}/${dd} em`;
     }
   }
-  return undefined;
+  return block.kind === 'form' ? formProblem(block, (text) => labelProblem(text, ln, ld), (text) => wordProblem(text, composite.maxWordEm)) : undefined;
+}
+
+function labelProblem(text: string, num: number, den: number): string | undefined {
+  const adv = widestAdvance(text);
+  if (adv < 0) return `"${text}" has a character the font data does not cover`;
+  return adv * den > num * UNITS_PER_EM ? `"${text}" is wider than ${num}/${den} em` : undefined;
 }
 
 type TextRule = 'words' | 'title' | 'label' | 'display';

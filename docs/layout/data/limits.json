@@ -38,8 +38,19 @@
       "chart": { "titleChars": 100, "bars": [1, 12] },
       "rating": { "questionChars": 200 },
       "steps": { "titleChars": 100, "steps": [2, 6] },
-      "form": { "titleChars": 100, "fields": [1, 8] },
-      "footer": { "textChars": 500, "links": [0, 6], "help": [0, 6], "noteChars": 100 },
+      "form": {
+        "titleChars": 100,
+        "fields": [1, 16],
+        "idPattern": "^[a-z][a-z0-9-]{0,31}$",
+        "helpChars": 200,
+        "sectionChars": 100,
+        "options": [2, 8],
+        "rules": [1, 4],
+        "anyOf": [1, 8],
+        "valueMax": 1000000000,
+        "states": 4096
+      },
+            "footer": { "textChars": 500, "links": [0, 6], "help": [0, 6], "noteChars": 100 },
       "banner": { "items": [1, 8] },
       "hero": { "titleChars": 120, "textChars": 600, "labels": [0, 3] }
     }

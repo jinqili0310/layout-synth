@@ -49,6 +49,13 @@ export type Label = Words;
  */
 export type DisplayWord = string;
 /**
+ * An entry of a form (SPEC 2.5, Forms): a label (a one-line text field), a field or a section.
+ */
+export type FormEntry = Label | FormField | FormSection;
+export type FormFieldId = string;
+export type FormFieldType =
+  "short" | "long" | "email" | "phone" | "number" | "date" | "radio" | "dropdown" | "checkboxes" | "yesno";
+/**
  * Spacing density (SPEC 3.5): margins, gutters and gaps one step down or up the spacing scale. Absent means normal.
  */
 export type Density = "tight" | "normal" | "roomy";
@@ -325,10 +332,45 @@ export interface FormBlock {
   title: Words;
   /**
    * @minItems 1
+   * @maxItems 16
+   */
+  fields: [FormEntry, ...FormEntry[]];
+  submit: Label;
+}
+export interface FormField {
+  id: FormFieldId;
+  type: FormFieldType;
+  label: Label;
+  help?: Words & string;
+  placeholder?: Label;
+  required?: boolean;
+  /**
+   * @minItems 2
    * @maxItems 8
    */
-  fields: [Label, ...Label[]];
-  submit: Label;
+  options?: [Label, Label, ...Label[]];
+  when?: FormCondition;
+}
+/**
+ * Show the entry only when the rules hold (SPEC 2.5, Forms).
+ */
+export interface FormCondition {
+  match?: "all" | "any";
+  /**
+   * @minItems 1
+   * @maxItems 4
+   */
+  rules: [FormRule, ...FormRule[]];
+}
+export interface FormRule {
+  field: FormFieldId;
+  op: "is" | "is-not" | "any-of" | "contains" | "answered" | "empty" | "more-than" | "less-than";
+  value?: Label | number | [Label, ...Label[]];
+}
+export interface FormSection {
+  id: FormFieldId;
+  section: Words & string;
+  when?: FormCondition;
 }
 /**
  * Composite block (SPEC 2.5).
