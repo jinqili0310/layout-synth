@@ -1,4 +1,4 @@
-/** Picture source (address or file), description and crop tolerance of an image block. */
+/** Picture source (address or file), description, caption and crop tolerance of an image block. */
 import { useState } from 'react';
 import { newId } from '../ids';
 import { measureUrl, prepareFile, saveLocalImage } from '../io/localImages';
@@ -7,6 +7,7 @@ import { withoutUndefined } from '../model/edits';
 import { aspectOf, aspectProblem, cropRange, defaultCropTolerance } from '../model/images';
 import { LIMITS } from '../model/limits';
 import { isPictureSrc } from '../theme/pictures';
+import { CaptionField } from './CaptionField';
 import { ImageDecor } from './ImageDecor';
 import { PictureFields } from './PictureFields';
 
@@ -106,6 +107,7 @@ export function ImageFields({ block, onChange }: ImageFieldsProps) {
           onChange={(e) => onChange(withoutUndefined({ ...block, alt: e.target.value === '' ? undefined : e.target.value }))}
         />
       </div>
+      <CaptionField block={block} onChange={onChange} />
       {block.src !== '' && (
         <div className="field-row small">
           <span>{`Shape ${block.aspect[0]}:${block.aspect[1]}`}</span>

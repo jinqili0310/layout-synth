@@ -103,7 +103,7 @@ function cover(node: HTMLElement, block: Block, target: Target, actions: LiveAct
   const a = document.createElement('a');
   a.className = 'lp-cover';
   a.setAttribute('href', actions.href(target));
-  const name = block.kind === 'card' ? block.title : block.kind === 'price' ? block.plan : block.kind === 'image' ? block.alt ?? '' : '';
+  const name = block.kind === 'card' ? block.title : block.kind === 'price' ? block.plan : block.kind === 'image' ? block.alt || block.caption || '' : '';
   a.setAttribute('aria-label', name);
   a.addEventListener('click', (e) => actions.follow(target, e));
   node.appendChild(a);

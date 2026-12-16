@@ -1,12 +1,14 @@
 /** The editing layers of the canvas: the text editor inside the page, and the selection chrome over it. */
 import type { ReactNode } from 'react';
-import { heuristicKey, isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
+import { heuristicKey, isTypedBlock, type DocBlock, type DocImage, type EditorDoc } from '../model/doc';
 import type { PlacedBox, Placement } from '../model/geometry';
 import { canHint, setSpan } from '../model/hints';
 import type { Insertion } from '../model/insertion';
 import { kindLabel } from '../model/labels';
 import { SITE_FOOTER, SITE_TOP, type Site, type SitePage } from '../model/site';
 import { PAGE_PADDING } from '../export/types';
+import { withCaption } from '../model/captions';
+import { CaptionEditor } from './CaptionEditor';
 import { InlineEditor, type InlineEditorProps } from './InlineEditor';
 import { MenuChrome } from './MenuChrome';
 import type { ResizeSpec } from './ResizeHandles';
@@ -40,9 +42,24 @@ function fallbackBox(placement: Placement, doc: EditorDoc, id: string, byId: Rea
   return { x: left, y: 0, width: right - left, height: line, fontSize: 16, lineHeight: line };
 }
 
+function captionLayer(input: LayersInput, block: DocImage, box: PlacedBox | undefined): ReactNode {
+  const { editing } = input;
+  if (!box || block.caption === undefined) return null;
+  return (
+    <CaptionEditor
+      key={block.id}
+      block={block}
+      box={box}
+      onText={(text) => editing.edits.change(withCaption(block, text))}
+      onDone={() => editing.edit(undefined)}
+    />
+  );
+}
+
 function editorLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>): ReactNode {
   const { placement, doc, editing } = input;
   const block = doc.blocks.find((b) => b.id === editing.editingId);
+  if (block?.kind === 'image') return captionLayer(input, block, byId.get(block.id));
   if (!placement || !isTypedBlock(block)) return null;
   const box = byId.get(block.id) ?? fallbackBox(placement, doc, block.id, byId);
   const { edits } = editing;
@@ -69,6 +86,12 @@ function resizeSpec(input: LayersInput, placement: Placement, box: PlacedBox, on
   };
 }
 
+/** "Add caption" on a selected image: an empty caption, open for typing (one undo step with what is typed). */
+function addCaption(editing: Editing, block: DocImage): void {
+  editing.edits.change(withCaption(block, ''));
+  editing.edit(block.id);
+}
+
 function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, selected: DocBlock | undefined): ReactNode {
   const { scale, editing, placement } = input;
   const box = selected && byId.get(selected.id);
@@ -88,6 +111,7 @@ function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, s
           onPlus={(where, beside) => input.onPlus(beside ? { id: selected.id, where, beside } : { id: selected.id, where })}
           resize={placement && canHint(selected) ? resizeSpec(input, placement, box, (span) => editing.edits.change(setSpan(selected, span))) : undefined}
           shared={selected.id === SITE_TOP ? 'top' : selected.id === SITE_FOOTER ? 'footer' : undefined}
+          onAddCaption={selected.kind === 'image' && selected.caption === undefined ? () => addCaption(editing, selected) : undefined}
         />
       )}
       {selected?.id === SITE_TOP && box && <MenuChrome rect={screenRect(box, scale, PAGE_PADDING)} site={input.site.site} pages={input.site.pages} onSite={input.site.updateSite} />}

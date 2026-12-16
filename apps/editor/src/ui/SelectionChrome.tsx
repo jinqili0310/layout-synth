@@ -36,6 +36,8 @@ export interface SelectionChromeProps {
    * blocks are added only below the top or above the footer.
    */
   shared?: 'top' | 'footer';
+  /** A selected image without a caption: "Add caption" under its picture. */
+  onAddCaption?: () => void;
 }
 
 type PlusSide = 'left' | 'right' | 'bottom';
@@ -61,7 +63,7 @@ function SharedTab({ id, label, onSettings }: Pick<SelectionChromeProps, 'id' | 
   );
 }
 
-export function SelectionChrome({ rect, id, label, onSettings, onDuplicate, onDelete, onMove, onPlus, resize, shared }: SelectionChromeProps) {
+export function SelectionChrome({ rect, id, label, onSettings, onDuplicate, onDelete, onMove, onPlus, resize, shared, onAddCaption }: SelectionChromeProps) {
   return (
     <div className="chrome" style={rect} data-testid="selection" data-block-id={id}>
       <div className="chrome-outline" />
@@ -77,6 +79,12 @@ export function SelectionChrome({ rect, id, label, onSettings, onDuplicate, onDe
         </div>
       )}
       {resize && <ResizeHandles spec={resize} />}
+      {onAddCaption && (
+        <button type="button" className="chrome-caption" data-testid="add-caption" title="Add words under the picture" onMouseDown={(e) => e.stopPropagation()} onClick={onAddCaption}>
+          <Icon name="plus" size={12} />
+          <span>Add caption</span>
+        </button>
+      )}
       {shared !== 'top' && <Plus side="left" onPlus={onPlus} />}
       {!shared && <Plus side="right" onPlus={onPlus} />}
       {shared !== 'footer' && <Plus side="bottom" onPlus={onPlus} />}

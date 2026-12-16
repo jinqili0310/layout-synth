@@ -3,10 +3,10 @@
  * the row heights and gaps. The renderer draws exactly these numbers; nothing about the content layout is left
  * to CSS.
  */
-import { evaluateLayout, frameAt, frameRecord, placeRow, presetFor, type Block, type Box, type LaneName, type Layout, type LayoutPage, type WidthFrame } from '@layout-synth/layout';
+import { countLines, evaluateLayout, frameAt, frameRecord, measureText, pageFonts, placeRow, presetFor, type Block, type Box, type FontData, type LaneName, type Layout, type LayoutPage, type MeasuredText, type WidthFrame } from '@layout-synth/layout';
 
-/** What picks the frame: the page's heuristic, spacing density and per-role spacing steps (SPEC 2.1). */
-export type PageStyle = Pick<LayoutPage, 'heuristic' | 'density' | 'spacing'>;
+/** What picks the frame: the page's heuristic, spacing density and per-role spacing steps (SPEC 2.1); its fonts measure captions. */
+export type PageStyle = Pick<LayoutPage, 'heuristic' | 'density' | 'spacing' | 'fonts'>;
 
 export interface PlacedBox {
   id: string;
@@ -28,6 +28,8 @@ export interface PlacedBox {
   /** Image boxes (SPEC 5.1): the drawn rect, wider than the box when it bleeds, and the slanted side. */
   drawn?: { x: number; width: number };
   slant?: NonNullable<Box['slant']>;
+  /** Captioned image boxes (SPEC 5.1): the caption's lines fill the bottom `height` of the box, under the picture. */
+  caption?: { height: number; fontSize: number; lineHeight: number };
 }
 
 /** A row as the grid overlay draws it: its band, the gap above it, its lane and its ratio split. */
@@ -81,11 +83,30 @@ function decorate(placed: PlacedBox, box: Box, m: number): void {
   if (box.slant !== undefined) placed.slant = box.slant;
 }
 
-/** The clip-path of a slanted picture inside its drawn rect (SPEC 5.1), depth floorDiv(min(W', H), 6). */
+const measured = new WeakMap<Block, { font: FontData; text: MeasuredText }>();
+
+/** A captioned image's caption at the frame's text size, broken at the box width W (SPEC 5.1). */
+function captionOf(block: Block | undefined, frame: WidthFrame, width: number, font: FontData): PlacedBox['caption'] {
+  if (block?.kind !== 'image' || block.caption === undefined) return undefined;
+  let hit = measured.get(block);
+  if (hit?.font !== font) {
+    hit = { font, text: measureText(block.caption, font) };
+    measured.set(block, hit);
+  }
+  const { textSize, textLineHeight } = frame.tier;
+  return { height: countLines(hit.text, textSize, width).lines * textLineHeight, fontSize: textSize, lineHeight: textLineHeight };
+}
+
+/** The picture's height P = H - c: the box less its caption (SPEC 5.1). */
+export function pictureHeight(box: PlacedBox): number {
+  return box.height - (box.caption?.height ?? 0);
+}
+
+/** The clip-path of a slanted picture inside its drawn rect (SPEC 5.1), depth floorDiv(min(W', P), 6). */
 export function slantClip(box: PlacedBox): string | undefined {
   if (box.slant === undefined) return undefined;
   const w = box.drawn?.width ?? box.width;
-  const h = box.height;
+  const h = pictureHeight(box);
   const d = Math.floor(Math.min(w, h) / 6);
   const points = box.slant === 'left' ? [[d, 0], [w, 0], [w, h], [0, h]]
     : box.slant === 'right' ? [[0, 0], [w, 0], [w - d, h], [0, h]]
@@ -93,9 +114,9 @@ export function slantClip(box: PlacedBox): string | undefined {
   return `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(', ')})`;
 }
 
-/** Where an image box is drawn: its bleed rect when it bleeds, else the box. */
+/** Where an image box's picture is drawn: its bleed rect when it bleeds, else the box, less its caption. */
 export function drawnRect(box: PlacedBox): { left: number; top: number; width: number; height: number } {
-  return { left: box.drawn?.x ?? box.x, top: box.y, width: box.drawn?.width ?? box.width, height: box.height };
+  return { left: box.drawn?.x ?? box.x, top: box.y, width: box.drawn?.width ?? box.width, height: pictureHeight(box) };
 }
 
 /** Offset of a text box's lines in a centred row (SPEC 5.1). */
@@ -106,6 +127,7 @@ export function centreOffset(box: PlacedBox, lines: number): number {
 
 export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, style: PageStyle, w: number): Placement {
   const frame = layoutFrame(layout, style, w);
+  const font = pageFonts(style.fonts).body;
   const { rows } = evaluateLayout(layout, w);
   const boxes: PlacedBox[] = [];
   const bands: PlacedRow[] = [];
@@ -125,6 +147,8 @@ export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, 
       if (lineHeight !== undefined) placed.lineHeight = lineHeight;
       if (row.align === 'centre') placed.centre = true;
       decorate(placed, box, frame.tier.margin);
+      const caption = captionOf(block, frame, width, font);
+      if (caption) placed.caption = caption;
       boxes.push(placed);
     });
     y += row.height;

@@ -3,10 +3,10 @@
  * lines; e2e/editor-text-parity.cjs checks that the browser's width of every line fits its box.
  */
 import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type MeasuredText } from '@layout-synth/layout';
-import { memo, useEffect, useState, type PointerEvent } from 'react';
+import { memo, useEffect, useState, type MouseEvent, type PointerEvent } from 'react';
 import { resolveImage } from '../io/localImages';
 import { compositeMarks, type MarkFonts } from '../model/compositeMarks';
-import { centreOffset, drawnRect, slantClip, type PlacedBox } from '../model/geometry';
+import { centreOffset, drawnRect, pictureHeight, slantClip, type PlacedBox } from '../model/geometry';
 import { markStyle } from '../model/markHelpers';
 import type { SectionTone } from '../model/doc';
 import { PLACEHOLDER_SRC, type Placeholder } from '../model/page';
@@ -86,9 +86,39 @@ const PictureBox = memo(function PictureBox({ box, markup }: { box: PlacedBox; m
   );
 });
 
-function ImageBox({ box, block, pack, tone }: { box: PlacedBox; block: Block & { kind: 'image' }; pack: Pack; tone: SectionTone }) {
+/** A caption's lines under its picture, inside the image box (SPEC 5.1). */
+function Caption({ box, text, font, mark }: { box: PlacedBox; text: string; font: FontData; mark: string }) {
+  const fontSize = box.caption?.fontSize ?? 16;
+  const lineHeight = box.caption?.lineHeight ?? fontSize;
+  return (
+    <figcaption
+      className={`lp-caption${mark}`} data-caption={box.id} data-line-height={lineHeight}
+      style={{ left: box.x, top: box.y + pictureHeight(box), width: box.width, height: box.caption?.height ?? 0, fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px` }}
+    >
+      <Lines text={text} size={fontSize} width={box.width} font={font} />
+    </figcaption>
+  );
+}
+
+interface ImageBoxProps {
+  box: PlacedBox;
+  block: Block & { kind: 'image' };
+  pack: Pack;
+  tone: SectionTone;
+  /** The caption's placeholder and editing marks (captionMarkOf). */
+  captionMark: string;
+}
+
+function ImageBox({ box, block, pack, tone, captionMark }: ImageBoxProps) {
   const markup = pictureMarkup(block.src, block.aspect, picturePalette(pack, tone), tone);
-  return markup === undefined ? <FileImageBox box={box} block={block} /> : <PictureBox box={box} markup={markup} />;
+  const picture = markup === undefined ? <FileImageBox box={box} block={block} /> : <PictureBox box={box} markup={markup} />;
+  if (block.caption === undefined || !box.caption) return picture;
+  return (
+    <figure className="lp-figure">
+      {picture}
+      <Caption box={box} text={block.caption} font={packPageFonts(pack).body} mark={captionMark} />
+    </figure>
+  );
 }
 
 function FileImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: 'image' } }) {
@@ -139,13 +169,16 @@ export interface PageBoxesProps {
   boxes: readonly PlacedBox[];
   blocks: ReadonlyMap<string, Block>;
   placeholders: ReadonlyMap<string, Placeholder>;
+  /** Images whose caption is a placeholder (page.ts). */
+  captions: ReadonlyMap<string, Placeholder>;
+  /** The block being typed into: a text, or the caption of an image. */
   editingId: string | undefined;
   /** Section colour of each block in a coloured section (sections.ts). */
   tones: ReadonlyMap<string, SectionTone>;
   /** The theme pack: pictures are drawn in its colours, and text in its fonts. */
   pack: Pack;
   onSelect(id: string): void;
-  /** A click on a text block: it opens for typing if it was already selected. */
+  /** A click on a text block or a caption: it opens for typing if it was already selected. */
   onEdit(id: string): void;
   /** A double click on a text block always opens it for typing. */
   onEditNow(id: string): void;
@@ -157,7 +190,13 @@ function markOf(placeholder: Placeholder | undefined, editing: boolean): string 
   return `${placeholder ? ` lp-placeholder lp-${placeholder}` : ''}${editing ? ' lp-editing' : ''}`;
 }
 
-export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, editingId, tones, pack, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
+function captionMarkOf(placeholder: Placeholder | undefined, editing: boolean): string {
+  return `${placeholder ? ` lp-caption-placeholder lp-caption-${placeholder}` : ''}${editing ? ' lp-editing' : ''}`;
+}
+
+const onCaption = (e: MouseEvent<HTMLElement>): boolean => e.target instanceof Element && e.target.closest('.lp-caption') !== null;
+
+export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, captions, editingId, tones, pack, onSelect, onEdit, onEditNow, onGrab }: PageBoxesProps) {
   const fonts = packPageFonts(pack);
   return (
     <>
@@ -167,7 +206,8 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
         const mark = markOf(placeholders.get(box.id), box.id === editingId);
         const typed = block.kind === 'text' || block.kind === 'heading';
         const tone = tones.get(box.id) ?? 'background';
-        const node = block.kind === 'image' ? <ImageBox box={box} block={block} pack={pack} tone={tone} />
+        const typing = (e: MouseEvent<HTMLElement>): boolean => typed || (block.kind === 'image' && onCaption(e));
+        const node = block.kind === 'image' ? <ImageBox box={box} block={block} pack={pack} tone={tone} captionMark={captionMarkOf(captions.get(box.id), box.id === editingId)} />
           : typed ? <TextBox box={box} block={block} mark={mark} font={block.kind === 'heading' ? fonts.display : fonts.body} />
           : <CompositeBox box={box} block={block} mark={mark} fonts={fonts} />;
         return (
@@ -175,7 +215,7 @@ export const PageBoxes = memo(function PageBoxes({ boxes, blocks, placeholders, 
             key={box.id} className={tones.has(box.id) ? `lp-hit lp-tone-${tone}` : 'lp-hit'} data-tone={tones.has(box.id) ? tone : undefined}
             data-lane={box.lane} data-col={box.col} data-span={box.span}
             onPointerDown={(e) => onGrab(e, box.id)} onMouseDown={() => onSelect(box.id)}
-            onClick={() => typed && onEdit(box.id)} onDoubleClick={() => typed && onEditNow(box.id)}
+            onClick={(e) => typing(e) && onEdit(box.id)} onDoubleClick={(e) => typing(e) && onEditNow(box.id)}
           >
             {node}
           </div>

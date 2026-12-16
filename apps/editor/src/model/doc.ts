@@ -38,6 +38,8 @@ export interface DocImage extends DocHints {
   kind: 'image';
   src: string;
   alt?: string;
+  /** SPEC 2.2: words under the picture. Absent: no caption; "" while the caption is being written (not laid out). */
+  caption?: string;
   aspect: [number, number];
   cropTolerance?: number;
   minWidth?: number;

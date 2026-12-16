@@ -37,6 +37,7 @@ export interface CanvasProps {
   placement: Placement | undefined;
   blocks: ReadonlyMap<string, Block>;
   placeholders: ReadonlyMap<string, Placeholder>;
+  captions: ReadonlyMap<string, Placeholder>;
   editingId: string | undefined;
   /** Section colours: bands behind the sections, and each coloured block's tone. */
   bands: readonly Band[];
@@ -183,7 +184,7 @@ export function Canvas(props: CanvasProps) {
               <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
             ))}
             <div className="lp-content" style={{ top: PAGE_PADDING }}>
-              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} editingId={props.editingId} tones={props.tones} pack={props.pack} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
+              <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} captions={props.captions} editingId={props.editingId} tones={props.tones} pack={props.pack} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
               {props.pageLayer && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
             </div>
             {boxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}

@@ -98,6 +98,24 @@
 
 .lp-line { display: block; }
 
+/*
+ * A picture's caption (SPEC 5.1): its model lines in the bottom c px of the image box, under the picture, in the
+ * body font at the text size, in the section's muted role. The figure only groups the two for assistive tech.
+ */
+.lp-figure { display: contents; margin: 0; }
+.lp-caption {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  white-space: nowrap;
+  text-align: left;
+  text-indent: 0;
+  font-family: var(--lp-body, 'Inter Layout');
+  color: var(--lp-muted);
+}
+
 .lp-heading { font-family: var(--lp-display, 'Inter Layout'); font-weight: 400; color: var(--lp-title); }
 
 .lp-image {

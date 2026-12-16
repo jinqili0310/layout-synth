@@ -30,7 +30,7 @@ export function contentOf(block: DocBlock): Content {
   switch (block.kind) {
     case 'text': return { body: clean(block.text), lines: [] };
     case 'heading': return { title: clean(block.text), lines: [] };
-    case 'image': return { body: clean(block.alt), lines: [] };
+    case 'image': return { body: clean(block.alt) ?? clean(block.caption), lines: [] };
     case 'list': return { lines: lines(block.items) };
     case 'quote': return { body: clean(block.text), note: clean(block.cite), lines: [] };
     case 'qa': return { title: clean(block.question), body: clean(block.answer), lines: [] };

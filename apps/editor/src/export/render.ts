@@ -6,10 +6,10 @@
 import { breakLines, measureText, type Block, type CompositeBlock, type FontData, type PageFonts } from '@layout-synth/layout';
 import { compositeMarks } from '../model/compositeMarks';
 import { markStyle } from '../model/markHelpers';
-import { centreOffset, drawnRect, placeLayout, slantClip, type PlacedBox } from '../model/geometry';
+import { centreOffset, drawnRect, pictureHeight, placeLayout, slantClip, type PlacedBox } from '../model/geometry';
 import { sectionBands } from '../model/sections';
 import type { SectionTone } from '../model/doc';
-import { packPageFonts } from '../theme/fonts';
+import { layoutFonts, packPageFonts } from '../theme/fonts';
 import { packById, picturePalette, type Pack } from '../theme/packs';
 import { pictureMarkup } from '../theme/pictureMarkup';
 import { PAGE_PADDING, type ExportedPage } from './types';
@@ -30,16 +30,32 @@ function textNode(box: PlacedBox, block: Block & { text: string }, font: FontDat
   const node = el(tag, block.kind === 'heading' ? 'lp-text lp-heading' : 'lp-text');
   node.style.fontSize = `${size}px`;
   node.style.lineHeight = `${box.lineHeight ?? size}px`;
-  const words = block.text.split(' ');
   const starts = breakLines(measureText(block.text, font), size, box.width);
   const offset = centreOffset(box, starts.length);
   if (offset > 0) node.style.marginTop = `${offset}px`;
+  lineSpans(node, block.text, starts);
+  return node;
+}
+
+function lineSpans(node: HTMLElement, text: string, starts: readonly number[]): void {
+  const words = text.split(' ');
   starts.forEach((start, i) => {
     const line = el('span', 'lp-line');
     line.textContent = words.slice(start, starts[i + 1] ?? words.length).join(' ');
     node.appendChild(line);
   });
-  return node;
+}
+
+/** A captioned picture (SPEC 5.1): a figure holding the picture's box and, under it in the box, its caption's lines. */
+function figureNode(box: PlacedBox, picture: HTMLElement, caption: string, font: FontData, toneClass: string): HTMLElement {
+  const size = box.caption?.fontSize ?? 16;
+  const figure = el('figure', 'lp-figure');
+  const node = el('figcaption', `lp-caption${toneClass}`, { left: box.x, top: box.y + pictureHeight(box), width: box.width, height: box.caption?.height ?? 0 });
+  node.style.fontSize = `${size}px`;
+  node.style.lineHeight = `${box.caption?.lineHeight ?? size}px`;
+  lineSpans(node, caption, breakLines(measureText(caption, font), size, box.width));
+  figure.append(picture, node);
+  return figure;
 }
 
 function imageNode(block: Block & { kind: 'image' }, images: Record<string, string>, pack: Pack, tone: SectionTone): HTMLElement {
@@ -88,10 +104,10 @@ export type Decorate = (node: HTMLElement, block: Block) => void;
 
 export function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMap<string, Block>, decorate?: Decorate): void {
   const w = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(document.documentElement.clientWidth)));
-  const placement = placeLayout(data.layout, blocks, data, w);
+  const pack = packById(data.theme);
+  const placement = placeLayout(data.layout, blocks, { ...data, fonts: layoutFonts(pack) }, w);
   const keys = new Map(Object.entries(data.sections ?? {}));
   const content = el('div', 'lp-content', { top: PAGE_PADDING });
-  const pack = packById(data.theme);
   const fonts: PageFonts = packPageFonts(pack);
   for (const box of placement.boxes) {
     const block = blocks.get(box.id);
@@ -108,7 +124,8 @@ export function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMa
     else if (block.kind === 'text' || block.kind === 'heading') node.appendChild(textNode(box, block, block.kind === 'heading' ? fonts.display : fonts.body));
     else compositeNodes(box, block, node, fonts);
     decorate?.(node, block);
-    content.appendChild(node);
+    const captioned = block.kind === 'image' && block.caption !== undefined && box.caption;
+    content.appendChild(captioned ? figureNode(box, node, block.caption ?? '', fonts.body, tone !== 'background' ? ` lp-tone-${tone}` : '') : node);
   }
   root.style.width = `${w}px`;
   root.style.height = `${placement.height + 2 * PAGE_PADDING}px`;

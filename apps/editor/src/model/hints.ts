@@ -46,11 +46,12 @@ export function cleanHints(block: DocBlock): DocBlock {
   return cleaned.kind === 'image' ? cleanDecor(cleaned) : cleaned;
 }
 
-/** An image's bleed and slant choices: booleans or absent (SPEC 2.8). */
+/** An image's bleed and slant choices: booleans or absent (SPEC 2.8); its caption: a string or absent. */
 function cleanDecor(block: DocBlock & { kind: 'image' }): DocBlock {
   const bleed = typeof block.bleed === 'boolean' ? block.bleed : undefined;
   const slant = typeof block.slant === 'boolean' ? block.slant : undefined;
-  return bleed === block.bleed && slant === block.slant ? block : withoutUndefined({ ...block, bleed, slant });
+  const caption = typeof block.caption === 'string' ? block.caption : undefined;
+  return bleed === block.bleed && slant === block.slant && caption === block.caption ? block : withoutUndefined({ ...block, bleed, slant, caption });
 }
 
 function signature(page: LayoutPage, w: number): string {

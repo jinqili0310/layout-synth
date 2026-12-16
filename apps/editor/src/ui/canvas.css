@@ -10,6 +10,10 @@
 .lp-hit > .lp-box.lp-editing { cursor: text; }
 .lp-placeholder .lp-text { color: #b4b4bb; }
 .lp-problem .lp-text { color: var(--danger); }
+.lp-caption-placeholder { font-style: italic; opacity: 0.7; cursor: text; }
+.lp-caption-problem { color: var(--danger); }
+.lp-caption.lp-editing, .lp-editing .lp-caption { visibility: hidden; }
+.lp-caption-editor { color: var(--lp-muted, #555); }
 .lp-problem { outline: 1px dashed rgba(180, 35, 24, 0.5); outline-offset: 2px; }
 .lp-editing .lp-text { visibility: hidden; }
 .lp-image-empty { background: #f4f4f5; border: 1px dashed #d4d4d8; color: var(--faint); }
@@ -28,6 +32,12 @@
 /* Selection chrome (screen pixels) */
 .chrome { position: absolute; pointer-events: none; z-index: 3; }
 .chrome-outline { position: absolute; inset: -4px; border: 2px solid var(--blue); border-radius: 4px; }
+.chrome-caption {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px;
+  border: 0; border-radius: 12px; background: var(--blue); color: #fff; font: 500 12px system-ui, sans-serif; pointer-events: auto; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3); opacity: 0.85;
+}
+.chrome-caption:hover, .chrome-caption:focus-visible { opacity: 1; outline: 2px solid #fff; outline-offset: 1px; }
 .chrome-tab {
   position: absolute; left: -4px; bottom: calc(100% + 4px); display: flex; align-items: center; gap: 2px; height: 24px; padding: 0 4px 0 6px;
   border-radius: 6px 6px 6px 0; background: var(--blue); color: #fff; font-size: 12px; font-weight: 500; pointer-events: auto; cursor: grab; white-space: nowrap;

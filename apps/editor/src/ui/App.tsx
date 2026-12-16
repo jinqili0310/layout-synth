@@ -208,7 +208,7 @@ export function App() {
         {(editing.notice ?? exporter.error) && <div className="banner" role="alert">{editing.notice ?? exporter.error}</div>}
         {doc.blocks.length > 0 && <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
         <Canvas
-          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
+          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} captions={derived.captions} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
           drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}

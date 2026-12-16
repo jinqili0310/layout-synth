@@ -86,7 +86,7 @@ function clip(text: string): string {
 
 /** What the block says, shortened for a one-line list entry; empty when it says nothing yet. */
 export function contentLabel(block: DocBlock): string {
-  if (block.kind === 'image') return clip(block.alt ?? '');
+  if (block.kind === 'image') return clip(block.alt || block.caption || '');
   if (block.kind === 'text' || block.kind === 'heading') return clip(block.text);
   return clip(compositeTexts(block).find((text) => text.trim() !== '') ?? '');
 }

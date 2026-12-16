@@ -69,7 +69,9 @@ The builder has three panes around the page.
   or a modular scale, with what each feels like and its sizes drawn at their real size; **Composition**: Calm,
   Lively or Daring, which decide on wide pages which rows may be centred and whether pictures run to the page
   edge and are cut on a slant, SPEC 2.8, `docs/editor/composition.md`). An image's Block tab can turn "Run to
-  the page edge" and "Slanted edge" on or off for that picture. The last card, **Your
+  the page edge" and "Slanted edge" on or off for that picture. It can also give a picture a **caption**: words
+  under the picture, inside its box, in the page's small text (Caption switch and field, or **Add caption** on a
+  selected picture, then type on the page; `docs/editor/captions.md`). The last card, **Your
   colour**, derives a whole pack from one picked colour, nudged for readability when needed (`docs/editor/themes.md`,
   "Your colour"). The page and every block use only the chosen pack's roles, and there is no per-element colour. Input outside the SPEC limits is
   refused with a message and the block is left out of the layout until fixed.

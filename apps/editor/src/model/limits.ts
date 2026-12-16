@@ -18,6 +18,7 @@ export const LIMITS = {
     maxAspect: pair(limitsJson.image.maxAspect),
     cropToleranceRange: pair(limitsJson.image.cropToleranceRange),
     cropToleranceDefault: limitsJson.image.cropToleranceDefault,
+    captionChars: limitsJson.image.captionChars,
   },
   boxWidth: limitsJson.boxWidth,
   composite: {

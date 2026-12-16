@@ -2,8 +2,9 @@
  * Selection, inline editing and block edits on the canvas: which block is selected, which one is being typed
  * into, where the next block goes, and the edits the toolbar, keyboard and palette make.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { newId } from '../ids';
+import { finishCaption } from '../model/captions';
 import { blockOfKind } from '../model/convertBuild';
 import { isTypedBlock, type DocBlock, type EditorDoc } from '../model/doc';
 import { insertBlocks, moveBlock, removeBlock, replaceBlock, type EditOutcome } from '../model/edits';
@@ -35,6 +36,8 @@ export interface BlockEdits {
   moveBeside(id: string, drop: BesideDrop): void;
   addBeside(kind: AddKind, drop: BesideDrop): void;
   insertAfter(id: string, kind: AddKind): void;
+  /** Removes an image's caption if it has no words (captions.ts), in the same undo step as its typing. */
+  finishCaption(id: string): void;
 }
 
 export interface Editing {
@@ -74,6 +77,16 @@ function indexOf(doc: EditorDoc, id: string): number {
   return doc.blocks.findIndex((b) => b.id === id);
 }
 
+/** When typing into a block stops, a caption left with no words is removed (captions.ts). */
+function useFinishCaption(editingId: string | undefined, edits: BlockEdits): void {
+  const last = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const previous = last.current;
+    last.current = editingId;
+    if (previous !== undefined && previous !== editingId) edits.finishCaption(previous);
+  }, [editingId, edits]);
+}
+
 export function useEditing(doc: EditorDoc, change: Change, onStep: OnStep = () => undefined): Editing {
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const [editingId, setEditingId] = useState<string | undefined>();
@@ -93,6 +106,7 @@ export function useEditing(doc: EditorDoc, change: Change, onStep: OnStep = () =
   const placed = useCallback((block: DocBlock) => (isTyped(block) ? edit(block.id) : select(block.id)), [edit, select]);
   const insert = useInsert(change, placed, setNotice);
   const edits = useBlockEdits(doc, change, { insert, select, edit, insertion, selectedId, setNotice, onStep });
+  useFinishCaption(editingId, edits);
   return { selectedId, editingId, insertion, notice, select, edit, setInsertion, edits };
 }
 
@@ -188,5 +202,10 @@ function useBlockEdits(doc: EditorDoc, change: Change, deps: EditDeps): BlockEdi
       select(block.id);
     },
     insertAfter: (id, kind) => insert((d) => indexOf(d, id) + 1, newBlock(kind)),
+    finishCaption: (id) => change((d) => {
+      const block = d.blocks.find((b) => b.id === id);
+      const finished = block?.kind === 'image' ? finishCaption(block) : block;
+      return finished && finished !== block ? replaceBlock(d, finished) : d;
+    }, `block:${id}`),
   }), [change, doc, insert, insertion, onStep, remove, select, selectedId, setNotice]);
 }
