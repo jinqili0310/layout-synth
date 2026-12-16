@@ -7,13 +7,13 @@
  *
  * On a fresh Home (the starter site, Look: Letter) at 1440, each edit kind in turn: moving a block by drag and by
  * Alt+↓, resizing by the corner, dragging a row gap, adding a block from the Add tab, typing into a block, deleting
- * a block, the Look, the density, the composition, the proportion, a section colour, "Try another layout", renaming
- * the page, Back to top and the site name. Each must change what is stored, and one undo must give the stored bytes
+ * a block, the Look, the density, the composition, the proportion, a section colour, "Try another layout", a
+ * question and a section added to the Contact form, renaming the page, Back to top and the site name. Each must change what is stored, and one undo must give the stored bytes
  * back. Only the once-only hint flags (`*-seen`, first steps) are left out: they record what the user has seen, not the page.
  * No page error and no console error is allowed.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, boxOf, selectBlock, panelTab } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, boxOf, selectBlock, panelTab, laidOut, outlineIds } = require('./editor-server.cjs');
 const { fresh, saved, undo, hold } = require('./live-drag-helpers.cjs');
 const { openPicker } = require('./variants-picker.cjs');
 
@@ -83,6 +83,15 @@ async function styleClick(page, id) {
   await page.getByTestId(id).click();
 }
 
+/** Contact, with its form's fields in the Block tab; opening a page is not an edit, so it comes before the bytes. */
+async function openContact(page) {
+  await page.getByTestId('page-item').filter({ hasText: /^\s*Contact\s*$/ }).click();
+  await settled(page);
+  await laidOut(page, (await outlineIds(page)).length);
+  await selectBlock(page, 'contact-form');
+  await panelTab(page, 'block');
+}
+
 async function tryAnother(page) {
   await openPicker(page, 'home-week');
   await page.locator('[data-testid=variant-option]:not([data-current])').first().click();
@@ -119,7 +128,9 @@ const EDITS = [
     await page.getByTestId(on ? 'swatch-soft' : 'swatch-inverse').click();
   }],
   ['try another layout', tryAnother],
+  ['add a form section', (page) => page.getByTestId('add-section').click(), openContact],
   ['rename the page', (page) => page.getByTestId('page-title').fill('Welcome')],
+  ['add a question to a form', (page) => page.getByTestId('add-field').click(), openContact],
   ['turn on Back to top', async (page) => {
     await panelTab(page, 'style');
     await page.getByTestId('site-back-to-top').selectOption('label');
@@ -127,8 +138,9 @@ const EDITS = [
   ['rename the site', (page) => styleClick(page, 'site-name-input').then(() => page.getByTestId('site-name-input').fill('Fernwood & Co'))],
 ];
 
-async function undoesToBytes(page, url, edit) {
+async function undoesToBytes(page, url, edit, setup) {
   await fresh(page, url, 1440);
+  if (setup) await setup(page);
   await saved(page).catch(() => undefined);
   const before = await raw(page);
   expect(before.some((l) => l.startsWith('layout-editor:page:home=') && l.includes('"theme":"letter"')), 'the starter Home is not stored with Look: Letter');
@@ -152,7 +164,7 @@ async function main() {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   const { results, step } = stepper();
   try {
-    for (const [name, edit] of EDITS.filter(([n]) => !process.env.UNDO_ONLY || n.includes(process.env.UNDO_ONLY))) await step(`${name}: undo restores the stored bytes`, () => undoesToBytes(page, server.url, edit));
+    for (const [name, edit, setup] of EDITS.filter(([n]) => !process.env.UNDO_ONLY || n.includes(process.env.UNDO_ONLY))) await step(`${name}: undo restores the stored bytes`, () => undoesToBytes(page, server.url, edit, setup));
     await step('no page or console errors', async () => {
       expect(errors.length === 0, errors.join('\n'));
       return 'none';

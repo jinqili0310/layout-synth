@@ -141,8 +141,8 @@ page, and kept it: the starter seeds only empty storage. Now (`apps/editor/src/m
   starter and test page read back and stored again is the bytes it was stored as.
 - `e2e/builder-07-undo-bytes.cjs`: on a fresh Home (Look: Letter) at 1440, each edit kind (move by drag and by
   Alt+↓, resize, row gap, add from the Add tab, typing, delete, Look, density, composition, proportion, section
-  colour, "Try another layout", page name, Back to top, site name) changes what is stored, and one undo gives
-  back every stored key byte for byte. Red before the fix on every page edit.
+  colour, "Try another layout", a question and a section added to the Contact form, page name, Back to top,
+  site name) changes what is stored, and one undo gives back every stored key byte for byte. Red before the fix on every page edit.
 - `apps/editor/test/landing.test.ts` (R37) and `apps/editor/test/home.test.ts`: a lone unedited sample becomes the
   starter with Home first and open; an edited sample is kept after the starter; the user's own pages are left
   alone; undo and a reload do not run it again; an empty store opens Home.
