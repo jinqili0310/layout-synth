@@ -24,7 +24,7 @@ export const LIVE_CSS = `
 .lp-page button.lc.lc-choice{border:1px solid var(--lp-field);background:var(--lp-surface);color:var(--lp-ink)}
 .lp-page button.lc.lc-choice.lc-on{border-color:var(--lp-accent);background:var(--lp-accent);color:var(--lp-on-accent)}
 .lp-page .lp-invalid{border-color:var(--lp-accent);box-shadow:0 0 0 1px var(--lp-accent)}
-.lp-page button.lc.lc-nav-toggle{border:1px solid var(--lp-field);background-color:var(--lp-surface);background-image:linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor),linear-gradient(currentColor,currentColor);background-size:50% 2px;background-repeat:no-repeat;background-position:center 30%,center 50%,center 70%;color:var(--lp-title)}
+.lp-page button.lc.lc-nav-toggle{border:1px solid var(--lp-field);background-color:var(--lp-surface);color:var(--lp-title)}
 .lp-page button.lc.lc-nav-toggle:hover{border-color:var(--lp-title)}
 .lp-nav-list{position:absolute;right:0;z-index:15;display:flex;flex-direction:column;gap:4px;min-width:12em;margin:0;padding:8px 0;list-style:none;border:1px solid var(--lp-line);border-radius:8px;background:var(--lp-surface)}
 .lp-nav-list[hidden]{display:none}

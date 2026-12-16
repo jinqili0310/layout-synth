@@ -165,9 +165,11 @@
 .lc-nav-button { color: var(--lp-surface); }
 .lc-nav-toggle {
   border: 1px solid var(--lp-field); border-radius: 6px; background-color: var(--lp-surface); color: var(--lp-title);
-  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
-  background-size: 50% 2px; background-repeat: no-repeat; background-position: center 30%, center 50%, center 70%;
 }
+/* The three bars are flat currentColor borders (theme rule 2 refuses gradients): outer two on ::before, middle on ::after. */
+.lc-nav-toggle::before, .lc-nav-toggle::after { content: ''; position: absolute; left: 25%; width: 50%; box-sizing: border-box; }
+.lc-nav-toggle::before { top: calc(30% - 1px); height: calc(40% + 2px); border-top: 2px solid; border-bottom: 2px solid; }
+.lc-nav-toggle::after { top: calc(50% - 1px); height: 2px; border-top: 2px solid; }
 /* A surface (SPEC 2.5): the accent edge is the top border, so it follows the rounded corners and never overhangs. */
 .lc-card {
   border: 1px solid var(--lp-line); border-top: var(--lp-edge-width, 1px) solid var(--lp-edge, var(--lp-line));

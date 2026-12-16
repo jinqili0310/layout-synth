@@ -75,11 +75,11 @@ function PagesDivider({ split }: { split: PagesSplit }) {
   );
 }
 
-/** The site's brand mark (model/logo.ts): the uploaded logo, or the name's initial on the theme's mark colours. */
+/** The site's brand mark (model/logo.ts): the uploaded logo, or the name's initial on the theme's mark colours (drawn by CSS, so the name's text stays the name). */
 function SiteMark({ siteName, logo, pack }: Pick<SidebarProps, 'siteName' | 'logo' | 'pack'>) {
   if (logo) return <img className="brand-mark brand-logo" data-testid="site-mark" src={logo.src} alt="" />;
   const { mark, onMark } = markColours(schemeColours(pack, 'background'));
-  return <span className="brand-mark" data-testid="site-mark" aria-hidden="true" style={{ background: mark, color: onMark, fontFamily: `'${cssFamily(pack.fonts.display)}'` }}>{markInitial(siteName)}</span>;
+  return <span className="brand-mark" data-testid="site-mark" aria-hidden="true" style={{ background: mark, color: onMark, fontFamily: `'${cssFamily(pack.fonts.display)}'` }} data-initial={markInitial(siteName)} />;
 }
 
 export function Sidebar(props: SidebarProps) {

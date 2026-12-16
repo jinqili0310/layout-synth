@@ -2,6 +2,7 @@
 .sidebar { grid-area: side; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-right: 1px solid var(--line); background: var(--bg); }
 .site-name { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; font-weight: 600; font-size: 14px; }
 .brand-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 16px; height: 16px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1; }
+.brand-mark[data-initial]::before { content: attr(data-initial); }
 .brand-logo { object-fit: contain; border-radius: 0; }
 /*
  * The sidebar is split once and the split never moves (R30): the page list takes its content's height up to

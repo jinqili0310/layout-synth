@@ -73,7 +73,7 @@ async function undoable(page, name, edit) {
 
 const markStyle = (locator) => locator.evaluate((el) => {
   const s = getComputedStyle(el);
-  return { text: el.textContent, bg: s.backgroundColor, fg: s.color, image: s.backgroundImage, width: el.offsetWidth, height: el.offsetHeight };
+  return { text: el.dataset.initial ?? el.textContent, bg: s.backgroundColor, fg: s.color, image: s.backgroundImage, width: el.offsetWidth, height: el.offsetHeight };
 });
 
 async function stepDefault(page) {
@@ -216,7 +216,7 @@ async function stepInitialFollows(page) {
   await page.getByTestId('site-name-input').fill('Juniper Roasters');
   await settled(page);
   const renamed = await markStyle(boxOf(page, TOP).locator('.lc-mark'));
-  expect(renamed.text === 'J' && (await page.getByTestId('site-mark').innerText()) === 'J', `renamed mark ${renamed.text}`);
+  expect(renamed.text === 'J' && (await page.getByTestId('site-mark').getAttribute('data-initial')) === 'J', `renamed mark ${renamed.text}`);
   await panelTab(page, 'style');
   const look = page.locator('[data-testid^=look-][role=radio][aria-checked=false]').first();
   const id = await look.getAttribute('data-testid');
