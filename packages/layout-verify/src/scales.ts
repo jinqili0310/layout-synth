@@ -3,6 +3,7 @@
  * against the spec rather than trusted: type scale, spacing scale, baseline, content width, per-tier gaps,
  * heading sizes, line heights, ratio powers and the tight and roomy density tables.
  */
+import { insetFloor } from './inset';
 
 /** A ratio given exactly: a fraction p / q, or an irrational number. */
 type Ratio = { p: number; q: number } | number;
@@ -137,13 +138,14 @@ function deriveTier(columns: number, spacing: number[], typeScale: number[], b: 
 
 /**
  * One tier's spacing at per-field steps: each moving field `steps[field]` members along the spacing scale from
- * its normal value (SPEC 3.5); -1 where that leaves the scale.
+ * its normal value (SPEC 3.5); -1 where that leaves the scale. A margin or section gap stops at its inset floor (3.8).
  */
 export function steppedSpacing(tier: { columns: number } & Spacing, spacing: readonly number[], steps: Spacing): Spacing {
   const at = (field: SpacingField): number => {
     if (!moves(tier.columns, field)) return tier[field];
     const index = spacing.indexOf(tier[field]);
-    return index < 0 ? -1 : (spacing[index + steps[field]] ?? -1);
+    const stepped = index < 0 ? -1 : (spacing[index + steps[field]] ?? -1);
+    return stepped < 0 ? -1 : Math.max(stepped, insetFloor(field, tier.columns, spacing));
   };
   return { margin: at('margin'), gutter: at('gutter'), rowGap: at('rowGap'), sectionGap: at('sectionGap') };
 }

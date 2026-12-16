@@ -104,6 +104,11 @@ export const VARIANTS: Variant[] = [
     apply: edit((f) => { frameAt(f.layout, 2).frame.gutter = 24; }),
   },
   {
+    name: 'a phone frame whose margin is below the inset (SPEC 3.8)',
+    expect: { code: 'inset', from: 320 },
+    apply: edit((f) => { frameAt(f.layout, 0).frame.margin = 12; }),
+  },
+  {
     name: 'a heading in the text lane',
     expect: { code: 'heading.row', block: 'h', from: 320 },
     apply: edit((f) => { rowAt(f.layout, 0, 0).lane = 'text'; }),

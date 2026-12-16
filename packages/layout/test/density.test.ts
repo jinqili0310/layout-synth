@@ -1,7 +1,7 @@
 /** Spacing density (SPEC 3.5): one step down or up the spacing scale for margins, gutters and gaps. */
 import { describe, expect, it } from 'vitest';
 import presets from '../../../docs/layout/data/presets.json';
-import { DENSITIES, PRESET_KEYS, createSolver, presetFor, serializeLayout, solve, validatePage, type Block, type Density, type Heuristic, type LayoutPage } from '../src/index';
+import { DENSITIES, PRESET_KEYS, createSolver, presetFor, serializeLayout, solve, spacingFloor, validatePage, type Block, type Density, type Heuristic, type LayoutPage } from '../src/index';
 
 const BLOCKS: Block[] = [
   { id: 'h', kind: 'heading', level: 1, text: 'Grids that keep their promises' },
@@ -22,7 +22,7 @@ describe('density', () => {
     expect(serializeLayout(solve(page('normal')))).toBe(serializeLayout(solve(page())));
   });
 
-  it('moves margin, gutter and gaps one scale step, keeping the 8-column margin and gutter', () => {
+  it('moves margin, gutter and gaps one scale step, keeping the 8-column margin and gutter and the inset floors', () => {
     for (const key of PRESET_KEYS) {
       const scale: number[] = presets.presets[key as keyof typeof presets.presets].spacingScale;
       const normal = presetFor(heuristicOf(key)).tiers;
@@ -32,7 +32,8 @@ describe('density', () => {
           if (!base) throw new Error(`no tier ${i}`);
           for (const field of ['margin', 'gutter', 'rowGap', 'sectionGap'] as const) {
             const pinned = tier.columns === 8 && (field === 'margin' || field === 'gutter');
-            expect(tier[field], `${key} ${density} ${tier.columns} ${field}`).toBe(scale[scale.indexOf(base[field]) + (pinned ? 0 : step)]);
+            const stepped = scale[scale.indexOf(base[field]) + (pinned ? 0 : step)] ?? -1;
+            expect(tier[field], `${key} ${density} ${tier.columns} ${field}`).toBe(Math.max(stepped, spacingFloor(field, tier.columns, scale)));
           }
           expect({ ...tier, margin: 0, gutter: 0, rowGap: 0, sectionGap: 0 }).toEqual({ ...base, margin: 0, gutter: 0, rowGap: 0, sectionGap: 0 });
         });

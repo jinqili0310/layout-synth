@@ -112,7 +112,7 @@ describe('spacing rules', () => {
       'spacing.text - Would make the text column wider than 712 px at 2560 px',
     ]],
     ['columns', { gutter: 2 }, undefined, 'golden', ['spacing.columns - Would leave columns narrower than 8 px at 1024 px']],
-    ['order', { rowGap: 1, sectionGap: -2 }, undefined, 'golden', ["spacing.order - A section gap can't be smaller than the row gap"]],
+    ['order', { rowGap: 2, sectionGap: -2 }, undefined, 'golden', ["spacing.order - A section gap can't be smaller than the row gap"]],
   ])('reports %s in plain language', (_name, spacing, density, key, expected) => {
     const found = spacingProblems(heuristicOf(key), density, spacing).map((p) => `${p.rule} ${p.role ?? '-'} ${p.message}`);
     expect(found).toEqual(expected);

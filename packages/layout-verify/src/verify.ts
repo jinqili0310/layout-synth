@@ -1,6 +1,7 @@
 /** The verifier: checks a layout against a page at every width (SPEC 6). */
 import { MAX_WIDTH, MIN_WIDTH, imageCapAt, pageFontTables, presetFor, tierIn, tiersAt, type PageFontTables, type Preset, type Tier } from './data';
 import { checkFormat } from './checks/format';
+import { insetProblems } from './inset';
 import { checkPageLimits } from './checks/input';
 import { checkRowAt, createGrid, fillGrid, rowState, type RowState } from './checks/geometry';
 import { checkRuns, pageRuns } from './checks/runs';
@@ -114,6 +115,8 @@ function checkWidth(w: number, sweep: Sweep, ctx: Context): void {
   const owner = owners[0];
   if (!owner) return collector.add('coverage.width', undefined, w, `no frame covers width ${w}`);
   if (owners.length > 1) collector.add('coverage.width', undefined, w, `${owners.length} frames cover width ${w}`);
+  const tight = insetProblems(owner.frame, preset.spacingScale);
+  if (tight.length > 0) return tight.forEach((problem) => collector.add('inset', undefined, w, problem));
   const tier = tierIn(ctx.tiers, w);
   const diff = frameDiff(owner.frame, tier, preset);
   if (diff !== undefined) return collector.add('frame', undefined, w, diff);

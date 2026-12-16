@@ -150,7 +150,7 @@
       "densities": {
         "tight": [
           {
-            "margin": 12,
+            "margin": 16,
             "gutter": 12,
             "rowGap": 20,
             "sectionGap": 40
@@ -165,7 +165,7 @@
             "margin": 40,
             "gutter": 24,
             "rowGap": 20,
-            "sectionGap": 40
+            "sectionGap": 48
           }
         ],
         "roomy": [
@@ -337,7 +337,7 @@
       "densities": {
         "tight": [
           {
-            "margin": 12,
+            "margin": 16,
             "gutter": 12,
             "rowGap": 20,
             "sectionGap": 40
@@ -352,7 +352,7 @@
             "margin": 40,
             "gutter": 24,
             "rowGap": 20,
-            "sectionGap": 40
+            "sectionGap": 48
           }
         ],
         "roomy": [
@@ -522,7 +522,7 @@
       "densities": {
         "tight": [
           {
-            "margin": 12,
+            "margin": 16,
             "gutter": 12,
             "rowGap": 20,
             "sectionGap": 44
@@ -537,7 +537,7 @@
             "margin": 44,
             "gutter": 24,
             "rowGap": 20,
-            "sectionGap": 44
+            "sectionGap": 60
           }
         ],
         "roomy": [
@@ -704,7 +704,7 @@
       "densities": {
         "tight": [
           {
-            "margin": 8,
+            "margin": 16,
             "gutter": 8,
             "rowGap": 16,
             "sectionGap": 32
@@ -713,13 +713,13 @@
             "margin": 32,
             "gutter": 24,
             "rowGap": 16,
-            "sectionGap": 32
+            "sectionGap": 48
           },
           {
             "margin": 32,
             "gutter": 24,
             "rowGap": 16,
-            "sectionGap": 32
+            "sectionGap": 48
           }
         ],
         "roomy": [
@@ -885,7 +885,7 @@
       "densities": {
         "tight": [
           {
-            "margin": 8,
+            "margin": 16,
             "gutter": 8,
             "rowGap": 16,
             "sectionGap": 40
@@ -894,13 +894,13 @@
             "margin": 40,
             "gutter": 24,
             "rowGap": 16,
-            "sectionGap": 40
+            "sectionGap": 64
           },
           {
             "margin": 40,
             "gutter": 16,
             "rowGap": 16,
-            "sectionGap": 40
+            "sectionGap": 64
           }
         ],
         "roomy": [
@@ -1066,7 +1066,7 @@
       "densities": {
         "tight": [
           {
-            "margin": 8,
+            "margin": 16,
             "gutter": 8,
             "rowGap": 16,
             "sectionGap": 32
@@ -1075,13 +1075,13 @@
             "margin": 32,
             "gutter": 24,
             "rowGap": 16,
-            "sectionGap": 32
+            "sectionGap": 56
           },
           {
             "margin": 32,
             "gutter": 24,
             "rowGap": 16,
-            "sectionGap": 32
+            "sectionGap": 56
           }
         ],
         "roomy": [

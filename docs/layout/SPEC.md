@@ -435,8 +435,10 @@ it, after which its `span` places it like any other block (2.6, 3.7).
   caption never crops or caps the picture more than the rules allow. `textSize` is the smallest step of the type
   scale, so a caption is the page's small text; the box's `fontSize` is still absent (5).
 - Font sizes and line heights are the same in every font: a font changes only advances (4.2).
-- Rows are separated vertically by `rowGap`, except that a row whose first box is a heading is preceded by
-  `sectionGap` (the first row of a page has no gap above it).
+- Rows are separated vertically by `rowGap`, except that a row that opens a section is preceded by
+  `sectionGap` (the first row of a page has no gap above it). A row opens a section when its first box is a
+  heading, a menu bar or a footer, or when the row before it holds a menu bar (3.8: a section's band edge sits
+  halfway across that gap).
 - `margin`, `gutter`, `rowGap` and `sectionGap` are those of the page's density and spacing (3.5); every one
   is a `spacingScale` member, so a multiple of `b`, at every density and every valid spacing.
 
@@ -460,8 +462,9 @@ file on trust). With `r` the preset ratio and `roundHalfUp(x) = floor(x + 1/2)`:
   `normal`, `+1` for `roomy`), a spacing field `f` of a tier is `spacingScale[index(f) + step(f)]`, where
   `index(f)` is the position of the normal value in `spacingScale`. In the 4- and 12-column tiers `f` is each of
   `margin`, `gutter`, `rowGap` and `sectionGap`. In the 8-column tier only `rowGap` and `sectionGap` move;
-  `margin` and `gutter` keep their normal values whatever their step. The `densities` tables are the steps
-  with all four `spacing` fields 0. Every normal value is at least 16 and below the last member, so a density
+  `margin` and `gutter` keep their normal values whatever their step. A stepped `margin` or `sectionGap` below
+  its inset floor (3.8) is the floor instead: `max(spacingScale[index(f) + step(f)], floor(f))`. The
+  `densities` tables are the steps with all four `spacing` fields 0. Every normal value is at least 16 and below the last member, so a density
   alone keeps the index inside the scale.
 - Spacing rules. A page's density and spacing must give tiers that satisfy all of the following, each checked
   in every tier with the formulas of 3.2 and the lanes of 3.3 (`wmin` and `wmax` are the tier's `minWidth` and
@@ -561,6 +564,27 @@ boxes, it solves the run alone with every member held to that span, and keeps th
 wider span). That span binds the rows that hold part of a run; a row that holds a whole run only needs its
 members to share one span, any span, so the run can sit in one row with other blocks (a section's variant, 2.6,
 may set two numbers beside a quote). Runs are a structural rule, not a cost.
+
+### 3.8 Insets
+
+Content keeps at least an **inset** from the edge of its own surface: the page, a section's band, a card or price
+panel, the footer, a moving banner's strip, and a chip (button, menu link, choice). The inset comes from the
+spacing scale by tier, never from a block: `inset(n)` is the smallest spacing member `>=` 16, 20 and 24 px for 4,
+8 and 12 columns (16, 20, 24 for `b = 4`; 16, 24, 24 for `b = 8`).
+
+| Surface | Edge to content |
+| --- | --- |
+| page | `margin >= inset(n)`: the floor of a stepped margin (3.5) |
+| section band | half the gap before the row that opens the section (3.4, the band edge is its middle): `sectionGap >= 2 * inset(n)` rounded up onto the scale, the floor of a stepped section gap; the first section reaches up into the page's own top padding and the last down into its bottom padding (5.1) |
+| card, price | 24 px on all four sides (2.5 "Surfaces"), `>= inset(n)` in every tier |
+| footer | 48 px above and below (2.5 "Surfaces"); its sides are the page's |
+| moving banner | the message track is drawn `inset(n)` in from each end of the strip and clipped there, so no letter touches the strip's edge |
+| chip | one em on each side of its label and at least a quarter line above and below (renderer, 4.4) |
+
+The floors bind only tight densities and negative `spacing` steps: at normal and roomy every preset is above
+them. A floored step is legal (it is not a `spacing.scale` problem); it just changes nothing in that tier.
+**Rule (`inset`).** At `w`, the frame covering `w` has `margin < inset(n)` or `sectionGap < 2 * inset(n)`. Such a
+width is not checked further (it is not also a `frame` violation).
 
 ## 4. Text measurement
 
@@ -693,7 +717,7 @@ box x      = L(col)                          (a ratio row: x and W from its guid
 box width  = W = R(col + span - 1) - L(col)
 row height = H_r(w)                          from the instance's step function
 row top    y_0 = 0
-           y_r = y_(r-1) + H_(r-1)(w) + gap_r     gap_r = sectionGap if row r's first box is a heading, else rowGap
+           y_r = y_(r-1) + H_(r-1)(w) + gap_r     gap_r = sectionGap if row r opens a section (3.4), else rowGap
 box y      = y_r of its row;  box height = H_r(w)
 ```
 
@@ -764,6 +788,7 @@ rules hold by construction of the format; they are listed so that it is clear no
 | Code | Violation |
 | --- | --- |
 | `frame` | At `w`, the `frame` of the `frames` entry covering `w` differs from the tier at `w` (section 3.1, at the page's density and spacing) in any field. The structural and geometric rules below are not evaluated at such widths. |
+| `inset` | At `w`, the frame covering `w` has a `margin` below `inset(n)` or a `sectionGap` below twice it (3.8); `frame` is not evaluated at such widths. |
 | `snap.font` | A box's `fontSize` is not the size section 3.4 assigns its block (which is always a `typeScale` member). |
 
 `snap.font` is evaluated per row instance with the structural rules of 6.4: a row that fails `align.column`

@@ -6,6 +6,7 @@ import presetsJson from '../../../docs/layout/data/presets.json';
 import devicesJson from '../../../docs/layout/data/devices.json';
 import limitsJson from '../../../docs/layout/data/limits.json';
 import { LayoutError } from './errors';
+import { spacingFloor } from './insets';
 import { SPACING_ROLES, movingRoles, spacingSteps, type SpacingOffsets, type SpacingRole } from './steps';
 import type { Density, Heuristic } from './types.generated';
 
@@ -94,6 +95,7 @@ type Steps = Readonly<Record<SpacingRole, number>>;
 /**
  * A tier with each moving spacing role `steps[role]` members along the scale from its normal value (SPEC 3.5).
  * An index outside the scale is clamped to its first or last member; `spacingProblems` reports such a step.
+ * A margin or section gap below its inset floor stops at the floor (SPEC 3.8).
  */
 function moveTier(tier: TierData, scale: readonly number[], steps: Steps, where: string): TierData {
   const moved: TierData = { ...tier };
@@ -101,7 +103,7 @@ function moveTier(tier: TierData, scale: readonly number[], steps: Steps, where:
     const index = scale.indexOf(tier[role]);
     if (index < 0) fail(`${where} ${role} ${tier[role]} is not on the spacing scale`);
     const at = Math.min(Math.max(index + steps[role], 0), scale.length - 1);
-    moved[role] = scale[at] ?? fail(`${where} spacing scale`);
+    moved[role] = Math.max(scale[at] ?? fail(`${where} spacing scale`), spacingFloor(role, tier.columns, scale));
   }
   return moved;
 }
@@ -116,7 +118,7 @@ function checkDensityTables(raw: RawPreset, preset: PresetData): void {
       const moved = moveTier(tier, preset.spacingScale, steps, `${preset.key} tier ${i}`);
       const entry = table[i];
       const wrong = SPACING_ROLES.filter((role) => entry?.[role] !== moved[role]);
-      if (wrong.length > 0) fail(`${preset.key} densities.${density} tier ${i} ${wrong.join(', ')} is not one scale step from normal`);
+      if (wrong.length > 0) fail(`${preset.key} densities.${density} tier ${i} ${wrong.join(', ')} is not one scale step from normal, floored at the inset (SPEC 3.8)`);
     });
   }
 }

@@ -149,7 +149,7 @@ export interface Layout {
 /** Every violation code, in the order of the SPEC 6 tables (the order reports are sorted in, SPEC 9). */
 export const VIOLATION_CODES = [
   'input.schema', 'input.limit', 'layout.schema', 'layout.format',
-  'coverage.width', 'coverage.blocks', 'frame', 'snap.font',
+  'coverage.width', 'coverage.blocks', 'frame', 'inset', 'snap.font',
   'align.column', 'overlap', 'fill.lane', 'heading.row', 'alone.row', 'default.lane', 'ratio.split', 'align.firstBaseline',
   'align.centre', 'run.span', 'image.bleed', 'image.slant',
   'align.baseline', 'clip.text', 'clip.word', 'dead.slack', 'dead.centre', 'align.needless', 'clip.crop', 'clip.width', 'cap.image', 'ratio.siblings',

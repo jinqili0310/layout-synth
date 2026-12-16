@@ -2,6 +2,7 @@ export { LayoutError, type LayoutErrorCode, type PageIssue } from './errors';
 export { DENSITIES, LANE_ORDER, PRESET_KEYS, RATIO_ONE, presetFor, presetKey, type LaneName, type PresetData, type TierData } from './data';
 export { SPACING_ROLES, spacingSteps, type SpacingOffsets, type SpacingRole } from './steps';
 export { spacingProblems, type SpacingProblem } from './spacing';
+export { insetOf, spacingFloor } from './insets';
 export { boxWidth, frameAt, frameRecord, type WidthFrame } from './frame';
 export { breakLines, charsPerLine, countLines, measureText, widestTextUnits, widestWordAdvance, wordAdvance, type LineCount, type MeasuredText } from './text';
 export { DEFAULT_FONT, FONTS, UNITS_PER_EM, fontById, pageFonts, type FontData, type PageFonts } from './fonts';

@@ -74,7 +74,8 @@ describe('contract data', () => {
       expect(deriveScales(key, preset.tiers.map((t) => t.columns))?.densities).toEqual(preset.densities);
     }
     const golden = deriveScales('golden', [4, 8, 12])?.densities;
-    expect(golden?.tight[2]).toEqual({ margin: 32, gutter: 24, rowGap: 16, sectionGap: 32 });
+    expect(golden?.tight[2]).toEqual({ margin: 32, gutter: 24, rowGap: 16, sectionGap: 56 });
+    expect(golden?.tight[0]).toEqual({ margin: 16, gutter: 8, rowGap: 16, sectionGap: 32 });
     expect(golden?.roomy[2]).toEqual({ margin: 88, gutter: 56, rowGap: 32, sectionGap: 88 });
     expect(golden?.roomy[1]).toEqual({ margin: 32, gutter: 24, rowGap: 32, sectionGap: 88 });
   });
@@ -83,6 +84,6 @@ describe('contract data', () => {
     const golden = presetFor('golden');
     expect(tierAt(golden, 1200)).toBe(tierAt(golden, 1200, 'normal'));
     expect(tierAt(golden, 1200, 'roomy')).toMatchObject({ columns: 12, margin: 88, gutter: 56, rowGap: 32, sectionGap: 88, textSize: 16 });
-    expect(tierAt(golden, 700, 'tight')).toMatchObject({ columns: 8, margin: 32, gutter: 24, rowGap: 16, sectionGap: 32 });
+    expect(tierAt(golden, 700, 'tight')).toMatchObject({ columns: 8, margin: 32, gutter: 24, rowGap: 16, sectionGap: 56 });
   });
 });

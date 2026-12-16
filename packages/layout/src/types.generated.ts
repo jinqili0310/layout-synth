@@ -557,6 +557,7 @@ export interface VerifierReport {
       | "coverage.width"
       | "coverage.blocks"
       | "frame"
+      | "inset"
       | "snap.font"
       | "align.column"
       | "overlap"

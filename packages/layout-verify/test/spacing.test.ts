@@ -58,7 +58,7 @@ describe('spacing in the verifier', () => {
     ['spacing.text', { gutter: -1 }, 'tight', modular('perfect-fifth')],
     ['spacing.text', { margin: 3 }, undefined, modular('augmented-fourth')],
     ['spacing.columns', { gutter: 2 }, undefined, undefined],
-    ['spacing.order', { rowGap: 1, sectionGap: -2 }, undefined, undefined],
+    ['spacing.order', { rowGap: 3, sectionGap: -3 }, undefined, undefined],
   ])('reports %s for spacing %j as an input limit', (rule, spacing, density, heuristic) => {
     const page = pageWith(spacing, density, heuristic);
     const report = verify(page, constructAlone(pageWith(undefined)));

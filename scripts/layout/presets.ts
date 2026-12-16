@@ -89,6 +89,15 @@ const PINNED_8: readonly string[] = ['margin', 'gutter'];
 
 type Spacing = Record<(typeof SPACING_FIELDS)[number], number>;
 
+/** Insets (SPEC 3.8): the margin is at least the inset, the section gap at least twice it, both on the scale. */
+const INSET_AT_LEAST: Record<number, number> = { 4: 16, 8: 20, 12: 24 };
+
+function insetFloor(field: string, columns: number, space: number[]): number {
+  const atLeast = (x: number) => space.find((m) => m >= x) ?? 0;
+  const inset = atLeast(INSET_AT_LEAST[columns] ?? 16);
+  return field === 'margin' ? inset : field === 'sectionGap' ? atLeast(2 * inset) : 0;
+}
+
 function densityTables(tiers: (Spacing & { columns: number })[], space: number[]) {
   const out: Record<string, Spacing[]> = {};
   for (const [name, offset] of Object.entries(DENSITY_OFFSETS)) {
@@ -98,7 +107,7 @@ function densityTables(tiers: (Spacing & { columns: number })[], space: number[]
         const pinned = tier.columns === 8 && PINNED_8.includes(field);
         const value = space[space.indexOf(tier[field]) + (pinned ? 0 : offset)];
         if (value === undefined) throw new Error(`${name} ${field} leaves the spacing scale`);
-        moved[field] = value;
+        moved[field] = Math.max(value, insetFloor(field, tier.columns, space));
       }
       return moved;
     });
