@@ -2,7 +2,7 @@ name: Deploy editor to GitHub Pages
 
 on:
   push:
-    branches: [main, builder/04-design-proof, builder/05-grid, builder/06-spacing, builder/06-theme, builder/07-site, builder/07-outline, builder/07-starter, builder/07-section-bar, builder/07-current, builder/07-testpages, builder/07-widths, builder/07-merchant, builder/07-fonts, builder/07-scrollbars, builder/07-sidebar-resize, builder/07-composition, builder/07-preview, builder/07-menu, builder/07-home, builder/07-colour]
+    branches: [main, builder/04-design-proof, builder/05-grid, builder/06-spacing, builder/06-theme, builder/07-site, builder/07-outline, builder/07-starter, builder/07-section-bar, builder/07-current, builder/07-testpages, builder/07-widths, builder/07-merchant, builder/07-fonts, builder/07-scrollbars, builder/07-sidebar-resize, builder/07-composition, builder/07-preview, builder/07-menu, builder/07-home, builder/07-colour, builder/07-caption]
   workflow_dispatch:
 
 permissions:
