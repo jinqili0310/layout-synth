@@ -198,6 +198,14 @@
 /* A footer is its section's own surface: no inner box (SPEC 2.5 "Surfaces"). */
 .lc-footer-head { font-weight: 600; }
 .lc-footer-link { color: var(--lp-muted); }
+.lc-field-select::after { content: '\25BE'; position: absolute; right: 0.6em; top: 50%; transform: translateY(-50%); color: var(--lp-muted); }
+.lc-dot { border: 1px solid var(--lp-field); border-radius: 50%; background: var(--lp-surface); }
+.lc-tick { border: 1px solid var(--lp-field); border-radius: 3px; background: var(--lp-surface); }
+.lc-dot.lc-on { border: 0.3em solid var(--lp-accent); }
+.lc-tick.lc-on { background: var(--lp-accent); border-color: var(--lp-accent); }
+.lc-choice { border: 1px solid var(--lp-field); border-radius: 6px; background: var(--lp-surface); color: var(--lp-ink); }
+.lc-choice.lc-on { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--lp-on-accent); }
+.lc-section-rule { border-top: 1px solid var(--lp-line); }
 .lc-banner { background: var(--lp-title); border-radius: 4px; }
 .lc-banner-track { color: var(--lp-surface); overflow: hidden; }
 .lc-banner-run { display: inline-block; animation: lc-marquee 24s linear infinite; }

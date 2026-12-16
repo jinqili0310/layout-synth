@@ -20,6 +20,8 @@ export interface Mark {
   /** The form field a control mark belongs to, and the option it stands for (forms). */
   field?: string;
   option?: string;
+  /** On the first line of a form entry's label or section title: the entry's id (for the canvas badge). */
+  entry?: string;
   /** Drawn on the whole box (a card's plate, a footer's band): it stays put when a centred row moves the content. */
   plate?: boolean;
   /** Which link of a footer the mark draws (its menu links first, then its Help links), for Preview. */

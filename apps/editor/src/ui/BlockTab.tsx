@@ -9,11 +9,14 @@ import { setBeside, setSpan, SPAN_COLUMNS } from '../model/hints';
 import { blockName, paletteItem } from '../model/labels';
 import { LIMITS } from '../model/limits';
 import { CompositeFields } from './CompositeFields';
+import { FormFields } from './FormFields';
 import { Icon } from './icons';
 import { ImageFields } from './ImageFields';
+import { TryAnswers } from './TryAnswers';
 import { TurnInto } from './TurnInto';
 import type { LinkChoices } from './useButtonLinks';
 import type { BlockEdits } from './useEditing';
+import type { FormTry } from './useFormTry';
 
 export interface BlockTabProps {
   block: DocBlock | undefined;
@@ -23,6 +26,8 @@ export interface BlockTabProps {
   edits: BlockEdits;
   /** The choices of a button's "Links to" (useButtonLinks.ts). */
   links: LinkChoices;
+  /** Show all or try answers, for a form with conditions. */
+  formTry: FormTry;
 }
 
 function widthValue(raw: string): number | undefined {
@@ -89,8 +94,9 @@ function contentHelp(block: DocBlock): string {
   return 'Each field fills one part of the block. Short words fit best.';
 }
 
-function BlockFields({ block, edits, links }: { block: DocBlock; edits: BlockEdits; links: LinkChoices }) {
+function BlockFields({ block, edits, links, formTry }: { block: DocBlock; edits: BlockEdits; links: LinkChoices; formTry: FormTry }) {
   if (block.kind === 'image') return <ImageFields key={block.id} block={block} onChange={edits.change} />;
+  if (block.kind === 'form') return <><TryAnswers block={block} form={formTry} /><FormFields block={block} onChange={edits.change} onStep={edits.replace} /></>;
   if (!isTypedBlock(block)) return <CompositeFields block={block} onChange={edits.change} buttons={{ choices: links, edits: { type: edits.change, choose: edits.replace } }} />;
   return (
     <label className="field-label">
@@ -100,17 +106,17 @@ function BlockFields({ block, edits, links }: { block: DocBlock; edits: BlockEdi
   );
 }
 
-function Content({ block, edits, links }: { block: DocBlock; edits: BlockEdits; links: LinkChoices }) {
+function Content({ block, edits, links, formTry }: { block: DocBlock; edits: BlockEdits; links: LinkChoices; formTry: FormTry }) {
   return (
     <section className="block-section" aria-label="Content">
       <h3 className="section-title">{block.kind === 'image' ? 'Picture' : 'Content'}</h3>
       <p className="section-help">{contentHelp(block)}</p>
-      <BlockFields block={block} edits={edits} links={links} />
+      <BlockFields block={block} edits={edits} links={links} formTry={formTry} />
     </section>
   );
 }
 
-export function BlockTab({ block, problem, geometry, edits, links }: BlockTabProps) {
+export function BlockTab({ block, problem, geometry, edits, links, formTry }: BlockTabProps) {
   if (!block) return <div className="tab-body"><p className="muted empty-state">Select a block on the page to change it here.</p></div>;
   return (
     <div className="tab-body" data-testid="block-tab" data-block-id={block.id}>
@@ -120,7 +126,7 @@ export function BlockTab({ block, problem, geometry, edits, links }: BlockTabPro
       </div>
       <TurnInto block={block} onConvert={edits.convert} />
       {geometry !== undefined && <p className="geometry" data-testid="block-geometry">{geometry}</p>}
-      <Content block={block} edits={edits} links={links} />
+      <Content block={block} edits={edits} links={links} formTry={formTry} />
       <WidthLimits block={block} onChange={edits.change} />
       <LayoutHints block={block} onChange={edits.change} />
       {problem && !problem.empty && <div className="problem" role="alert">{problem.message}</div>}

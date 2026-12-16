@@ -14,5 +14,6 @@ export type WorkerRequest =
 export type WorkerReply =
   | { id: number; type: 'loaded'; layout: Layout; ms: number }
   | { id: number; type: 'edited'; diff: LayoutDiff[]; ms: number }
-  | { id: number; type: 'verified'; report: Report; ms: number }
+  /** `states`: how many visibility states of the page's forms were checked (1 when it has no conditions). */
+  | { id: number; type: 'verified'; report: Report; states: number; ms: number }
   | { id: number; type: 'failed'; message: string };

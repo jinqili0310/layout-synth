@@ -6,6 +6,7 @@ import { breakLines, measureText, type Block, type CompositeBlock, type FontData
 import { memo, useEffect, useState, type MouseEvent, type PointerEvent } from 'react';
 import { resolveImage } from '../io/localImages';
 import { compositeMarks, type MarkFonts } from '../model/compositeMarks';
+import { formBadges } from '../model/formMarks';
 import { centreOffset, drawnRect, pictureHeight, slantClip, type PlacedBox } from '../model/geometry';
 import { markStyle } from '../model/markHelpers';
 import type { SectionTone } from '../model/doc';
@@ -170,6 +171,9 @@ function CompositeBox({ box, block, mark, fonts, tips }: { box: PlacedBox; block
         <span key={i} className={`lc ${m.cls}`} style={markStyle(m)} title={m.tip} data-item={m.item} {...chipOf(block, m.cls, m.cls.includes('lc-button') ? chips++ : -1, tips)}>
           {m.cls.includes('lc-banner-track') ? <span className="lc-banner-run">{m.text}</span> : m.text}
         </span>
+      ))}
+      {block.kind === 'form' && formBadges(block, marks).map((b) => (
+        <span key={b.entry} className="lc-when-badge" data-testid="when-badge" data-entry={b.entry} style={{ top: b.top }}>{b.text}</span>
       ))}
     </div>
   );

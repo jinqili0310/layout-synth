@@ -3,11 +3,26 @@
  * edits through its incremental API (only the row diff goes back), and the independent verifier on request.
  */
 import { createSolver, type Solver } from '@layout-synth/layout';
-import { verify } from '@layout-synth/layout-verify';
+import { buildReport, verify, verifyFormStates, type Report } from '@layout-synth/layout-verify';
 import type { WorkerReply, WorkerRequest } from './protocol';
 
 export interface SolverHost {
   handle(request: WorkerRequest): WorkerReply;
+}
+
+const MAX_VIOLATIONS = 50;
+
+/**
+ * The check of the page as laid out, plus each other state of its forms with conditions (SPEC 2.5, Forms), each
+ * laid out by the solver; `states` counts the states checked.
+ */
+function verifyAll(solver: Solver): { report: Report; states: number } {
+  const drawn = verify(solver.page, solver.layout(), { maxViolations: MAX_VIOLATIONS });
+  if (!solver.page.blocks.some((b) => b.kind === 'form' && b.fields.some((e) => typeof e !== 'string' && e.when))) return { report: drawn, states: 1 };
+  const all = verifyFormStates(solver.page, (projected) => createSolver(projected).layout(), { maxViolations: MAX_VIOLATIONS });
+  const others = all.states.slice(0, -1).flatMap((s) => s.violations);
+  if (others.length === 0) return { report: drawn, states: all.states.length };
+  return { report: buildReport([...drawn.violations, ...others], MAX_VIOLATIONS), states: all.states.length };
 }
 
 function messageOf(error: unknown): string {
@@ -25,8 +40,7 @@ export function createSolverHost(now: () => number = () => performance.now()): S
     }
     if (!current) return { id: request.id, type: 'failed', message: 'no page is loaded' };
     if (request.type === 'verify') {
-      const report = verify(current.page, current.layout(), { maxViolations: 50 });
-      return { id: request.id, type: 'verified', report, ms: now() - start };
+      return { id: request.id, type: 'verified', ...verifyAll(current), ms: now() - start };
     }
     const { edit } = request;
     const result = edit.kind === 'move' ? current.move(edit.from, edit.to) : current.splice(edit.index, edit.deleteCount, edit.blocks);

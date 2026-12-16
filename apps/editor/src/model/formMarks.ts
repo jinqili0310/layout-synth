@@ -6,7 +6,8 @@
  */
 import type { FormBlock, FormField, PartBox } from '@layout-synth/layout';
 import { isFieldEntry } from './formRoles';
-import { chipBoxes, lineMarks, shape, type Ctx } from './markHelpers';
+import { conditionText } from './formLogic';
+import { chipBoxes, lineMarks, shape, type Ctx, type Mark } from './markHelpers';
 
 type Parts = ReadonlyMap<string, PartBox>;
 /** A legacy label string: its label and a one-line text box (the same marks as before fields had types). */
@@ -33,9 +34,17 @@ function option(c: Ctx, field: FormField, box: PartBox, k: number): void {
   lineMarks(c, box, 'lc-option');
 }
 
+/** Line marks of a part, the first one tagged with the entry it starts. */
+function entryLines(c: Ctx, box: PartBox | undefined, cls: string, entry: string): void {
+  if (!box) return;
+  const first = c.out.length;
+  lineMarks(c, box, cls);
+  const mark = c.out[first];
+  if (mark) mark.entry = entry;
+}
+
 function fieldMarks(c: Ctx, parts: Parts, field: FormField): void {
-  const label = parts.get(`label-${field.id}`);
-  if (label) lineMarks(c, label, 'lc-field-label');
+  entryLines(c, parts.get(`label-${field.id}`), 'lc-field-label', field.id);
   const help = parts.get(`help-${field.id}`);
   if (help) lineMarks(c, help, 'lc-muted lc-field-help');
   const box = parts.get(`control-${field.id}`);
@@ -56,8 +65,15 @@ export function formEntryMarks(c: Ctx, parts: Parts, block: FormBlock): void {
     else {
       const band = parts.get(`band-${entry.id}`);
       if (band) shape(c, 'lc-section-rule', 0, band.top + Math.round(c.L / 2), c.width, 1);
-      const title = parts.get(`section-${entry.id}`);
-      if (title) lineMarks(c, title, 'lc-title lc-section');
+      entryLines(c, parts.get(`section-${entry.id}`), 'lc-title lc-section', entry.id);
     }
+  });
+}
+
+/** The canvas badges of a form's conditional entries: at the top of each one's first line, its condition in words. */
+export function formBadges(block: FormBlock, marks: readonly Mark[]): { top: number; text: string; entry: string }[] {
+  return marks.flatMap((mark) => {
+    const entry = block.fields.find((e) => typeof e !== 'string' && e.id === mark.entry);
+    return entry && typeof entry !== 'string' && entry.when ? [{ top: mark.top, text: conditionText(block, entry.when), entry: entry.id }] : [];
   });
 }

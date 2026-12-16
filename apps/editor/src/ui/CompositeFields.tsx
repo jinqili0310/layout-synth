@@ -36,7 +36,7 @@ const FIELDS: Readonly<Record<CompositeKind, readonly FieldSpec[]>> = {
   chart: [f('title', 'Title', 'line'), f('bars', 'Bars', 'bars')],
   rating: [f('question', 'Question', 'text')],
   steps: [f('title', 'Title (optional)', 'line'), f('steps', 'Steps, one per line (2 to 6)', 'lines')],
-  form: [f('title', 'Title', 'line'), f('fields', 'Fields, one per line (1 to 8)', 'lines'), f('submit', 'Button', 'line')],
+  form: [],
   footer: [f('text', 'Text', 'text'), f('links', 'Links, one per line (up to 6)', 'lines'), f('help', 'Help links, one per line (up to 6)', 'lines')],
   banner: [f('items', 'Messages, one per line', 'lines')],
   hero: [f('title', 'Title', 'text'), f('text', 'Text (optional)', 'text'), f('labels', 'Buttons (up to 3)', 'buttons')],

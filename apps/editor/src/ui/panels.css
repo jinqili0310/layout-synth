@@ -241,3 +241,31 @@
 .icon-choice:focus-within { outline: 2px solid var(--blue); outline-offset: 1px; }
 .icon-none { font-size: 12px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+
+/* The form editor (FormFields, FormRules). */
+.form-entries { display: flex; flex-direction: column; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.form-entry { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+.form-section { background: var(--bg-2); }
+.form-entry-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.form-entry .input { width: 100%; min-width: 0; box-sizing: border-box; }
+.form-entry-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.show-when { align-self: flex-start; color: var(--blue); }
+.show-when-box { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 6px 8px; border-left: 2px solid var(--blue); }
+.show-when-box .hint { margin: 0; color: var(--blue); }
+.rule-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.rule-row .input { flex: 1 1 90px; width: auto; }
+.rule-any { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Canvas only: the condition of a form's conditional question or section, at the right of its first line. */
+.lc-when-badge {
+  position: absolute;
+  right: 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font: 500 11px/1.4 var(--ui-font, system-ui), sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}

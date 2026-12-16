@@ -50,6 +50,7 @@ import { useEditing, type Editing } from './useEditing';
 import { useExport } from './useExport';
 import { useFirstSteps } from './useFirstSteps';
 import { useGaps, type Gaps } from './useGaps';
+import { useFormTry } from './useFormTry';
 import { useLayout } from './useLayout';
 import { useLiveWatches } from './liveWatch';
 import { useLiveDrag } from './useLiveDrag';
@@ -138,7 +139,8 @@ export function App() {
   const links = useButtonLinks(doc, derived, site.pages);
   const deletePage = useDeletePage({ open: docs.doc, pages: site.pages, load: useCallback((id: string) => docs.store.load(id), [docs.store]), remove: docs.remove });
   const pack = packById(doc.theme);
-  const live = useLayout(derived.drawn);
+  const tried = useFormTry(derived.drawn);
+  const live = useLayout(tried.page);
   const steps = useFirstSteps(storage);
   const editing = useEditing(doc, change, steps.tick);
   const view = useView();
@@ -146,7 +148,7 @@ export function App() {
   const liveDrag = useLiveDrag(doc, cv.placement?.w ?? view.width, live);
   const watches = useLiveWatches(liveDrag);
   const ui = usePanels();
-  const { verify, runVerify } = useVerify(live, derived.drawn);
+  const { verify, runVerify } = useVerify(live, tried.page);
   const exporter = useExport(doc, derived, live, { site: site.site, pages: site.pages, load: useCallback((id: string) => docs.store.load(id), [docs.store]) });
   const gaps = useGaps(doc, change, watches.spacing, {
     blockSelected: editing.selectedId !== undefined,
@@ -229,7 +231,7 @@ export function App() {
         <RightPanel tab={panels.tab} onTab={(tab) => ui.showTab(tab)}>
           {panels.tab === 'add' && <AddTab hint={insertionHint(doc, insertionIndex(doc, editing.insertion, editing.selectedId), editing.insertion?.beside)} focusSearch={panels.focusSearch} pack={pack} onAdd={(kind) => addBlock(kind)} onAddPicture={(src) => addBlock('image', undefined, src)} />}
           {panels.tab === 'block' && selected && isSiteId(selected.id) && <div className="tab-body">{sitePanel}</div>}
-          {panels.tab === 'block' && !(selected && isSiteId(selected.id)) && <BlockTab block={selected} problem={selected && links.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} links={links.choices} />}
+          {panels.tab === 'block' && !(selected && isSiteId(selected.id)) && <BlockTab block={selected} problem={selected && links.problems.get(selected.id)} geometry={selected && geometryReadout(cv.placement, selected.id)} edits={editing.edits} links={links.choices} formTry={tried.form} />}
           {panels.tab === 'style' && (
             <StyleTab
               heuristicKey={heuristicKey(doc.heuristic)} steps={gaps.props.steps} selectedRole={gaps.selected?.role} refused={gaps.refused} onStep={(role, delta) => gaps.step(delta, role)} frame={cv.placement?.frame}

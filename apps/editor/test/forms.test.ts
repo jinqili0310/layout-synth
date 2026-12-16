@@ -6,6 +6,7 @@ import { compositeMarks } from '../src/model/compositeMarks';
 import {
   addRule, conditionText, fieldsBefore, hasConditions, moveEntry, opsFor, projectForm, readEntries, removeEntry, shownEntries,
 } from '../src/model/formLogic';
+import { addField, addSection, changeField, withType } from '../src/model/formEdit';
 import { starterContactForm } from '../src/model/starterPages';
 
 const form = (fields: [FormEntry, ...FormEntry[]]): FormBlock => ({ id: 'f', kind: 'form', title: 'Get in touch', fields, submit: 'Send' });
@@ -125,5 +126,24 @@ describe('form marks', () => {
     expect(texts).toEqual(expect.arrayContaining(['How many *', 'One', 'Two', 'Note', 'Send']));
     expect(marks.filter((m) => m.cls === 'lc-dot').map((m) => [m.field, m.option])).toEqual([['how-many', 'One'], ['how-many', 'Two']]);
     expect(marks.find((m) => m.cls.includes('lc-field-long'))?.field).toBe('note-1');
+  });
+});
+
+describe('form edits from the Block tab', () => {
+  it('starts a rule on a field over when its new type cannot hold it', () => {
+    const topic = TOPIC.fields[1];
+    if (typeof topic !== 'object' || 'section' in topic) throw new Error('topic');
+    const next = changeField(TOPIC, 1, withType(topic, 'number'));
+    const order = next.fields[2];
+    expect(typeof order === 'object' && order.when?.rules).toEqual([{ field: 'topic', op: 'is', value: 0 }]);
+    expect(check(next)).toEqual([]);
+  });
+
+  it('adds fields and sections that keep the form valid, reading label strings as fields', () => {
+    const legacy = form(['Name', 'Message']);
+    expect(addField(legacy).fields.map((e) => typeof e === 'object' && e.id)).toEqual(['name', 'message', 'question']);
+    const sectioned = addSection(legacy);
+    expect(check(sectioned)).toEqual([]);
+    expect(sectioned.fields.slice(2)).toEqual([{ id: 'more-details', section: 'More details' }, { id: 'details', type: 'short', label: 'Details' }]);
   });
 });

@@ -27,6 +27,11 @@ export const LIMITS = {
     /** The bundled card icons (SPEC 2.5 `card.icon`); theme/icons.ts draws them. */
     cardIcons: limitsJson.composite.kinds.card.icons as readonly string[],
   },
+  form: {
+    fields: pair(limitsJson.composite.kinds.form.fields),
+    options: pair(limitsJson.composite.kinds.form.options),
+    rules: pair(limitsJson.composite.kinds.form.rules),
+  },
   /** SPEC 2.4 bounds `src` to 2048 characters (validate.ts); larger images are kept in IndexedDB. */
   srcMaxChars: 2048,
 } as const;
