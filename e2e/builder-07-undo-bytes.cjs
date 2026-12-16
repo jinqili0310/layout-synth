@@ -8,8 +8,8 @@
  * On a fresh Home (the starter site, Look: Letter) at 1440, each edit kind in turn: moving a block by drag and by
  * Alt+↓, resizing by the corner, dragging a row gap, adding a block from the Add tab, typing into a block, deleting
  * a block, the Look, the density, the composition, the proportion, a section colour, "Try another layout", renaming
- * the page and the site name. Each must change what is stored, and one undo must give the stored bytes back. Only
- * the once-only hint flags (`*-seen`, first steps) are left out: they record what the user has seen, not the page.
+ * the page, Back to top and the site name. Each must change what is stored, and one undo must give the stored bytes
+ * back. Only the once-only hint flags (`*-seen`, first steps) are left out: they record what the user has seen, not the page.
  * No page error and no console error is allowed.
  */
 const { chromium } = require('playwright');
@@ -120,6 +120,10 @@ const EDITS = [
   }],
   ['try another layout', tryAnother],
   ['rename the page', (page) => page.getByTestId('page-title').fill('Welcome')],
+  ['turn on Back to top', async (page) => {
+    await panelTab(page, 'style');
+    await page.getByTestId('site-back-to-top').selectOption('label');
+  }],
   ['rename the site', (page) => styleClick(page, 'site-name-input').then(() => page.getByTestId('site-name-input').fill('Fernwood & Co'))],
 ];
 
