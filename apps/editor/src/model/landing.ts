@@ -7,8 +7,9 @@
  * editor applies a plan as one undo step (useDocuments `replacePages`).
  */
 import type { EditorDoc } from './doc';
+import { withHelpLinks } from './footerMigrate';
 import { samplePlan } from './homePage';
-import type { Site } from './site';
+import type { Site, SitePage } from './site';
 import { FIRST_STARTER_IDS, OFF_MENU, STARTER_HOME, STARTER_KEY, STARTER_VERSION, starterPages } from './starter';
 import { fixedStarterPages } from './starterFixes';
 import { PageStore, readDoc, type KeyValueStorage } from './storage';
@@ -42,12 +43,13 @@ export function unchangedTestPages(store: PageStore): string[] {
   });
 }
 
-function nextSite(removed: readonly string[], added: readonly EditorDoc[]) {
+function nextSite(removed: readonly string[], added: readonly EditorDoc[], pages: readonly SitePage[]) {
   const addedIds = new Set(added.map((d) => d.id));
   return (site: Site): Site => {
     const kept = (site.hidden ?? []).filter((id) => !removed.includes(id));
     const trimmed: Site = { ...site, hidden: kept };
     if (kept.length === 0) delete trimmed.hidden;
+    if (trimmed.footer) trimmed.footer = withHelpLinks(trimmed.footer, pages);
     const off = OFF_MENU.filter((id) => addedIds.has(id) || id === STARTER_HOME);
     const out = hideFromMenu(trimmed, off);
     return JSON.stringify(out) === JSON.stringify(site) ? site : out;
@@ -89,5 +91,6 @@ export function landingPlan(storage: KeyValueStorage, search: string): LandingPl
   if (removed.length === 0 && added.length === 0) return undefined;
   const left = ids.filter((id) => !removed.includes(id));
   const open = left.includes(STARTER_HOME) ? STARTER_HOME : left[0] ?? added[0]?.id ?? STARTER_HOME;
-  return { added, removed: [...removed, ...fixed.map((d) => d.id)], open, site: nextSite(removed, added) };
+  const pages = [...store.index().pages.filter((p) => left.includes(p.id)), ...added].map((p) => ({ id: p.id, title: p.title }));
+  return { added, removed: [...removed, ...fixed.map((d) => d.id)], open, site: nextSite(removed, added, pages) };
 }

@@ -32,7 +32,9 @@ export function starterPages(): EditorDoc[] {
 
 /** The starter site and its pages, Home first; a fresh copy on every call. */
 export function starterSite(): { site: Site; pages: EditorDoc[] } {
-  const site: Site = { name: DATA.site.name, top: true, footer: { text: DATA.site.footer }, tones: { 'site-footer': 'inverse' }, hidden: [...OFF_MENU] };
+  const { text, help, note } = DATA.site.footer;
+  const footer = { text, help: help.map((l) => ({ ...l })), note };
+  const site: Site = { name: DATA.site.name, top: true, footer, tones: { 'site-footer': 'inverse' }, hidden: [...OFF_MENU] };
   return { site, pages: starterPages() };
 }
 
@@ -59,7 +61,7 @@ export function seedStarter(storage: KeyValueStorage, search: string): boolean {
   if (query.get('seed') === 'r26') {
     const first = pages.filter((p) => FIRST_STARTER_IDS.includes(p.id));
     const tests = testPages();
-    const old: Site = { ...site, footer: { text: '(c) 2026 Fernwood Coffee. 14 Mill Lane, Bridgeford. Open every day from 7 to 5.' } };
+    const old: Site = { ...site, footer: { text: '(c) 2026 Fernwood Coffee. 14 Mill Lane, Bridgeford. Open every day from 7 to 5. Help: FAQ, Shipping & returns, Contact us.' } };
     delete old.hidden;
     return saveAll(storage, [...first, ...tests], hideFromMenu(old, tests.map((d) => d.id)));
   }

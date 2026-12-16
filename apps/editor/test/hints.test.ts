@@ -17,7 +17,8 @@ const page: DocBlock[] = [
   { id: 'a', kind: 'text', text: LONG },
   { id: 'b', kind: 'text', text: LONG },
   { id: 'n', kind: 'number', value: '120', label: 'What the number means' },
-  { id: 'c', kind: 'card', title: 'Title', text: 'One sentence about this.' },
+  // Two lines of text: as tall as a card was with its old icon slot, so the variants still pair it two ways.
+  { id: 'c', kind: 'card', title: 'Title', text: 'One sentence about this, and a second one that makes the card two lines taller than before.' },
 ];
 
 function memory(): KeyValueStorage {

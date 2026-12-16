@@ -11,7 +11,7 @@ import type { LiveData } from '../export/types';
 import type { EditorDoc } from '../model/doc';
 import { derivePage } from '../model/page';
 import { sectionKeys } from '../model/sections';
-import { composePage, menuEntries, type Site, type SitePage } from '../model/site';
+import { composePage, helpEntries, menuEntries, type Site, type SitePage } from '../model/site';
 
 export function coloursOf(doc: EditorDoc): Colours {
   return {
@@ -26,7 +26,7 @@ export function liveData(self: SitePage, page: LayoutPage, pages: readonly SiteP
     id: self.id,
     files: Object.fromEntries(pages.map((p) => [p.id, fileNameFor(p.title)])),
     ...(thanks ? { thanks } : {}),
-    ...pageTargets(self, page.blocks, pages, site && menuEntries(site, pages).map((e) => e.page)),
+    ...pageTargets(self, page.blocks, pages, site && { menu: menuEntries(site, pages).map((e) => e.page), help: helpEntries(site, pages).map((e) => e.page) }),
   };
 }
 

@@ -2,7 +2,11 @@
   "format": "editor-starter/1",
   "site": {
     "name": "Fernwood Coffee",
-    "footer": "(c) 2026 Fernwood Coffee. 14 Mill Lane, Bridgeford. Open every day from 7 to 5. Help: FAQ, Shipping & returns, Contact us.",
+    "footer": {
+      "text": "14 Mill Lane, Bridgeford. Open every day from 7 to 5.",
+      "help": [{ "page": "faq" }, { "page": "shipping" }, { "page": "contact", "label": "Contact us" }],
+      "note": "\u00a9 2026 Fernwood Coffee"
+    },
     "theme": "letter"
   },
   "products": [

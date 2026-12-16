@@ -71,6 +71,7 @@ interface BandBox {
   id: string;
   y: number;
   height: number;
+  kind?: string;
 }
 
 interface Extent {
@@ -100,17 +101,32 @@ export interface SectionSpan {
   height: number;
 }
 
+/** Whether the page ends on a footer: it then has no padding below it (SPEC 2.5 "Surfaces"). */
+export function endsWithFooter(boxes: readonly BandBox[]): boolean {
+  const last = boxes.reduce<BandBox | undefined>((low, b) => (!low || b.y + b.height >= low.y + low.height ? b : low), undefined);
+  return last?.kind === 'footer';
+}
+
+/** The page padding below the last box: none under a footer, whose own padding is its surface's. */
+export function bottomPadding(boxes: readonly BandBox[], pad: number): number {
+  return endsWithFooter(boxes) ? 0 : pad;
+}
+
 /**
  * Every laid-out section's stretch of the page: from halfway between it and the section above to halfway between
- * it and the section below; the first reaches up by `pad` and the last down by `pad` (the page padding).
+ * it and the section below; the first reaches up by `pad` and the last down by `bottomPadding`. A section that
+ * starts with a footer starts at the footer's top, so the footer's padding is the same above and below its text.
  */
 export function sectionSpans(boxes: readonly BandBox[], keys: ReadonlyMap<string, string>, pad: number): SectionSpan[] {
   const list = extents(boxes, keys);
+  const footerTops = new Set(boxes.filter((b) => b.kind === 'footer').map((b) => b.y));
+  const below = bottomPadding(boxes, pad);
+  const edge = (above: Extent, under: Extent): number => (footerTops.has(under.top) ? under.top : Math.round((above.bottom + under.top) / 2));
   return list.map((e, i) => {
     const prev = list[i - 1];
     const next = list[i + 1];
-    const top = prev ? Math.round((prev.bottom + e.top) / 2) : -pad;
-    const bottom = next ? Math.round((e.bottom + next.top) / 2) : e.bottom + pad;
+    const top = prev ? edge(prev, e) : -pad;
+    const bottom = next ? edge(e, next) : e.bottom + below;
     return { key: e.key, top, height: bottom - top };
   });
 }

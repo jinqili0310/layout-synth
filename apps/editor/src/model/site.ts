@@ -18,13 +18,26 @@ export interface Site {
   /** The menu bar across the top of every page. */
   top: boolean;
   /** The footer at the bottom of every page, when there is one. */
-  footer?: { text: string };
+  footer?: SiteFooter;
   /** Pages left out of the menu, while it follows the pages (no `menu`). */
   hidden?: string[];
   /** The menu's links in order, once the merchant has edited it; a link to a deleted page is not shown. */
   menu?: MenuLink[];
   /** Colours of the top and footer sections, as role names. */
   tones?: Partial<Record<SiteBlockId, SectionTone>>;
+}
+
+/**
+ * The footer (SPEC 2.5 `footer`): the site's name over `text` (its address and hours), a column of the menu's links
+ * under `linksTitle`, a column of `help` links under `helpTitle`, and `note` (the copyright line) under a divider.
+ */
+export interface SiteFooter {
+  text: string;
+  /** The Help column's links, pages only; absent in a footer saved before it had columns (siteStore.ts migrates it). */
+  help?: MenuLink[];
+  note?: string;
+  linksTitle?: string;
+  helpTitle?: string;
 }
 
 /** A menu link: a page, and the label shown instead of its title. */
@@ -49,6 +62,9 @@ export interface SitePage {
 export const MAX_LINKS = limitsJson.composite.kinds.menu.links[1] ?? 6;
 const LABEL_CHARS = limitsJson.composite.labelChars;
 const FOOTER_CHARS = limitsJson.composite.kinds.footer.textChars;
+const NOTE_CHARS = limitsJson.composite.kinds.footer.noteChars;
+export const DEFAULT_LINKS_TITLE = 'Shop';
+export const DEFAULT_HELP_TITLE = 'Help';
 const NOT_LABEL = /[^\u0021-\u007E\u00A1-\u00AC\u00AE-\u00FF]+/g;
 export const DEFAULT_SITE_NAME = 'My site';
 
@@ -65,8 +81,14 @@ export function defaultSite(name = DEFAULT_SITE_NAME): Site {
   return { name, top: false };
 }
 
-export function footerText(name: string): string {
-  return `(c) ${name}`;
+/** The copyright line of a new footer. */
+export function footerNote(name: string, year = new Date().getFullYear()): string {
+  return `\u00A9 ${year} ${name}`;
+}
+
+/** A new footer: a line of info text to replace, the copyright line, and no Help links yet. */
+export function newFooter(name: string): SiteFooter {
+  return { text: `About ${name}: where to find us and when we are open.`, help: [], note: footerNote(name) };
 }
 
 const CONNECTOR = /^(&|and|or|of|the|a|to|for|-)$/i;
@@ -102,19 +124,28 @@ function shownLabel(link: MenuLink, title: string): string {
   return custom && labelProblem(custom) === undefined ? custom : linkLabel(title || 'Untitled');
 }
 
+/** Links as shown: those to deleted pages dropped, at most `MAX_LINKS`, each with the label in use. */
+function entriesOf(links: readonly MenuLink[], pages: readonly SitePage[]): MenuEntry[] {
+  const titles = new Map(pages.map((p) => [p.id, p.title]));
+  return links.filter((l) => titles.has(l.page)).slice(0, MAX_LINKS).map((link) => {
+    const entry: MenuEntry = { page: link.page, label: shownLabel(link, titles.get(link.page) ?? '') };
+    if (link.label !== undefined) entry.custom = link.label;
+    return entry;
+  });
+}
+
 /**
  * The menu's links: the site's own list without links to deleted pages, or, before it has one, the pages not
  * left out, in page order; at most as many as a menu bar takes.
  */
 export function menuEntries(site: Site, pages: readonly SitePage[]): MenuEntry[] {
-  const titles = new Map(pages.map((p) => [p.id, p.title]));
   const hidden = new Set(site.hidden);
-  const links: MenuLink[] = site.menu ? site.menu.filter((l) => titles.has(l.page)) : pages.filter((p) => !hidden.has(p.id)).map((p) => ({ page: p.id }));
-  return links.slice(0, MAX_LINKS).map((link) => {
-    const entry: MenuEntry = { page: link.page, label: shownLabel(link, titles.get(link.page) ?? '') };
-    if (link.label !== undefined) entry.custom = link.label;
-    return entry;
-  });
+  return entriesOf(site.menu ?? pages.filter((p) => !hidden.has(p.id)).map((p) => ({ page: p.id })), pages);
+}
+
+/** The footer's Help links, as menuEntries shows the menu's (model/footerLinks.ts edits them). */
+export function helpEntries(site: Site, pages: readonly SitePage[]): MenuEntry[] {
+  return entriesOf(site.footer?.help ?? [], pages);
 }
 
 /** The labels of the menu's links. */
@@ -133,12 +164,39 @@ export function cleanFooter(text: string): string | undefined {
   return words.length > 0 && words.length <= FOOTER_CHARS ? words : undefined;
 }
 
-function siteBlocks(doc: EditorDoc, site: Site, links: string[]): { top?: DocBlock; footer?: DocBlock } {
+/** A copyright line the footer can hold; undefined when it can't. */
+export function cleanNote(text: string): string | undefined {
+  const words = text.replace(NOT_LABEL, ' ').trim().split(/ +/).filter(Boolean).join(' ');
+  return words.length > 0 && words.length <= NOTE_CHARS ? words : undefined;
+}
+
+/** A column title as the footer shows it: the merchant's, when it is a valid label, else the default. */
+function columnTitle(title: string | undefined, fallback: string): string {
+  return title !== undefined && labelProblem(title) === undefined ? title.trim() : fallback;
+}
+
+/** The site's footer as a footer block (SPEC 2.5): a column title only over links, and the note when it is valid. */
+function footerBlock(footer: SiteFooter, site: Site, links: string[], help: string[]): DocBlock {
+  const brand = cleanName(site.name);
+  const note = footer.note === undefined ? undefined : cleanNote(footer.note);
+  return {
+    id: SITE_FOOTER, kind: 'footer',
+    ...(brand ? { brand } : {}),
+    text: footer.text,
+    ...(links.length > 0 ? { linksTitle: columnTitle(footer.linksTitle, DEFAULT_LINKS_TITLE) } : {}),
+    links,
+    ...(help.length > 0 ? { helpTitle: columnTitle(footer.helpTitle, DEFAULT_HELP_TITLE), help } : {}),
+    ...(note ? { note } : {}),
+  };
+}
+
+function siteBlocks(doc: EditorDoc, site: Site, pages: readonly SitePage[]): { top?: DocBlock; footer?: DocBlock } {
   const first = doc.blocks[0];
   const last = doc.blocks[doc.blocks.length - 1];
+  const links = menuLinks(site, pages);
   return {
     top: site.top && first?.kind !== 'menu' ? { id: SITE_TOP, kind: 'menu', brand: site.name, links } : undefined,
-    footer: site.footer && last?.kind !== 'footer' ? { id: SITE_FOOTER, kind: 'footer', text: site.footer.text, links } : undefined,
+    footer: site.footer && last?.kind !== 'footer' ? footerBlock(site.footer, site, links, helpEntries(site, pages).map((e) => e.label)) : undefined,
   };
 }
 
@@ -147,7 +205,7 @@ function siteBlocks(doc: EditorDoc, site: Site, links: string[]): { top?: DocBlo
  * first (or footer last), from before it was part of a site, keeps it instead.
  */
 export function composePage(doc: EditorDoc, site: Site, pages: readonly SitePage[]): EditorDoc {
-  const { top, footer } = siteBlocks(doc, site, menuLinks(site, pages));
+  const { top, footer } = siteBlocks(doc, site, pages);
   if (!top && !footer) return doc;
   const blocks = [...(top ? [top] : []), ...doc.blocks, ...(footer ? [footer] : [])];
   const siteTones = Object.fromEntries(Object.entries(site.tones ?? {}).filter(([key]) => (key === SITE_TOP ? top : footer)));
@@ -161,7 +219,7 @@ function siteAfter(next: EditorDoc, site: Site): Site {
   let out = site;
   for (const block of next.blocks) {
     if (block.id === SITE_TOP && block.kind === 'menu' && block.brand !== site.name) out = { ...out, name: block.brand };
-    if (block.id === SITE_FOOTER && block.kind === 'footer' && site.footer && block.text !== site.footer.text) out = { ...out, footer: { text: block.text } };
+    if (block.id === SITE_FOOTER && block.kind === 'footer' && site.footer && block.text !== site.footer.text) out = { ...out, footer: { ...site.footer, text: block.text } };
   }
   const tones: Partial<Record<SiteBlockId, SectionTone>> = {};
   for (const id of [SITE_TOP, SITE_FOOTER] as const) {

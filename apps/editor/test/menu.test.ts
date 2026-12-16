@@ -84,6 +84,6 @@ describe('menu links in Preview', () => {
     const doc = composePage(emptyDoc('home', 'Home'), s, pages);
     const blocks = derivePage(doc).page.blocks;
     const menu = menuEntries(s, pages).map((e) => e.page);
-    expect(pageTargets({ id: 'home', title: 'Home' }, blocks, pages, menu).links[SITE_TOP]).toEqual([{ page: 'home' }, { page: 'about' }, { page: 'shop' }]);
+    expect(pageTargets({ id: 'home', title: 'Home' }, blocks, pages, { menu }).links[SITE_TOP]).toEqual([{ page: 'home' }, { page: 'about' }, { page: 'shop' }]);
   });
 });

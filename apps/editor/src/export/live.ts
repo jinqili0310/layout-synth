@@ -74,6 +74,26 @@ function liveChips(node: HTMLElement, block: Block, targets: readonly (Target | 
 }
 
 /**
+ * A footer's links: each `.lc-footer-link` line names its link in `data-item` (compositeMarks.ts). A link that
+ * wraps is one stop for the keyboard and screen readers: its later lines are links too, but out of the tab order.
+ */
+function liveFooter(node: HTMLElement, targets: readonly (Target | null)[], actions: LiveActions): void {
+  const seen = new Set<string>();
+  [...node.querySelectorAll<HTMLElement>('.lc-footer-link')].forEach((span) => {
+    const item = span.dataset.item ?? '';
+    const target = targets[Number(item)];
+    if (!target || !('page' in target || 'anchor' in target)) return;
+    const made = link(span, target, actions);
+    made.dataset.item = item;
+    if (seen.has(item)) {
+      made.tabIndex = -1;
+      made.setAttribute('aria-hidden', 'true');
+    }
+    seen.add(item);
+  });
+}
+
+/**
  * A form whose fields take typing and whose button sends it. The marks stay where render.ts put them, as direct
  * children of the box, and join an empty form through the form attribute.
  */
@@ -113,9 +133,10 @@ export function liveDecorate(links: Readonly<Record<string, (Target | null)[]>>,
   return (node, block) => {
     const targets = links[block.id];
     if (!targets) return;
-    if (['menu', 'footer', 'buttons', 'form'].includes(block.kind)) liveChips(node, block, targets, actions);
+    if (block.kind === 'footer') return liveFooter(node, targets, actions);
+    if (['menu', 'buttons', 'form'].includes(block.kind)) liveChips(node, block, targets, actions);
     if (block.kind === 'form') return liveForm(node, block, actions);
-    if (['menu', 'footer', 'buttons'].includes(block.kind)) return;
+    if (['menu', 'buttons'].includes(block.kind)) return;
     const first = targets[0];
     if (first) cover(node, block, first, actions);
   };

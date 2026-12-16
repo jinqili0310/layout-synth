@@ -33,7 +33,7 @@ export interface Method {
 }
 
 export interface StarterData {
-  site: { name: string; footer: string; theme: string };
+  site: { name: string; footer: { text: string; help: { page: string; label?: string }[]; note: string }; theme: string };
   products: Product[];
   club: { plan: string; price: string; period: string; features: string[] };
   featured: { product: string; grinds: string[]; buy: string[]; details: string[]; rating: string; reviews: string; quotes: { text: string; cite: string }[] };

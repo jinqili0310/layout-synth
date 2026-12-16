@@ -18,6 +18,8 @@ export interface Pack {
   name: string;
   description: string;
   dark: boolean;
+  /** Whether cards and prices show the accent edge along their top, inside the border (SPEC 2.5 "Surfaces"). */
+  edge?: boolean;
   /** The pack's font pairing (SPEC 2.7): headings in `display`, everything else in `body`. */
   fonts: { display: FontId; body: FontId };
   roles: Readonly<Record<string, string>>;

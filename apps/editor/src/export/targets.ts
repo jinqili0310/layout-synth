@@ -18,7 +18,7 @@ export interface CartProduct {
 }
 
 export interface PageTargets {
-  /** Per block, one target per item (menu: brand first; buttons and footer links; a form's submit; a card or picture: one). */
+  /** Per block, one target per item (menu: brand first; buttons; footer: menu then Help links; a form's submit; a card or picture: one). */
   links: Record<string, (Target | null)[]>;
   product?: CartProduct;
 }
@@ -90,14 +90,23 @@ function coverTarget(block: Block, pages: readonly SitePage[], self: string): Ta
   return page ? { page: page.id } : undefined;
 }
 
-/** The site's menu links (model/site.ts menuEntries) go to their own pages, whatever their labels say. */
-function siteLinks(block: Block, menu: readonly string[] | undefined): (Target | null)[] | undefined {
-  if (!menu || (block.id !== SITE_TOP && block.id !== SITE_FOOTER)) return undefined;
-  if (block.kind !== 'menu' && block.kind !== 'footer') return undefined;
-  return block.links.map((_, i) => (menu[i] === undefined ? null : { page: menu[i] }));
+/** The pages of the site's links: the menu's (model/site.ts menuEntries), then the footer's Help list. */
+export interface SiteLinks {
+  menu: readonly string[];
+  help?: readonly string[];
 }
 
-function itemTargets(block: Block, blocks: readonly Block[], pages: readonly SitePage[], self: string, product: boolean, menu?: readonly string[]): (Target | null)[] | undefined {
+const toPage = (page: string | undefined): Target | null => (page === undefined ? null : { page });
+
+/** The site's menu and footer links go to their own pages, whatever their labels say. */
+function siteLinks(block: Block, site: SiteLinks | undefined): (Target | null)[] | undefined {
+  if (!site || (block.id !== SITE_TOP && block.id !== SITE_FOOTER)) return undefined;
+  if (block.kind === 'menu') return block.links.map((_, i) => toPage(site.menu[i]));
+  if (block.kind !== 'footer') return undefined;
+  return [...block.links.map((_, i) => toPage(site.menu[i])), ...(block.help ?? []).map((_, i) => toPage(site.help?.[i]))];
+}
+
+function itemTargets(block: Block, blocks: readonly Block[], pages: readonly SitePage[], self: string, product: boolean, menu?: SiteLinks): (Target | null)[] | undefined {
   const go = (label: string): Target | null => {
     const page = pageFor(label, pages);
     return page ? { page } : null;
@@ -105,7 +114,7 @@ function itemTargets(block: Block, blocks: readonly Block[], pages: readonly Sit
   const shared = siteLinks(block, menu);
   switch (block.kind) {
     case 'menu': return [pages[0] ? { page: pages[0].id } : null, ...(shared ?? block.links.map(go))];
-    case 'footer': return shared ?? block.links.map(go);
+    case 'footer': return shared ?? [...block.links, ...(block.help ?? [])].map(go);
     case 'buttons':
     case 'hero': return buttonTargets(block.labels, blocks, pages, self, product);
     case 'form': return [{ action: 'submit' }];
@@ -117,14 +126,14 @@ function itemTargets(block: Block, blocks: readonly Block[], pages: readonly Sit
 }
 
 /**
- * Every target of a page (its blocks as laid out, the site's top and footer included); `menu` is the pages of the
- * site's menu links, in order.
+ * Every target of a page (its blocks as laid out, the site's top and footer included); `site` is the pages of the
+ * site's menu and Help links, in order. A footer's targets are its menu links, then its Help links.
  */
-export function pageTargets(self: SitePage, blocks: readonly Block[], pages: readonly SitePage[], menu?: readonly string[]): PageTargets {
+export function pageTargets(self: SitePage, blocks: readonly Block[], pages: readonly SitePage[], site?: SiteLinks): PageTargets {
   const product = productOf(blocks, self.title);
   const links: PageTargets['links'] = {};
   blocks.forEach((block, i) => {
-    const targets = itemTargets(block, blocks, pages, self.id, product !== undefined, menu);
+    const targets = itemTargets(block, blocks, pages, self.id, product !== undefined, site);
     if (targets) links[block.id] = targets;
     const next = blocks[i + 1];
     // A picture with its card beside it goes where the card goes.

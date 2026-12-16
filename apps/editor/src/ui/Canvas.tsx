@@ -14,7 +14,7 @@ import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
 import type { SectionTone } from '../model/doc';
 import type { Pack } from '../theme/packs';
 import type { Placeholder } from '../model/page';
-import type { Band } from '../model/sections';
+import { bottomPadding, type Band } from '../model/sections';
 import type { ScrollView } from '../model/readingSection';
 import type { Area, GapRect } from '../model/gaps';
 import type { Steps } from '../model/spacing';
@@ -142,7 +142,7 @@ export function Canvas(props: CanvasProps) {
   const previewing = props.preview !== undefined;
   useBoxMotion(content, props.preview);
   const w = placement?.w ?? 0;
-  const pageHeight = Math.max((placement?.height ?? 0) + 2 * PAGE_PADDING, placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
+  const pageHeight = Math.max((placement?.height ?? 0) + PAGE_PADDING + bottomPadding(placement?.boxes ?? [], PAGE_PADDING), placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
   const { ref, view } = usePanel(props.onPanelWidth, props.onView, pageHeight * scale);
   const boxes = useMemo(() => placement?.boxes ?? [], [placement]);
   const top = drawAll ? -Infinity : (view.top - GUTTER) / scale - PAGE_PADDING - OVERSCAN;

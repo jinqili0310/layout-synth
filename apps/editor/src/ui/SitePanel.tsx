@@ -1,9 +1,9 @@
 /**
  * The site's settings: its name, the menu bar across the top of every page with its links (MenuList.tsx) and the
- * footer at the bottom of every page.
+ * footer at the bottom of every page: its info text, its column titles, its Help links and its copyright line.
  */
-import { cleanFooter, cleanName, footerText, type Site, type SitePage } from '../model/site';
-import { MenuList } from './MenuList';
+import { cleanFooter, cleanName, cleanNote, DEFAULT_HELP_TITLE, DEFAULT_LINKS_TITLE, labelProblem, newFooter, type Site, type SiteFooter, type SitePage } from '../model/site';
+import { HelpList, MenuList } from './MenuList';
 
 export interface SitePanelProps {
   site: Site;
@@ -30,24 +30,62 @@ function TopFields({ site, pages, onSite }: SitePanelProps) {
   );
 }
 
-function FooterFields({ site, onSite }: Omit<SitePanelProps, 'pages'>) {
-  const text = site.footer?.text;
+type FooterKey = 'text' | 'note' | 'linksTitle' | 'helpTitle';
+
+/** The site with one footer field set; an empty column title goes back to its default. */
+function withFooterField(site: Site, key: FooterKey, value: string): Site {
+  if (!site.footer) return site;
+  const footer: SiteFooter = { ...site.footer, [key]: value };
+  if ((key === 'linksTitle' || key === 'helpTitle') && value.trim() === '') delete footer[key];
+  return { ...site, footer };
+}
+
+interface FieldProps extends Omit<SitePanelProps, 'pages'> {
+  field: FooterKey;
+  label: string;
+  placeholder?: string;
+  warn?: string;
+}
+
+function FooterField({ site, onSite, field, label, placeholder, warn }: FieldProps) {
+  const value = site.footer?.[field] ?? '';
+  return (
+    <label className="field-label">
+      {label}
+      {field === 'text'
+        ? <textarea className="input text-area" rows={3} data-testid="site-footer-text" value={value} onChange={(e) => onSite((s) => withFooterField(s, field, e.target.value), 'site:footer')} />
+        : <input className="input" data-testid={`site-footer-${field}`} placeholder={placeholder} value={value} onChange={(e) => onSite((s) => withFooterField(s, field, e.target.value), `site:footer-${field}`)} />}
+      {warn && <span className="hint warn">{warn}</span>}
+    </label>
+  );
+}
+
+function titleWarn(title: string | undefined, fallback: string): string | undefined {
+  const problem = title !== undefined && title.trim() !== '' ? labelProblem(title) : undefined;
+  return problem && `${problem} The footer shows “${fallback}” until it fits.`;
+}
+
+function FooterFields({ site, pages, onSite }: SitePanelProps) {
+  const footer = site.footer;
+  const note = footer?.note ?? '';
   return (
     <fieldset className="fieldset" data-testid="site-footer-fields">
       <legend>Bottom of every page</legend>
       <label className="check-row">
         <input
-          type="checkbox" data-testid="site-footer" checked={text !== undefined}
-          onChange={(e) => onSite((s) => (e.target.checked ? { ...s, footer: { text: footerText(s.name) } } : withoutFooter(s)))}
+          type="checkbox" data-testid="site-footer" checked={footer !== undefined}
+          onChange={(e) => onSite((s) => (e.target.checked ? { ...s, footer: newFooter(s.name) } : withoutFooter(s)))}
         />
         Show a footer on every page
       </label>
-      {text !== undefined && (
-        <label className="field-label">
-          Footer text
-          <textarea className="input text-area" rows={3} data-testid="site-footer-text" value={text} onChange={(e) => onSite((s) => ({ ...s, footer: { text: e.target.value } }), 'site:footer')} />
-          {cleanFooter(text) === undefined && <span className="hint warn">Write some words, at most 500 characters.</span>}
-        </label>
+      {footer && (
+        <>
+          <FooterField site={site} onSite={onSite} field="text" label="Info text (address, hours)" warn={cleanFooter(footer.text) === undefined ? 'Write some words, at most 500 characters.' : undefined} />
+          <FooterField site={site} onSite={onSite} field="linksTitle" label="Shop column title" placeholder={DEFAULT_LINKS_TITLE} warn={titleWarn(footer.linksTitle, DEFAULT_LINKS_TITLE)} />
+          <FooterField site={site} onSite={onSite} field="helpTitle" label="Help column title" placeholder={DEFAULT_HELP_TITLE} warn={titleWarn(footer.helpTitle, DEFAULT_HELP_TITLE)} />
+          <HelpList site={site} pages={pages} onSite={onSite} />
+          <FooterField site={site} onSite={onSite} field="note" label="Bottom line" warn={note.trim() !== '' && cleanNote(note) === undefined ? 'At most 100 characters.' : undefined} />
+        </>
       )}
     </fieldset>
   );
@@ -63,7 +101,7 @@ export function SitePanel({ site, pages, onSite }: SitePanelProps) {
         {cleanName(site.name) === undefined && <span className="hint warn">A short name of a few words, as a menu bar shows it.</span>}
       </label>
       <TopFields site={site} pages={pages} onSite={onSite} />
-      <FooterFields site={site} onSite={onSite} />
+      <FooterFields site={site} pages={pages} onSite={onSite} />
     </section>
   );
 }

@@ -3,7 +3,7 @@
  * the row heights and gaps. The renderer draws exactly these numbers; nothing about the content layout is left
  * to CSS.
  */
-import { countLines, evaluateLayout, frameAt, frameRecord, measureText, pageFonts, placeRow, presetFor, type Block, type Box, type FontData, type LaneName, type Layout, type LayoutPage, type MeasuredText, type WidthFrame } from '@layout-synth/layout';
+import { countLines, evaluateLayout, frameAt, frameRecord, measureText, pageFonts, placeRow, presetFor, type Block, type Box, type FontData, type LaneName, type Layout, type LayoutPage, type MeasuredText, type PartGrid, type WidthFrame } from '@layout-synth/layout';
 
 /** What picks the frame: the page's heuristic, spacing density and per-role spacing steps (SPEC 2.1); its fonts measure captions. */
 export type PageStyle = Pick<LayoutPage, 'heuristic' | 'density' | 'spacing' | 'fonts'>;
@@ -30,6 +30,8 @@ export interface PlacedBox {
   slant?: NonNullable<Box['slant']>;
   /** Captioned image boxes (SPEC 5.1): the caption's lines fill the bottom `height` of the box, under the picture. */
   caption?: { height: number; fontSize: number; lineHeight: number };
+  /** A footer's grid: the tier's columns and gutter, where its columns go (SPEC 2.5 "Columns"). */
+  grid?: PartGrid;
 }
 
 /** A row as the grid overlay draws it: its band, the gap above it, its lane and its ratio split. */
@@ -149,6 +151,7 @@ export function placeLayout(layout: Layout, blocks: ReadonlyMap<string, Block>, 
       decorate(placed, box, frame.tier.margin);
       const caption = captionOf(block, frame, width, font);
       if (caption) placed.caption = caption;
+      if (block?.kind === 'footer') placed.grid = { columns: frame.tier.columns, gutter: frame.tier.gutter };
       boxes.push(placed);
     });
     y += row.height;

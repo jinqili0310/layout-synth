@@ -30,7 +30,7 @@ export function defaultComposite(id: string, kind: CompositeKind, style: 'bullet
     case 'rating': return { id, kind, question: 'How was it?' };
     case 'steps': return { id, kind, steps: ['About you', 'What you need', 'Check and send'] };
     case 'form': return { id, kind, title: 'Get in touch', fields: ['Name', 'Email', 'Message'], submit: 'Send' };
-    case 'footer': return { id, kind, text: '(c) 2026 My shop. All rights reserved.', links: ['Privacy', 'Terms', 'Contact'] };
+    case 'footer': return { id, kind, text: 'Where to find us and when we are open.', links: ['Shop', 'About'], help: ['FAQ', 'Contact'], note: '\u00A9 2026 My shop' };
     case 'banner': return { id, kind, items: ['Free delivery', 'New every week', 'Open seven days'] };
     case 'hero': return { id, kind, title: 'Made for this morning', text: 'One clear sentence about what you sell and why it is good.', labels: ['Shop now', 'Our story'] };
   }
@@ -44,7 +44,7 @@ export function isCompositeKind(kind: unknown): kind is CompositeKind {
 export function compositeTexts(block: DocComposite): string[] {
   const out: string[] = [];
   const walk = (value: unknown, key: string): void => {
-    if (key === 'id' || key === 'kind' || key === 'style' || key === 'value') return;
+    if (key === 'id' || key === 'kind' || key === 'style' || key === 'value' || key === 'icon') return;
     if (typeof value === 'string') out.push(value);
     else if (Array.isArray(value)) value.forEach((entry) => walk(entry, ''));
     else if (typeof value === 'object' && value !== null) Object.entries(value).forEach(([k, v]) => walk(v, k));
@@ -53,7 +53,12 @@ export function compositeTexts(block: DocComposite): string[] {
   return out;
 }
 
-const OPTIONAL: Readonly<Record<string, readonly string[]>> = { quote: ['cite'], price: ['period'], steps: ['title'], hero: ['text'] };
+const OPTIONAL: Readonly<Record<string, readonly string[]>> = {
+  quote: ['cite'], price: ['period'], steps: ['title'], hero: ['text'], card: ['icon'], footer: ['brand', 'linksTitle', 'helpTitle', 'note'],
+};
+
+/** Lists added after blocks were first stored: a stored block may lack them. */
+const OPTIONAL_LISTS: readonly string[] = ['help'];
 
 function normalizeField(value: unknown): unknown {
   if (typeof value === 'string') return normalizeText(value);
@@ -68,7 +73,7 @@ export function compositeCandidate(block: DocComposite): Block {
   const out: Record<string, unknown> = {};
   const optional = OPTIONAL[block.kind] ?? [];
   for (const [key, value] of Object.entries(block)) {
-    const normal = key === 'id' || key === 'kind' || key === 'style' ? value : normalizeField(value);
+    const normal = key === 'id' || key === 'kind' || key === 'style' || key === 'icon' ? value : normalizeField(value);
     if (optional.includes(key) && normal === '') continue;
     out[key] = normal;
   }
@@ -95,6 +100,7 @@ export function isDocComposite(value: Record<string, unknown>): value is DocComp
   const sample = defaultComposite(value.id, value.kind) as unknown as Record<string, unknown>;
   const optional = OPTIONAL[value.kind] ?? [];
   if (value.kind === 'list' && value.style !== 'bulleted' && value.style !== 'numbered') return false;
-  return Object.entries(sample).every(([key, field]) => (optional.includes(key) && value[key] === undefined) || sameShape(value[key], field))
+  const missing = (key: string): boolean => (optional.includes(key) || OPTIONAL_LISTS.includes(key)) && value[key] === undefined;
+  return Object.entries(sample).every(([key, field]) => missing(key) || sameShape(value[key], field))
     && optional.every((key) => value[key] === undefined || typeof value[key] === 'string');
 }

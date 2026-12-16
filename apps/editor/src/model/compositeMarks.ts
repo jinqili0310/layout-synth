@@ -3,8 +3,9 @@
  * layout, so every line is where the model measured it. The canvas (PageBoxes) and a downloaded page (runtime)
  * draw the same marks, and page.css styles them; nothing is left to the browser's own text layout.
  */
-import { DEFAULT_FONT, compositeNeed, compositeParts, partLayout, type CompositeBlock, type FontData, type PartBox } from '@layout-synth/layout';
+import { DEFAULT_FONT, compositeNeed, compositeParts, partLayout, type CompositeBlock, type FontData, type PartBox, type PartGrid } from '@layout-synth/layout';
 import { chipBoxes, chipMarks, displayMark, lineMarks, plate, shape, titleMarks, type Ctx, type Mark } from './markHelpers';
+import { cardMarks, footerMarks, priceMarks } from './surfaceMarks';
 
 export type { Mark } from './markHelpers';
 
@@ -27,11 +28,6 @@ function list(c: Ctx, parts: Parts, numbered: boolean): void {
     if (numbered) c.out.push({ cls: 'lc-numeral', left: 0, top: box.top, width: 1.5 * c.size, height: c.L, text: `${i + 1}.` });
     else shape(c, 'lc-bullet', 0.6 * c.size, box.top + c.L / 2 - 3, 6, 6);
   });
-}
-
-function card(c: Ctx, rule: boolean): void {
-  plate(c, 'lc-card', 0, 0, c.width, c.height);
-  if (rule) plate(c, 'lc-rule', 0, c.height - RULE, c.width, RULE);
 }
 
 function hero(c: Ctx, parts: Parts): void {
@@ -126,48 +122,23 @@ function drawKind(c: Ctx, parts: Parts): void {
       if (box) chipMarks(c, box, (i) => (i === 0 ? 'lc-brand' : 'lc-link'));
       return plate(c, 'lc-divider', 0, c.height - 1, c.width, 1);
     }
-    case 'card': {
-      card(c, true);
-      const icon = parts.get('icon');
-      if (icon) shape(c, 'lc-icon', c.size, icon.top + c.L / 2, c.L, c.L);
-      linesOf(c, parts, 'title', 'lc-title');
-      return linesOf(c, parts, 'text', 'lc-muted');
-    }
+    case 'card': return cardMarks(c, parts, block.icon);
     case 'number': {
       shape(c, 'lc-rule', 0, 0, Math.min(c.width, 3 * c.L), RULE);
       const value = parts.get('value');
       if (value) displayMark(c, value, 'lc-big');
       return linesOf(c, parts, 'label', 'lc-muted');
     }
-    case 'price': return price(c, parts);
+    case 'price': return priceMarks(c, parts, (box, cls) => displayMark(c, box, cls));
     case 'chart': return chart(c, parts, block);
     case 'rating':
       linesOf(c, parts, 'question', 'lc-title');
       return stars(c, parts.get('stars'));
     case 'steps': return steps(c, parts);
     case 'form': return form(c, parts, block);
-    case 'footer': {
-      plate(c, 'lc-footer', 0, 0, c.width, c.height);
-      linesOf(c, parts, 'text', 'lc-muted');
-      const links = parts.get('links');
-      return links && chipMarks(c, links, () => 'lc-link');
-    }
+    case 'footer': return footerMarks(c, parts, block.links.length);
     case 'banner': return banner(c, parts, block.items);
     case 'hero': return hero(c, parts);
-  }
-}
-
-function price(c: Ctx, parts: Parts): void {
-  card(c, false);
-  plate(c, 'lc-rule', 0, 0, c.width, RULE);
-  linesOf(c, parts, 'plan', 'lc-title');
-  const amount = parts.get('amount');
-  if (amount) displayMark(c, amount, 'lc-big');
-  linesOf(c, parts, 'period', 'lc-muted');
-  for (const [role, box] of parts) {
-    if (!role.startsWith('feature-')) continue;
-    shape(c, 'lc-check', 0.35 * c.size, box.top + c.L / 2 - 2, 4, 4);
-    lineMarks(c, box, 'lc-feature');
   }
 }
 
@@ -176,15 +147,21 @@ export interface MarkFonts {
   display: FontData;
 }
 
+/** Where a composite box sits: centred in its row (SPEC 5.1), and the tier's grid, which only a footer's columns read (2.5). */
+export interface MarkPlace {
+  centre?: boolean;
+  grid?: PartGrid;
+}
+
 /**
  * Marks of a composite block in a box of this size (font size `size`, line height `L`). In a centred row
  * (SPEC 5.1) the content starts `floorDiv(H - need, 2)` down; plates stay on the whole box.
  */
-export function compositeMarks(block: CompositeBlock, size: number, L: number, width: number, height: number, fonts: MarkFonts = { body: DEFAULT_FONT, display: DEFAULT_FONT }, centre = false): Mark[] {
+export function compositeMarks(block: CompositeBlock, size: number, L: number, width: number, height: number, fonts: MarkFonts = { body: DEFAULT_FONT, display: DEFAULT_FONT }, place: MarkPlace = {}): Mark[] {
   const list = compositeParts(block, fonts.body, fonts.display);
-  const parts = new Map(partLayout(list, size, L, width).map((box) => [box.part.role, box]));
+  const parts = new Map(partLayout(list, size, L, width, place.grid).map((box) => [box.part.role, box]));
   const c: Ctx = { block, size, L, width, height, out: [] };
   drawKind(c, parts);
-  const dy = centre ? Math.floor((height - compositeNeed(list, size, L, width)) / 2) : 0;
+  const dy = place.centre ? Math.floor((height - compositeNeed(list, size, L, width, place.grid)) / 2) : 0;
   return dy <= 0 ? c.out : c.out.map((mark) => (mark.plate ? mark : { ...mark, top: mark.top + dy }));
 }

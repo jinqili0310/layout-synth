@@ -18,7 +18,7 @@ class MemoryStorage implements KeyValueStorage {
 }
 
 const pages: SitePage[] = [{ id: 'p1', title: 'Home' }, { id: 'p2', title: 'Shop' }, { id: 'p3', title: 'About us' }];
-const site: Site = { name: 'Harbour', top: true, footer: { text: '(c) Harbour' } };
+const site: Site = { name: 'Harbour', top: true, footer: { text: 'Harbour Road 1', help: [], note: '\u00A9 Harbour' } };
 const page: EditorDoc = { ...emptyDoc('p2', 'Shop'), blocks: [{ id: 'a', kind: 'text', text: 'Hello' }, { id: 'b', kind: 'heading', level: 2, text: 'More' }] };
 
 describe('menu links', () => {

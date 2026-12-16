@@ -161,8 +161,13 @@
 .lc-button-primary { border-color: var(--lp-title); background: var(--lp-title); color: var(--lp-surface); }
 .lc-brand { justify-content: flex-start; color: var(--lp-title); }
 .lc-link { color: var(--lp-muted); }
-.lc-card { border: 1px solid var(--lp-line); border-radius: 8px; background: var(--lp-surface); }
-.lc-icon { border-radius: 6px; background: var(--lp-tint); border: 2px solid var(--lp-accent); }
+/* A surface (SPEC 2.5): the accent edge is the top border, so it follows the rounded corners and never overhangs. */
+.lc-card {
+  border: 1px solid var(--lp-line); border-top: var(--lp-edge-width, 1px) solid var(--lp-edge, var(--lp-line));
+  border-radius: 8px; background: var(--lp-surface);
+}
+/* A card icon: one of the bundled drawings (theme/icons.ts) as a mask, painted in the accent. */
+.lc-icon { background: var(--lp-accent); -webkit-mask: var(--lc-icon) center / contain no-repeat; mask: var(--lc-icon) center / contain no-repeat; }
 .lc-big { color: var(--lp-title); }
 .lc-check { border-radius: 50%; background: var(--lp-accent); }
 .lc-axis-line { background: var(--lp-field); }
@@ -190,7 +195,9 @@
 .lc-field-label { color: var(--lp-ink); }
 .lc-field-label-bar { border-radius: 3px; background: var(--lp-line); }
 .lc-field { border: 1px solid var(--lp-field); border-radius: 6px; background: var(--lp-surface); }
-.lc-footer { background: var(--lp-soft); border-top: 1px solid var(--lp-line); }
+/* A footer is its section's own surface: no inner box (SPEC 2.5 "Surfaces"). */
+.lc-footer-head { font-weight: 600; }
+.lc-footer-link { color: var(--lp-muted); }
 .lc-banner { background: var(--lp-title); border-radius: 4px; }
 .lc-banner-track { color: var(--lp-surface); overflow: hidden; }
 .lc-banner-run { display: inline-block; animation: lc-marquee 24s linear infinite; }

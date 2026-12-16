@@ -18,6 +18,8 @@ export interface Mark {
   tip?: string;
   /** Drawn on the whole box (a card's plate, a footer's band): it stays put when a centred row moves the content. */
   plate?: boolean;
+  /** Which link of a footer the mark draws (its menu links first, then its Help links), for Preview. */
+  item?: number;
 }
 
 export interface Ctx {
@@ -30,18 +32,31 @@ export interface Ctx {
 }
 
 /** The text a part with this role draws. */
+const LISTS: Readonly<Record<string, string>> = { item: 'items', feature: 'features', link: 'links', help: 'help' };
+const TITLES: Readonly<Record<string, string>> = { 'link-title': 'linksTitle', 'help-title': 'helpTitle' };
+
 export function roleText(block: CompositeBlock, role: string): string {
-  const [name = '', index = ''] = role.split('-');
   const record = block as unknown as Record<string, unknown>;
-  const list = name === 'item' ? record.items : name === 'feature' ? record.features : undefined;
+  const titled = TITLES[role];
+  if (titled !== undefined) return typeof record[titled] === 'string' ? String(record[titled]) : '';
+  const [name = '', index = ''] = role.split('-');
+  const key = LISTS[name];
+  const list = key === undefined ? undefined : record[key];
   if (Array.isArray(list)) return String(list[Number(index)] ?? '');
   const value = record[name];
   return typeof value === 'string' ? value : '';
 }
 
-/** Left edge of an inset part's lines: lists and quotes keep the inset as a left gutter, the rest pad both sides. */
+/** The padding of a surface's sides (SPEC 2.5 "Surfaces"), in em: its lines end this far from the right edge. */
+export const SURFACE_PAD = 1.5;
+
+/**
+ * Left edge of an inset part's lines: lists and quotes keep the inset as a left gutter; a surface (card, price)
+ * keeps `SURFACE_PAD` em on the right, so the rest of the inset is on the left; the rest pad both sides alike.
+ */
 function insetLeft(c: Ctx, inset: number): number {
   if (inset === 0 || c.block.kind === 'footer') return 0;
+  if (c.block.kind === 'card' || c.block.kind === 'price') return (inset - SURFACE_PAD) * c.size;
   return c.block.kind === 'list' || c.block.kind === 'quote' ? inset * c.size : (inset / 2) * c.size;
 }
 
@@ -96,7 +111,7 @@ export function titleMarks(c: Ctx, box: PartBox, cls: string): void {
 export function displayMark(c: Ctx, box: PartBox, cls: string): void {
   if (box.part.kind !== 'display') return;
   const left = insetLeft(c, box.part.inset);
-  c.out.push({ cls: `lc-display ${cls}`, left, top: box.top, width: c.width - left, height: 2 * c.L, text: roleText(c.block, box.part.role), size: 2 * c.size, lineHeight: 2 * c.L });
+  c.out.push({ cls: `lc-display ${cls}`, left, top: box.top, width: c.width - box.part.inset * c.size, height: 2 * c.L, text: roleText(c.block, box.part.role), size: 2 * c.size, lineHeight: 2 * c.L });
 }
 
 export function shape(c: Ctx, cls: string, left: number, top: number, width: number, height: number, tip?: string): void {

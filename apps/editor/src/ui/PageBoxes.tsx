@@ -147,7 +147,7 @@ function FileImageBox({ box, block }: { box: PlacedBox; block: Block & { kind: '
 function CompositeBox({ box, block, mark, fonts }: { box: PlacedBox; block: CompositeBlock; mark: string; fonts: MarkFonts }) {
   const fontSize = box.fontSize ?? 16;
   const lineHeight = box.lineHeight ?? fontSize;
-  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, fonts, box.centre === true);
+  const marks = compositeMarks(block, fontSize, lineHeight, box.width, box.height, fonts, { centre: box.centre === true, grid: box.grid });
   return (
     <div
       className={`lp-box lp-composite lp-kind-${block.kind}${mark}`}
@@ -157,7 +157,7 @@ function CompositeBox({ box, block, mark, fonts }: { box: PlacedBox; block: Comp
       style={{ left: box.x, top: box.y, width: box.width, height: box.height, fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px` }}
     >
       {marks.map((m, i) => (
-        <span key={i} className={`lc ${m.cls}`} style={markStyle(m)} title={m.tip}>
+        <span key={i} className={`lc ${m.cls}`} style={markStyle(m)} title={m.tip} data-item={m.item}>
           {m.cls.includes('lc-banner-track') ? <span className="lc-banner-run">{m.text}</span> : m.text}
         </span>
       ))}

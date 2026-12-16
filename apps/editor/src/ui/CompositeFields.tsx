@@ -2,8 +2,9 @@
 import type { CompositeKind } from '@layout-synth/layout';
 import type { DocComposite } from '../model/compositeDoc';
 import { LIMITS } from '../model/limits';
+import { IconField } from './IconField';
 
-type FieldType = 'text' | 'line' | 'lines' | 'style' | 'bars';
+type FieldType = 'text' | 'line' | 'lines' | 'style' | 'bars' | 'icon';
 
 interface FieldSpec {
   key: string;
@@ -20,14 +21,14 @@ const FIELDS: Readonly<Record<CompositeKind, readonly FieldSpec[]>> = {
   divider: [],
   buttons: [f('labels', 'Buttons, one per line (1 to 3)', 'lines')],
   menu: [f('brand', 'Name', 'line'), f('links', 'Links, one per line (up to 6)', 'lines')],
-  card: [f('title', 'Title', 'line'), f('text', 'Text', 'text')],
+  card: [f('icon', 'Icon', 'icon'), f('title', 'Title', 'line'), f('text', 'Text', 'text')],
   number: [f('value', 'Number', 'line'), f('label', 'What the number means', 'text')],
   price: [f('plan', 'Plan', 'line'), f('amount', 'Price', 'line'), f('period', 'Per (optional)', 'line'), f('features', 'What is included, one per line', 'lines')],
   chart: [f('title', 'Title', 'line'), f('bars', 'Bars', 'bars')],
   rating: [f('question', 'Question', 'text')],
   steps: [f('title', 'Title (optional)', 'line'), f('steps', 'Steps, one per line (2 to 6)', 'lines')],
   form: [f('title', 'Title', 'line'), f('fields', 'Fields, one per line (1 to 8)', 'lines'), f('submit', 'Button', 'line')],
-  footer: [f('text', 'Text', 'text'), f('links', 'Links, one per line (up to 6)', 'lines')],
+  footer: [f('text', 'Text', 'text'), f('links', 'Links, one per line (up to 6)', 'lines'), f('help', 'Help links, one per line (up to 6)', 'lines')],
   banner: [f('items', 'Messages, one per line', 'lines')],
   hero: [f('title', 'Title', 'text'), f('text', 'Text (optional)', 'text'), f('labels', 'Buttons, one per line (up to 3)', 'lines')],
 };
@@ -35,8 +36,11 @@ const FIELDS: Readonly<Record<CompositeKind, readonly FieldSpec[]>> = {
 const BAR_MAX = LIMITS.composite.barValueMax;
 const [, MAX_BARS] = LIMITS.composite.bars;
 
+/** The block with one field set; `undefined` takes the field away (a card's icon set to None). */
 function withField(block: DocComposite, key: string, value: unknown): DocComposite {
-  return { ...block, [key]: value } as DocComposite;
+  const next: Record<string, unknown> = { ...block, [key]: value };
+  if (value === undefined) delete next[key];
+  return next as unknown as DocComposite;
 }
 
 type Bar = { label: string; value: number };
@@ -70,6 +74,7 @@ function Field({ spec, block, onChange }: { spec: FieldSpec; block: DocComposite
   const set = (next: unknown): void => onChange(withField(block, spec.key, next));
   const testId = `field-${spec.key}`;
   if (spec.type === 'bars') return <BarsField bars={Array.isArray(value) ? (value as Bar[]) : []} onChange={set} />;
+  if (spec.type === 'icon') return <IconField value={typeof value === 'string' ? value : undefined} onChange={set} />;
   if (spec.type === 'style') {
     return (
       <label className="field-label">{spec.label}

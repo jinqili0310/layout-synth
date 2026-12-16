@@ -7,7 +7,7 @@ import { breakLines, measureText, type Block, type CompositeBlock, type FontData
 import { compositeMarks } from '../model/compositeMarks';
 import { markStyle } from '../model/markHelpers';
 import { centreOffset, drawnRect, pictureHeight, placeLayout, slantClip, type PlacedBox } from '../model/geometry';
-import { sectionBands } from '../model/sections';
+import { bottomPadding, sectionBands } from '../model/sections';
 import type { SectionTone } from '../model/doc';
 import { layoutFonts, packPageFonts } from '../theme/fonts';
 import { packById, picturePalette, type Pack } from '../theme/packs';
@@ -80,12 +80,13 @@ function compositeNodes(box: PlacedBox, block: CompositeBlock, node: HTMLElement
   node.classList.add('lp-composite', `lp-kind-${block.kind}`);
   node.style.fontSize = `${size}px`;
   node.style.lineHeight = `${L}px`;
-  for (const mark of compositeMarks(block, size, L, box.width, box.height, fonts, box.centre === true)) {
+  for (const mark of compositeMarks(block, size, L, box.width, box.height, fonts, { centre: box.centre === true, grid: box.grid })) {
     const span = el('span', `lc ${mark.cls}`);
     Object.assign(span.style, markStyle(mark));
     if (mark.text !== undefined && mark.cls.includes('lc-banner-track')) span.appendChild(el('span', 'lc-banner-run')).textContent = mark.text;
     else if (mark.text !== undefined) span.textContent = mark.text;
     if (mark.tip !== undefined) span.title = mark.tip;
+    if (mark.item !== undefined) span.dataset.item = String(mark.item);
     node.appendChild(span);
   }
 }
@@ -128,7 +129,7 @@ export function render(data: ExportedPage, root: HTMLElement, blocks: ReadonlyMa
     content.appendChild(captioned ? figureNode(box, node, block.caption ?? '', fonts.body, tone !== 'background' ? ` lp-tone-${tone}` : '') : node);
   }
   root.style.width = `${w}px`;
-  root.style.height = `${placement.height + 2 * PAGE_PADDING}px`;
+  root.style.height = `${placement.height + PAGE_PADDING + bottomPadding(placement.boxes, PAGE_PADDING)}px`;
   root.dataset.width = String(w);
   root.dataset.theme = pack.id;
   root.replaceChildren(...bandNodes(data, placement.boxes, keys), content);

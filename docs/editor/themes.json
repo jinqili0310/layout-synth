@@ -216,6 +216,7 @@
       "name": "Classic",
       "description": "The first colours: white, near-black and a burnt orange.",
       "dark": false,
+      "edge": true,
       "fonts": {
         "display": "inter",
         "body": "inter"
@@ -245,6 +246,7 @@
       "name": "Harbour",
       "description": "Deep navy and sea teal. Calm and trustworthy.",
       "dark": false,
+      "edge": true,
       "fonts": {
         "display": "dm-serif-display",
         "body": "dm-sans"
@@ -274,6 +276,7 @@
       "name": "Orchard",
       "description": "Leaf green on warm cream. Friendly and natural.",
       "dark": false,
+      "edge": true,
       "fonts": {
         "display": "fraunces",
         "body": "dm-sans"
@@ -303,6 +306,7 @@
       "name": "Nightshade",
       "description": "A dark page with a soft violet. Good for evening places.",
       "dark": true,
+      "edge": true,
       "fonts": {
         "display": "space-grotesk",
         "body": "inter"
@@ -332,6 +336,7 @@
       "name": "Signal",
       "description": "Black, white, a bold red and a bright yellow. Loud and clear.",
       "dark": false,
+      "edge": true,
       "fonts": {
         "display": "space-grotesk",
         "body": "space-grotesk"
@@ -361,6 +366,7 @@
       "name": "Blueprint",
       "description": "Cool blues on a pale sky. Precise and technical.",
       "dark": false,
+      "edge": true,
       "fonts": {
         "display": "space-grotesk",
         "body": "dm-sans"
@@ -390,6 +396,7 @@
       "name": "Letter",
       "description": "Ink on paper with an oxblood mark. Quiet and literary.",
       "dark": false,
+      "edge": false,
       "fonts": {
         "display": "dm-serif-display",
         "body": "lora"

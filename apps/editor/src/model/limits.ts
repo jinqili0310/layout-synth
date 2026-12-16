@@ -24,6 +24,8 @@ export const LIMITS = {
   composite: {
     barValueMax: limitsJson.composite.barValueMax,
     bars: pair(limitsJson.composite.kinds.chart.bars),
+    /** The bundled card icons (SPEC 2.5 `card.icon`); theme/icons.ts draws them. */
+    cardIcons: limitsJson.composite.kinds.card.icons as readonly string[],
   },
   /** SPEC 2.4 bounds `src` to 2048 characters (validate.ts); larger images are kept in IndexedDB. */
   srcMaxChars: 2048,
