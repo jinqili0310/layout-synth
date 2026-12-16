@@ -11,7 +11,9 @@ type FieldRule =
   | { type: 'label'; optional?: boolean }
   | { type: 'enum'; values: readonly string[]; optional?: boolean }
   | { type: 'display' }
-  | { type: 'words[]'; count: readonly number[]; chars: number }
+  | { type: 'words[]'; count: readonly number[]; chars: number; optional?: boolean }
+  | { type: 'enum[]'; count: readonly number[]; values: readonly string[]; optional?: boolean }
+  | { type: 'true'; optional: true }
   | { type: 'label[]'; count: readonly number[]; optional?: boolean }
   | { type: 'style' }
   | { type: 'bars'; count: readonly number[] }
@@ -43,6 +45,10 @@ export const COMPOSITE_RULES: Readonly<Record<string, Readonly<Record<string, Fi
   footer: {
     brand: optionalLabel, text: words(K.footer.textChars), linksTitle: optionalLabel, links: labels(K.footer.links),
     helpTitle: optionalLabel, help: labels(K.footer.help, true), note: words(K.footer.noteChars, true),
+    mark: { type: 'true', optional: true }, tagline: words(K.footer.taglineChars, true),
+    contact: { type: 'words[]', count: K.footer.contact, chars: K.footer.contactChars, optional: true },
+    social: { type: 'enum[]', count: K.footer.social, values: K.footer.socialKinds, optional: true },
+    arrangement: { type: 'enum', values: K.footer.arrangements, optional: true },
   },
   banner: { items: labels(K.banner.items) },
   hero: { title: { type: 'title', chars: K.hero.titleChars }, text: words(K.hero.textChars, true), labels: labels(K.hero.labels) },
@@ -109,6 +115,13 @@ function barIssue(value: unknown, i: number): Issue | undefined {
   return labelIssue(`bar ${i} label`, bar.label);
 }
 
+/** A list of distinct values of a fixed set (a footer's social entries). */
+function enumsIssue(name: string, value: unknown, count: readonly number[], values: readonly string[]): Issue | undefined {
+  const found = arrayIssue(name, value, count, (v, i) => (typeof v === 'string' && values.includes(v) ? undefined : ['composite.enum', `${name} ${i} must be one of ${values.join(', ')}`]));
+  if (found || !Array.isArray(value)) return found;
+  return new Set(value).size === value.length ? undefined : ['composite.repeat', `${name} names an entry twice`];
+}
+
 function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | undefined {
   if ('optional' in rule && rule.optional && value === undefined) return undefined;
   switch (rule.type) {
@@ -122,6 +135,8 @@ function fieldIssue(name: string, rule: FieldRule, value: unknown): Issue | unde
     case 'label[]': return arrayIssue(name, value, rule.count, (v, i) => labelIssue(`${name} ${i}`, v));
     case 'bars': return arrayIssue(name, value, rule.count, barIssue);
     case 'entries': return arrayIssue(name, value, rule.count, () => undefined) ?? (Array.isArray(value) ? formEntriesIssue(value, labelIssue, wordsOf) : undefined);
+    case 'enum[]': return enumsIssue(name, value, rule.count, rule.values);
+    case 'true': return value === true ? undefined : ['composite.enum', `${name} must be true when it is set`];
   }
 }
 

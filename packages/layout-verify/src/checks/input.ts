@@ -60,13 +60,29 @@ function widthProblem(block: Block): string | undefined {
   return undefined;
 }
 
+const NOT_TEXT: ReadonlySet<string> = new Set(['id', 'kind', 'style', 'beside', 'span', 'variant', 'icon', 'mark', 'social', 'arrangement']);
+const FOOTER = LIMITS.composite.kinds.footer;
+
+/** SPEC 2.5 footer: a known arrangement, distinct known social entries, a mark only as `true` (the schema says so too). */
+function footerProblem(block: CompositeBlock): string | undefined {
+  if (block.kind !== 'footer') return undefined;
+  const { arrangement, social = [], mark } = block;
+  if (arrangement !== undefined && !FOOTER.arrangements.includes(arrangement)) return `arrangement ${String(arrangement)} is not one of ${FOOTER.arrangements.join(', ')}`;
+  const unknown = social.find((entry) => !FOOTER.socialKinds.includes(entry));
+  if (unknown !== undefined) return `social entry ${unknown} is not one of ${FOOTER.socialKinds.join(', ')}`;
+  if (new Set(social).size !== social.length) return 'social names an entry twice';
+  return mark === undefined || mark === true ? undefined : 'mark must be true when it is set';
+}
+
 /** Words, labels and display words of a composite block (SPEC 2.4; counts and lengths are in the schema). */
 function compositeProblem(block: CompositeBlock): string | undefined {
+  const footer = footerProblem(block);
+  if (footer !== undefined) return footer;
   const { composite } = LIMITS;
   const [ln, ld] = terms(composite.labelEm);
   const [dn, dd] = terms(composite.displayEm);
   for (const [field, value] of Object.entries(block)) {
-    if (field === 'id' || field === 'kind' || field === 'style' || field === 'beside' || field === 'span' || field === 'variant' || field === 'icon') continue;
+    if (NOT_TEXT.has(field)) continue;
     if (block.kind === 'form' && field === 'fields') continue;
     for (const [kind, text] of compositeTexts(tagOf(block.kind, field), value)) {
       const adv = widestAdvance(text);

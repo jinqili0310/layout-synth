@@ -5,6 +5,7 @@
 import { DEFAULT_PAGE_FONTS, LIMITS, UNITS_PER_EM, type FontTable, type PageFontTables } from '../data';
 import { breakLines, fits, measureText, wordAdvance } from '../text';
 import type { CompositeBlock, FormEntry } from '../types';
+import { footerBaseline, footerParts } from './footer';
 import { surfaceNeed, surfaceParts, type PartFn } from './surface';
 
 export type { PartGrid, PartNeed } from './surface';
@@ -105,7 +106,7 @@ function partsOf(block: CompositeBlock, fonts: PageFontTables): PartFn[] {
 
 /** The block's need at a box width, in lines of `lineHeight`, as a function of (size, width, lineHeight). */
 export function compositeNeed(block: CompositeBlock, fonts: PageFontTables = DEFAULT_PAGE_FONTS): PartFn {
-  const surface = surfaceParts(block, fonts.body);
+  const surface = block.kind === 'footer' ? footerParts(block, fonts.body) : surfaceParts(block, fonts.body);
   if (surface) return surfaceNeed(surface);
   const parts = partsOf(block, fonts);
   return (size, width, lineHeight) => {
@@ -136,7 +137,7 @@ export function compositeBaseline(block: CompositeBlock): number | undefined {
     case 'card':
     case 'price':
       return 2 * 1;
-    case 'footer': return 2 * 2;
+    case 'footer': return footerBaseline(block);
     default: return 0;
   }
 }

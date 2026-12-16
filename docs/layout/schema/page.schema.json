@@ -474,7 +474,16 @@
         "links": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } },
         "helpTitle": { "$ref": "#/definitions/Label" },
         "help": { "type": "array", "minItems": 0, "maxItems": 6, "items": { "$ref": "#/definitions/Label" } },
-        "note": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] }
+        "note": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 100 }] },
+        "tagline": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 80 }] },
+        "contact": { "type": "array", "minItems": 0, "maxItems": 4, "items": { "allOf": [{ "$ref": "#/definitions/Words" }, { "type": "string", "maxLength": 80 }] } },
+        "social": {
+          "description": "Social links, drawn as icons (SPEC 2.5); each platform at most once.",
+          "type": "array", "minItems": 0, "maxItems": 8, "uniqueItems": true,
+          "items": { "enum": ["instagram", "facebook", "tiktok", "x", "youtube", "pinterest", "linkedin", "email"] }
+        },
+        "mark": { "description": "Draws the brand's mark beside it (SPEC 2.5); no effect without a brand.", "const": true },
+        "arrangement": { "description": "How the footer is laid out (SPEC 2.5); columns when absent.", "enum": ["columns", "centred", "row"] }
       }
     },
     "BannerBlock": {

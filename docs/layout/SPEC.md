@@ -129,6 +129,7 @@ is that font's. `U` is `unitsPerEm` (4.1). A part is one of:
 | --- | --- | --- |
 | `lines(x, i)` | The words of `x` broken as in 4.3 at size `s` with measure `W - i*s - 1` (inset `i` em): `lines * L`. | A word overflows that measure. |
 | `chips(X, p)` | The labels `X` broken as in 4.3 at size `s` and measure `W - 1`, where each label is one unit of advance `advance(label) + 2*p*U` and the space between units is `U` (one em): `lines * (p + 1) * L`; 0 when `X` is empty. | A unit overflows the measure. |
+| `chips(X, 0, K)` | As `chips(X, 0)`, the labels followed by one unit of advance `3U/2` for each entry of `K` (an icon: `1.5 s` wide, `L` in every tier, so it is drawn `L` square); `lines * L`, 0 when both are empty. `icons(K)` is `chips([], 0, K)`. | A unit overflows the measure. |
 | `display(x, i)` | One line of the word `x` at size `2s`: `2L`. | `2 * advance(x) * s > (W - i*s - 1) * U`. |
 | `title(x, i)` | The words of `x`, measured in the page's **display** font, broken as in 4.3 at size `2s` and measure `W - i*s - 1`: `lines * 2L`. | A word overflows that measure. |
 | `space(k)` | `k * L`. | Never. |
@@ -164,9 +165,26 @@ words of at most 8 em; "label" and "display word" are defined in 2.4):
 | `rating` | `question`: words, at most 200 | `lines(question, 0)`, `space(2)` |
 | `steps` | optional `title`: words, at most 100; `steps`: 2 to 6 labels | `lines(title, 0)?`, `chips(steps, 1)`, `space(6)` |
 | `form` | `title`: words, at most 100; `fields`: 1 to 16 entries (Forms, below); `submit`: label | `lines(title, 0)`, the parts of each entry (Forms, below), `chips([submit], 1)` |
-| `footer` | optional `brand`: label; `text`: words, at most 500; `links`: 0 to 6 labels; optional `linksTitle`: label; optional `help`: 0 to 6 labels; optional `helpTitle`: label; optional `note`: words, at most 100 | `space(2)`, `columns(C1, C2, C3)`, `space(1)` and `lines(note, 0)` when there is a `note`, `space(2)`; `C1` is `lines(brand, 0)?`, `lines(text, 0)`; `C2` is `lines(linksTitle, 0)?` and `lines(link, 0)` for each link, and is empty when there are no links; `C3` is the same for `helpTitle` and `help` |
+| `footer` | optional `brand`: label; optional `mark`: `true`; optional `tagline`: words, at most 80; `text`: words, at most 500; optional `contact`: 0 to 4 words of at most 80 characters; `links`: 0 to 6 labels; optional `linksTitle`: label; optional `help`: 0 to 6 labels; optional `helpTitle`: label; optional `social`: 0 to 8 distinct of `instagram`, `facebook`, `tiktok`, `x`, `youtube`, `pinterest`, `linkedin`, `email`; optional `note`: words, at most 100; optional `arrangement`: `columns` (the default), `centred` or `row` | By `arrangement`, below the table |
 | `banner` | `items`: 1 to 8 labels | `space(2)` (the items scroll sideways and are clipped, so they never overflow) |
 | `hero` | `title`: title words, at most 120; optional `text`: words, at most 600; `labels`: 0 to 3 labels | `title(title, 0)`, `lines(text, 0)?`, `space(1)`, `chips(labels, 1)` |
+
+**Footer arrangements.** `B` is the brand part: `lines(brand, 2)` when there is a `mark`, else `lines(brand, 0)`,
+and nothing without a `brand` (a `mark` without a `brand` draws nothing). `N` is `space(1)` and `lines(note, 0)`
+when there is a `note`, else nothing. `I` is `space(1)` and `icons(social)` when there is a social entry, else
+nothing. `T` is `lines(tagline, 0)?`, `lines(text, 0)` and `lines(contact, 0)` for each contact line.
+
+| `arrangement` | Parts |
+| --- | --- |
+| `columns` | `space(2)`, `columns(C1, C2, C3)`, `N`, `space(2)`; `C1` is `B`, `T`, `I`; `C2` is `lines(linksTitle, 0)?` and `lines(link, 0)` for each link, and is empty when there are no links; `C3` is the same for `helpTitle` and `help` |
+| `centred` | `space(2)`, `space(2)` when there are a `mark` and a `brand`, `lines(brand, 0)?`, `T`, `space(1)` and `chips([...links, ...help], 0)` when there is a link, `I`, `N`, `space(2)` |
+| `row` | `space(2)`, `chips([brand?, ...links, ...help], 0, social)`, `N`, `space(2)`, the brand's unit `2U` wider when there is a `mark` |
+
+A `centred` footer draws each line and each row of chips centred in the box, and no column titles; a `row`
+footer draws no tagline, text or contact lines (they stay in the block, for the other arrangements). A mark is
+the brand's initial on a shape in the accent role, `L` square at the start of the brand's line (its unit's start
+in a `row`), or `2L` square centred in its `space(2)` in a `centred` footer. An icon is a bundled line drawing of
+its platform; what it links to is the renderer's (a link a merchant gives), not the block's.
 
 Composite blocks have no width bounds. How a renderer draws the parts inside their heights (bullets, rules,
 icons, inputs, bars, stars) is free, provided nothing leaves the part: text and chips are drawn on the lines
@@ -177,8 +195,8 @@ and last parts are the top and bottom padding, and their text parts are inset 3 
 four sides are padded alike (`L = 24` and `1.5 * s = 24` px in every tier, a step of every spacing scale). A
 price's features are inset 4 em: a marker in the em after the padding, the text from 2.5 em. A card's `icon`
 sits at the start of the title's first line, `L` square, and the title is drawn from 3.5 em. The footer's
-surface is its section: its `space(2)` parts pad the top and the bottom alike (48 px), a `space(1)` holds the
-divider above the `note`, and its columns start at the box's left edge, the content's.
+surface is its section: its first and last `space(2)` parts pad the top and the bottom alike (48 px), the
+`space(1)` of `N` holds the divider above the `note`, and its columns start at the box's left edge, the content's.
 
 **First baseline.** Every box that draws text has a *first baseline*: where the first line of text sits,
 measured from the box's top. All text in a row is set at `textSize` on `textLineHeight` `L` (3.4; headings are
@@ -187,14 +205,15 @@ lines. That offset `beta` (an integer number of half lines) is:
 
 - a text box: 0;
 - a composite box: walk its parts from the top, adding `2k` for each `space(k)` and skipping a `chips` part with
-  no labels; at the first `lines` or `columns` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
+  no units (no labels and no icons); at the first `lines` or `columns` part add 0, at the first non-empty `chips(X, p)` part add `p` (a chip's label
   is centred in its `(p + 1) * L` line). No kind's first text-bearing part is a `display` or a `plot`. Kinds
   without text (`divider`, `banner`) have no first baseline, and neither has `hero`, whose first part is a
   `title` at twice the text size: it reads as a heading, not along its siblings' line;
 - an image box: none.
 
 So `beta` is 0 for `list`, `quote`, `qa`, `menu`, `number`, `chart`, `rating`, `form` and `steps` with
-a title; 1 for `buttons` and `steps` without a title; 2 for `card` and `price`; 4 for `footer`. Two boxes of a row that
+a title; 1 for `buttons` and `steps` without a title; 2 for `card` and `price`; 4 for `footer`, and 8 for a
+`centred` footer with a `mark` and a `brand`. Two boxes of a row that
 both have a first baseline must have equal `beta` (6.4, `align.firstBaseline`): siblings read along one line.
 This is why `number` puts its label above its value (a `2s` display line cannot share a baseline with body
 text) and draws its accent rule inside the label's line, and why cards and prices share a row with each other
@@ -853,7 +872,7 @@ where consecutive heights are equal.
   The word and label limits hold in every font (2.4), so this is true in whichever fonts the page names.
   A composite part's widest unit plus its inset is at most 13 em (a 9 em label with 2 em of padding, a 4.5 em
   display word at `2s` plus 3 em of inset, an 8 em word plus 4 em of inset, a card title's 8 em word plus
-  the 5 em of an icon, or a hero's 6.5 em title word at `2s`), and a caption word is at most 8 em; `textSize` is 16 px in every tier, so that is at
+  the 5 em of an icon, a footer brand's 9 em label after the 2 em of its mark, or a hero's 6.5 em title word at `2s`), and a caption word is at most 8 em; `textSize` is 16 px in every tier, so that is at
   most 208 px, inside the 227 px measure. A footer's `columns` part stacks at the box width whenever a column
   overflows, so it needs no more than that (a composite in the `wide` or `full` lane, a menu bar
   or footer among them, is in a lane that contains the `text` lane, so its measure is at least as wide).

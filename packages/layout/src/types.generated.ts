@@ -396,6 +396,27 @@ export interface FooterBlock {
    */
   help?: Label[];
   note?: Words;
+  tagline?: Words;
+  /**
+   * @minItems 0
+   * @maxItems 4
+   */
+  contact?: Words[];
+  /**
+   * Social links, drawn as icons (SPEC 2.5); each platform at most once.
+   *
+   * @minItems 0
+   * @maxItems 8
+   */
+  social?: ("instagram" | "facebook" | "tiktok" | "x" | "youtube" | "pinterest" | "linkedin" | "email")[];
+  /**
+   * Draws the brand's mark beside it (SPEC 2.5); no effect without a brand.
+   */
+  mark?: true;
+  /**
+   * How the footer is laid out (SPEC 2.5); columns when absent.
+   */
+  arrangement?: "columns" | "centred" | "row";
 }
 /**
  * Composite block (SPEC 2.5).

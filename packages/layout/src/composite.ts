@@ -4,6 +4,7 @@
  */
 import { LIMITS, UNITS_PER_EM, pair } from './data';
 import { DEFAULT_FONT, type FontData } from './fonts';
+import { footerParts } from './footer';
 import { breakLines, countLines, measureText, wordAdvance, type MeasuredText } from './text';
 import type { Block, FormBlock, TextBlock, HeadingBlock, ImageBlock } from './types.generated';
 
@@ -60,19 +61,6 @@ function priceParts(block: Extract<CompositeBlock, { kind: 'price' }>, { lines, 
   ];
 }
 
-/** A footer link column: its title, then one line per link; empty when it has no links. */
-function linkColumn(role: string, title: string | undefined, links: readonly string[], { lines, optional }: Builders): Part[] {
-  if (links.length === 0) return [];
-  return [...optional(`${role}-title`, title, 0), ...links.map((link, i) => lines(`${role}-${i}`, link, 0))];
-}
-
-function footerParts(block: Extract<CompositeBlock, { kind: 'footer' }>, b: Builders): Part[] {
-  const brand = [...b.optional('brand', block.brand, 0), b.lines('text', block.text, 0)];
-  const columns: Part = { kind: 'columns', role: 'columns', columns: [brand, linkColumn('link', block.linksTitle, block.links, b), linkColumn('help', block.helpTitle, block.help ?? [], b)] };
-  const note = block.note === undefined ? [] : [space('rule', 1), b.lines('note', block.note, 0)];
-  return [space('pad', 2), columns, ...note, space('pad', 2)];
-}
-
 type Lines = (role: string, text: string, inset: number) => Part;
 type Chips = (role: string, labels: readonly string[], pad: number) => Part;
 
@@ -125,7 +113,7 @@ export function firstBaseline(parts: readonly Part[]): number {
     else if (part.kind === 'lines' || part.kind === 'columns') return beta;
     else if (part.kind === 'title') return -1;
     else if (part.kind === 'chips') {
-      if (part.labels.length > 0) return beta + part.pad;
+      if (part.units.length > 0) return beta + part.pad;
     } else return -1;
   }
   return -1;

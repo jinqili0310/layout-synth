@@ -62,7 +62,8 @@ export type CompositeBlock = Hints & (
   | FormBlock
   | {
     id: string; kind: 'footer'; brand?: string; text: string; linksTitle?: string; links: string[];
-    helpTitle?: string; help?: string[]; note?: string;
+    helpTitle?: string; help?: string[]; note?: string; mark?: true; tagline?: string; contact?: string[];
+    social?: string[]; arrangement?: 'columns' | 'centred' | 'row';
   }
   | { id: string; kind: 'banner'; items: string[] }
   | { id: string; kind: 'hero'; title: string; text?: string; labels: string[] });

@@ -19,12 +19,12 @@ export interface PartGrid {
 
 export type PartFn = (size: number, width: number, lineHeight: number, grid?: PartGrid) => PartNeed;
 
-function textIn(text: string, insetEm: number, font: FontTable): PartFn {
+export function textIn(text: string, insetEm: number, font: FontTable): PartFn {
   const measured = measureText(text, font);
   return (size, width) => breakLines(measured, size, width - insetEm * size);
 }
 
-function pad(lines: number): PartFn {
+export function pad(lines: number): PartFn {
   return () => ({ lines, overflow: false });
 }
 
@@ -47,7 +47,7 @@ function span(width: number, grid: PartGrid, first: number, last: number): numbe
 }
 
 /** `columns(C1, C2, C3)`: side by side on 6/3/3 twelfths (n >= 8) when nothing overflows, else stacked with a line between. */
-function columns(groups: readonly (readonly PartFn[])[]): PartFn {
+export function columns(groups: readonly (readonly PartFn[])[]): PartFn {
   return (size, width, lineHeight, grid) => {
     if (grid && grid.columns >= 8) {
       const n = grid.columns;
@@ -64,7 +64,7 @@ function columns(groups: readonly (readonly PartFn[])[]): PartFn {
 }
 
 /** A footer link column: the optional title, then a line per link; no parts without links. */
-function linkColumn(title: string | undefined, links: readonly string[], font: FontTable): PartFn[] {
+export function linkColumn(title: string | undefined, links: readonly string[], font: FontTable): PartFn[] {
   if (links.length === 0) return [];
   return [...(title === undefined ? [] : [textIn(title, 0, font)]), ...links.map((link) => textIn(link, 0, font))];
 }
@@ -75,7 +75,7 @@ function displayIn(word: string, insetEm: number, font: FontTable): PartFn {
   return (size, width) => ({ lines: 2, overflow: !fits(doubled, size, width - insetEm * size) });
 }
 
-/** The parts of a card, price or footer, or undefined for every other kind. */
+/** The parts of a card or price, or undefined for every other kind (footer.ts has the footer's). */
 export function surfaceParts(block: CompositeBlock, font: FontTable): PartFn[] | undefined {
   switch (block.kind) {
     case 'card': return [pad(1), textIn(block.title, block.icon === undefined ? 3 : 5, font), textIn(block.text, 3, font), pad(1)];
@@ -84,12 +84,6 @@ export function surfaceParts(block: CompositeBlock, font: FontTable): PartFn[] |
       return [pad(1), textIn(block.plan, 3, font), displayIn(block.amount, 3, font),
         ...(block.period === undefined ? [] : [textIn(block.period, 3, font)]),
         ...(features.length > 0 ? [pad(1), ...features] : []), pad(1)];
-    }
-    case 'footer': {
-      const brand = [...(block.brand === undefined ? [] : [textIn(block.brand, 0, font)]), textIn(block.text, 0, font)];
-      const body = columns([brand, linkColumn(block.linksTitle, block.links, font), linkColumn(block.helpTitle, block.help ?? [], font)]);
-      const note = block.note === undefined ? [] : [pad(1), textIn(block.note, 0, font)];
-      return [pad(2), body, ...note, pad(2)];
     }
     default: return undefined;
   }
