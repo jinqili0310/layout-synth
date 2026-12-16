@@ -189,6 +189,15 @@
 .look-body { margin-right: auto; margin-left: 8px; font-size: 12px; line-height: 1; opacity: 0.8; }
 .look-bar { width: 28px; height: 8px; border-radius: 4px; }
 .look-name { font-size: 12px; font-weight: 500; color: var(--ink); }
+.custom-look { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); }
+.custom-row { display: flex; align-items: center; gap: 6px; }
+.custom-swatch { flex: none; width: 32px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); cursor: pointer; }
+.custom-hex { width: 80px; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.custom-hex.bad { border-color: #dc2626; }
+.custom-base { flex: 1; }
+.custom-fonts { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.custom-fonts select { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: 12px; }
+.custom-note { margin: 0; font-size: 11px; color: var(--muted); }
 .look-fonts { margin-top: -4px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .look-swatches { display: flex; gap: 3px; }
 .look-swatches i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
