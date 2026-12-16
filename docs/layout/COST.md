@@ -307,6 +307,18 @@ style only rewrites the section's `span` and `beside` hints and its order, so th
 same solve, verify and edit checks. The run in `FUZZ-REPORT.md` includes them: 100 pages, 0 violations, 0
 failures.
 
+Forms now draw typed fields, sections and show-when conditions, including chains, from `composites.ts`. Each
+form with conditions is laid out in every visibility state as an update (SPEC 2.5, Forms) while the page's
+other forms are all shown. The page is checked again at every width, then the form is restored and compared
+byte for byte. Past the 4096-combination bound, the fallback states are checked instead. The run now in
+`FUZZ-REPORT.md` includes them:
+- 2,983 form states beyond all shown;
+- 18 pages with a form past the bound;
+- 0 violations;
+- 0 failures in 1,043 identity checks.
+
+It took 92 minutes, because the e2e suites shared the machine.
+
 The full run, seed 1, 100 pages, is in `FUZZ-REPORT.md`: 65,541 blocks (6,285 headings, 21,671 images,
 13,523 composites; 8 to 1,000 per page; 31 pages with 950 or more, 14 with exactly 1,000; 30 pages without
 headings; all six presets), 224,100 widths checked, **zero violations** (including `ratio.split`,
