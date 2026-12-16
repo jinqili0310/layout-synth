@@ -1,7 +1,8 @@
 /**
  * The selected menu bar's link controls on the canvas: a remove button on each link, shown on hover and on
- * keyboard focus, and a "+" after the last link to add a page (MenuList.tsx has the full list). The links are
- * measured where the page draws them, so the controls sit on them at any zoom and when they wrap on a phone.
+ * keyboard focus, and a "+" after the last link to add a page (MenuList.tsx has the full list), unless no link
+ * is drawn (a compact bar draws none). The links are measured where the page draws them, so the controls sit on
+ * them at any zoom and when they wrap on a phone.
  */
 import { useLayoutEffect, useRef, useState } from 'react';
 import { removeLink } from '../model/menu';
@@ -59,7 +60,7 @@ export function MenuChrome({ rect, site, pages, onSite }: MenuChromeProps) {
           </span>
         );
       })}
-      {last && (
+      {last && (links.length > 0 || entries.length === 0) && (
         <span className="menu-plus" style={{ left: last.left + last.width + 8, top: last.top + (last.height - 22) / 2 }}>
           <Icon name="plus" size={12} />
           <AddLinkSelect site={site} pages={pages} onSite={onSite} className="menu-plus-select" testId="menu-plus" label="Add a link to the menu" />

@@ -29,6 +29,11 @@ buttons and forms were painted and did nothing (R28).
 - **Keyboard.** Every link, button and field is a real `<a>`, `<button>` or `<input>`, so Tab, Enter and Space
   work. Focus moves to the new page when the page changes. The drawer is a modal dialog: the page behind it is
   inert, focus goes into the drawer, and Escape closes it before a second Escape leaves Preview.
+- **Compact menu (R41).** A menu bar drawn in its compact form (picked, or collapsed by rule on a narrow width;
+  [site.md](site.md)) has a real menu button (`<button aria-expanded aria-controls aria-label="Menu">`,
+  `export/liveNavbar.ts`). It opens a list of the menu's links under the bar; a link goes to its page, focus
+  leaving the list closes it, and Escape closes it before a further Escape leaves Preview. Download behaves the
+  same.
 
 ## Where links go
 

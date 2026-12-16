@@ -67,6 +67,7 @@ export function setInMenu(site: Site, pages: readonly SitePage[], page: string, 
   const hidden = new Set(site.hidden);
   if (on) hidden.delete(page);
   else hidden.add(page);
-  const { hidden: _hidden, ...rest } = site;
-  return hidden.size > 0 ? { ...rest, hidden: [...hidden] } : rest;
+  const { name, top, footer, hidden: _hidden, ...rest } = site;
+  // In readSite's order (siteStore.ts), so a reload stores the same JSON.
+  return { name, top, ...(footer ? { footer } : {}), ...(hidden.size > 0 ? { hidden: [...hidden] } : {}), ...rest };
 }

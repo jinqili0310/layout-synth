@@ -5,6 +5,7 @@
  */
 import type { Block } from '@layout-synth/layout';
 import { liveForm, type FormActions } from './liveForm';
+import { liveNavToggle } from './liveNavbar';
 import type { Decorate } from './render';
 import { swap } from './swap';
 import type { Target } from './targets';
@@ -118,6 +119,7 @@ export function liveDecorate(links: Readonly<Record<string, (Target | null)[]>>,
     if (block.kind === 'footer') return liveFooter(node, targets, actions);
     if (['menu', 'buttons', 'hero', 'form'].includes(block.kind)) liveChips(node, block, targets, actions);
     if (block.kind === 'form') return liveForm(node, block, actions);
+    if (block.kind === 'menu') liveNavToggle(node, block, targets, (span, target) => link(span, target, actions));
     if (['menu', 'buttons', 'hero'].includes(block.kind)) return;
     const first = targets[0];
     if (first) cover(node, block, first, actions);

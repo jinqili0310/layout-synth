@@ -31,8 +31,10 @@ The builder has three panes around the page.
 - **Left**: the site's name, its pages (new page with +; the first is Home) and "On this page", one entry per
   block (kind and label). Click an entry to select its block; drag entries to reorder. **All pages** shows a card
   per page (open, rename, keep in or leave out of the menu, delete) and the site's settings: its name, a menu bar
-  at the top of every page and a footer at the bottom, each edited once. The menu's links are the pages, so they
-  follow pages being added, renamed and deleted (`docs/editor/site.md`). The footer has a brand column, the menu's
+  at the top of every page and a footer at the bottom, each edited once. The menu's links are the pages, ticked in
+  a checklist of the current pages, so they follow pages being added, renamed and deleted, and the menu bar has
+  five arrangements picked from live previews, each collapsing to a name-and-menu-button form by rule where its
+  links don't fit (`docs/editor/site.md`). The footer has a brand column, the menu's
   links, Help links edited in its Block tab and a © line, plus an optional drawn brand mark, tagline, contact
   lines, social icons (a fixed set of platforms, plain links) and three arrangements picked from live previews;
   cards and prices are padded surfaces of matching width, and a card can show a bundled icon, none by default
@@ -136,7 +138,8 @@ node e2e/theme-check/selftest.cjs # the independent colour check's red and green
 node e2e/builder-06-theme.cjs     # Look cards, colour check on canvas and Download under every pack, section pictures, fuzz
 node e2e/builder-07-composition.cjs # starter beside pairs side by side at 1440 and 820, hero, Composition, bleed and slant, section Try another
 node e2e/builder-07-preview.cjs   # Preview as a working site: links, Back, options, bag, checkout, form, Escape; device presets
-node e2e/builder-07-menu.cjs      # menu bar links: add, remove, reorder, relabel, six at most, pages, undo, Preview, reload
+node e2e/builder-07-menu.cjs      # menu bar links: tick, untick, reorder, relabel, six at most, pages, undo, Preview, reload
+node e2e/builder-07-navbar.cjs    # menu checklist of the pages, menu bar arrangements at 320-2560, undo, reload, compact menu in Preview
 node e2e/builder-07-buttons.cjs   # button labels and links: Block tab, canvas label, each link kind, broken links, undo, Preview, Download
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify

@@ -1,12 +1,13 @@
 /**
  * Editing the menu bar's links (R33; docs/editor/site.md), on the starter, at 1440 and at 390 px:
- *   1. With the menu bar selected, its Block tab lists the links (label, page, up, down, remove) and the canvas
+ *   1. With the menu bar selected, its Block tab lists the links (tick, label, up, down; R41 made it a checklist of
+ *      the pages, e2e/builder-07-navbar.cjs) and the canvas
  *      puts a remove control on each link (shown on hover and on keyboard focus) and a "+" after the last one.
  *   2. A link is removed from the canvas by keyboard, a page is added with the canvas "+", a link is moved up and
  *      relabelled in the Block tab: each is one undo step, undo gives back the identical site and layout, and
  *      redo the edit.
  *   3. A label that is too long or too wide is flagged and the menu keeps the page title until it fits.
- *   4. The menu holds six links: "+ Add link", the canvas "+" and a page card's "In the menu" are then disabled.
+ *   4. The menu holds six links: the unticked pages, the canvas "+" and a page card's "In the menu" are then disabled.
  *   5. A new page is not added to an edited menu; added and then deleted, its link goes.
  *   6. Preview follows the menu: a relabelled link goes to its page, an added one to its own.
  *   7. The menu survives a reload, and the page verifies with 0 violations.
@@ -100,7 +101,7 @@ async function stepLabelRules(page) {
 
 async function stepLimit(page) {
   expect((await rows(page).count()) === 6, 'not full');
-  expect(await page.getByTestId('menu-add').isDisabled(), '"+ Add link" enabled at six');
+  expect(await page.getByTestId('site-panel').locator('[data-testid=menu-tick]:not(:checked)').first().isDisabled(), 'an unticked page can be ticked at six');
   expect(await page.getByTestId('menu-plus').isDisabled(), 'canvas "+" enabled at six');
   const hint = await page.getByTestId('menu-add-hint').innerText();
   await page.getByTestId('all-pages-open').click();
@@ -112,7 +113,9 @@ async function stepLimit(page) {
 
 async function stepPages(page) {
   await selectBlock(page, TOP);
-  await rows(page).last().getByTestId('menu-link-remove').click();
+  await panelTab(page, 'block');
+  const lastPage = await rows(page).last().getAttribute('data-page');
+  await page.getByTestId('site-panel').locator(`[data-testid=menu-tick][data-page="${lastPage}"]`).uncheck();
   await settled(page);
   const before = await menuText(page);
   await page.getByRole('button', { name: 'New page' }).click();
@@ -122,7 +125,7 @@ async function stepPages(page) {
   expect((await menuText(page)) === before, `a new page joined the menu: ${await menuText(page)}`);
   await selectBlock(page, TOP);
   await panelTab(page, 'block');
-  await page.getByTestId('menu-add').selectOption({ label: 'Events' });
+  await page.getByTestId('site-panel').locator('[data-testid=menu-tick][aria-label^="Events:"]').check();
   await settled(page);
   expect((await menuText(page)).endsWith('Events'), 'Events not added');
   await page.getByTestId('all-pages-open').click();

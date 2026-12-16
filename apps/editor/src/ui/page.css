@@ -161,6 +161,13 @@
 .lc-button-primary { border-color: var(--lp-title); background: var(--lp-title); color: var(--lp-surface); }
 .lc-brand { justify-content: flex-start; color: var(--lp-title); }
 .lc-link { color: var(--lp-muted); }
+/* A menu bar's arrangements (SPEC 2.5): the first link as a button, and the compact form's menu button (three bars). */
+.lc-nav-button { color: var(--lp-surface); }
+.lc-nav-toggle {
+  border: 1px solid var(--lp-field); border-radius: 6px; background-color: var(--lp-surface); color: var(--lp-title);
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+  background-size: 50% 2px; background-repeat: no-repeat; background-position: center 30%, center 50%, center 70%;
+}
 /* A surface (SPEC 2.5): the accent edge is the top border, so it follows the rounded corners and never overhangs. */
 .lc-card {
   border: 1px solid var(--lp-line); border-top: var(--lp-edge-width, 1px) solid var(--lp-edge, var(--lp-line));

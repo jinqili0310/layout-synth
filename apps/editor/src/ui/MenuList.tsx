@@ -1,6 +1,6 @@
 /**
- * A list of the site's page links as an editable list: the menu's (Block tab of the menu bar, and All pages) and
- * the footer's Help column. A label and a page for each link, moved up or down or removed, and "+ Add link" for a
+ * A list of the site's page links as an editable list: the footer's Help column (the menu's links are a checklist
+ * of the pages, MenuChecklist.tsx; the canvas "+" on the menu bar adds one with AddLinkSelect). A label and a page for each link, moved up or down or removed, and "+ Add link" for a
  * page not in the list yet. Labels follow the solver's label rules (SPEC 2.5): one that breaks them is flagged,
  * and the page title is shown until it is fixed. `menu-*` and `help-*` name the two lists' controls.
  */
@@ -111,11 +111,6 @@ function LinkList({ ops, help, ...props }: MenuListProps & { ops: LinkOps; help:
       {hint && <span className="hint" data-testid={`${t}-add-hint`}>{hint}</span>}
     </div>
   );
-}
-
-export function MenuList(props: MenuListProps) {
-  const help = props.site.menu ? 'Your menu: add, remove, reorder or rename its links. New pages stay out until you add them.' : 'Links follow your pages until you change them here: add, rename or delete a page and the menu changes with it.';
-  return <LinkList {...props} ops={MENU} help={help} />;
 }
 
 /** The footer's Help column: pages such as FAQ or Contact, edited as the menu is. */

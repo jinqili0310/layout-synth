@@ -8,6 +8,7 @@ import { Cart } from './cart';
 import { reflow } from './flip';
 import { blockMap, PageForms } from './formRuntime';
 import { liveDecorate, type LiveActions } from './live';
+import { closeNavMenus } from './liveNavbar';
 import { render } from './render';
 import { packById } from '../theme/packs';
 import { TopButton } from './topButton';
@@ -113,9 +114,10 @@ export class Site {
     this.root.focus({ preventScroll: true });
   }
 
-  /** Escape closes the bag first; otherwise it leaves Preview. */
+  /** Escape closes the bag or an open compact menu first; otherwise it leaves Preview. */
   escape(): void {
     if (this.cart.isOpen) this.cart.close();
+    else if (closeNavMenus(this.root)) return;
     else this.send({ source: 'lp-site', type: 'escape' });
   }
 

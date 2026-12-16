@@ -6,7 +6,7 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
 
 ## Model
 
-- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones?, backToTop?, menu? }`. Pages never store the site's
+- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones?, navbar?, backToTop?, menu? }`. Pages never store the site's
   blocks. `composePage` adds the top (id `site-top`) first and the footer (id `site-footer`) last to the page the
   editor shows; `splitPage` takes them out of an edited page again. A changed brand becomes the site's name, a
   changed footer text the site's footer, and a section colour on either is kept on the site.
@@ -31,6 +31,25 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
     a label loses words from its end until it fits.
   - Removing the last link is allowed; the menu bar then shows only the brand.
   - Links point at pages only. Outside URLs are a possible follow-up.
+  - **Pages, not free links (R41).** The menu is edited as a checklist of the site's current pages
+    (`ui/MenuChecklist.tsx`), so a link can never point at a page that doesn't exist. Ticked pages come first,
+    in menu order, each with its label field and ↑/↓; the unticked pages follow in page-list order. While the menu
+    still follows the pages, ticking toggles `hidden` and a new page joins ticked; once a link has been moved or
+    relabelled (`site.menu`), a new page appears unticked. At six links the unticked ticks are disabled ("A menu bar
+    holds at most 6 links: untick one to add another"). Deleting a page removes its link; renaming it renames links
+    without a label of their own.
+- **Menu bar arrangement (R41).** `site.navbar` is one of `split` (name left, links right), `centred` (name
+  centred, links below), `button` (links left, name centred, the first link as a button at the right), `middle`
+  (name left, links centred) or `compact` (name and a menu button that opens the links). Absent means the
+  original wrapping row, so an old site stores, lays out and exports byte for byte as before (`model/navbar.ts`;
+  stored after `tones`, before `backToTop`). `siteTopBlock` passes it to the menu block as its `arrangement`, a
+  `bar(F)` part of the solver (`packages/layout/src/navbar.ts`, SPEC 2.5 "Menu bar arrangements"), mirrored
+  independently by the verifier (`packages/layout-verify/src/checks/navbar.ts`). Spacing (an em between items, a
+  1.5 em menu button) comes from the rules, colours from the Look's roles. Each arrangement **collapses** by rule
+  to the compact form wherever its links don't fit at the width: on the starter (six links) none collapse at
+  1440 px, `middle` and `button` collapse at 820 px, and all are compact at 390 and 320 px. Nothing wraps, clips or
+  overlaps at any width from 320 to 2560 px. The footer's Shop column keeps repeating the same `menuEntries`
+  links, so it always matches the bar.
 - **Footer (R34, `docs/editor/surfaces.md`).** `SiteFooter { text, help?, linksTitle?, helpTitle?, note? }` is one
   surface, the footer's section colour edge to edge with no inner box:
   - a brand column: the site name over `text` (address and hours, editable);
@@ -105,11 +124,13 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   R30 guarantee still holds. `e2e/builder-07-sidebar-resize.cjs` checks it at 1440 and 820 px.
 - All pages: a card per page (Home badge on the first, title, block count, "In the menu", Open, Delete), New
   page, and the site's settings. "In the menu" is off for a page not in the menu once it holds six links.
-- Editing the menu (R33): with the menu bar selected, its Block tab lists the links. Each row has a label field
-  (empty means the page title, shown as the placeholder), a page picker, ↑/↓ and ×; "+ Add link" picks a page not
-  yet in the menu. On the canvas, the selected menu bar shows a × on each link (on hover, and on keyboard focus)
-  and a "+" after the last link that opens the same page picker. Preview and Download follow the list: a menu or
-  footer link goes to its page.
+- Editing the menu (R33, R41): with the menu bar selected, its Block tab shows a **Menu bar** chooser, a real
+  preview of each arrangement drawn with the site's Look, fonts and pages, the current one marked (a radio group;
+  picking is one undo step and persists), and the page checklist: a tick per page ("Title: in the menu"), and for
+  ticked pages a label field (empty means the page title, shown as the placeholder) and ↑/↓. On the canvas, the selected menu bar shows a × on each link (on hover, and on keyboard focus)
+  and a "+" after the last link that adds a page not yet in the menu (hidden while the bar is compact). Preview
+  and Download follow the list: a menu or footer link goes to its page, and a compact bar's menu button opens the
+  links (`export/liveNavbar.ts`, docs/editor/preview.md).
 - The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The
   selected top or footer shows a tab reading "Menu bar · every page".
 
@@ -147,6 +168,10 @@ Tests: `apps/editor/test/backToTop.test.ts` and `e2e/builder-07-back-to-top.cjs`
 the top and focuses the brand, contrast, side inset and footer clearance in Download at 1440, 820 and 390 px, the
 left corner and label, one undo step per change, reload.
 
-Tests: `apps/editor/test/site.test.ts`, `apps/editor/test/menu.test.ts`, `e2e/builder-07-site.cjs` and
-`e2e/builder-07-menu.cjs` (screenshots in `docs/layout/e2e-screenshots/builder-07-site/` and `builder-07-menu/`,
-the latter with `before-*` shots of the read-only list and `after-*` shots of the editable one).
+Tests: `apps/editor/test/site.test.ts`, `apps/editor/test/menu.test.ts`, `apps/editor/test/navbar.test.ts`,
+`e2e/builder-07-site.cjs`, `e2e/builder-07-menu.cjs` and `e2e/builder-07-navbar.cjs` (screenshots in
+`docs/layout/e2e-screenshots/builder-07-site/`, `builder-07-menu/`, the latter with `before-*` shots of the
+read-only list and `after-*` shots of the editable one, and `builder-07-navbar/`: the chooser and each
+arrangement at 1440 and 390 px). The navbar e2e checks the checklist against the pages, ticking and unticking (one
+undo step each), a deleted page leaving the menu, every arrangement at 1440, 820, 390, 320 and 2560 px with 0
+violations and no overflow, undo, reload and Preview's compact menu.

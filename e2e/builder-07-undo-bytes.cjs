@@ -98,6 +98,11 @@ async function openFooter(page) {
   await panelTab(page, 'block');
 }
 
+async function openMenu(page) {
+  await selectBlock(page, 'site-top');
+  await panelTab(page, 'block');
+}
+
 async function tryAnother(page) {
   await openPicker(page, 'home-week');
   await page.locator('[data-testid=variant-option]:not([data-current])').first().click();
@@ -144,6 +149,8 @@ const EDITS = [
   ['add a footer social link', (page) => page.getByTestId('social-add').selectOption('tiktok'), openFooter],
   ['edit the footer tagline', (page) => page.getByTestId('site-footer-tagline').fill('Roasted by the mill since 1921'), openFooter],
   ['pick a footer arrangement', (page) => page.locator('[data-testid=footer-style][data-arrangement=centred]').click(), openFooter],
+  ['pick a menu bar arrangement', (page) => page.locator('[data-testid=navbar-style][data-arrangement=split]').click(), openMenu],
+  ['untick a page in the menu', (page) => page.getByTestId('site-panel').locator('[data-testid=menu-tick][data-page=about]').uncheck(), openMenu],
   ['rename the site', (page) => styleClick(page, 'site-name-input').then(() => page.getByTestId('site-name-input').fill('Fernwood & Co'))],
 ];
 

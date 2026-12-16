@@ -10,6 +10,7 @@ import type { BackToTop } from './backToTop';
 import { fitsLabel } from './convertBuild';
 import { brandFields, expandNote, NOTE_TOKENS, type FooterBrand } from './footerBrand';
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
+import type { Navbar } from './navbar';
 
 export const SITE_TOP = 'site-top';
 export const SITE_FOOTER = 'site-footer';
@@ -25,6 +26,8 @@ export interface Site {
   hidden?: string[];
   /** The menu's links in order, once the merchant has edited it; a link to a deleted page is not shown. */
   menu?: MenuLink[];
+  /** How the menu bar places its name and links (model/navbar.ts); absent is the original bar. */
+  navbar?: Navbar;
   /** Colours of the top and footer sections, as role names. */
   tones?: Partial<Record<SiteBlockId, SectionTone>>;
   /** The "Back to top" button of every page (model/backToTop.ts); absent means off. */
@@ -201,11 +204,16 @@ export function siteFooterBlock(site: Site, pages: readonly SitePage[]): DocBloc
   return site.footer && footerBlock(site.footer, site, menuLinks(site, pages), helpEntries(site, pages).map((e) => e.label));
 }
 
+/** The site's menu bar block, as every page shows it, in the site's arrangement. */
+export function siteTopBlock(site: Site, pages: readonly SitePage[]): DocBlock {
+  return { id: SITE_TOP, kind: 'menu', brand: site.name, links: menuLinks(site, pages), ...(site.navbar ? { arrangement: site.navbar } : {}) };
+}
+
 function siteBlocks(doc: EditorDoc, site: Site, pages: readonly SitePage[]): { top?: DocBlock; footer?: DocBlock } {
   const first = doc.blocks[0];
   const last = doc.blocks[doc.blocks.length - 1];
   return {
-    top: site.top && first?.kind !== 'menu' ? { id: SITE_TOP, kind: 'menu', brand: site.name, links: menuLinks(site, pages) } : undefined,
+    top: site.top && first?.kind !== 'menu' ? siteTopBlock(site, pages) : undefined,
     footer: last?.kind !== 'footer' ? siteFooterBlock(site, pages) : undefined,
   };
 }

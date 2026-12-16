@@ -1,5 +1,6 @@
 /**
- * The site's settings: its name, the menu bar across the top of every page with its links (MenuList.tsx) and the
+ * The site's settings: its name, the menu bar across the top of every page with its arrangement (NavbarStyles.tsx)
+ * and its links, a checklist of the pages (MenuChecklist.tsx), and the
  * footer at the bottom of every page: its arrangement (FooterStyles.tsx), its branding (FooterBrandFields.tsx), its
  * info text, its column titles, its Help links, its social links (SocialList.tsx) and its copyright line, and the
  * "Back to top" button (BackToTopFields.tsx).
@@ -10,13 +11,15 @@ import type { Pack } from '../theme/packs';
 import { BackToTopFields } from './BackToTopFields';
 import { FooterBrandFields } from './FooterBrandFields';
 import { FooterStyles } from './FooterStyles';
-import { HelpList, MenuList } from './MenuList';
+import { MenuChecklist } from './MenuChecklist';
+import { HelpList } from './MenuList';
+import { NavbarStyles } from './NavbarStyles';
 import { SocialList } from './SocialList';
 
 export interface SitePanelProps {
   site: Site;
   pages: readonly SitePage[];
-  /** The Look: the footer's arrangement previews are drawn in it. */
+  /** The Look: the menu bar's and the footer's arrangement previews are drawn in it. */
   pack: Pack;
   onSite(update: (site: Site) => Site, coalesce?: string): void;
 }
@@ -27,7 +30,7 @@ function withoutFooter(site: Site): Site {
   return next;
 }
 
-function TopFields({ site, pages, onSite }: Omit<SitePanelProps, 'pack'>) {
+function TopFields({ site, pages, pack, onSite }: SitePanelProps) {
   return (
     <fieldset className="fieldset" data-testid="site-top-fields">
       <legend>Top of every page</legend>
@@ -35,7 +38,8 @@ function TopFields({ site, pages, onSite }: Omit<SitePanelProps, 'pack'>) {
         <input type="checkbox" data-testid="site-top" checked={site.top} onChange={(e) => onSite((s) => ({ ...s, top: e.target.checked }))} />
         Show the menu bar on every page
       </label>
-      <MenuList site={site} pages={pages} onSite={onSite} />
+      {site.top && <NavbarStyles site={site} pages={pages} pack={pack} onSite={onSite} />}
+      <MenuChecklist site={site} pages={pages} onSite={onSite} />
     </fieldset>
   );
 }
@@ -124,7 +128,7 @@ export function SitePanel({ site, pages, pack, onSite }: SitePanelProps) {
         <input className="input" data-testid="site-name-input" value={site.name} onChange={(e) => onSite((s) => ({ ...s, name: e.target.value }), 'site:name')} />
         {cleanName(site.name) === undefined && <span className="hint warn">A short name of a few words, as a menu bar shows it.</span>}
       </label>
-      <TopFields site={site} pages={pages} onSite={onSite} />
+      <TopFields site={site} pages={pages} pack={pack} onSite={onSite} />
       <FooterFields site={site} pages={pages} pack={pack} onSite={onSite} />
       <BackToTopFields site={site} onSite={onSite} />
     </section>

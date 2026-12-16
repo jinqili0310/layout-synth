@@ -6,6 +6,7 @@
  */
 import { isSectionColour } from '../theme/packs';
 import { readBackToTop } from './backToTop';
+import { readNavbar } from './navbar';
 import { readBrandField } from './footerBrand';
 import { migrateFooter } from './footerMigrate';
 import { DEFAULT_SITE_NAME, defaultSite, SITE_FOOTER, SITE_TOP, type MenuLink, type Site, type SiteBlockId, type SiteFooter } from './site';
@@ -63,6 +64,8 @@ export function readSite(value: unknown): Site | undefined {
   }
   const tones = readTones(value.tones);
   if (tones) site.tones = tones;
+  const navbar = readNavbar(value.navbar);
+  if (navbar) site.navbar = navbar;
   const backToTop = readBackToTop(value.backToTop);
   if (backToTop) site.backToTop = backToTop;
   // Last: the order a menu edit writes them in (menu.ts, backToTop.ts), so a reload stores the same JSON.
