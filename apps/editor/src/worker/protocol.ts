@@ -9,7 +9,8 @@ export type PageEditRequest =
 export type WorkerRequest =
   | { id: number; type: 'load'; page: LayoutPage }
   | { id: number; type: 'edit'; edit: PageEditRequest }
-  | { id: number; type: 'verify' };
+  /** `scope: 'drawn'` checks only the page as laid out, for previews; by default every state of its forms. */
+  | { id: number; type: 'verify'; scope?: 'drawn' };
 
 export type WorkerReply =
   | { id: number; type: 'loaded'; layout: Layout; ms: number }

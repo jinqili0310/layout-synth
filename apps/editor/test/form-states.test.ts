@@ -50,6 +50,14 @@ describe('the worker\'s check', () => {
     expect(reply.type === 'verified' && reply.report.ok).toBe(true);
   });
 
+  it('checks only the page as drawn when asked for that scope (previews: picker options, live drag)', () => {
+    const host = createSolverHost(() => 0);
+    host.handle({ id: 1, type: 'load', page });
+    const reply = host.handle({ id: 2, type: 'verify', scope: 'drawn' });
+    expect(reply.type === 'verified' && reply.states).toBe(1);
+    expect(reply.type === 'verified' && reply.report.ok).toBe(true);
+  });
+
   it('leaves the loaded page as it was, so the next edit gives the same rows as without the check', () => {
     const edit: PageEditRequest = { kind: 'splice', index: 0, deleteCount: 1, blocks: [{ id: 't', kind: 'text', text: 'Hello there, and welcome to the shop.' }] };
     const checked = createSolverHost(() => 0);

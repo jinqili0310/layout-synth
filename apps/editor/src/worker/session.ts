@@ -78,13 +78,16 @@ export class LayoutSession {
     this.send({ type: 'edit', edit }, page);
   }
 
-  /** Verifies the worker's layout of `page`, sending it first if it has not been synced yet. */
-  verify(page: LayoutPage): Promise<Report> {
+  /**
+   * Verifies the worker's layout of `page`, sending it first if it has not been synced yet: every state of its
+   * forms, or with `scope: 'drawn'` only the page as laid out.
+   */
+  verify(page: LayoutPage, scope?: 'drawn'): Promise<Report> {
     this.sync(page);
     if (!this.sent) return Promise.reject(new Error('no page is loaded'));
     const sent = this.sent;
     return new Promise((resolve, reject) => {
-      const id = this.send({ type: 'verify' }, sent);
+      const id = this.send(scope ? { type: 'verify', scope } : { type: 'verify' }, sent);
       const entry = this.expected.get(id);
       if (entry) entry.verify = (result) => (result instanceof Error ? reject(result) : resolve(result));
     });

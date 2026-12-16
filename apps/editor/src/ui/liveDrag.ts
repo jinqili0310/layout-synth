@@ -188,7 +188,7 @@ export class LiveDrag {
     const { at, ...frame } = sent;
     this.show({ ...frame, layout: state.layout, ms: now - at });
     const check = this.check;
-    if (check) this.solver().verify(sent.page).then(check, () => check(undefined));
+    if (check) this.solver().verify(sent.page, 'drawn').then(check, () => check(undefined));
   }
 
   private show(frame: LiveFrame | undefined): void {

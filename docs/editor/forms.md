@@ -80,6 +80,10 @@ The worker lays each state out by re-solving the page near its forms only (`solv
 loaded page back unchanged. A page with many conditional forms still takes a while, because each state is
 verified on the whole page: the e2e's 1,000-block random page has 46 states.
 
+The previews check less. Each option in the layout picker and each live-drag frame is verified only as drawn,
+with `scope: 'drawn'` on the worker's `verify` request. Checking all 46 states for every option would take
+minutes on that page. The page you keep is still checked in every state by Verify.
+
 Each state is the solver's layout of the projection, so moving between states never overlaps, clips, leaves
 the grid or leaves dead space. Past 4096 combinations the verifier checks the fallback states that SPEC 2.5
 names. The editor's limits stay far below that: 16 entries and 4 checks per condition.
@@ -125,7 +129,8 @@ Contact's form "Send us a note" asks for:
   - legacy forms read as fields and keep their bytes;
   - the condition evaluator, including chains, and checks on later fields refused;
   - the editor's edits and badges, and the projection of a state;
-  - the 4 states the worker verifies for the starter, and the loaded page left unchanged by the check;
+  - the 4 states the worker verifies for the starter, the drawn-only scope of previews, and the loaded page left
+    unchanged by the check;
   - what is submitted, and which required questions are missing.
 - `packages/layout-verify/test` covers the verifier's own evaluator, its state enumeration and its fallback past
   the bound. `packages/layout/test` covers the solver's input rules for forms.

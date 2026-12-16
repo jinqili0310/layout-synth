@@ -16,10 +16,10 @@ const MAX_VIOLATIONS = 50;
  * The check of the page as laid out, plus each other state of its forms with conditions (SPEC 2.5, Forms), each
  * laid out by the solver; `states` counts the states checked.
  */
-function verifyAll(solver: Solver): { report: Report; states: number } {
+function verifyAll(solver: Solver, scope?: 'drawn'): { report: Report; states: number } {
   const page = solver.page;
   const drawn = verify(page, solver.layout(), { maxViolations: MAX_VIOLATIONS });
-  if (!page.blocks.some((b) => b.kind === 'form' && b.fields.some((e) => typeof e !== 'string' && e.when))) return { report: drawn, states: 1 };
+  if (scope === 'drawn' || !page.blocks.some((b) => b.kind === 'form' && b.fields.some((e) => typeof e !== 'string' && e.when))) return { report: drawn, states: 1 };
   const applied = page.blocks.map((b) => JSON.stringify(b));
   // Each state differs from the page only in its forms, so it is laid out by re-solving near them.
   const toState = (blocks: readonly unknown[]) => {
@@ -54,7 +54,7 @@ export function createSolverHost(now: () => number = () => performance.now()): S
     }
     if (!current) return { id: request.id, type: 'failed', message: 'no page is loaded' };
     if (request.type === 'verify') {
-      return { id: request.id, type: 'verified', ...verifyAll(current), ms: now() - start };
+      return { id: request.id, type: 'verified', ...verifyAll(current, request.scope), ms: now() - start };
     }
     const { edit } = request;
     const result = edit.kind === 'move' ? current.move(edit.from, edit.to) : current.splice(edit.index, edit.deleteCount, edit.blocks);

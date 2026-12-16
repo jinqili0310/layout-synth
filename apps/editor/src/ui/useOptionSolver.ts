@@ -53,7 +53,7 @@ function solveOne(w: Worked, page: LayoutPage): Promise<SolvedPage | undefined> 
 
 async function verifyOne(session: LayoutSession, page: LayoutPage): Promise<number | undefined> {
   try {
-    const report = await session.verify(page);
+    const report = await session.verify(page, 'drawn');
     return session.current().page === page ? report.violations.length : undefined;
   } catch {
     return undefined;
