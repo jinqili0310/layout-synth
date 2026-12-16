@@ -42,6 +42,18 @@ describe('runs of matching surfaces', () => {
     expect(new Set(spansAt(cards, w, cards.map((c) => c.id))).size).toBe(1);
   });
 
+  it('lets a run held whole by one row share any span, so a section variant can set it beside a quote', () => {
+    const blocks: Block[] = [
+      { id: 'h', kind: 'heading', level: 2, text: 'Why it tastes better', variant: 2 },
+      { id: 'a', kind: 'number', value: '48h', label: 'From our roaster to your door', variant: 2 },
+      { id: 'b', kind: 'number', value: '6', label: 'Farms we buy from directly, every year', beside: true, variant: 2 },
+      { id: 'q', kind: 'quote', text: 'The best coffee on this side of the river, and they remember your order.', cite: 'Priya', variant: 2 },
+    ];
+    const row = createSolver(page(blocks)).at(1440).rows.find((r) => r.boxes.some((box) => box.block === 'a'));
+    expect(row?.boxes.map((box) => `${box.block}/${box.span}`)).toEqual(['a/4', 'b/4', 'q/4']);
+    expect(verify(page(blocks), solve(page(blocks))).violations).toEqual([]);
+  });
+
   it('lets a card with a span of its own leave the run', () => {
     const blocks = [card('a', 'One', 'x'), card('b', 'Two', 'y'), { ...card('c', 'Three', 'z'), span: 12 } as Block];
     const layout = solve(page(blocks));

@@ -454,7 +454,9 @@ a wrapped row. A lone member is in the `text` lane (`default.lane`), so a run th
 `text` lane's span; otherwise its rows are balanced on one span (three across, or two and two). The solver picks
 each run's span before the row search: for each span that splits some lane's columns evenly into one to four
 boxes, it solves the run alone with every member held to that span, and keeps the cheapest (ties go to the
-wider span). Runs are a structural rule, not a cost.
+wider span). That span binds the rows that hold part of a run; a row that holds a whole run only needs its
+members to share one span, any span, so the run can sit in one row with other blocks (a section's variant, 2.6,
+may set two numbers beside a quote). Runs are a structural rule, not a cost.
 
 ## 4. Text measurement
 
