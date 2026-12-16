@@ -278,6 +278,13 @@ are every combination of its forms' states, up to the same bound; past it, each 
 every other form in its all-shown state. The verifier asks the caller for the layout of each state's projection
 (`verifyFormStates`), so it checks the solver's layouts without importing the solver.
 
+**Rendering a state.** A renderer starts a form in the state of empty answers. When an answer changes the set
+of shown entries, it draws the solver's layout of the new state's projection; it may move boxes to their new
+places over at most 180 ms, and moves nothing when the reader prefers reduced motion. Only shown fields are
+validated: a hidden required field never holds a submission back. A submission holds the shown fields' non-empty
+answers only. Whatever motion it uses, the page it rests on is the solver's layout of a valid page (the
+projection), so the invariants of section 6 hold whenever the page is still.
+
 ### 2.6 Hints
 
 Hints say what the author would like; they are terms of the cost (`docs/layout/COST.md` 1.3), never

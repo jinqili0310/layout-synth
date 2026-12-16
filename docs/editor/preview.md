@@ -22,8 +22,10 @@ buttons and forms were painted and did nothing (R28).
   - The product data is the page's own: its title, and the amount and plan of its price block.
   - Check out empties the bag and goes to Thank you.
   - Nothing leaves the browser. There is no payment, no account and no platform (the POC rule).
-- **Forms** accept typing in every field, with email fields typed as email. Send goes to Thank you, and nothing
-  is sent anywhere.
+- **Forms** are real forms, with a control for each field type. A form whose questions have conditions shows and
+  hides them as you answer, and the page re-flows to the solver's layout of the new state. Send asks for the shown
+  required questions, then goes to Thank you. Only shown answers are recorded, and nothing is sent anywhere
+  ([forms.md](forms.md)).
 - **Keyboard.** Every link, button and field is a real `<a>`, `<button>` or `<input>`, so Tab, Enter and Space
   work. Focus moves to the new page when the page changes. The drawer is a modal dialog: the page behind it is
   inert, focus goes into the drawer, and Escape closes it before a second Escape leaves Preview.
@@ -123,7 +125,7 @@ Preview share the runtime.
   - the device frame sizes and fit scale.
 - `e2e/builder-07-preview.cjs` runs the flow at Fit window, and again at Phone size with the device kept:
   menu → Shop → product (Enter) → grind (Space) → Add to bag (count 1) → Check out → Thank you → Back → Contact
-  form typed and sent → Thank you → Escape back to the start page.
+  form typed (topic Order, order number) and sent → Thank you → Escape back to the start page.
   - For each preset, and rotated for phones and tablets, it checks that the page in the frame lays out at exactly
     that width, that nothing is wider than the frame, and that the zoom matches the drawn size.
   - The verifier's CLI checks the frame's page data with 0 violations, and every other page in the bundle too.

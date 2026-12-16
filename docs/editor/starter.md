@@ -22,7 +22,8 @@ page, a footer, products with prices and pictures that match what they show.
   quote; "Visit us" in an accent section, with the shopfront beside the address.
 - **Shop**: each product as a picture beside its price block (size and three tasting notes); the coffee club as
   a price beside a numbered list, in a soft section; a question and answer about grinding.
-- **About**, **Contact** (a form, opening hours, parking) and **Thank you** (a short confirmation, a picture and
+- **About**, **Contact** (a form whose questions follow the topic, opening hours and parking; see
+  [forms.md](forms.md)) and **Thank you** (a short confirmation, a picture and
   two buttons).
 - **Ridge single origin** (product detail): a three-picture gallery, the price block (bag size, delivery note,
   tasting notes), a sentence about it, "Choose a grind" as buttons and the buy buttons (Add to bag, Subscribe;
