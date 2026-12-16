@@ -5,6 +5,10 @@
 import type { FontId } from '@layout-synth/layout';
 import themesJson from '../../../../docs/editor/themes.json';
 import type { PicturePalette } from './pictures';
+import { hexRgb } from './colour';
+import { customPack, isCustomId } from './customPack';
+
+export { contrast, hexRgb } from './colour';
 
 export type SectionColour = 'background' | 'soft' | 'accent' | 'inverse';
 export type Slot = 'bg' | 'surface' | 'soft' | 'line' | 'field' | 'ink' | 'muted' | 'title' | 'accent' | 'onAccent' | 'tint' | 'sky' | 'far' | 'near' | 'sun';
@@ -35,8 +39,9 @@ export const DEFAULT_PACK = 'classic';
 
 const SCHEMES = themesJson.schemes as Readonly<Record<SectionColour, Readonly<Record<Slot, string>>>>;
 
+/** A built-in pack's id or a "Your colour" id (theme/customPack.ts). */
 export function isPackId(value: unknown): value is string {
-  return typeof value === 'string' && PACKS.some((p) => p.id === value);
+  return typeof value === 'string' && (PACKS.some((p) => p.id === value) || isCustomId(value));
 }
 
 export function isSectionColour(value: unknown): value is SectionColour {
@@ -44,6 +49,8 @@ export function isSectionColour(value: unknown): value is SectionColour {
 }
 
 export function packById(id: string | undefined): Pack {
+  const custom = customPack(id);
+  if (custom) return custom;
   return PACKS.find((p) => p.id === id) ?? PACKS.find((p) => p.id === DEFAULT_PACK) ?? fail(`No "${DEFAULT_PACK}" pack.`);
 }
 
@@ -66,30 +73,6 @@ export function schemeColours(pack: Pack, tone: SectionColour): Record<Slot, str
 export function picturePalette(pack: Pack, tone: SectionColour): PicturePalette {
   const c = schemeColours(pack, tone);
   return { sky: c.sky, far: c.far, near: c.near, sun: c.sun };
-}
-
-function channel(v: number): number {
-  const s = v / 255;
-  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-}
-
-/** [r, g, b] 0–255 of a `#rgb` or `#rrggbb` colour, or undefined. */
-export function hexRgb(hex: string): [number, number, number] | undefined {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m?.[1]) return undefined;
-  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1];
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = hexRgb(hex) ?? fail(`Not a hex colour: ${hex}.`);
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
-
-/** WCAG 2 contrast ratio. */
-export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
 }
 
 /** [r, g, b] of `#rgb`, `#rrggbb` or `rgb()/rgba()` (opaque only), or undefined for anything else. */

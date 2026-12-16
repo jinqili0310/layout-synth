@@ -50,10 +50,13 @@ export function setComposition(doc: EditorDoc, composition: Composition): Editor
   return composition === 'calm' ? rest : { ...rest, composition };
 }
 
-/** The theme pack (docs/editor/themes.md); Classic is not stored, so older docs' bytes do not change. */
+/**
+ * The theme pack (docs/editor/themes.md); Classic is not stored, so older docs' bytes do not change. A stored theme
+ * keeps its place among the keys, so going back to a Look gives back the same bytes.
+ */
 export function setTheme(doc: EditorDoc, id: string): EditorDoc {
   const { theme: _old, ...rest } = doc;
-  return id === DEFAULT_PACK ? rest : { ...rest, theme: id };
+  return id === DEFAULT_PACK ? rest : { ...doc, theme: id };
 }
 
 /** Drops keys whose value is undefined, which the page schema would reject as unknown fields. */
