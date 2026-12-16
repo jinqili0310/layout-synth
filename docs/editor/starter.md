@@ -91,6 +91,13 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
   user deletes its pages.
 - A browser that got the test pages from R26 has them cleaned up once and the missing shop pages added, as one
   undo step (`test-pages.md`).
+- Every page is stored in one form (`docText`, `apps/editor/src/model/storage.ts`): its fields in the order
+  `readDoc` builds them (id, title, proportion, blocks, then variant, density, composition, spacing, Look, section
+  colours, section styles), without what reading drops (an out-of-range block hint, the Classic Look). The seed,
+  every save and a rename write that form, so a page read back and stored again is the same bytes. Before, the
+  seed put the Look (`theme`) ahead of the blocks and a save after it, so after any edit and undo the stored page
+  differed from the seed (the Look looked lost; it had moved). Now any edit and one undo give back the stored bytes,
+  Look included. A page stored by an older version gets this form on its next save.
 - `?sample=engine` skips the starter, so an empty browser opens the engine explainer page as before. The engine
   and layout e2e scripts use it, so their pages and screenshots do not change. The Tools menu still has the sample
   page and the website sample.
@@ -130,6 +137,12 @@ page, and kept it: the starter seeds only empty storage. Now (`apps/editor/src/m
 - `e2e/builder-07-merchant.cjs`: a fresh browser lists only the merchant pages, each new page verifies with 0
   violations and is drawn at 1440 and 390 px as Preview exports it (`docs/layout/e2e-screenshots/builder-07-merchant/`),
   and the R26 clean-up is one undo step.
+- `apps/editor/test/storage.test.ts`: a page stores the same bytes whatever order its fields were set in, and every
+  starter and test page read back and stored again is the bytes it was stored as.
+- `e2e/builder-07-undo-bytes.cjs`: on a fresh Home (Look: Letter) at 1440, each edit kind (move by drag and by
+  Alt+↓, resize, row gap, add from the Add tab, typing, delete, Look, density, composition, proportion, section
+  colour, "Try another layout", page and site name) changes what is stored, and one undo gives back every stored
+  key byte for byte. Red before the fix on every page edit.
 - `apps/editor/test/landing.test.ts` (R37) and `apps/editor/test/home.test.ts`: a lone unedited sample becomes the
   starter with Home first and open; an edited sample is kept after the starter; the user's own pages are left
   alone; undo and a reload do not run it again; an empty store opens Home.

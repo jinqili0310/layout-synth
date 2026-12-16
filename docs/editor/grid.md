@@ -123,7 +123,7 @@ give, not a ghost.
 - **Commit equals preview.** Letting go commits the target under the pointer (`finish()`), as one undo step. When
   its frame is on screen, the commit is that frame byte for byte, and the frame stays until the editor's own layout
   is the same page. A release in the few ms before the frame comes commits the target its cue names, solved by the
-  editor. Undo gives the identical pre-drag layout.
+  editor. Undo gives the identical pre-drag layout, and the stored page byte for byte (`starter.md`, "Seeding rules").
   Escape, or letting go off the page or on a refused spot, restores the original, with no history entry and
   nothing stored. Frames are never stored mid-drag.
 - **Keyboard.** Alt+↑/↓ (move) and Alt+↑/↓ on a selected gap already commit a solved layout at once. There is no

@@ -151,6 +151,21 @@ function readTones(value: unknown, pack: Pack): Record<string, SectionTone> | un
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+/** The page's fields in the order `readDoc` builds them. */
+const DOC_KEYS = ['id', 'title', 'heuristic', 'blocks', 'variant', 'density', 'composition', 'spacing', 'theme', 'tones', 'styles'] as const;
+
+/**
+ * The page's stored text: its fields in one fixed order (`DOC_KEYS`, then any others as they come), so the same
+ * page is always the same bytes, however its fields were set. What `readDoc` would drop is not written either: a
+ * block hint out of range (`cleanHints`), and Classic, which a page shows when it names no Look. So undo, which hands back the page object from before an edit, stores the
+ * bytes that were stored then, and storing a page read back from storage stores the bytes it was read from.
+ */
+export function docText(doc: EditorDoc): string {
+  const fields: Record<string, unknown> = { ...doc, blocks: doc.blocks.map(cleanHints), theme: doc.theme === DEFAULT_PACK ? undefined : doc.theme };
+  const keys = [...DOC_KEYS, ...Object.keys(fields).filter((k) => !(DOC_KEYS as readonly string[]).includes(k))];
+  return JSON.stringify(Object.fromEntries(keys.filter((k) => fields[k] !== undefined).map((k) => [k, fields[k]])));
+}
+
 function readIndex(value: unknown): PageIndex {
   if (!isRecord(value) || !Array.isArray(value.pages)) return { current: undefined, pages: [] };
   const pages = value.pages.filter((p): p is PageSummary => isRecord(p) && typeof p.id === 'string' && typeof p.title === 'string' && typeof p.blocks === 'number');
@@ -170,7 +185,7 @@ export class PageStore {
 
   /** Stores the page, then the index; the index is only updated when the page itself was stored. */
   save(doc: EditorDoc): SaveResult {
-    const text = JSON.stringify(doc);
+    const text = docText(doc);
     const stored = this.write(pageKey(doc.id), text);
     if (!stored.ok) return stored;
     const index = this.index();
@@ -184,7 +199,7 @@ export class PageStore {
   retitle(id: string, title: string): SaveResult | undefined {
     const doc = this.load(id);
     if (!doc) return undefined;
-    const stored = this.write(pageKey(id), JSON.stringify({ ...doc, title }));
+    const stored = this.write(pageKey(id), docText({ ...doc, title }));
     if (!stored.ok) return stored;
     const index = this.index();
     this.write(INDEX_KEY, JSON.stringify({ ...index, pages: index.pages.map((p) => (p.id === id ? { ...p, title } : p)) }));

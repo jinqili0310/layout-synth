@@ -9,7 +9,7 @@ import { LIMITS } from '../src/model/limits';
 import { composePage, menuLinks } from '../src/model/site';
 import { loadSite } from '../src/model/siteStore';
 import { seedStarter, starterPages, starterSite } from '../src/model/starter';
-import { PageStore, type KeyValueStorage } from '../src/model/storage';
+import { docText, PageStore, type KeyValueStorage } from '../src/model/storage';
 import { everyKindDoc, isTestPage, PALETTE_KINDS, RANDOM_TEST_PAGES, testPages } from '../src/model/testPages';
 
 function memory(): KeyValueStorage {
@@ -63,7 +63,7 @@ describe('the landing site', () => {
     const expected = starterPages();
     expect(store.index().pages.map((p) => p.id)).toEqual(expected.map((p) => p.id));
     expect(store.index().pages.some((p) => isTestPage(p.id))).toBe(false);
-    for (const doc of expected) expect(storage.getItem(`layout-editor:page:${doc.id}`)).toBe(JSON.stringify(doc));
+    for (const doc of expected) expect(storage.getItem(`layout-editor:page:${doc.id}`)).toBe(docText(doc));
     const links = menuLinks(loadSite(storage, store), store.index().pages);
     expect(links).toEqual(['Shop', 'Gifts', 'Coffee club', 'Brewing guide', 'About', 'Contact']);
   });
