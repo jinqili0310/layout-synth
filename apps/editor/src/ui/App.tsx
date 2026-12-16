@@ -240,7 +240,7 @@ export function App() {
           onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
         />
       )}
-      <TryAnotherPicker tryAnother={tryAnother} doc={doc} pack={pack} placeholders={derived.placeholders} />
+      <TryAnotherPicker tryAnother={tryAnother} doc={doc} pack={pack} placeholders={derived.placeholders} captions={derived.captions} />
       {exporter.previewing && <Preview html={exporter.preview} onExit={exporter.closePreview} />}
     </div>
   );

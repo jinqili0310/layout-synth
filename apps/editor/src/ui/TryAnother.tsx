@@ -42,7 +42,15 @@ export function useTryAnother(input: TryAnotherInput): TryAnother {
   return { layer, picker, opener, placement: frame?.placement ?? input.placement, blocks: frame?.blocks ?? input.blocks };
 }
 
-export function TryAnotherPicker({ tryAnother, doc, pack, placeholders }: { tryAnother: TryAnother; doc: EditorDoc; pack: Pack; placeholders: ReadonlyMap<string, Placeholder> }) {
+interface PickerLook {
+  tryAnother: TryAnother;
+  doc: EditorDoc;
+  pack: Pack;
+  placeholders: ReadonlyMap<string, Placeholder>;
+  captions: ReadonlyMap<string, Placeholder>;
+}
+
+export function TryAnotherPicker({ tryAnother, doc, pack, placeholders, captions }: PickerLook) {
   const { picker, opener } = tryAnother;
   const key = picker.key;
   const width = tryAnother.placement?.w;
@@ -51,7 +59,7 @@ export function TryAnotherPicker({ tryAnother, doc, pack, placeholders }: { tryA
   return (
     <LayoutPicker
       name={sectionName(key, doc.blocks)} picker={picker} opener={opener} pack={pack}
-      tone={doc.tones?.[key] ?? 'background'} tones={tones} placeholders={placeholders} width={width} switchMs={tryAnother.layer.switchMs}
+      tone={doc.tones?.[key] ?? 'background'} tones={tones} placeholders={placeholders} captions={captions} width={width} switchMs={tryAnother.layer.switchMs}
     />
   );
 }

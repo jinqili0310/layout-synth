@@ -32,6 +32,7 @@ export interface LayoutPickerProps {
   tone: SectionTone;
   tones: ReadonlyMap<string, SectionTone>;
   placeholders: ReadonlyMap<string, Placeholder>;
+  captions: ReadonlyMap<string, Placeholder>;
   width: number;
   /** The preview layer's last switch, from asking for a frame to drawing it, in ms. */
   switchMs?: number;
@@ -39,10 +40,10 @@ export interface LayoutPickerProps {
   opener: RefObject<HTMLElement | null>;
 }
 
-type ThumbProps = Pick<LayoutPickerProps, 'pack' | 'tone' | 'tones' | 'placeholders' | 'width'> & { option: PickerOption };
+type ThumbProps = Pick<LayoutPickerProps, 'pack' | 'tone' | 'tones' | 'placeholders' | 'captions' | 'width'> & { option: PickerOption };
 
 /** Memoised: switching the canvas preview re-renders the picker, but no option's picture changes. */
-const Thumb = memo(function Thumb({ option, pack, tone, tones, placeholders, width }: ThumbProps) {
+const Thumb = memo(function Thumb({ option, pack, tone, tones, placeholders, captions, width }: ThumbProps) {
   const scale = PREVIEW_WIDTH / width;
   const top = Math.min(...option.boxes.map((b) => b.y));
   const bottom = Math.max(...option.boxes.map((b) => b.y + b.height));
@@ -53,7 +54,7 @@ const Thumb = memo(function Thumb({ option, pack, tone, tones, placeholders, wid
       <div className="lp-page" data-theme={pack.id} style={{ width, height, transform: `scale(${scale})` }}>
         <div className={`lp-band lp-tone-${tone}`} style={{ top: 0, height }} />
         <div className="lp-content" style={{ top: pad - top }}>
-          <PageBoxes boxes={option.boxes} blocks={option.blocks} placeholders={placeholders} editingId={undefined} tones={tones} pack={pack} onSelect={noop} onEdit={noop} onEditNow={noop} onGrab={noop} />
+          <PageBoxes boxes={option.boxes} blocks={option.blocks} placeholders={placeholders} captions={captions} editingId={undefined} tones={tones} pack={pack} onSelect={noop} onEdit={noop} onEditNow={noop} onGrab={noop} />
         </div>
       </div>
     </div>
