@@ -1,0 +1,27 @@
+/*
+ * The "Try another layout" picker (LayoutPicker.tsx): a panel docked at the right of the window, over a clear
+ * backdrop, so the canvas stays in view and shows the option under the pointer or the focused one.
+ */
+.picker-backdrop { position: fixed; inset: 0; z-index: 80; background: transparent; }
+.layout-picker {
+  position: absolute; top: 56px; right: 12px; bottom: 12px; display: flex; flex-direction: column; width: 264px; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 16px 48px rgba(24, 24, 27, 0.2);
+}
+.picker-head { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 8px; border-bottom: 1px solid var(--line-2); }
+.picker-head h2 { margin: 0; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.picker-status { color: var(--muted); font-size: 11px; }
+.picker-list { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; padding: 10px 12px; overflow-y: auto; outline: none; }
+.picker-option { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; outline: none; }
+.picker-option:hover { border-color: var(--faint); }
+.picker-option.on { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+.picker-option:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
+.picker-thumb { position: relative; overflow: hidden; border-radius: 4px; background: var(--bg-2); pointer-events: none; }
+.picker-thumb > .lp-page { position: absolute; left: 0; top: 0; overflow: hidden; }
+.picker-label { color: var(--ink-2); font-size: 12px; font-weight: 500; }
+.picker-current { color: var(--blue); font-weight: 600; }
+.picker-loading { display: flex; align-items: center; gap: 8px; padding: 8px 4px; color: var(--muted); font-size: 12px; }
+.picker-spinner { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: picker-spin 0.8s linear infinite; }
+@keyframes picker-spin { to { transform: rotate(360deg); } }
+.picker-note { margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 12px; }
+.picker-foot { display: flex; justify-content: flex-end; padding: 10px 12px; border-top: 1px solid var(--line-2); }
+@media (prefers-reduced-motion: reduce) { .picker-spinner { animation: none; } }

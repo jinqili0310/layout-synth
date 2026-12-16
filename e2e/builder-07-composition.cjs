@@ -14,6 +14,7 @@
 const { chromium } = require('playwright');
 const { scrollTo } = require('./section-reading.cjs');
 const { startEditor, stepper, expect, settled, useShots, shoot, laidOut, outlineIds, verifyNow, panelTab, selectBlock } = require('./editor-server.cjs');
+const { pickFirstOther } = require('./variants-picker.cjs');
 
 useShots('builder-07-composition');
 const PREFIX = process.env.SHOT_PREFIX ?? 'after';
@@ -169,8 +170,7 @@ async function stepImageDecor(page) {
 }
 
 async function another(page) {
-  await page.getByTestId('try-another').click();
-  await settled(page);
+  await pickFirstOther(page);
   return rects(page);
 }
 

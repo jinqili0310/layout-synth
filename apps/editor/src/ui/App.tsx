@@ -34,6 +34,7 @@ import { StyleTab } from './StyleTab';
 import { themeCss } from '../theme/css';
 import { packById } from '../theme/packs';
 import { SectionBar } from './SectionBar';
+import { TryAnotherPicker, useTryAnother } from './TryAnother';
 import { sectionLayer } from './SectionChrome';
 import { SitePanel } from './SitePanel';
 import { Sidebar } from './Sidebar';
@@ -148,7 +149,8 @@ export function App() {
     }, [editing.select, ui.showTab]),
   });
   const section = useSectionSelect({ doc, editing, gapSelected: gaps.selected !== undefined, clearGap: gaps.clear, showAdd: useCallback(() => ui.showTab('add'), [ui.showTab]), reveal: ui.reveal });
-  const sections = useSections({ doc, derived, change, placement: cv.placement, scale: cv.scale, selectedId: editing.selectedId, selectedSection: section.key, onStep: steps.tick });
+  const tryAnother = useTryAnother({ doc, change, placement: cv.placement, blocks: cv.blocks, selectedSection: section.key ?? editing.selectedId, onStep: steps.tick });
+  const sections = useSections({ doc, derived, change, placement: tryAnother.placement, scale: cv.scale, selectedId: editing.selectedId, selectedSection: section.key });
   const sectionChrome = sectionLayer({
     width: cv.placement?.w, scale: cv.scale, spans: sections.spans, groups: section.groups, selected: section.key, name: section.key === undefined ? '' : sectionName(section.key, doc.blocks), onAdd: section.addTo, onOpen: section.open,
   });
@@ -206,9 +208,9 @@ export function App() {
       />
       <main className="workspace">
         {(editing.notice ?? exporter.error) && <div className="banner" role="alert">{editing.notice ?? exporter.error}</div>}
-        {doc.blocks.length > 0 && <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} onTone={sections.setTone} onAnother={sections.another} />}
+        {doc.blocks.length > 0 && <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} picking={tryAnother.picker.key !== undefined} opener={tryAnother.opener} onTone={sections.setTone} onAnother={() => tryAnother.picker.open(sections.key)} />}
         <Canvas
-          placement={cv.placement} blocks={cv.blocks} placeholders={derived.placeholders} captions={derived.captions} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
+          placement={tryAnother.placement} blocks={tryAnother.blocks} preview={tryAnother.layer.frame?.key} placeholders={derived.placeholders} captions={derived.captions} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
           drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
@@ -238,6 +240,7 @@ export function App() {
           onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={docs.remove} onNew={() => docs.create()} onClose={() => setAllPages(false)}
         />
       )}
+      <TryAnotherPicker tryAnother={tryAnother} doc={doc} pack={pack} placeholders={derived.placeholders} />
       {exporter.previewing && <Preview html={exporter.preview} onExit={exporter.closePreview} />}
     </div>
   );

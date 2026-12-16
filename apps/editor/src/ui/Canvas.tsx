@@ -9,6 +9,7 @@ import type { Block, Heuristic } from '@layout-synth/layout';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import type { DropContext, DropSubject } from '../model/dropJudge';
 import { judgeDrop, legalTargets, sectionAreas } from '../model/dropJudge';
+import { useBoxMotion } from './previewLayer';
 import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
 import type { SectionTone } from '../model/doc';
 import type { Pack } from '../theme/packs';
@@ -67,6 +68,8 @@ export interface CanvasProps {
   movePreview?: MovePreview;
   /** The page's gaps as small blocks (GapLayer.tsx). */
   gaps: GapProps;
+  /** A preview frame's key (previewLayer.ts): `placement` is a candidate layout, drawn without the editing chrome. */
+  preview?: string;
   onSelect(id: string): void;
   onEdit(id: string): void;
   onBackground(): void;
@@ -135,6 +138,9 @@ function useReveal(panel: RefObject<HTMLDivElement | null>, boxes: readonly Plac
 export function Canvas(props: CanvasProps) {
   const { placement, scale, drawAll } = props;
   const stage = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const previewing = props.preview !== undefined;
+  useBoxMotion(content, props.preview);
   const w = placement?.w ?? 0;
   const pageHeight = Math.max((placement?.height ?? 0) + 2 * PAGE_PADDING, placement?.boxes.length === 0 ? EMPTY_HEIGHT : 0);
   const { ref, view } = usePanel(props.onPanelWidth, props.onView, pageHeight * scale);
@@ -178,23 +184,24 @@ export function Canvas(props: CanvasProps) {
             data-theme={props.pack.id}
             data-width={w}
             data-scale={scale}
+            data-preview={props.preview}
             style={{ width: w, height: pageHeight, transform: `scale(${scale})` }}
           >
             {props.bands.map((band) => (
               <div key={band.key} className={`lp-band lp-tone-${band.tone}`} data-testid="band" data-tone={band.tone} style={{ top: PAGE_PADDING + band.top, height: band.height }} />
             ))}
-            <div className="lp-content" style={{ top: PAGE_PADDING }}>
+            <div ref={content} className="lp-content" style={{ top: PAGE_PADDING }}>
               <PageBoxes boxes={visible} blocks={props.blocks} placeholders={props.placeholders} captions={props.captions} editingId={props.editingId} tones={props.tones} pack={props.pack} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
-              {props.pageLayer && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
+              {props.pageLayer && !previewing && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
             </div>
             {boxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>
-          <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}
+          {!previewing && <GapLayer placement={placement} scale={scale} heuristic={gaps.heuristic} selected={gaps.selected} moving={(move.view ?? drop.view) !== undefined}
             drag={gapDrag} preview={gaps.preview.shown} range={drawAll ? undefined : { top, bottom }} view={seen} chromeOf={props.selectedId} keepOut={props.sectionArea && [props.sectionArea]} onSelect={gaps.onSelect}
-          />
-          {props.sectionLayer}
-          {props.screenLayer}
+          />}
+          {!previewing && props.sectionLayer}
+          {!previewing && props.screenLayer}
           <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after}
             preview={props.movePreview?.shown} range={drawAll ? undefined : { top, bottom }}
           />

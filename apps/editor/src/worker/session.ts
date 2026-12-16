@@ -38,7 +38,7 @@ interface Expected {
  * Whether two pages differ only in their blocks, so the worker can take a block edit. Any other page input
  * (heuristic, variant, density, spacing, fonts, or one added later) needs the page loaded again.
  */
-function sameSettings(a: LayoutPage, b: LayoutPage): boolean {
+export function sameSettings(a: LayoutPage, b: LayoutPage): boolean {
   const { blocks: _a, ...restA } = a;
   const { blocks: _b, ...restB } = b;
   const settings = (rest: object): string => JSON.stringify(Object.entries(rest).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)));

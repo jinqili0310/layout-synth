@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { DocBlock, EditorDoc } from '../src/model/doc';
 import { setComposition } from '../src/model/edits';
 import { FIRST_STEPS_KEY, readFirstSteps, tick, writeFirstSteps } from '../src/model/firstSteps';
-import { anotherSectionVariant, anotherVariant, cleanHints, placeBeside, setBeside, setSectionVariant, setSpan, setVariant, spanFromWidth } from '../src/model/hints';
+import { cleanHints, placeBeside, setBeside, setSectionVariant, setSpan, spanFromWidth } from '../src/model/hints';
 import { derivePage } from '../src/model/page';
 import { blockTones, sectionBands, sectionKeys, sectionOf, setSectionTone } from '../src/model/sections';
 import { readDoc, type KeyValueStorage } from '../src/model/storage';
@@ -78,19 +78,6 @@ describe('hints', () => {
     expect(derivePage(doc(page)).page.variant).toBeUndefined();
   });
 
-  it('"Try another layout" picks the next variant that changes the layout, deterministically', () => {
-    // Default lanes pin lone blocks, so the page needs blocks that can still pair up in more than one way.
-    const richer: DocBlock[] = [...page, { id: 'i', kind: 'image', src: 'i.jpg', aspect: [3, 2] }, { id: 't', kind: 'text', text: LONG }];
-    const base = derivePage(doc(richer)).page;
-    const first = anotherVariant(base, 1440);
-    expect(first).toBe(anotherVariant(base, 1440));
-    expect(rows({ ...base, variant: first }, 1440)).not.toBe(rows(base, 1440));
-    const second = anotherVariant({ ...base, variant: first }, 1440);
-    expect(rows({ ...base, variant: second }, 1440)).not.toBe(rows({ ...base, variant: first }, 1440));
-    expect(setVariant(doc(page, { variant: 2 }), 0).variant).toBeUndefined();
-    expect(anotherVariant({ ...base, blocks: [] }, 1440)).toBe(1);
-  });
-
   it('"Try another" for one section changes only the rows that section starts, and is stored per block', () => {
     const richer: DocBlock[] = [
       { id: 'top', kind: 'heading', level: 2, text: 'First' }, { id: 'x', kind: 'text', text: LONG }, { id: 'y', kind: 'text', text: LONG, beside: true },
@@ -98,9 +85,8 @@ describe('hints', () => {
     ];
     const ids = new Set(['h', 'a', 'b', 'n', 'c', 'i', 't']);
     const base = derivePage(doc(richer)).page;
-    const variant = anotherSectionVariant(base, ids, 1440);
+    const variant = [1, 2, 3].find((v) => rows(derivePage(setSectionVariant(doc(richer), ids, v)).page, 1440) !== rows(base, 1440));
     expect(variant).toBeDefined();
-    expect(anotherSectionVariant(base, ids, 1440)).toBe(variant);
     const next = setSectionVariant(doc(richer), ids, variant ?? 0);
     expect(next.blocks.filter((b) => b.variant !== undefined).map((b) => b.id)).toEqual([...ids]);
     const before = rows(base, 1440).split(' | ');

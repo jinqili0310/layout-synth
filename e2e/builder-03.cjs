@@ -18,6 +18,7 @@ const { readFileSync } = require('node:fs');
 const { chromium } = require('playwright');
 const { startEditor, stepper, expect, settled, shoot, useShots, laidOut, verifyNow, tools, panelTab, selectBlock, boxOf } = require('./editor-server.cjs');
 const { scratch } = require('./layout/harness.cjs');
+const { pickFirstOther } = require('./variants-picker.cjs');
 
 useShots('builder-03');
 
@@ -98,9 +99,9 @@ async function main() {
 
     await step('"Try another layout" changes the layout deterministically; 0 violations', async () => {
       await page.keyboard.press('Escape');
+      await selectBlock(page, 'w2');
       const before = await signature(page);
-      await page.getByTestId('try-another').click();
-      await settled(page);
+      await pickFirstOther(page);
       const first = await signature(page);
       expect(first !== before, 'the layout did not change');
       await shoot(page, 'another-layout.png');
@@ -110,9 +111,11 @@ async function main() {
       await page.getByRole('button', { name: 'Undo' }).click();
       await settled(page);
       expect(await signature(page) === before, 'undo did not bring the layout back');
-      await page.getByTestId('try-another').click();
-      await settled(page);
-      expect(await signature(page) === first, 'trying again gave a different layout');
+      await selectBlock(page, 'w2');
+      await pickFirstOther(page);
+      const again = await signature(page);
+      const diff = again.split(' ').filter((box) => !first.split(' ').includes(box));
+      expect(again === first, `trying again gave a different layout: ${diff.join(' ')}`);
       expect(await stepDone(page, 'another'), 'another is not ticked');
       return `${result.split('\n')[0]}; the same layout again after undo`;
     });

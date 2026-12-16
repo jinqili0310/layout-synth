@@ -3,7 +3,7 @@
  * gets the normalised form, page.ts), so a block can be empty or hold a character the font cannot draw while
  * the user is still typing.
  */
-import type { Composition, Heuristic, SpacingOffsets } from '@layout-synth/layout';
+import type { Composition, Heuristic, SectionStyle, SpacingOffsets } from '@layout-synth/layout';
 import type { SectionColour } from '../theme/packs';
 import type { DocComposite } from './compositeDoc';
 
@@ -73,7 +73,15 @@ export interface EditorDoc {
   theme?: string;
   /** Section colours by section key (sections.ts), as role names; background sections are not listed. */
   tones?: Record<string, SectionTone>;
+  /** Section layout styles by section key (variants.ts); absent until a style is picked, so older docs' bytes do not change. */
+  styles?: Record<string, StyleChoice>;
   blocks: DocBlock[];
+}
+
+/** A section's picked style, and its blocks' order before any style, which every style is computed from. */
+export interface StyleChoice {
+  style: SectionStyle;
+  order: string[];
 }
 
 /** A section colour: a role name of the pack (docs/editor/themes.md). */

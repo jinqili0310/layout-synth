@@ -1,9 +1,7 @@
-/** Section colours and "Try another layout" for the open page: what the section bar shows and does. */
+/** Section colours for the open page, and which section the bar acts on ("Try another layout" is TryAnother.tsx). */
 import { useMemo } from 'react';
 import type { EditorDoc, SectionTone } from '../model/doc';
-import type { StepId } from '../model/firstSteps';
 import type { Placement } from '../model/geometry';
-import { anotherSectionVariant, anotherVariant, setSectionVariant, setVariant } from '../model/hints';
 import type { DerivedPage } from '../model/page';
 import { blockTones, sectionBands, sectionKeys, sectionName, sectionOf, sectionSpans, setSectionTone, type Band, type SectionSpan } from '../model/sections';
 import { PAGE_PADDING } from '../export/types';
@@ -31,7 +29,6 @@ export interface Sections {
   /** Reports the canvas's scroll view (Canvas `onView`), so the bar can follow the scroll. */
   onView(view: ScrollView): void;
   setTone(tone: SectionTone): void;
-  another(): void;
 }
 
 export interface SectionsInput {
@@ -44,10 +41,9 @@ export interface SectionsInput {
   selectedSection?: string;
   /** The canvas scale, to map its scroll view onto the page. */
   scale: number;
-  onStep(step: StepId): void;
 }
 
-export function useSections({ doc, derived, change, placement, selectedId, selectedSection, scale, onStep }: SectionsInput): Sections {
+export function useSections({ doc, derived, change, placement, selectedId, selectedSection, scale }: SectionsInput): Sections {
   const keys = useMemo(() => sectionKeys(doc.blocks), [doc.blocks]);
   const tones = useMemo(() => blockTones(keys, doc.tones), [keys, doc.tones]);
   const bands = useMemo(() => (placement ? sectionBands(placement.boxes, keys, doc.tones, PAGE_PADDING) : []), [placement, keys, doc.tones]);
@@ -65,13 +61,5 @@ export function useSections({ doc, derived, change, placement, selectedId, selec
     tones,
     canTry: derived.page.blocks.length > 1,
     setTone: (tone) => change((d) => setSectionTone(d, key, tone)),
-    another: () => {
-      if (!placement) return;
-      const ids = new Set(doc.blocks.filter((b) => keys.get(b.id) === key).map((b) => b.id));
-      const own = anotherSectionVariant(derived.page, ids, placement.w);
-      onStep('another');
-      if (own !== undefined) change((d) => setSectionVariant(d, ids, own));
-      else change((d) => setVariant(d, anotherVariant(derived.page, placement.w)));
-    },
   };
 }

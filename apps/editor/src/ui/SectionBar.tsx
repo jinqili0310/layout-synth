@@ -1,4 +1,5 @@
-/** The floating bar over the page: the selected section's colour, and "Try another layout". */
+/** The floating bar over the page: the selected section's colour, and "Try another layout", which opens the picker. */
+import type { RefObject } from 'react';
 import type { SectionTone } from '../model/doc';
 import { SECTION_TONES } from '../model/sections';
 import { schemeColours, type Pack } from '../theme/packs';
@@ -10,6 +11,9 @@ export interface SectionBarProps {
   tone: SectionTone;
   pack: Pack;
   canTry: boolean;
+  /** The picker is open; focus comes back to the button when it closes. */
+  picking: boolean;
+  opener: RefObject<HTMLButtonElement | null>;
   onTone(tone: SectionTone): void;
   onAnother(): void;
 }
@@ -20,7 +24,7 @@ export function toneLabel(tone: SectionTone, pack: Pack): string {
   return { background: 'Page background', soft: 'Soft', accent: 'Accent' }[tone];
 }
 
-export function SectionBar({ name, tone, pack, canTry, onTone, onAnother }: SectionBarProps) {
+export function SectionBar({ name, tone, pack, canTry, picking, opener, onTone, onAnother }: SectionBarProps) {
   return (
     <div className="section-bar" data-testid="section-bar">
       <span className="section-label" data-testid="section-bar-name" title={name}>{`Section · ${name}`}</span>
@@ -34,7 +38,7 @@ export function SectionBar({ name, tone, pack, canTry, onTone, onAnother }: Sect
         ))}
       </div>
       <span className="section-sep" />
-      <button type="button" className="btn ghost" data-testid="try-another" aria-label="Try another layout" title="Try another layout" disabled={!canTry} onClick={onAnother}>
+      <button ref={opener} type="button" className="btn ghost" data-testid="try-another" aria-label="Try another layout" aria-haspopup="dialog" aria-expanded={picking} title="Try another layout" disabled={!canTry} onClick={onAnother}>
         <Icon name="shuffle" size={14} /><span className="try-label">Try another layout</span>
       </button>
     </div>

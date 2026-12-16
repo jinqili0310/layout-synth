@@ -2,11 +2,11 @@
  * Pages in localStorage: an index of pages and one key per page. Every write reports whether it was stored, so
  * the UI can say "not saved" instead of losing work silently when the browser's quota is full.
  */
-import { SPACING_ROLES, spacingProblems, type SpacingOffsets, type SpacingRole } from '@layout-synth/layout';
+import { isSectionStyle, SPACING_ROLES, spacingProblems, type SpacingOffsets, type SpacingRole } from '@layout-synth/layout';
 import { newId } from '../ids';
 import { isDocComposite } from './compositeDoc';
 import { cleanHints, VARIANTS } from './hints';
-import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc, type SectionTone } from './doc';
+import { HEURISTIC_CHOICES, type DocBlock, type EditorDoc, type SectionTone, type StyleChoice } from './doc';
 import { DEFAULT_PACK, isPackId, packById, readSectionColour, type Pack } from '../theme/packs';
 import { pictureFor, pictureSrc } from '../theme/pictures';
 import { isSiteId } from './site';
@@ -92,7 +92,19 @@ export function readDoc(value: unknown): EditorDoc | undefined {
   if (isPackId(value.theme) && value.theme !== DEFAULT_PACK) doc.theme = value.theme;
   const tones = readTones(value.tones, packById(doc.theme));
   if (tones) doc.tones = tones;
+  const styles = readStyles(value.styles);
+  if (styles) doc.styles = styles;
   return doc;
+}
+
+/** The section styles picked ("Try another layout"): a known style and the order it was applied to, per section. */
+function readStyles(value: unknown): Record<string, StyleChoice> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).flatMap(([key, raw]): [string, StyleChoice][] => {
+    if (!isRecord(raw) || !isSectionStyle(raw.style) || !Array.isArray(raw.order) || !raw.order.every((id) => typeof id === 'string')) return [];
+    return [[key, { style: raw.style, order: raw.order.map(String) }]];
+  });
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 /**
