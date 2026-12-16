@@ -32,8 +32,10 @@ function surfaceProblems(data) {
     const right = b.width - Math.max(...inner.map((m) => m.left + m.width));
     const top = Math.min(...inner.map((m) => m.top));
     const bottom = b.height - Math.max(...inner.map((m) => m.top + m.height));
-    if (!near(left, PAD) || right < PAD - 0.5 || !near(top, PAD)) out.push(`${b.id}: padding left ${left}, right ${right}, top ${top}`);
-    if (bottom < PAD - 0.5 || bottom > PAD + SLACK + 0.5) out.push(`${b.id}: bottom padding ${bottom}`);
+    // In a centred row (SPEC 5.1) the panel fills the row and its content sits in the middle: top and bottom alike.
+    const centred = top > PAD + 0.5 && Math.abs(top - bottom) <= 1;
+    if (!near(left, PAD) || right < PAD - 0.5 || (!centred && !near(top, PAD))) out.push(`${b.id}: padding left ${left}, right ${right}, top ${top}, bottom ${bottom}`);
+    if (!centred && (bottom < PAD - 0.5 || bottom > PAD + SLACK + 0.5)) out.push(`${b.id}: bottom padding ${bottom}`);
     for (const m of inner.filter((x) => x.cls.includes('lc-check'))) if (m.left < PAD) out.push(`${b.id}: marker at ${m.left}, outside the padding`);
     if (b.marks.some((m) => /\blc-rule\b/.test(m.cls))) out.push(`${b.id}: a separate accent bar is drawn`);
     if (b.radius <= 0) out.push(`${b.id}: the panel has no rounded border`);
