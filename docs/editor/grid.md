@@ -139,9 +139,10 @@ give, not a ghost.
 
   | Page | Target change → re-flowed frame | Solve round trip | Main thread per frame |
   | --- | --- | --- | --- |
-  | Home (starter), sweep of 12 targets | median 25–31 ms, p95 83–137 ms | median 24–30 ms | median 1.8–2.5 ms, p95 2.7–3.9 ms |
-  | Home, a resize snap | 17–23 ms | 16–28 ms | about 2 ms |
-  | 1,000 random blocks (throttled) | median 190–366 ms | median 64–85 ms | median 7.7–10.5 ms, p95 13.5 ms |
+  | Home (starter), sweep of 12 targets | median 25–37 ms, p95 83–137 ms | median 24–33 ms | median 1.8–2.6 ms, p95 2.7–4.1 ms |
+  | Home, a resize snap | 17–26 ms | 16–28 ms | 2–2.5 ms |
+  | Home, a gap step (a full solve: the settings change) | 54–142 ms | 77–133 ms | about 2.5 ms |
+  | 1,000 random blocks (throttled) | median 190–440 ms | median 64–102 ms | median 7.7–11.2 ms, p95 13.5 ms |
 
   There were no long tasks on Home, and the frame gap p95 was 16.7 ms. The solver runs off the main thread, so its
   time adds latency, not jank. The main-thread work stays under one 16 ms frame.
