@@ -109,6 +109,8 @@ async function tryAnother(page) {
   await page.getByTestId('layout-picker').waitFor({ state: 'detached' });
 }
 
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20"/></svg>';
+
 const EDITS = [
   ['move a block by drag', async (page) => {
     await hold(page, 'home-ridge', 'home-house-pic');
@@ -151,6 +153,11 @@ const EDITS = [
   ['pick a footer arrangement', (page) => page.locator('[data-testid=footer-style][data-arrangement=centred]').click(), openFooter],
   ['pick a menu bar arrangement', (page) => page.locator('[data-testid=navbar-style][data-arrangement=split]').click(), openMenu],
   ['untick a page in the menu', (page) => page.getByTestId('site-panel').locator('[data-testid=menu-tick][data-page=about]').uncheck(), openMenu],
+  ['show the logo in the menu bar', (page) => page.getByTestId('logo-top').check(), openMenu],
+  ['upload a logo', async (page) => {
+    await page.getByTestId('logo-file').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(LOGO_SVG) });
+    await page.waitForFunction(() => /svg\+xml/.test(localStorage.getItem('layout-editor:site') ?? ''));
+  }, openMenu],
   ['rename the site', (page) => styleClick(page, 'site-name-input').then(() => page.getByTestId('site-name-input').fill('Fernwood & Co'))],
 ];
 

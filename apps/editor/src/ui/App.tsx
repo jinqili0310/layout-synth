@@ -2,6 +2,7 @@
  * The builder: pages and the page outline on the left, the page itself in the middle (edited in place), the
  * block palette and the selected block's settings on the right. The solver decides every position and size.
  */
+import { logoCss } from '../model/logo';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { newId } from '../ids';
 import { heuristicFromKey, heuristicKey, type DocBlock, type EditorDoc } from '../model/doc';
@@ -186,6 +187,7 @@ export function App() {
   return (
     <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
       <style data-testid="theme-css">{themeCss(pack)}</style>
+      <style data-testid="logo-css">{logoCss(site.site.logo?.image)}</style>
       <TopBar title={doc.title} save={docs.save} leftPanel={panels.left} onLeftPanel={ui.setLeft} onRename={(title) => change((d) => ({ ...d, title }), 'title')}>
         <ToolsMenu
           title={doc.title} deviceId={view.deviceId} outlines={view.outlines} verify={verify}
@@ -199,7 +201,7 @@ export function App() {
       {docs.save.status === 'failed' && <div className="banner" role="alert" data-testid="save-error">{docs.save.message}</div>}
       {panels.left && (
         <Sidebar
-          siteName={site.site.name} onAllPages={() => setAllPages(true)}
+          siteName={site.site.name} logo={site.site.logo?.image} pack={pack} onAllPages={() => setAllPages(true)}
           pages={docs.pages} currentId={doc.id} title={doc.title} onOpen={docs.open} onNew={() => docs.create()}
           outline={{
             blocks: doc.blocks, tones: doc.tones, pack, problems: links.problems, selectedId: editing.selectedId, selectedSection: section.key, currentSection: sections.key,

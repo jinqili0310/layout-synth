@@ -10,6 +10,7 @@ import type { BackToTop } from './backToTop';
 import { fitsLabel } from './convertBuild';
 import { brandFields, expandNote, NOTE_TOKENS, type FooterBrand } from './footerBrand';
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
+import { menuLogo, type SiteLogo } from './logo';
 import type { Navbar } from './navbar';
 
 export const SITE_TOP = 'site-top';
@@ -28,6 +29,8 @@ export interface Site {
   menu?: MenuLink[];
   /** How the menu bar places its name and links (model/navbar.ts); absent is the original bar. */
   navbar?: Navbar;
+  /** The site's logo (model/logo.ts); absent means the name's initial, and no mark in the menu bar. */
+  logo?: SiteLogo;
   /** Colours of the top and footer sections, as role names. */
   tones?: Partial<Record<SiteBlockId, SectionTone>>;
   /** The "Back to top" button of every page (model/backToTop.ts); absent means off. */
@@ -206,7 +209,8 @@ export function siteFooterBlock(site: Site, pages: readonly SitePage[]): DocBloc
 
 /** The site's menu bar block, as every page shows it, in the site's arrangement. */
 export function siteTopBlock(site: Site, pages: readonly SitePage[]): DocBlock {
-  return { id: SITE_TOP, kind: 'menu', brand: site.name, links: menuLinks(site, pages), ...(site.navbar ? { arrangement: site.navbar } : {}) };
+  const logo = menuLogo(site.logo);
+  return { id: SITE_TOP, kind: 'menu', brand: site.name, links: menuLinks(site, pages), ...(site.navbar ? { arrangement: site.navbar } : {}), ...(logo ? { logo } : {}) };
 }
 
 function siteBlocks(doc: EditorDoc, site: Site, pages: readonly SitePage[]): { top?: DocBlock; footer?: DocBlock } {

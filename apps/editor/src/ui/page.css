@@ -225,13 +225,9 @@
 a.lc-social:hover::before { background: var(--lp-accent); }
 /* The brand mark: the brand's initial on a shape picked from its letters (footerMarks.ts), in the accent. */
 .lc-mark {
-  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-  background: var(--lp-accent); color: var(--lp-on-accent); font-family: var(--lp-display); font-weight: 700;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 22%;
+  background: var(--lp-mark); color: var(--lp-on-mark); font-family: var(--lp-display); font-weight: 700;
 }
-.lc-mark-round { border-radius: 50%; }
-.lc-mark-square { border-radius: 4px; }
-.lc-mark-arch { border-radius: 50% 50% 4px 4px; }
-.lc-mark-leaf { border-radius: 0 50% 0 50%; }
 .lc-banner { background: var(--lp-title); border-radius: 4px; }
 .lc-banner-track { color: var(--lp-surface); overflow: hidden; }
 .lc-banner-run { display: inline-block; animation: lc-marquee 24s linear infinite; }

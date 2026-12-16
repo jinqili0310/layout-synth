@@ -2,6 +2,7 @@
  * A downloaded page as one self-contained HTML file: the page's CSS with its Look's fonts inlined, the layout and blocks
  * as JSON, and the runtime script that places them at the window's width and makes its links and buttons work.
  */
+import { logoCss } from '../model/logo';
 import { themeCss } from '../theme/css';
 import { packById, schemeColours, type Pack } from '../theme/packs';
 import { LIVE_CSS } from './liveCss';
@@ -42,6 +43,12 @@ export function inlineFonts(css: string, urls: Readonly<Record<string, string>>)
   });
 }
 
+/** The site's logo, when it has one: the marks' picture and the page's icon. */
+function logoHead(page: ExportedPage): string[] {
+  const logo = page.live?.logo;
+  return logo ? [`<link rel="icon" href="${escapeHtml(logo.src)}">`, `<style id="lp-logo">${logoCss(logo)}</style>`] : [];
+}
+
 /** One page; with `site`, Preview's site bundle, whose links show its other pages in the same document. */
 export function buildPageHtml(page: ExportedPage, assets: PageAssets, site?: SiteBundle): string {
   const pack = packById(page.theme);
@@ -55,6 +62,7 @@ export function buildPageHtml(page: ExportedPage, assets: PageAssets, site?: Sit
     `<title>${escapeHtml(page.title)}</title>`,
     `<style>${inlineFonts(assets.css, assets.fontUrls)}\n${shellCss(pack)}\n${LIVE_CSS}</style>`,
     `<style id="lp-theme">${themeCss(pack)}</style>`,
+    ...logoHead(page),
     '</head>',
     '<body>',
     `<div id="page" class="lp-page" data-theme="${pack.id}"></div>`,

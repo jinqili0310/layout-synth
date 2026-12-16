@@ -34,8 +34,10 @@ The builder has three panes around the page.
   at the top of every page and a footer at the bottom, each edited once. The menu's links are the pages, ticked in
   a checklist of the current pages, so they follow pages being added, renamed and deleted, and the menu bar has
   five arrangements picked from live previews, each collapsing to a name-and-menu-button form by rule where its
-  links don't fit (`docs/editor/site.md`). The footer has a brand column, the menu's
-  links, Help links edited in its Block tab and a © line, plus an optional drawn brand mark, tagline, contact
+  links don't fit (`docs/editor/site.md`). The site's brand mark is the name's initial on the Look's mark colours,
+  or a logo the user uploads (PNG, JPEG, WebP or SVG, kept in the browser), shown in the sidebar, optionally in the
+  menu bar, in the footer, and in Preview and Download. The footer has a brand column, the menu's
+  links, Help links edited in its Block tab and a © line, plus an optional brand mark, tagline, contact
   lines, social icons (a fixed set of platforms, plain links) and three arrangements picked from live previews;
   cards and prices are padded surfaces of matching width, and a card can show a bundled icon, none by default
   (`docs/editor/surfaces.md`). An optional "Back to top" button shows in Preview and Download (`docs/editor/site.md`).
@@ -140,6 +142,7 @@ node e2e/builder-07-composition.cjs # starter beside pairs side by side at 1440 
 node e2e/builder-07-preview.cjs   # Preview as a working site: links, Back, options, bag, checkout, form, Escape; device presets
 node e2e/builder-07-menu.cjs      # menu bar links: tick, untick, reorder, relabel, six at most, pages, undo, Preview, reload
 node e2e/builder-07-navbar.cjs    # menu checklist of the pages, menu bar arrangements at 320-2560, undo, reload, compact menu in Preview
+node e2e/builder-07-logo.cjs      # site logo: initial on theme colours, menu bar mark, upload checks, every arrangement, undo, reload, Preview, Download
 node e2e/builder-07-buttons.cjs   # button labels and links: Block tab, canvas label, each link kind, broken links, undo, Preview, Download
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify

@@ -38,10 +38,10 @@ export function navbarChoice(site: Site): NavbarChoice {
 }
 
 /**
- * The site with this arrangement; `inline` removes it. The arrangement goes before the "Back to top" setting and
- * the menu's links, the order readSite reads them in, so a reload stores the same JSON.
+ * The site with this arrangement; `inline` removes it. The arrangement goes before the logo, the "Back to top"
+ * setting and the menu's links, the order readSite reads them in, so a reload stores the same JSON.
  */
 export function withNavbar(site: Site, choice: NavbarChoice): Site {
-  const { navbar: _old, backToTop, menu, ...rest } = site;
-  return { ...rest, ...(choice === 'inline' ? {} : { navbar: choice }), ...(backToTop ? { backToTop } : {}), ...(menu ? { menu } : {}) };
+  const { navbar: _old, logo, backToTop, menu, ...rest } = site;
+  return { ...rest, ...(choice === 'inline' ? {} : { navbar: choice }), ...(logo ? { logo } : {}), ...(backToTop ? { backToTop } : {}), ...(menu ? { menu } : {}) };
 }

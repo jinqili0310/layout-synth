@@ -1,7 +1,8 @@
 /* The left sidebar (pages, outline) and the right panel (Add, Block, Style). */
 .sidebar { grid-area: side; display: flex; flex-direction: column; min-height: 0; overflow: hidden; border-right: 1px solid var(--line); background: var(--bg); }
 .site-name { display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px; font-weight: 600; font-size: 14px; }
-.brand-mark { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(135deg, var(--accent), #ea580c); }
+.brand-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 16px; height: 16px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1; }
+.brand-logo { object-fit: contain; border-radius: 0; }
 /*
  * The sidebar is split once and the split never moves (R30): the page list takes its content's height up to
  * min(38%, 240px), "On this page" takes the rest, and neither size depends on the other's content. Each region scrolls
@@ -282,3 +283,10 @@
   pointer-events: none;
   z-index: 2;
 }
+
+/* The site's logo fields (LogoFields.tsx). */
+.logo-row { display: flex; align-items: center; gap: 8px; }
+.logo-preview { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 9px; font-size: 22px; font-weight: 700; }
+img.logo-preview { width: auto; max-width: 120px; object-fit: contain; border-radius: 0; }
+.logo-upload { position: relative; align-self: flex-start; cursor: pointer; }
+.logo-upload:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

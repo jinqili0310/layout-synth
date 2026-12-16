@@ -6,7 +6,7 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
 
 ## Model
 
-- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones?, navbar?, backToTop?, menu? }`. Pages never store the site's
+- `apps/editor/src/model/site.ts`: `Site { name, top, footer?, hidden?, tones?, navbar?, logo?, backToTop?, menu? }`. Pages never store the site's
   blocks. `composePage` adds the top (id `site-top`) first and the footer (id `site-footer`) last to the page the
   editor shows; `splitPage` takes them out of an edited page again. A changed brand becomes the site's name, a
   changed footer text the site's footer, and a section colour on either is kept on the site.
@@ -64,8 +64,8 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   (`{ address?, hours?, email?, phone? }`), `social?` and `arrangement?`, all edited in the footer's Block tab
   (`ui/FooterBrandFields.tsx`, `ui/SocialList.tsx`, `ui/FooterStyles.tsx`); each edit is one undo step (typing
   coalesces per field) and is stored with the site:
-  - **Brand mark:** a checkbox. The mark is drawn, not uploaded: a rounded square, circle, arch or leaf picked by
-    the site name's hash with its initial, in the Look's accent and on-accent roles (`model/footerMarks.ts`).
+  - **Brand mark:** a checkbox. The mark is the site's brand mark ("Logo (R50)" below): the site name's initial
+    on a rounded square in the Look's mark colours, or the uploaded logo (`model/footerMarks.ts`, `model/logoMarks.ts`).
   - **Tagline** and **contact lines:** each optional, at most 80 characters, each word fitting one line (8 em)
     in every Look font; a line that breaks those rules shows the same warning as the info text and is not drawn.
   - **Social links:** picked from a fixed set (Instagram, Facebook, TikTok, X, YouTube, Pinterest, LinkedIn,
@@ -134,6 +134,37 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
 - The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The
   selected top or footer shows a tab reading "Menu bar · every page".
 
+## Logo (R50)
+
+The site has one brand mark, shown in the menu bar (when asked), the footer (when its brand mark is on), the
+editor's sidebar, the Site panel, Preview and Download.
+
+- **Default: the initial.** Without an upload the mark is the site name's first letter or digit, in capitals, in
+  the Look's heading font, on a rounded square (`model/logoMarks.ts`). Its colours are the first of the Look's pairs
+  whose letter reads on the box at 4.5:1 and whose box stands out from the section at 3:1: the accent and its text,
+  then the title colour on the surface, then the text colour on the page (`theme/markColours.ts`, the
+  `--lp-mark` and `--lp-on-mark` variables in `theme/css.ts`). They are worked out per section colour, so a mark on
+  a dark footer still reads. Renaming the site or changing the Look changes the mark at once.
+- **Model.** `site.logo` is `{ top?: true, image?: { src, width, height } }` (`model/logo.ts`), absent by default,
+  so a site without it stores, lays out and exports byte for byte as before. It is stored after `navbar`, before
+  `backToTop` (`readSite` reads it in that order; a stored picture that isn't a PNG, JPEG, WebP or SVG `data:` URL
+  is dropped).
+- **In the menu bar.** "Show the logo in the menu bar" sets `top`. The menu block then gets `logo` m (SPEC 2.5): the
+  mark is m/2 em wide and 1.5 em tall, before the name and half an em clear of it, and the brand's advance in every
+  arrangement, and so the width where it collapses to the compact form, grows by (m+1)/2 em. m is 3 for the
+  initial and for a square picture, `round(3·width/height)` for a wider one, at most 12. The solver lays it out and
+  the verifier checks it independently, so every arrangement has no overflow from 320 to 2560 px.
+- **Upload.** "Upload a logo…" in the Site panel (`ui/LogoFields.tsx`, `io/logoFile.ts`) takes a PNG, JPEG or WebP
+  of at most 2 MB, or an SVG of at most 200 KB; any other file says "Choose a PNG, JPEG, WebP or SVG picture." or
+  "This … is too big", and changes nothing. A raster picture is drawn down to at most 256 px on its longer side
+  (never up) and stored as a PNG `data:` URL; an SVG is kept as uploaded, sized by its width and height or its
+  viewBox. Nothing leaves the browser. The picture is shown as a CSS background or an `<img>`, so an SVG's scripts
+  never run. Uploading is one undo step and also turns on the menu bar mark; **Remove** is one undo step and goes
+  back to the initial.
+- **Drawn everywhere.** The picture paints every brand mark box, contained with its shape kept (`logoCss`), in
+  the canvas, Preview and Download. Download ships it inside the page and as the page's icon
+  (`<link rel="icon">`, `export/html.ts`). The sidebar's site icon shows it too.
+
 ## Back to top (R47)
 
 An optional floating button that takes a visitor back to the top of a long page (`model/backToTop.ts`,
@@ -174,4 +205,10 @@ Tests: `apps/editor/test/site.test.ts`, `apps/editor/test/menu.test.ts`, `apps/e
 read-only list and `after-*` shots of the editable one, and `builder-07-navbar/`: the chooser and each
 arrangement at 1440 and 390 px). The navbar e2e checks the checklist against the pages, ticking and unticking (one
 undo step each), a deleted page leaving the menu, every arrangement at 1440, 820, 390, 320 and 2560 px with 0
-violations and no overflow, undo, reload and Preview's compact menu.
+violations and no overflow, undo, reload and Preview's compact menu. `apps/editor/test/logo.test.ts` and `e2e/builder-07-logo.cjs`
+(screenshots in `docs/layout/e2e-screenshots/builder-07-logo/`: the menu bar and footer at 1440, 820 and 390 px
+before, with the initial, and with an uploaded logo, and Preview) check the default initial and its contrast, the
+menu bar mark (one undo step), refused files, a wide PNG drawn down and painting every mark, every arrangement
+with the logo at 0 violations, an SVG's viewBox, Remove, reload, the initial following the name and the Look, and
+the logo in Preview and Download. `e2e/builder-07-undo-bytes.cjs` checks that undoing the menu bar mark and an
+upload gives back the stored bytes.

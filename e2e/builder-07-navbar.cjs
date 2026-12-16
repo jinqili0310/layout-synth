@@ -11,6 +11,7 @@
  */
 const { chromium } = require('playwright');
 const { startEditor, stepper, expect, settled, shoot, useShots, panelTab, selectBlock, boxOf, verifyNow } = require('./editor-server.cjs');
+const { barOverflow } = require('./bar-check.cjs');
 
 useShots('builder-07-navbar');
 const TOP = 'site-top';
@@ -114,25 +115,6 @@ async function stepDeleted(page) {
   expect(!(await menuText(page)).includes('Events'), `deleted page still linked: ${await menuText(page)}`);
   expect((await tick(page, id).count()) === 0, 'deleted page still in the checklist');
   return `Events ticked, then deleted: ${await menuText(page)}`;
-}
-
-/** What overflows the menu bar's box, is clipped, or overlaps another mark in it. */
-function barOverflow() {
-  const box = document.querySelector('[data-testid=page] .lp-box[data-block="site-top"]');
-  if (!box) return ['no menu bar'];
-  const outer = box.getBoundingClientRect();
-  const marks = [...box.querySelectorAll('.lc-chip, .lc-nav-toggle')].map((el) => ({ cls: el.className, r: el.getBoundingClientRect(), wide: el.scrollWidth > el.clientWidth + 1 }));
-  const out = [];
-  for (const m of marks) {
-    if (m.r.left < outer.left - 1 || m.r.right > outer.right + 1 || m.r.top < outer.top - 1 || m.r.bottom > outer.bottom + 1) out.push(`${m.cls} outside`);
-    if (m.wide) out.push(`${m.cls} clipped`);
-  }
-  marks.forEach((a, i) => marks.slice(i + 1).forEach((b) => {
-    const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
-    const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-    if (x > 1 && y > 1) out.push(`${a.cls} overlaps ${b.cls}`);
-  }));
-  return out;
 }
 
 async function pick(page, choice) {

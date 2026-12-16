@@ -45,6 +45,7 @@ export function liveData(self: SitePage, page: LayoutPage, pages: readonly SiteP
       social: shownSocial(site.footer?.social).map((s) => s.href),
     }, chosen),
     ...(site?.backToTop ? { backToTop: site.backToTop } : {}),
+    ...(site?.logo?.image ? { logo: site.logo.image } : {}),
   };
 }
 

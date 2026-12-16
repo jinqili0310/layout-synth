@@ -34,6 +34,8 @@ buttons and forms were painted and did nothing (R28).
   `export/liveNavbar.ts`). It opens a list of the menu's links under the bar; a link goes to its page, focus
   leaving the list closes it, and Escape closes it before a further Escape leaves Preview. Download behaves the
   same.
+- **Logo (R50).** The site's brand mark ([site.md](site.md) "Logo") is drawn in the menu bar and footer on every
+  page of Preview, and an uploaded logo is also the page's icon. Download includes it the same way, inside the file.
 
 ## Where links go
 

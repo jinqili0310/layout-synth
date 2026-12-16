@@ -1,4 +1,9 @@
 /** The left sidebar: the site's name and pages, and "On this page", the open page's sections and blocks (OutlineTree.tsx). */
+import type { LogoImage } from '../model/logo';
+import { markInitial } from '../model/logoMarks';
+import { cssFamily } from '../theme/fonts';
+import { markColours } from '../theme/markColours';
+import { schemeColours, type Pack } from '../theme/packs';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PageSummary } from '../model/storage';
 import { Icon } from './icons';
@@ -8,6 +13,9 @@ import { usePagesSplit, type PagesSplit } from './pagesSplit';
 
 export interface SidebarProps {
   siteName: string;
+  /** The site's uploaded logo, drawn instead of the initial. */
+  logo?: LogoImage;
+  pack: Pack;
   onAllPages(): void;
   pages: readonly PageSummary[];
   currentId: string;
@@ -67,13 +75,20 @@ function PagesDivider({ split }: { split: PagesSplit }) {
   );
 }
 
+/** The site's brand mark (model/logo.ts): the uploaded logo, or the name's initial on the theme's mark colours. */
+function SiteMark({ siteName, logo, pack }: Pick<SidebarProps, 'siteName' | 'logo' | 'pack'>) {
+  if (logo) return <img className="brand-mark brand-logo" data-testid="site-mark" src={logo.src} alt="" />;
+  const { mark, onMark } = markColours(schemeColours(pack, 'background'));
+  return <span className="brand-mark" data-testid="site-mark" aria-hidden="true" style={{ background: mark, color: onMark, fontFamily: `'${cssFamily(pack.fonts.display)}'` }}>{markInitial(siteName)}</span>;
+}
+
 export function Sidebar(props: SidebarProps) {
   const side = useRef<HTMLElement>(null);
   const listed = listedPages(props);
   const split = usePagesSplit(side, listed.length);
   return (
     <aside className="sidebar" data-testid="sidebar" ref={side}>
-      <div className="site-name" data-testid="site-name"><span className="brand-mark" aria-hidden="true" /><span className="ellipsis">{props.siteName}</span></div>
+      <div className="site-name" data-testid="site-name"><SiteMark siteName={props.siteName} logo={props.logo} pack={props.pack} /><span className="ellipsis">{props.siteName}</span></div>
       <PageList listed={listed} currentId={props.currentId} title={props.title} onOpen={props.onOpen} onNew={props.onNew} onAllPages={props.onAllPages} style={split.height === undefined ? undefined : { maxHeight: split.height }} />
       <PagesDivider split={split} />
       <OutlineTree {...props.outline} />

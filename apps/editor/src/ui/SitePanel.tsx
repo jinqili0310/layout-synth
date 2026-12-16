@@ -1,5 +1,5 @@
 /**
- * The site's settings: its name, the menu bar across the top of every page with its arrangement (NavbarStyles.tsx)
+ * The site's settings: its name, its logo (LogoFields.tsx), the menu bar across the top of every page with its arrangement (NavbarStyles.tsx)
  * and its links, a checklist of the pages (MenuChecklist.tsx), and the
  * footer at the bottom of every page: its arrangement (FooterStyles.tsx), its branding (FooterBrandFields.tsx), its
  * info text, its column titles, its Help links, its social links (SocialList.tsx) and its copyright line, and the
@@ -11,6 +11,7 @@ import type { Pack } from '../theme/packs';
 import { BackToTopFields } from './BackToTopFields';
 import { FooterBrandFields } from './FooterBrandFields';
 import { FooterStyles } from './FooterStyles';
+import { LogoFields } from './LogoFields';
 import { MenuChecklist } from './MenuChecklist';
 import { HelpList } from './MenuList';
 import { NavbarStyles } from './NavbarStyles';
@@ -128,6 +129,7 @@ export function SitePanel({ site, pages, pack, onSite }: SitePanelProps) {
         <input className="input" data-testid="site-name-input" value={site.name} onChange={(e) => onSite((s) => ({ ...s, name: e.target.value }), 'site:name')} />
         {cleanName(site.name) === undefined && <span className="hint warn">A short name of a few words, as a menu bar shows it.</span>}
       </label>
+      <LogoFields site={site} pack={pack} onSite={onSite} />
       <TopFields site={site} pages={pages} pack={pack} onSite={onSite} />
       <FooterFields site={site} pages={pages} pack={pack} onSite={onSite} />
       <BackToTopFields site={site} onSite={onSite} />

@@ -2,6 +2,7 @@
 import type { Block, Density, Fonts, Heuristic, Layout, SpacingOffsets } from '@layout-synth/layout';
 import type { BackToTop } from '../model/backToTop';
 import type { SectionTone } from '../model/doc';
+import type { LogoImage } from '../model/logo';
 import type { PageTargets } from './targets';
 
 /** The page's links (targets.ts) and the site around it. */
@@ -14,6 +15,8 @@ export interface LiveData extends PageTargets {
   thanks?: string;
   /** The site's "Back to top" button (topButton.ts); absent means none. */
   backToTop?: BackToTop;
+  /** The site's uploaded logo (model/logo.ts): it paints the brand marks and is the file's icon. */
+  logo?: LogoImage;
 }
 
 export interface ExportedPage {

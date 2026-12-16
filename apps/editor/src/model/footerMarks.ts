@@ -6,6 +6,7 @@
  */
 import type { CompositeBlock, PartBox } from '@layout-synth/layout';
 import { isSocialKind, SOCIAL_NAMES } from './footerSocial';
+import { brandMark } from './logoMarks';
 import { chipBoxes, lineMarks, shape, type Ctx } from './markHelpers';
 
 type Parts = ReadonlyMap<string, PartBox>;
@@ -16,22 +17,8 @@ const LINE_CLASS: Readonly<Record<string, string>> = {
   brand: 'lc-title lc-footer-brand', tagline: 'lc-title lc-footer-tagline', text: 'lc-muted', 'link-title': 'lc-title lc-footer-head', 'help-title': 'lc-title lc-footer-head',
 };
 
-const MARK_SHAPES = ['round', 'square', 'arch', 'leaf'] as const;
-
-/** The brand mark's shape: picked by the brand's letters, so the same name always draws the same mark. */
-export function markShape(brand: string): (typeof MARK_SHAPES)[number] {
-  let sum = 0;
-  for (const ch of brand) sum = (sum * 31 + (ch.codePointAt(0) ?? 0)) % 9973;
-  return MARK_SHAPES[sum % MARK_SHAPES.length] ?? 'round';
-}
-
-/** The brand's initial: its first letter or digit, in capitals. */
-export function markInitial(brand: string): string {
-  return (/[\p{L}\p{N}]/u.exec(brand)?.[0] ?? '').toUpperCase();
-}
-
-function brandMark(c: Ctx, brand: string, left: number, top: number, side: number): void {
-  c.out.push({ cls: `lc-mark lc-mark-${markShape(brand)}`, left, top, width: side, height: side, text: markInitial(brand), size: Math.round(side * 0.55), lineHeight: side });
+function pushMark(c: Ctx, brand: string, left: number, top: number, side: number): void {
+  c.out.push(brandMark(brand, left, top, side, side));
 }
 
 /** Which footer link a role draws: menu links first, then Help links; undefined for any other part. */
@@ -78,7 +65,7 @@ function columnMarks(c: Ctx, column: Column, top: number, block: Footer): void {
   for (const box of column.boxes) {
     if (box.part.role === 'social') iconMarks(inner, box, block, false);
     else partLines(inner, box, block);
-    if (box.part.role === 'brand' && block.mark && block.brand) brandMark(inner, block.brand, 0, box.top, c.L);
+    if (box.part.role === 'brand' && block.mark && block.brand) pushMark(inner, block.brand, 0, box.top, c.L);
   }
   for (const mark of inner.out) c.out.push({ ...mark, left: mark.left + column.left, top: mark.top + top + column.top });
 }
@@ -98,7 +85,7 @@ function columnsMarks(c: Ctx, parts: Parts, block: Footer): void {
 
 function centredMarks(c: Ctx, parts: Parts, block: Footer): void {
   const mark = parts.get('mark');
-  if (mark && block.brand) brandMark(c, block.brand, Math.floor((c.width - 2 * c.L) / 2), mark.top, 2 * c.L);
+  if (mark && block.brand) pushMark(c, block.brand, Math.floor((c.width - 2 * c.L) / 2), mark.top, 2 * c.L);
   for (const [role, box] of parts) {
     if (box.part.kind === 'lines' && role !== 'note') partLines(c, box, block, ' lc-centre');
   }
@@ -121,7 +108,7 @@ function rowMarks(c: Ctx, parts: Parts, block: Footer): void {
     const i = chip.index - brand;
     if (i < 0) {
       const markWidth = block.mark ? 2 * c.size : 0;
-      if (block.mark && block.brand) brandMark(c, block.brand, chip.left, chip.top, c.L);
+      if (block.mark && block.brand) pushMark(c, block.brand, chip.left, chip.top, c.L);
       c.out.push({ cls: 'lc-chip lc-brand lc-footer-brand', left: chip.left + markWidth, top: chip.top, width: chip.width - markWidth, height: chip.height, text: chip.label });
     } else if (i < linkCount) c.out.push({ cls: 'lc-chip lc-footer-link', left: chip.left, top: chip.top, width: chip.width, height: chip.height, text: chip.label, item: i });
     else socialMark(c, block, chip.label, i - linkCount, chip);

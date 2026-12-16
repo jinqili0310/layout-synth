@@ -7,6 +7,7 @@ import { DEFAULT_FONT, compositeNeed, compositeParts, partLayout, type Composite
 import { formEntryMarks } from './formMarks';
 import { chipBoxes, chipMarks, displayMark, lineMarks, plate, shape, titleMarks, type Ctx, type Mark } from './markHelpers';
 import { footerMarks } from './footerMarks';
+import { menuLogoMarks } from './logoMarks';
 import { navbarMarks } from './navbarMarks';
 import { cardMarks, priceMarks } from './surfaceMarks';
 
@@ -119,8 +120,10 @@ function drawKind(c: Ctx, parts: Parts): void {
     }
     case 'menu': {
       const box = parts.get('menu');
+      const start = c.out.length;
       if (box?.part.kind === 'bar') navbarMarks(c, box);
       else if (box) chipMarks(c, box, (i) => (i === 0 ? 'lc-brand' : 'lc-link'));
+      menuLogoMarks(c, start, block.logo);
       return plate(c, 'lc-divider', 0, c.height - 1, c.width, 1);
     }
     case 'card': return cardMarks(c, parts, block.icon);
