@@ -15,7 +15,10 @@ page, a footer, products with prices and pictures that match what they show.
   are help and checkout pages, so they are left out (All pages → "In the menu" puts any of them back). The footer
   (inverse colour, `docs/editor/site.md` "Footer") has the brand with the address and hours, a "Shop" column
   repeating the menu's links, a "Help" column linking FAQ, Shipping & returns and Contact ("Contact us"), and
-  "© 2026 Fernwood Coffee" under a divider. Its cards have no icons (R36, `docs/editor/surfaces.md`).
+  "© {year} Fernwood Coffee" under a divider. Since R45 (starter version 5) it also has the brand mark, the
+  tagline "Small-batch coffee, roasted by the mill" and two example social links, Instagram `@fernwoodcoffee`
+  and Email `hello@fernwood.example` (a reserved domain), in the Columns arrangement. Its cards have no icons
+  (R36, `docs/editor/surfaces.md`).
 - **Home**: a hero block (its title in the display font, a sentence and two buttons, SPEC 2.5) with the cup
   picture beside it, then a moving banner, in a soft section; "This week's
   coffees" with a picture and a card per product, side by side; "Why it tastes better" with two big numbers and a
@@ -71,6 +74,10 @@ move or delete any of it. The layout is the solver's, like any other page: no bo
   to its own row; a quarter gives 4 + 4 + 4 at 12 columns and 2 + 2 + 2 in the wide lane at 8. `BLOCK_FIXES`
   in `model/starterFixes.ts` replaces the old opening only while it is still the starter's, unedited (compared
   key by key), and the span fixes only apply where no span is stored; both are one undo step.
+- **Footer branding (R45, starter version 5).** A browser whose stored footer is still exactly the version 4
+  starter footer (its text, Help links and "© 2026 Fernwood Coffee", nothing else, on a site still named Fernwood
+  Coffee; an R26 one-line footer counts once migrated) gets the branding above once, as one undo step
+  (`model/starterBrand.ts`, from the landing plan). A footer with any edit is left as it is.
 - **Beside acceptance.** Every `beside` pair in the starter is drawn in the same row at 1440 and 820 px
   (`test/starter.test.ts`, `e2e/builder-07-composition.cjs`); the old solver stacked 13 of them.
 

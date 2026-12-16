@@ -38,7 +38,7 @@ export interface Ctx {
 }
 
 /** The text a part with this role draws. */
-const LISTS: Readonly<Record<string, string>> = { item: 'items', feature: 'features', link: 'links', help: 'help' };
+const LISTS: Readonly<Record<string, string>> = { item: 'items', feature: 'features', link: 'links', help: 'help', contact: 'contact' };
 const TITLES: Readonly<Record<string, string>> = { 'link-title': 'linksTitle', 'help-title': 'helpTitle' };
 
 export function roleText(block: CompositeBlock, role: string): string {
@@ -62,7 +62,8 @@ export const SURFACE_PAD = 1.5;
  * keeps `SURFACE_PAD` em on the right, so the rest of the inset is on the left; the rest pad both sides alike.
  */
 function insetLeft(c: Ctx, inset: number): number {
-  if (inset === 0 || c.block.kind === 'footer') return 0;
+  if (inset === 0) return 0;
+  if (c.block.kind === 'footer') return inset * c.size; // the brand, after its mark
   if (c.block.kind === 'card' || c.block.kind === 'price') return (inset - SURFACE_PAD) * c.size;
   return c.block.kind === 'list' || c.block.kind === 'quote' ? inset * c.size : (inset / 2) * c.size;
 }

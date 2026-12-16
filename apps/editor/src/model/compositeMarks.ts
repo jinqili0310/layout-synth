@@ -6,7 +6,8 @@
 import { DEFAULT_FONT, compositeNeed, compositeParts, partLayout, type CompositeBlock, type FontData, type PartBox, type PartGrid } from '@layout-synth/layout';
 import { formEntryMarks } from './formMarks';
 import { chipBoxes, chipMarks, displayMark, lineMarks, plate, shape, titleMarks, type Ctx, type Mark } from './markHelpers';
-import { cardMarks, footerMarks, priceMarks } from './surfaceMarks';
+import { footerMarks } from './footerMarks';
+import { cardMarks, priceMarks } from './surfaceMarks';
 
 export type { Mark } from './markHelpers';
 
@@ -133,7 +134,7 @@ function drawKind(c: Ctx, parts: Parts): void {
       return stars(c, parts.get('stars'));
     case 'steps': return steps(c, parts);
     case 'form': return form(c, parts, block);
-    case 'footer': return footerMarks(c, parts, block.links.length);
+    case 'footer': return footerMarks(c, parts, block);
     case 'banner': return banner(c, parts, block.items);
     case 'hero': return hero(c, parts);
   }

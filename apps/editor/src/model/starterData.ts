@@ -5,6 +5,17 @@
 import starterJson from '../../../../docs/editor/starter.json';
 import { pictureFor, pictureSrc, type SubjectScene } from '../theme/pictures';
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
+import type { SocialLink } from './footerSocial';
+
+/** The starter's footer: the info text, Help links and copyright line, and its branding (footerBrand.ts). */
+export interface StarterFooter {
+  text: string;
+  help: { page: string; label?: string }[];
+  note: string;
+  mark: boolean;
+  tagline: string;
+  social: SocialLink[];
+}
 
 export interface Product {
   id: string;
@@ -33,7 +44,7 @@ export interface Method {
 }
 
 export interface StarterData {
-  site: { name: string; footer: { text: string; help: { page: string; label?: string }[]; note: string }; theme: string };
+  site: { name: string; footer: StarterFooter; theme: string };
   products: Product[];
   club: { plan: string; price: string; period: string; features: string[] };
   featured: { product: string; grinds: string[]; buy: string[]; details: string[]; rating: string; reviews: string; quotes: { text: string; cite: string }[] };

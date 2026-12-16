@@ -7,10 +7,12 @@ import { inMenu, pagesOffMenu, setInMenu } from '../model/menu';
 import { MAX_LINKS, type Site, type SitePage } from '../model/site';
 import type { PageSummary } from '../model/storage';
 import { Icon } from './icons';
+import type { Pack } from '../theme/packs';
 import { SitePanel } from './SitePanel';
 
 export interface AllPagesProps {
   site: Site;
+  pack: Pack;
   pages: readonly SitePage[];
   summaries: readonly PageSummary[];
   currentId: string;
@@ -81,7 +83,7 @@ export function AllPages(props: AllPagesProps) {
           <ul className="page-cards">
             {props.pages.map((page, i) => <PageCard key={page.id} page={page} index={i} blocks={counts.get(page.id)} props={props} />)}
           </ul>
-          <SitePanel site={props.site} pages={props.pages} onSite={props.onSite} />
+          <SitePanel site={props.site} pages={props.pages} pack={props.pack} onSite={props.onSite} />
         </div>
       </div>
     </div>

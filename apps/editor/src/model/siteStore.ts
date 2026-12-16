@@ -6,6 +6,7 @@
  */
 import { isSectionColour } from '../theme/packs';
 import { readBackToTop } from './backToTop';
+import { readBrandField } from './footerBrand';
 import { migrateFooter } from './footerMigrate';
 import { DEFAULT_SITE_NAME, defaultSite, SITE_FOOTER, SITE_TOP, type MenuLink, type Site, type SiteBlockId, type SiteFooter } from './site';
 import type { KeyValueStorage, PageStore } from './storage';
@@ -45,6 +46,7 @@ function readFooter(value: Record<string, unknown>): SiteFooter | undefined {
     if (key === 'help' && Array.isArray(field)) footer.help = readMenu(field);
     const words = FOOTER_WORDS.find((k) => k === key);
     if (words && typeof field === 'string') footer[words] = field;
+    Object.assign(footer, readBrandField(key, field));
   }
   return footer;
 }

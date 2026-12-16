@@ -5,7 +5,10 @@
     "footer": {
       "text": "14 Mill Lane, Bridgeford. Open every day from 7 to 5.",
       "help": [{ "page": "faq" }, { "page": "shipping" }, { "page": "contact", "label": "Contact us" }],
-      "note": "\u00a9 2026 Fernwood Coffee"
+      "note": "\u00a9 {year} {name}",
+      "mark": true,
+      "tagline": "Small-batch coffee, roasted by the mill",
+      "social": [{ "kind": "instagram", "value": "@fernwoodcoffee" }, { "kind": "email", "value": "hello@fernwood.example" }]
     },
     "theme": "letter"
   },

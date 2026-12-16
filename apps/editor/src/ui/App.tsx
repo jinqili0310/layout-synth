@@ -181,7 +181,7 @@ export function App() {
   };
   const { panels } = ui;
   const { drop, dropContext, subjectOf } = useDrops(doc, editing, cv.placement, addBlock);
-  const sitePanel = <SitePanel site={site.site} pages={site.pages} onSite={site.updateSite} />;
+  const sitePanel = <SitePanel site={site.site} pages={site.pages} pack={pack} onSite={site.updateSite} />;
 
   return (
     <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
@@ -244,6 +244,7 @@ export function App() {
       )}
       {allPages && (
         <AllPages
+          pack={pack}
           site={site.site} pages={site.pages} summaries={docs.pages} currentId={doc.id}
           onSite={site.updateSite} onOpen={docs.open} onRename={docs.rename} onDelete={(id: string) => deletePage(id, false)} onNew={() => docs.create()} onClose={() => setAllPages(false)}
         />

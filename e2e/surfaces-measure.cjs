@@ -74,7 +74,8 @@ function footerProblems(data, columns) {
   const brand = f.marks.find((m) => m.cls.includes('lc-footer-brand'));
   if (!brand || heads.length !== 2) out.push(`brand ${brand ? 'drawn' : 'missing'}, ${heads.length} column titles`);
   else if (columns && !(near(heads[0].top, brand.top) && near(heads[1].top, brand.top) && brand.left < heads[0].left && heads[0].left < heads[1].left)) out.push('columns not side by side');
-  else if (!columns && !(near(heads[0].left, brand.left) && brand.top < heads[0].top && heads[0].top < heads[1].top)) out.push('columns not stacked');
+  // The brand column starts at the brand mark when there is one (R45: the name sits beside it).
+  else if (!columns && !(near(heads[0].left, Math.min(brand.left, ...f.marks.filter((m) => m.cls.includes('lc-mark')).map((m) => m.left))) && brand.top < heads[0].top && heads[0].top < heads[1].top)) out.push('columns not stacked');
   if (!f.marks.some((m) => m.cls.includes('lc-footer-note') && m.text.startsWith('\u00A9'))) out.push('no © bottom line');
   const links = f.marks.filter((m) => m.cls.includes('lc-footer-link')).map((m) => m.text);
   for (const help of ['FAQ', 'Contact us']) if (!links.some((t) => t.includes(help))) out.push(`no "${help}" link in ${links.join(', ')}`);

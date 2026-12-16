@@ -2,7 +2,8 @@
  * Moves a browser that has an older landing site to the current one (R27, docs/editor/test-pages.md): the test
  * pages that R26 put on it go, but only those still exactly as the tests build them (a page the user edited stays),
  * and the starter's ecommerce pages it lacks are added. Version 3 (G4) then rewrites starter text that is too wide
- * in one of the Look fonts, but only where it is still the starter's own text. The text fixes run once per browser,
+ * in one of the Look fonts, but only where it is still the starter's own text, and version 5 (R45) gives a footer
+ * that is still the starter's its branding (starterBrand.ts). The text fixes run once per browser,
  * decided by the starter version; the test-page clean-up once per browser, decided by its own marker (R30). The
  * editor applies a plan as one undo step (useDocuments `replacePages`).
  */
@@ -10,6 +11,8 @@ import type { EditorDoc } from './doc';
 import { withHelpLinks } from './footerMigrate';
 import { samplePlan } from './homePage';
 import type { Site, SitePage } from './site';
+import { loadSite } from './siteStore';
+import { hasOldStarterFooter, withStarterBrand } from './starterBrand';
 import { FIRST_STARTER_IDS, OFF_MENU, STARTER_HOME, STARTER_KEY, STARTER_VERSION, starterPages } from './starter';
 import { fixedStarterPages } from './starterFixes';
 import { PageStore, readDoc, type KeyValueStorage } from './storage';
@@ -43,7 +46,7 @@ export function unchangedTestPages(store: PageStore): string[] {
   });
 }
 
-function nextSite(removed: readonly string[], added: readonly EditorDoc[], pages: readonly SitePage[]) {
+function nextSite(removed: readonly string[], added: readonly EditorDoc[], pages: readonly SitePage[], brand: boolean) {
   const addedIds = new Set(added.map((d) => d.id));
   return (site: Site): Site => {
     const kept = (site.hidden ?? []).filter((id) => !removed.includes(id));
@@ -51,7 +54,8 @@ function nextSite(removed: readonly string[], added: readonly EditorDoc[], pages
     if (kept.length === 0) delete trimmed.hidden;
     if (trimmed.footer) trimmed.footer = withHelpLinks(trimmed.footer, pages);
     const off = OFF_MENU.filter((id) => addedIds.has(id) || id === STARTER_HOME);
-    const out = hideFromMenu(trimmed, off);
+    const menu = hideFromMenu(trimmed, off);
+    const out = brand ? withStarterBrand(menu) : menu;
     return JSON.stringify(out) === JSON.stringify(site) ? site : out;
   };
 }
@@ -88,9 +92,12 @@ export function landingPlan(storage: KeyValueStorage, search: string): LandingPl
   const merchant = removed.length > 0 || version === null || version < '2';
   const fixed = current ? [] : fixedStarterPages(store);
   const added = [...(merchant ? starterPages().filter((doc) => !ids.includes(doc.id)) : []), ...fixed];
-  if (removed.length === 0 && added.length === 0) return undefined;
   const left = ids.filter((id) => !removed.includes(id));
-  const open = left.includes(STARTER_HOME) ? STARTER_HOME : left[0] ?? added[0]?.id ?? STARTER_HOME;
   const pages = [...store.index().pages.filter((p) => left.includes(p.id)), ...added].map((p) => ({ id: p.id, title: p.title }));
-  return { added, removed: [...removed, ...fixed.map((d) => d.id)], open, site: nextSite(removed, added, pages) };
+  // Judged with the pages the plan leaves, so an R26 browser's footer links to the FAQ it is about to get.
+  const stored = loadSite(storage, store);
+  const brand = !current && stored.footer !== undefined && hasOldStarterFooter({ ...stored, footer: withHelpLinks(stored.footer, pages) });
+  if (removed.length === 0 && added.length === 0 && !brand) return undefined;
+  const open = left.includes(STARTER_HOME) ? STARTER_HOME : left[0] ?? added[0]?.id ?? STARTER_HOME;
+  return { added, removed: [...removed, ...fixed.map((d) => d.id)], open, site: nextSite(removed, added, pages, brand) };
 }

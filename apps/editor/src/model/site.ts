@@ -8,6 +8,7 @@
 import limitsJson from '../../../../docs/layout/data/limits.json';
 import type { BackToTop } from './backToTop';
 import { fitsLabel } from './convertBuild';
+import { brandFields, expandNote, NOTE_TOKENS, type FooterBrand } from './footerBrand';
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
 
 export const SITE_TOP = 'site-top';
@@ -32,9 +33,10 @@ export interface Site {
 
 /**
  * The footer (SPEC 2.5 `footer`): the site's name over `text` (its address and hours), a column of the menu's links
- * under `linksTitle`, a column of `help` links under `helpTitle`, and `note` (the copyright line) under a divider.
+ * under `linksTitle`, a column of `help` links under `helpTitle`, and `note` (the copyright line) under a divider;
+ * its branding, social links and arrangement are footerBrand.ts's.
  */
-export interface SiteFooter {
+export interface SiteFooter extends FooterBrand {
   text: string;
   /** The Help column's links, pages only; absent in a footer saved before it had columns (siteStore.ts migrates it). */
   help?: MenuLink[];
@@ -84,14 +86,9 @@ export function defaultSite(name = DEFAULT_SITE_NAME): Site {
   return { name, top: false };
 }
 
-/** The copyright line of a new footer. */
-export function footerNote(name: string, year = new Date().getFullYear()): string {
-  return `\u00A9 ${year} ${name}`;
-}
-
-/** A new footer: a line of info text to replace, the copyright line, and no Help links yet. */
+/** A new footer: a line of info text to replace, a copyright line that follows the name and year, and no Help links yet. */
 export function newFooter(name: string): SiteFooter {
-  return { text: `About ${name}: where to find us and when we are open.`, help: [], note: footerNote(name) };
+  return { text: `About ${name}: where to find us and when we are open.`, help: [], note: NOTE_TOKENS };
 }
 
 const CONNECTOR = /^(&|and|or|of|the|a|to|for|-)$/i;
@@ -181,25 +178,35 @@ function columnTitle(title: string | undefined, fallback: string): string {
 /** The site's footer as a footer block (SPEC 2.5): a column title only over links, and the note when it is valid. */
 function footerBlock(footer: SiteFooter, site: Site, links: string[], help: string[]): DocBlock {
   const brand = cleanName(site.name);
-  const note = footer.note === undefined ? undefined : cleanNote(footer.note);
+  const note = footer.note === undefined ? undefined : cleanNote(expandNote(footer.note, site.name));
+  const { mark, tagline, contact, social, arrangement } = brandFields(footer);
   return {
     id: SITE_FOOTER, kind: 'footer',
+    ...(mark && brand ? { mark } : {}),
     ...(brand ? { brand } : {}),
+    ...(tagline ? { tagline } : {}),
     text: footer.text,
+    ...(contact ? { contact } : {}),
     ...(links.length > 0 ? { linksTitle: columnTitle(footer.linksTitle, DEFAULT_LINKS_TITLE) } : {}),
     links,
     ...(help.length > 0 ? { helpTitle: columnTitle(footer.helpTitle, DEFAULT_HELP_TITLE), help } : {}),
+    ...(social ? { social } : {}),
     ...(note ? { note } : {}),
+    ...(arrangement ? { arrangement } : {}),
   };
+}
+
+/** The site's footer block, as every page shows it; undefined when the site has no footer. */
+export function siteFooterBlock(site: Site, pages: readonly SitePage[]): DocBlock | undefined {
+  return site.footer && footerBlock(site.footer, site, menuLinks(site, pages), helpEntries(site, pages).map((e) => e.label));
 }
 
 function siteBlocks(doc: EditorDoc, site: Site, pages: readonly SitePage[]): { top?: DocBlock; footer?: DocBlock } {
   const first = doc.blocks[0];
   const last = doc.blocks[doc.blocks.length - 1];
-  const links = menuLinks(site, pages);
   return {
-    top: site.top && first?.kind !== 'menu' ? { id: SITE_TOP, kind: 'menu', brand: site.name, links } : undefined,
-    footer: site.footer && last?.kind !== 'footer' ? footerBlock(site.footer, site, links, helpEntries(site, pages).map((e) => e.label)) : undefined,
+    top: site.top && first?.kind !== 'menu' ? { id: SITE_TOP, kind: 'menu', brand: site.name, links: menuLinks(site, pages) } : undefined,
+    footer: last?.kind !== 'footer' ? siteFooterBlock(site, pages) : undefined,
   };
 }
 

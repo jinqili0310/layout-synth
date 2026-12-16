@@ -1,7 +1,7 @@
 /** Moving an R26 browser to the merchant landing site (R27, docs/editor/test-pages.md). */
 import { describe, expect, it } from 'vitest';
 import { landingPlan, unchangedTestPages } from '../src/model/landing';
-import { loadSite } from '../src/model/siteStore';
+import { loadSite, SITE_KEY } from '../src/model/siteStore';
 import { seedStarter, STARTER_KEY, STARTER_VERSION, starterPages, starterSite } from '../src/model/starter';
 import { sampleDoc, websiteDoc } from '../src/model/samples';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
@@ -138,6 +138,37 @@ describe('landingPlan', () => {
     store.save({ ...ridge, blocks: ridge.blocks.map((b) => (b.id.startsWith('ridge-review-') ? { ...b, span: undefined } : b)) });
     storage.setItem(STARTER_KEY, '3');
     expect(landingPlan(storage, '')?.added).toEqual([ridge]);
+  });
+});
+
+describe('landingPlan for the starter footer branding (R45)', () => {
+  const OLD_FOOTER = { text: '14 Mill Lane, Bridgeford. Open every day from 7 to 5.', help: [{ page: 'faq' }, { page: 'shipping' }, { page: 'contact', label: 'Contact us' }], note: '\u00A9 2026 Fernwood Coffee' };
+
+  function starter4(footer: object): { storage: KeyValueStorage; store: PageStore } {
+    const storage = memory();
+    seedStarter(storage, '');
+    const store = new PageStore(storage);
+    storage.setItem(SITE_KEY, JSON.stringify({ ...loadSite(storage, store), footer }));
+    storage.setItem(STARTER_KEY, '4');
+    return { storage, store };
+  }
+
+  it('brands an unedited starter-4 footer with a site-only plan, and leaves an edited one alone', () => {
+    const { storage, store } = starter4(OLD_FOOTER);
+    const plan = landingPlan(storage, '');
+    expect(plan?.added).toEqual([]);
+    expect(plan?.removed).toEqual([]);
+    const site = loadSite(storage, store);
+    expect(plan?.site(site)).toEqual({ ...site, footer: starterSite().site.footer });
+    expect(landingPlan(storage, '')).toBeUndefined();
+    const edited = starter4({ ...OLD_FOOTER, text: 'Our own address' });
+    expect(landingPlan(edited.storage, '')).toBeUndefined();
+  });
+
+  it('brands an R26 footer, whose FAQ and Shipping links come with the pages the plan adds', () => {
+    const { storage, store } = r26();
+    const plan = landingPlan(storage, '');
+    expect(plan?.site(loadSite(storage, store)).footer).toEqual(starterSite().site.footer);
   });
 });
 

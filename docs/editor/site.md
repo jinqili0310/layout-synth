@@ -41,6 +41,32 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   At 8 or more grid columns the columns take 6, 3 and 3 of 12 (4, 2 and 2 of 8); at 4 columns, or when a column's
   text doesn't fit, they stack. A column's title shows only over a non-empty list. Top and bottom padding are 48 px
   each (`space(2)`), the page adds no padding below the footer, and the columns start at the content's left edge.
+- **Footer branding and social links (R45).** `SiteFooter` also has `mark?`, `tagline?`, `contact?`
+  (`{ address?, hours?, email?, phone? }`), `social?` and `arrangement?`, all edited in the footer's Block tab
+  (`ui/FooterBrandFields.tsx`, `ui/SocialList.tsx`, `ui/FooterStyles.tsx`); each edit is one undo step (typing
+  coalesces per field) and is stored with the site:
+  - **Brand mark:** a checkbox. The mark is drawn, not uploaded: a rounded square, circle, arch or leaf picked by
+    the site name's hash with its initial, in the Look's accent and on-accent roles (`model/footerMarks.ts`).
+  - **Tagline** and **contact lines:** each optional, at most 80 characters, each word fitting one line (8 em)
+    in every Look font; a line that breaks those rules shows the same warning as the info text and is not drawn.
+  - **Social links:** picked from a fixed set (Instagram, Facebook, TikTok, X, YouTube, Pinterest, LinkedIn,
+    Email), at most 8, one per platform; add, remove and move up or down. The value is an `http(s)://` URL, a
+    handle (`@shop` becomes the platform's profile URL) or, for Email, an address (a `mailto:` link). A value of
+    another form shows "Write a link starting with https://..." and is not drawn. An empty list shows no social row.
+    Icons are bundled monochrome line drawings (`theme/socialIcons.ts`, CSS masks in the Look's title colour,
+    accent on hover): no icon font or CDN, and no platform API. In Preview and Download they are plain anchors:
+    profile links open in a new tab, Email opens the mail app; nothing else is sent.
+  - **Copyright line:** `note` may hold `{year}` and `{name}` ("© {year} {name}", the default for a new footer
+    and the starter), filled in with the current year and the site name wherever the footer is drawn. A note
+    without tokens is shown as written, so an old site stays byte-identical until it is edited.
+  - **Arrangement:** three choices, each shown as a real preview drawn with the site's Look, pages and footer
+    (`ui/FooterStyles.tsx`): **Columns** (the default; brand, tagline, info, contact and social left, then the
+    Shop and Help columns), **Centred** (the mark, brand, lines, links and icons each on the centre line) and
+    **Compact** (`row`: the brand, links and icons as one wrapping row, the note under the divider; the tagline,
+    info and contact lines stay stored but aren't drawn). All three are part plans of the solver
+    (`packages/layout/src/footer.ts`, SPEC 2.5 "Footer arrangements") checked by the independent verifier, so they
+    follow the grid, the spacing scale and the theme roles, wrap or stack by rule on a phone, and verify with no
+    overflow from 320 to 2560 px.
 - **Footer migration.** A footer saved as one `text` (before R34) is rewritten when the site loads
   (`model/footerMigrate.ts`, from `siteStore.ts`), and saved at once, so it is not an undo step and edits made since
   are kept: a leading "(c) …" sentence becomes the `note` with ©, a trailing "Help: A, B, C." becomes Help links

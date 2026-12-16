@@ -52,7 +52,8 @@ left edge. A block with its own span (G3's gift cards use span 3) is not in a ru
 See `site.md` "Footer". In short: one surface (the footer's section colour, no inner box), a brand column
 (site name and info text), a "Shop" column (the menu links), a "Help" column (page links), and a "© year name"
 line under a divider. The padding above and below is 48 px each (`space(2)`), with no band below. The columns
-start at the content's left edge.
+start at the content's left edge. R45 adds an optional brand mark, tagline, contact lines, social icons and three
+arrangements (columns, centred, compact row); see `site.md` "Footer branding and social links".
 
 ## Checks
 
@@ -61,3 +62,8 @@ canvas at 1440, 820 and 390 px in the Classic and Letter Looks: equal padding, m
 bar, rounded panels, no empty icon, equal run widths, the footer's padding, columns and links, and 0 violations.
 It also covers the icon picker with undo, Help links with undo, footer links in Preview and the R26 migration.
 Screenshots: `docs/layout/e2e-screenshots/builder-07-surfaces/` (`before-*` from the old live site, `after-*`).
+`e2e/builder-07-footer-brand.cjs` covers R45 at 1440, 820 and 390 px: the starter's branding, a social link added
+(icon drawn, undo and redo), a bad email flagged, the tagline edited, each arrangement picked with 0 violations
+and nothing overflowing or overlapping (also at 320 and 2560 px), undo and reload, the icons' hrefs and targets in
+Preview, and the one-step branding of a version 4 starter footer. Its shots are `before-brand-*` and `after-brand-*`,
+`after-footer-columns|centred|row-1440|390.png` and `after-footer-panel.png` in the same folder.

@@ -79,17 +79,19 @@ function liveChips(node: HTMLElement, block: Block, targets: readonly (Target | 
 }
 
 /**
- * A footer's links: each `.lc-footer-link` line names its link in `data-item` (compositeMarks.ts). A link that
- * wraps is one stop for the keyboard and screen readers: its later lines are links too, but out of the tab order.
+ * A footer's links and social icons: each `.lc-footer-link` line and `.lc-social` icon names its link in
+ * `data-item` (compositeMarks.ts). A link that wraps is one stop for the keyboard and screen readers: its later
+ * lines are links too, but out of the tab order.
  */
 function liveFooter(node: HTMLElement, targets: readonly (Target | null)[], actions: LiveActions): void {
   const seen = new Set<string>();
-  [...node.querySelectorAll<HTMLElement>('.lc-footer-link')].forEach((span) => {
+  [...node.querySelectorAll<HTMLElement>('.lc-footer-link, .lc-social')].forEach((span) => {
     const item = span.dataset.item ?? '';
     const target = targets[Number(item)];
-    if (!target || !('page' in target || 'anchor' in target)) return;
+    if (!target || 'action' in target || 'broken' in target) return;
     const made = link(span, target, actions);
     made.dataset.item = item;
+    if (made.classList.contains('lc-social') && made.title) made.setAttribute('aria-label', made.title);
     if (seen.has(item)) {
       made.tabIndex = -1;
       made.setAttribute('aria-hidden', 'true');

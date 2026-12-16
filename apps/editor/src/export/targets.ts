@@ -120,6 +120,8 @@ function coverTarget(block: Block, pages: readonly SitePage[], self: string): Ta
 export interface SiteLinks {
   menu: readonly string[];
   help?: readonly string[];
+  /** Where the footer's social icons go, in the block's `social` order (model/footerSocial.ts). */
+  social?: readonly string[];
 }
 
 const toPage = (page: string | undefined): Target | null => (page === undefined ? null : { page });
@@ -129,7 +131,12 @@ function siteLinks(block: Block, site: SiteLinks | undefined): (Target | null)[]
   if (!site || (block.id !== SITE_TOP && block.id !== SITE_FOOTER)) return undefined;
   if (block.kind === 'menu') return block.links.map((_, i) => toPage(site.menu[i]));
   if (block.kind !== 'footer') return undefined;
-  return [...block.links.map((_, i) => toPage(site.menu[i])), ...(block.help ?? []).map((_, i) => toPage(site.help?.[i]))];
+  const social = (block.social ?? []).map((_, i): Target | null => {
+    const href = site.social?.[i];
+    if (href === undefined) return null;
+    return href.startsWith('mailto:') ? { href } : { href, external: true };
+  });
+  return [...block.links.map((_, i) => toPage(site.menu[i])), ...(block.help ?? []).map((_, i) => toPage(site.help?.[i])), ...social];
 }
 
 interface ItemContext {

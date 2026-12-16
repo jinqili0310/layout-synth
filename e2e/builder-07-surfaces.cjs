@@ -160,7 +160,8 @@ async function stepMigrate(browser, url, w) {
   await settled(page);
   const footer = await page.evaluate(() => JSON.parse(localStorage.getItem('layout-editor:site') ?? '{}').footer);
   await context.close();
-  const want = { text: '14 Mill Lane, Bridgeford. Open every day from 7 to 5.', help: [{ page: 'faq' }, { page: 'shipping' }, { page: 'contact', label: 'Contact us' }], note: '\u00A9 2026 Fernwood Coffee' };
+  // The starter's footer, branded since R45 (docs/editor/starter.json).
+  const want = require('../docs/editor/starter.json').site.footer;
   expect(JSON.stringify(footer) === JSON.stringify(want), `footer ${JSON.stringify(footer)}`);
   expect(errors.length === 0, errors.join('\n'));
   return JSON.stringify(footer);

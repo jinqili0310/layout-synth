@@ -1,15 +1,23 @@
 /**
  * The site's settings: its name, the menu bar across the top of every page with its links (MenuList.tsx) and the
- * footer at the bottom of every page: its info text, its column titles, its Help links and its copyright line, and the
+ * footer at the bottom of every page: its arrangement (FooterStyles.tsx), its branding (FooterBrandFields.tsx), its
+ * info text, its column titles, its Help links, its social links (SocialList.tsx) and its copyright line, and the
  * "Back to top" button (BackToTopFields.tsx).
  */
+import { expandNote, NOTE_TOKENS } from '../model/footerBrand';
 import { cleanFooter, cleanName, cleanNote, DEFAULT_HELP_TITLE, DEFAULT_LINKS_TITLE, labelProblem, newFooter, type Site, type SiteFooter, type SitePage } from '../model/site';
+import type { Pack } from '../theme/packs';
 import { BackToTopFields } from './BackToTopFields';
+import { FooterBrandFields } from './FooterBrandFields';
+import { FooterStyles } from './FooterStyles';
 import { HelpList, MenuList } from './MenuList';
+import { SocialList } from './SocialList';
 
 export interface SitePanelProps {
   site: Site;
   pages: readonly SitePage[];
+  /** The Look: the footer's arrangement previews are drawn in it. */
+  pack: Pack;
   onSite(update: (site: Site) => Site, coalesce?: string): void;
 }
 
@@ -19,7 +27,7 @@ function withoutFooter(site: Site): Site {
   return next;
 }
 
-function TopFields({ site, pages, onSite }: SitePanelProps) {
+function TopFields({ site, pages, onSite }: Omit<SitePanelProps, 'pack'>) {
   return (
     <fieldset className="fieldset" data-testid="site-top-fields">
       <legend>Top of every page</legend>
@@ -42,7 +50,7 @@ function withFooterField(site: Site, key: FooterKey, value: string): Site {
   return { ...site, footer };
 }
 
-interface FieldProps extends Omit<SitePanelProps, 'pages'> {
+interface FieldProps extends Omit<SitePanelProps, 'pages' | 'pack'> {
   field: FooterKey;
   label: string;
   placeholder?: string;
@@ -67,7 +75,12 @@ function titleWarn(title: string | undefined, fallback: string): string | undefi
   return problem && `${problem} The footer shows “${fallback}” until it fits.`;
 }
 
-function FooterFields({ site, pages, onSite }: SitePanelProps) {
+function noteHint(note: string, name: string): string | undefined {
+  if (note.trim() !== '' && cleanNote(expandNote(note, name)) === undefined) return 'At most 100 characters.';
+  return undefined;
+}
+
+function FooterFields({ site, pages, pack, onSite }: SitePanelProps) {
   const footer = site.footer;
   const note = footer?.note ?? '';
   return (
@@ -82,18 +95,27 @@ function FooterFields({ site, pages, onSite }: SitePanelProps) {
       </label>
       {footer && (
         <>
-          <FooterField site={site} onSite={onSite} field="text" label="Info text (address, hours)" warn={cleanFooter(footer.text) === undefined ? 'Write some words, at most 500 characters.' : undefined} />
+          <FooterStyles site={site} pages={pages} pack={pack} onSite={onSite} />
+          <FooterBrandFields site={site} onSite={onSite} />
+          <FooterField site={site} onSite={onSite} field="text" label="Info text" warn={cleanFooter(footer.text) === undefined ? 'Write some words, at most 500 characters.' : undefined} />
           <FooterField site={site} onSite={onSite} field="linksTitle" label="Shop column title" placeholder={DEFAULT_LINKS_TITLE} warn={titleWarn(footer.linksTitle, DEFAULT_LINKS_TITLE)} />
           <FooterField site={site} onSite={onSite} field="helpTitle" label="Help column title" placeholder={DEFAULT_HELP_TITLE} warn={titleWarn(footer.helpTitle, DEFAULT_HELP_TITLE)} />
           <HelpList site={site} pages={pages} onSite={onSite} />
-          <FooterField site={site} onSite={onSite} field="note" label="Bottom line" warn={note.trim() !== '' && cleanNote(note) === undefined ? 'At most 100 characters.' : undefined} />
+          <SocialList site={site} onSite={onSite} />
+          <FooterField site={site} onSite={onSite} field="note" label="Bottom line" placeholder={NOTE_TOKENS} warn={noteHint(note, site.name)} />
+          <span className="hint">{'{year} and {name} fill in this year and the site name.'}</span>
+          {note !== NOTE_TOKENS && (
+            <button type="button" className="btn" data-testid="site-footer-note-tokens" onClick={() => onSite((s) => withFooterField(s, 'note', NOTE_TOKENS))}>
+              {`Use “${NOTE_TOKENS}”`}
+            </button>
+          )}
         </>
       )}
     </fieldset>
   );
 }
 
-export function SitePanel({ site, pages, onSite }: SitePanelProps) {
+export function SitePanel({ site, pages, pack, onSite }: SitePanelProps) {
   return (
     <section className="block-section site-panel" data-testid="site-panel">
       <h3 className="section-title">Site</h3>
@@ -103,7 +125,7 @@ export function SitePanel({ site, pages, onSite }: SitePanelProps) {
         {cleanName(site.name) === undefined && <span className="hint warn">A short name of a few words, as a menu bar shows it.</span>}
       </label>
       <TopFields site={site} pages={pages} onSite={onSite} />
-      <FooterFields site={site} pages={pages} onSite={onSite} />
+      <FooterFields site={site} pages={pages} pack={pack} onSite={onSite} />
       <BackToTopFields site={site} onSite={onSite} />
     </section>
   );

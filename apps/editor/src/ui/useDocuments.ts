@@ -254,7 +254,8 @@ export function useDocuments<A>(storage: KeyValueStorage, aux: Aux<A>, fallback:
   }, [aux, change, retitle, setHistory, store]);
 
   const replacePages = useCallback(({ added, removed, open: next, order: after, switchTo, site }: PageChange<A>) => {
-    if (added.length === 0 && removed.length === 0) return;
+    const was = aux.read();
+    if (added.length === 0 && removed.length === 0 && site(was) === was) return;
     flush();
     const ids = [...new Set([...added.map((d) => d.id), ...removed])];
     const order = store.index().pages.map((p) => p.id);

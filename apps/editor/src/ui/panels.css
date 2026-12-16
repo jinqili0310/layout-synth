@@ -219,6 +219,19 @@
 .menu-row-actions { display: flex; gap: 2px; }
 .menu-row .hint.warn { flex-basis: 100%; }
 .hint.warn { color: var(--danger); }
+/* The footer's branding, social links and arrangement previews (FooterBrandFields.tsx, SocialList.tsx, FooterStyles.tsx). */
+.footer-brand-fields { display: flex; flex-direction: column; gap: 8px; }
+.social-name { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+.social-glyph { flex: none; }
+.footer-styles { display: flex; flex-direction: column; gap: 6px; }
+.footer-style { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink-2); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.footer-style:hover { border-color: var(--blue); }
+.footer-style.on { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+.footer-style:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.footer-thumb { position: relative; display: block; overflow: hidden; border-radius: 4px; pointer-events: none; }
+.footer-thumb-page { position: absolute; top: 0; left: 0; display: block; transform-origin: 0 0; }
+.footer-thumb-tone { position: absolute; inset: 0; display: block; background: var(--lp-bg); color: var(--lp-ink); }
+.footer-thumb-box { position: absolute; display: block; }
 .all-pages { position: fixed; inset: 0; z-index: 90; display: flex; align-items: flex-start; justify-content: center; padding: 48px 24px; background: rgba(24, 24, 27, 0.35); overflow: auto; }
 .all-pages-body { width: min(980px, 100%); padding: 20px; border-radius: 12px; background: var(--bg); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); }
 .all-pages-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }

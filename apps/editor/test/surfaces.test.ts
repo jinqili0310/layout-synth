@@ -10,6 +10,7 @@ import { bottomPadding, sectionSpans } from '../src/model/sections';
 import { composePage, helpEntries, newFooter, SITE_FOOTER, type Site, type SitePage } from '../src/model/site';
 import { loadSite, SITE_KEY } from '../src/model/siteStore';
 import { starterSite } from '../src/model/starter';
+import { withStarterBrand } from '../src/model/starterBrand';
 import { PageStore, type KeyValueStorage } from '../src/model/storage';
 import { derivePage } from '../src/model/page';
 
@@ -28,7 +29,8 @@ describe('footer migration', () => {
   it('turns the old starter text into exactly the new starter footer', () => {
     const starter = starterSite();
     const titles = starter.pages.map((p) => ({ id: p.id, title: p.title }));
-    expect(migrateFooter(OLD, 'Fernwood Coffee', titles)).toEqual(starter.site.footer);
+    const migrated = migrateFooter(OLD, 'Fernwood Coffee', titles);
+    expect(withStarterBrand({ name: 'Fernwood Coffee', top: true, footer: migrated }).footer).toEqual(starter.site.footer);
   });
 
   it('keeps a Help sentence in the text when one item names no page, and writes © for (c)', () => {

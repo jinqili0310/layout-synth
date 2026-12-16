@@ -8,6 +8,7 @@ import type { EditorDoc } from './doc';
 import { club, faq, gifts, guide, product, shipping } from './shopPages';
 import type { Site } from './site';
 import { saveSite, SITE_KEY } from './siteStore';
+import { starterFooter } from './starterBrand';
 import { about, contact, home, shop, STARTER_HOME, thanks } from './starterPages';
 import { DATA } from './starterData';
 import { PageStore, type KeyValueStorage } from './storage';
@@ -17,7 +18,7 @@ export { STARTER_HOME } from './starterPages';
 
 /** Which version of the landing site this browser has; a browser without it is migrated once (landing.ts). */
 export const STARTER_KEY = 'layout-editor:starter';
-export const STARTER_VERSION = '4';
+export const STARTER_VERSION = '5';
 
 /** The pages of the first starter (G5), which every R26 browser has. */
 export const FIRST_STARTER_IDS: readonly string[] = ['home', 'shop', 'about', 'contact', 'thanks'];
@@ -32,9 +33,7 @@ export function starterPages(): EditorDoc[] {
 
 /** The starter site and its pages, Home first; a fresh copy on every call. */
 export function starterSite(): { site: Site; pages: EditorDoc[] } {
-  const { text, help, note } = DATA.site.footer;
-  const footer = { text, help: help.map((l) => ({ ...l })), note };
-  const site: Site = { name: DATA.site.name, top: true, footer, tones: { 'site-footer': 'inverse' }, hidden: [...OFF_MENU] };
+  const site: Site = { name: DATA.site.name, top: true, footer: starterFooter(), tones: { 'site-footer': 'inverse' }, hidden: [...OFF_MENU] };
   return { site, pages: starterPages() };
 }
 

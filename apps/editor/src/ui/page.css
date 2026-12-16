@@ -206,6 +206,25 @@
 .lc-choice { border: 1px solid var(--lp-field); border-radius: 6px; background: var(--lp-surface); color: var(--lp-ink); }
 .lc-choice.lc-on { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--lp-on-accent); }
 .lc-section-rule { border-top: 1px solid var(--lp-line); }
+.lc-footer-tagline { font-style: italic; }
+.lc-centre { text-align: center; }
+/* A social icon: a bundled drawing (theme/socialIcons.ts) as a mask in the title colour, inside its 1.5 em cell; on
+   a pseudo-element, so a focused link's outline is not masked away. */
+.lc-social { color: var(--lp-title); }
+.lc-social::before {
+  content: ''; position: absolute; inset: 2px; background: var(--lp-title);
+  -webkit-mask: var(--lc-icon) center / contain no-repeat; mask: var(--lc-icon) center / contain no-repeat;
+}
+a.lc-social:hover::before { background: var(--lp-accent); }
+/* The brand mark: the brand's initial on a shape picked from its letters (footerMarks.ts), in the accent. */
+.lc-mark {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  background: var(--lp-accent); color: var(--lp-on-accent); font-family: var(--lp-display); font-weight: 700;
+}
+.lc-mark-round { border-radius: 50%; }
+.lc-mark-square { border-radius: 4px; }
+.lc-mark-arch { border-radius: 50% 50% 4px 4px; }
+.lc-mark-leaf { border-radius: 0 50% 0 50%; }
 .lc-banner { background: var(--lp-title); border-radius: 4px; }
 .lc-banner-track { color: var(--lp-surface); overflow: hidden; }
 .lc-banner-run { display: inline-block; animation: lc-marquee 24s linear infinite; }
