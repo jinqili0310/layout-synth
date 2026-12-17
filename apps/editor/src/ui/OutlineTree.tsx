@@ -1,6 +1,7 @@
 /**
  * "On this page": the open page's blocks grouped by section (model/sections.ts). A section row selects the section
- * (its colour then applies to it); its blocks are nested under it and drag to reorder; "Add block" at the end of a
+ * (its colour then applies to it); its blocks are nested under it and drag to reorder, the page drawn live as the
+ * drop would give it (outlineDrag.ts), as a drag on the canvas is; "Add block" at the end of a
  * section opens the palette with the insertion point after the section's last block. The site's top and footer are
  * sections of their own, tagged "every page", and are not dragged.
  */
@@ -12,6 +13,7 @@ import { isSiteId } from '../model/site';
 import { schemeColours, type Pack } from '../theme/packs';
 import { Icon } from './icons';
 import { revealInScroller } from './reveal';
+import type { OutlinePreview } from './outlineDrag';
 import { BLOCK_DRAG_TYPE } from './useCanvasDrop';
 
 export interface OutlineTreeProps {
@@ -31,6 +33,8 @@ export interface OutlineTreeProps {
   onAddToSection(group: SectionGroup): void;
   /** Moves a block to just before the block now at `slot` (or last). */
   onMove(id: string, slot: number): void;
+  /** The live preview of a block dragged from here (outlineDrag.ts): the page drawn as the drop would give it. */
+  live?: OutlinePreview;
 }
 
 const OUTLINE_MAX = 400;
@@ -58,14 +62,22 @@ function Item({ block, index, last, drop, props, setDrop }: ItemProps) {
     setDrop(undefined);
     if (id) {
       e.preventDefault();
-      props.onMove(id, slotOf(index, e));
+      const shown = props.live?.drop();
+      props.onMove(id, shown ?? slotOf(index, e));
     }
+  };
+  const onDragOver = (e: DragEvent<HTMLElement>): void => {
+    e.preventDefault();
+    const slot = slotOf(index, e);
+    setDrop(slot);
+    props.live?.hover(slot);
   };
   return (
     <li
       className={classes} data-testid="outline-item" data-block-id={block.id} data-shared={shared || undefined} draggable={!shared}
-      onDragStart={(e) => { e.dataTransfer.setData(BLOCK_DRAG_TYPE, block.id); e.dataTransfer.effectAllowed = 'move'; }}
-      onDragOver={(e) => { e.preventDefault(); setDrop(slotOf(index, e)); }}
+      onDragStart={(e) => { e.dataTransfer.setData(BLOCK_DRAG_TYPE, block.id); e.dataTransfer.effectAllowed = 'move'; props.live?.begin(block.id); }}
+      onDragEnd={() => props.live?.end()}
+      onDragOver={onDragOver}
       onDragLeave={() => setDrop(undefined)}
       onDrop={onDrop}
       onClick={() => props.onSelect(block.id)}
@@ -116,7 +128,7 @@ export const OutlineTree = memo(function OutlineTree(props: OutlineTreeProps) {
       <div className="side-head"><span>On this page</span></div>
       <div className="side-scroll">
         {props.blocks.length === 0 && <p className="side-empty">No blocks yet. Add one from the panel on the right.</p>}
-        <ul className="outline-list" data-testid="outline" ref={list}>
+        <ul className="outline-list" data-testid="outline" ref={list} onDragLeave={(e) => { if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) props.live?.hover(undefined); }}>
           {groups.map((group) => {
             const items = group.ids.flatMap((id) => {
               const at = byId.get(id);

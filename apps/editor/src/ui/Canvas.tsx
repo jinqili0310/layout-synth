@@ -166,7 +166,7 @@ export function Canvas(props: CanvasProps) {
   const visible = useMemo(() => (drawAll ? drawnBoxes : boxesInView(drawnBoxes, top, bottom)), [drawnBoxes, drawAll, top, bottom]);
   useReveal(ref, boxes, scale, props.reveal);
   const judge = useJudge(stage, scale, props.dropContext, props.subjectOf);
-  const drop = useCanvasDrop(props.drop, judge, props.addPreview);
+  const drop = useCanvasDrop(props.drop, judge, props.addPreview, props.movePreview);
   const { drop: actions } = props;
   const move = useBlockMove(judge, useCallback((id, target) => commitMove(actions, id, target), [actions]), props.movePreview);
   const { gaps } = props;
@@ -209,7 +209,7 @@ export function Canvas(props: CanvasProps) {
               <PageBoxes boxes={visible} blocks={lv?.blocks ?? props.blocks} placeholders={lv?.placeholders ?? props.placeholders} captions={props.captions} editingId={props.editingId} tones={lv?.tones ?? props.tones} pack={props.pack} tips={props.tips} onSelect={onSelect} onEdit={onClickEdit} onEditNow={onEdit} onGrab={onGrab} />
               {props.pageLayer && !previewing && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.pageLayer}</div>}
             </div>
-            {boxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}
+            {drawnBoxes.length === 0 && <div data-theme-skip="editor" style={{ display: 'contents' }}>{props.empty}</div>}
             {props.backToTop && <BackToTopMarker setting={props.backToTop} tier={placement.frame.tier} bottom={Math.min(pageHeight, seen.bottom + PAGE_PADDING)} />}
             {props.foldHeight !== undefined && <div className="lp-fold" style={{ top: props.foldHeight }}><span>{`fold at ${props.foldHeight}px`}</span></div>}
           </div>

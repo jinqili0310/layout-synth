@@ -2,7 +2,9 @@
  * Dropping on the canvas from outside it: a palette item is added, a block dragged from the page outline moves.
  * Both are judged like a move on the canvas (model/dropJudge.ts): only legal spots show a target; elsewhere the
  * pointer shows "not allowed" with the reason, and a drop there does nothing. While a palette item is dragged over
- * a legal spot the page with it added there is drawn live (liveWatch.ts), and the drop adds that very block.
+ * a legal spot the page with it added there is drawn live (liveWatch.ts), and the drop adds that very block; on an
+ * empty page, anywhere on it shows the block as the page's first. A block dragged from the outline is drawn live on
+ * the legal target under the pointer the same way (outlineDrag.ts), and the drop moves it there.
  */
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import type { DocBlock } from '../model/doc';
@@ -11,7 +13,8 @@ import type { BesideDrop } from '../model/hints';
 import type { Insertion } from '../model/insertion';
 import { isAddKind, type AddKind } from '../model/labels';
 import { ADD_DRAG_TYPE, ADD_HEADING_TYPE, draggedAddKind } from './AddTab';
-import type { AddPreview } from './liveWatch';
+import type { AddPreview, MovePreview } from './liveWatch';
+import { outlineDragged, outlineDropped } from './outlineDrag';
 import { newBlock } from './useEditing';
 
 /** A block dragged by HTML5 drag and drop (the page outline). */
@@ -115,12 +118,31 @@ function useLiveAdd(live: AddPreview | undefined) {
   };
 }
 
+/** An outline block over the canvas: the page with it on the legal target under the pointer, or as it was. */
+function hoverMove(move: MovePreview | undefined, verdict: DropVerdict | undefined): void {
+  const id = outlineDragged();
+  if (!move || id === undefined) return;
+  if (verdict?.kind === 'drop') move.hover(id, verdict.key, verdict.target);
+  else move.hover(id, undefined, undefined);
+}
+
+/** The drop of an outline block: the target shown live, else the one under the pointer. */
+function dropMove(move: MovePreview | undefined, verdict: DropVerdict | undefined): DropTarget | undefined {
+  const live = outlineDragged() !== undefined;
+  outlineDropped();
+  const shown = live ? move?.drop() : undefined;
+  return shown ?? (verdict?.kind === 'drop' ? verdict.target : undefined);
+}
+
+/** Where a palette block goes on an empty page: first. */
+const FIRST: DropTarget = { id: '', where: 'before' };
+
 function sameView(a: DragView | undefined, b: DragView): boolean {
   if (!a || a.pointer.left !== b.pointer.left || a.pointer.top !== b.pointer.top) return false;
   return JSON.stringify(a.verdict) === JSON.stringify(b.verdict);
 }
 
-export function useCanvasDrop(actions: DropActions, judge: DropJudge, live?: AddPreview): DropHandlers {
+export function useCanvasDrop(actions: DropActions, judge: DropJudge, live?: AddPreview, move?: MovePreview): DropHandlers {
   const [view, setView] = useState<DragView | undefined>();
   const adding = useLiveAdd(live);
   useEffect(() => {
@@ -139,10 +161,12 @@ export function useCanvasDrop(actions: DropActions, judge: DropJudge, live?: Add
       const verdict = judge.at(subject, e.clientX, e.clientY);
       if (judge.empty && kind === 'add') {
         e.dataTransfer.dropEffect = 'copy';
+        adding.hover(FIRST);
         return;
       }
       e.dataTransfer.dropEffect = verdict?.kind !== 'drop' ? 'none' : kind === 'move' ? 'move' : 'copy';
       if (kind === 'add') adding.hover(verdict?.kind === 'drop' ? verdict.target : undefined);
+      else hoverMove(move, verdict);
       const next = verdict && { subject, verdict, pointer: judge.local(e.clientX, e.clientY) };
       if (!next) setView(undefined);
       else if (!sameView(view, next)) setView(next);
@@ -151,6 +175,7 @@ export function useCanvasDrop(actions: DropActions, judge: DropJudge, live?: Add
       if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) return;
       setView(undefined);
       adding.away();
+      hoverMove(move, undefined);
     },
     onDrop(e) {
       const kind = dragKind(e);
@@ -161,13 +186,14 @@ export function useCanvasDrop(actions: DropActions, judge: DropJudge, live?: Add
         const id = e.dataTransfer.getData(BLOCK_DRAG_TYPE);
         const subject = judge.subjectOf(id);
         const verdict = subject && judge.at(subject, e.clientX, e.clientY);
-        if (verdict?.kind === 'drop') commitMove(actions, id, verdict.target);
+        const target = dropMove(move, verdict);
+        if (target) commitMove(actions, id, target);
         return;
       }
       const added = e.dataTransfer.getData(ADD_DRAG_TYPE);
       const shown = adding.drop();
       if (!isAddKind(added)) return;
-      if (judge.empty) return actions.add(added, 0);
+      if (judge.empty) return actions.add(added, shown.target ? actions.slotOf(shown.target) : 0, undefined, shown.block?.kind === newBlock(added).kind ? shown.block : undefined);
       const verdict = judge.at({ alone: added === 'h1' || added === 'h2' || added === 'h3' || added === 'menu' || added === 'footer' }, e.clientX, e.clientY);
       if (verdict?.kind !== 'drop') return;
       const made = shown.block?.kind === newBlock(added).kind ? shown.block : undefined;

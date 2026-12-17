@@ -214,7 +214,7 @@ export function App() {
           pages={docs.pages} currentId={doc.id} title={doc.title} onOpen={docs.open} onNew={() => docs.create()}
           outline={{
             blocks: doc.blocks, tones: doc.tones, pack, problems: links.problems, selectedId: editing.selectedId, selectedSection: section.key, currentSection: sections.key,
-            onSelect: select, onSelectSection: section.select, onAddToSection: section.addTo, onMove: editing.edits.moveToSlot,
+            onSelect: select, onSelectSection: section.select, onAddToSection: section.addTo, onMove: editing.edits.moveToSlot, live: watches.outline,
           }}
           footer={<FirstSteps state={steps.state} onClose={steps.close} />}
         />

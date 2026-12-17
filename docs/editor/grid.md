@@ -108,7 +108,11 @@ give, not a ghost.
     point.
   - Gap: every gap of the role takes the new step, and the page re-flows.
   - Adding: the new block appears in place. It is made once at drag start, so the preview and the drop add the
-    very same block.
+    very same block. On an empty page, anywhere over it shows the block as the page's first, and the empty-page
+    note gives way to it (builder/08).
+  - Outline (builder/08): a block dragged in "On this page" shows the page with the block moved to the slot under
+    the pointer (the `slot` gesture, `moveTo` as the outline drop commits it; `ui/outlineDrag.ts`). Dragged on
+    over the canvas, it is drawn on the legal target there, like a move on the canvas.
 - **Smooth.**
   - A solve is asked for only when the gesture's key changes (the target with its snapped split, the span, the
     gap steps; `gestureKey`), not on every pointer move.

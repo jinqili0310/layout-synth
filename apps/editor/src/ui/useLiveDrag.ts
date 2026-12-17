@@ -77,7 +77,7 @@ const browserClock: LiveClock = {
 };
 
 function subjectOf(g: Gesture): string | undefined {
-  return g.kind === 'add' ? g.block.id : g.kind === 'move' || g.kind === 'resize' ? g.id : undefined;
+  return g.kind === 'add' ? g.block.id : g.kind === 'move' || g.kind === 'resize' || g.kind === 'slot' ? g.id : undefined;
 }
 
 function viewOf(frame: LiveFrame, width: number): Omit<LiveView, 'since'> {

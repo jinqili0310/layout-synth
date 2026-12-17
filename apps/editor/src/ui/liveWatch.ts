@@ -1,7 +1,7 @@
 /**
  * The live drag preview (useLiveDrag.ts) as each drag on the canvas is told about it: a block moved by the pointer
  * (useBlockMove.ts), a palette block dragged onto the page (useCanvasDrop.ts), a block's side dragged
- * (ResizeHandles.tsx) and a gap dragged (useGapDrag.ts). Each tells it what the pointer is on, and at the drop
+ * (ResizeHandles.tsx), a gap dragged (useGapDrag.ts) and a block dragged from the page outline (outlineDrag.ts). Each tells it what the pointer is on, and at the drop
  * asks what to commit: the gesture shown, so the drop gives exactly the page on screen.
  */
 import { useMemo, useRef } from 'react';
@@ -10,6 +10,7 @@ import type { DropTarget } from '../model/dropJudge';
 import type { PlacedBox } from '../model/geometry';
 import { gestureKey, type Gesture } from '../model/liveDrag';
 import type { Steps } from '../model/spacing';
+import { outlinePreview, type OutlinePreview } from './outlineDrag';
 import type { LiveDragApi } from './useLiveDrag';
 
 export interface PreviewBoxes {
@@ -120,6 +121,7 @@ export function resizePreview(live: LiveDragApi, id: string): ResizePreview {
 
 export interface LiveWatches {
   move: MovePreview;
+  outline: OutlinePreview;
   add: AddPreview;
   spacing: SpacingPreview;
   resize(id: string): ResizePreview;
@@ -128,10 +130,8 @@ export interface LiveWatches {
 /** Every drag's view of the one live preview, remade with each frame so `shown` is current. */
 export function useLiveWatches(live: LiveDragApi): LiveWatches {
   const keys = useRef(new Map<string, string>()).current;
-  return useMemo(() => ({
-    move: movePreview(live, keys),
-    add: addPreview(live),
-    spacing: spacingPreview(live),
-    resize: (id: string) => resizePreview(live, id),
-  }), [live, keys]);
+  return useMemo(() => {
+    const move = movePreview(live, keys);
+    return { move, outline: outlinePreview(live, move), add: addPreview(live), spacing: spacingPreview(live), resize: (id: string) => resizePreview(live, id) };
+  }, [live, keys]);
 }
