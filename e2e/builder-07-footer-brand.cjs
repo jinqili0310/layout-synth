@@ -11,7 +11,7 @@
  * docs/layout/e2e-screenshots/builder-07-surfaces/ (FOOTER_SHOTS=before names them "before", for a run on the old site).
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, shoot, useShots, panelTab, selectBlock, boxOf, verifyNow } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, shoot, useShots, panelTab, selectBlock, boxOf, verifyNow, openItem } = require('./editor-server.cjs');
 
 useShots('builder-07-surfaces');
 const PREFIX = process.env.FOOTER_SHOTS === 'before' ? 'before' : 'after';
@@ -80,7 +80,7 @@ async function stepDefault(page, w) {
 async function stepEdit(page) {
   await footerBlock(page);
   await page.getByTestId('social-add').selectOption('tiktok');
-  await page.getByTestId('social-link-value').nth(2).fill('@fernwood');
+  await page.getByTestId('social-link-value').fill('@fernwood');
   await settled(page);
   expect(JSON.stringify(await icons(page)) === '["instagram","email","tiktok"]', `icons ${JSON.stringify(await icons(page))}`);
   await press(page, false);
@@ -88,11 +88,12 @@ async function stepEdit(page) {
   await press(page, true);
   expect((await icons(page)).length === 3, 'redo lost the TikTok icon');
   await footerBlock(page);
-  await page.getByTestId('social-link-value').nth(1).fill('hello@nowhere');
+  await openItem(page.locator('[data-testid=social-link][data-kind=email] [data-testid=social-link-summary]'));
+  await page.getByTestId('social-link-value').fill('hello@nowhere');
   await settled(page);
   expect(await page.getByTestId('social-link-warn').isVisible(), 'a bad email is not flagged');
   expect(JSON.stringify(await icons(page)) === '["instagram","tiktok"]', 'a bad email is still drawn');
-  await page.getByTestId('social-link-value').nth(1).fill('hello@fernwood.example');
+  await page.getByTestId('social-link-value').fill('hello@fernwood.example');
   await page.getByTestId('site-footer-tagline').fill('Roasted by the mill since 1921');
   await settled(page);
   expect((await boxOf(page, 'site-footer').innerText()).includes('Roasted by the mill since 1921'), 'tagline not shown');

@@ -13,7 +13,7 @@
  * Screenshots go to docs/layout/e2e-screenshots/builder-07-buttons/.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, shoot, useShots, panelTab, selectBlock } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, shoot, useShots, panelTab, selectBlock, openItem } = require('./editor-server.cjs');
 const { GIFT, stepPreview, stepDownload } = require('./buttons-visit.cjs');
 
 useShots('builder-07-buttons');
@@ -21,8 +21,13 @@ const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
 const blur = (page) => page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
 const savedPage = (page, title) => page.evaluate((t) => Object.keys(localStorage).sort().map((k) => `${k}=${localStorage.getItem(k)}`)
   .filter((e) => e.includes(`"title":"${t}"`)).join('\n'), title);
-const linkOf = (page, i) => page.getByTestId(`button-link-${i}`);
-const chosen = (page, i) => linkOf(page, i).evaluate((s) => s.selectedOptions[0]?.textContent ?? '');
+/** Button `i`'s field (label, link, address), its row opened first (R51: one row is open at a time). */
+async function field(page, i, name) {
+  await openItem(page.getByTestId(`button-summary-${i}`));
+  return page.getByTestId(`button-${name}-${i}`);
+}
+const linkOf = (page, i) => field(page, i, 'link');
+const chosen = async (page, i) => (await linkOf(page, i)).evaluate((s) => s.selectedOptions[0]?.textContent ?? '');
 
 async function setWidth(page, w) {
   await page.getByTestId('width-input').fill(String(w));
@@ -46,7 +51,7 @@ async function chooseBlock(page, id) {
 
 /** Chooses a link by its option label and waits for the page to be saved with it. */
 async function choose(page, i, label) {
-  await linkOf(page, i).selectOption({ label });
+  await (await linkOf(page, i)).selectOption({ label });
   await settled(page);
 }
 
@@ -62,7 +67,7 @@ async function stepList(page) {
   await shoot(page, 'block-tab-before.png', page.getByTestId('block-tab'));
   const rows = await page.locator('[data-testid^=button-row-]').count();
   expect(rows === 2, `hero rows: ${rows}`);
-  const labels = [await page.getByTestId('button-label-0').inputValue(), await page.getByTestId('button-label-1').inputValue()];
+  const labels = [await (await field(page, 0, 'label')).inputValue(), await (await field(page, 1, 'label')).inputValue()];
   expect(labels.join('|') === 'Shop coffee|Visit us', `labels: ${labels}`);
   const auto = [await chosen(page, 0), await chosen(page, 1)];
   expect(auto[0] === 'Automatic (Page: Shop)' && auto[1] === 'Automatic (Section: Visit us)', `automatic: ${auto.join(' | ')}`);
@@ -75,8 +80,8 @@ async function stepList(page) {
 async function stepCanvasLabel(page) {
   await page.getByTestId('button-add').click();
   await settled(page);
-  expect((await page.getByTestId('button-label-2').inputValue()) === 'Button 3', 'the added button is not "Button 3"');
-  expect(await page.getByTestId('button-add').isDisabled(), '+ Button is not disabled at 3 buttons');
+  expect((await (await field(page, 2, 'label')).inputValue()) === 'Button 3', 'the added button is not "Button 3"');
+  expect(await page.getByTestId('button-add').isDisabled(), 'Add button is not disabled at 3 buttons');
   const chip = page.locator('[data-testid=page] .lp-box[data-block="home-hero"] [data-chip="2"]');
   await chip.click();
   const editor = page.getByTestId('chip-editor');
@@ -88,7 +93,7 @@ async function stepCanvasLabel(page) {
   await settled(page);
   const drawn = (await chip.innerText()).trim();
   expect(drawn === 'Email us', `canvas label: ${drawn}`);
-  expect((await page.getByTestId('button-label-2').inputValue()) === 'Email us', 'the Block tab did not follow the canvas');
+  expect((await (await field(page, 2, 'label')).inputValue()) === 'Email us', 'the Block tab did not follow the canvas');
   return 'added a third button, typed "Email us" on the canvas; + Button disabled at 3';
 }
 
@@ -96,13 +101,13 @@ async function stepHeroLinks(page) {
   await choose(page, 0, 'Coffee club');
   await choose(page, 1, 'Why it tastes better');
   await choose(page, 2, 'Email');
-  await page.getByTestId('button-address-2').fill('not an address');
+  await (await field(page, 2, 'address')).fill('not an address');
   await settled(page);
-  await page.getByTestId('button-address-error-2').waitFor();
+  await (await field(page, 2, 'address-error')).waitFor();
   const alert = (await page.locator('[data-testid=block-tab] .problem').innerText()).trim();
   expect(/"Email us" has an address that is not valid/.test(alert), `Block tab warning: ${alert}`);
   await page.locator('[data-testid=outline-item][data-block-id="home-hero"] .outline-warn').waitFor();
-  await page.getByTestId('button-address-2').fill('hello@fernwood.example');
+  await (await field(page, 2, 'address')).fill('hello@fernwood.example');
   await settled(page);
   expect((await page.locator('[data-testid=block-tab] .problem').count()) === 0, 'a valid address is still flagged');
   const tips = [];
@@ -120,24 +125,24 @@ async function stepClubLinks(page) {
   await openPage(page, 'Coffee club');
   await chooseBlock(page, 'club-join');
   await choose(page, 0, 'Phone');
-  await page.getByTestId('button-address-0').fill('12');
+  await (await field(page, 0, 'address')).fill('12');
   await settled(page);
-  await page.getByTestId('button-address-error-0').waitFor();
-  await page.getByTestId('button-address-0').fill('+1 555 0100');
+  await (await field(page, 0, 'address-error')).waitFor();
+  await (await field(page, 0, 'address')).fill('+1 555 0100');
   await choose(page, 1, 'Web address (new tab)');
-  await page.getByTestId('button-address-1').fill('http://example.com/gift');
+  await (await field(page, 1, 'address')).fill('http://example.com/gift');
   await settled(page);
-  await page.getByTestId('button-address-error-1').waitFor();
-  await page.getByTestId('button-address-1').fill(GIFT);
+  await (await field(page, 1, 'address-error')).waitFor();
+  await (await field(page, 1, 'address')).fill(GIFT);
   await page.getByTestId('button-add').click();
   await settled(page);
-  await page.getByTestId('button-label-2').fill('Add the club');
+  await (await field(page, 2, 'label')).fill('Add the club');
   await choose(page, 2, 'Add to cart');
   await settled(page);
   expect((await page.locator('[data-testid=block-tab] .problem').count()) === 0, 'club links flagged');
   await openPage(page, 'Thank you');
   await chooseBlock(page, 'thanks-back');
-  const offered = await linkOf(page, 0).evaluate((s) => [...s.options].map((o) => o.textContent));
+  const offered = await (await linkOf(page, 0)).evaluate((s) => [...s.options].map((o) => o.textContent));
   expect(!offered.includes('Add to cart'), 'Add to cart is offered on a page without a price');
   return 'club → tel:, https (http refused), Add to cart; Thank you (no price) does not offer Add to cart';
 }

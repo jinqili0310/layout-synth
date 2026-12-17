@@ -42,6 +42,8 @@ When a form is selected, the Block tab shows:
   - ↑, ↓ and × buttons. A move is disabled when it would put a check before the field it names. × is disabled on
     the form's last field; removing a field also removes the checks that named it, and a condition left with no
     check. A section left with no field goes too, and a removed section's fields join the section before it.
+- Since R51 each entry is a closed summary row (the question, then its kind, "Required" and its condition) that
+  opens in place to these fields; one is open at a time, and an added entry opens ([panel.md](panel.md)).
 - **+ Question** adds a short text field. **+ Section** adds a section called "More details", with one field
   "Details".
 - **Only show when…**, on every entry after the first field, adds a check on the nearest earlier choice field.

@@ -9,6 +9,7 @@ import { addField, addSection, changeField, hasOptions, replaceEntry, richForm, 
 import { canRemove, isSection, moveEntry, readEntries, removeEntry, type Condition, type Entry, type Field, type Section } from '../model/formLogic';
 import { LIMITS } from '../model/limits';
 import { FormRules } from './FormRules';
+import { ItemAction, ItemAdd, ItemRow, useOpenItem } from './ItemRows';
 
 type FormDoc = DocComposite & { kind: 'form' };
 
@@ -40,12 +41,14 @@ function FieldEditor({ field, name, onType, onStep }: { field: Field; name: stri
   };
   return (
     <>
-      <div className="form-entry-row">
+      <label className="field-label">Question
         <input className="input" aria-label={`${name} label`} value={field.label} onChange={(e) => onType({ ...field, label: e.target.value })} />
+      </label>
+      <label className="field-label">Answer
         <select className="input" aria-label={`${name} type`} value={field.type} onChange={(e) => onStep(withType(field, TYPES.find(([t]) => t === e.target.value)?.[0] ?? field.type))}>
           {TYPES.map(([t, words]) => <option key={t} value={t}>{words}</option>)}
         </select>
-      </div>
+      </label>
       <label className="check-row"><input type="checkbox" aria-label={`${name} required`} checked={field.required === true} onChange={(e) => {
         const { required: _r, ...rest } = field;
         onStep(e.target.checked ? { ...rest, required: true } : rest);
@@ -55,13 +58,34 @@ function FieldEditor({ field, name, onType, onStep }: { field: Field; name: stri
           <textarea className="input text-area" aria-label={`${name} options`} rows={3} value={(field.options ?? []).join('\n')} onChange={(e) => onType({ ...field, options: e.target.value.split('\n') })} />
         </label>
       )}
-      <input className="input" aria-label={`${name} help`} placeholder="Help text (optional)" value={field.help ?? ''} onChange={(e) => text('help', e.target.value)} />
-      {takesPlaceholder(field.type) && <input className="input" aria-label={`${name} placeholder`} placeholder="Example answer (optional)" value={field.placeholder ?? ''} onChange={(e) => text('placeholder', e.target.value)} />}
+      <label className="field-label">Help text (optional)
+        <input className="input" aria-label={`${name} help`} placeholder="Shown under the question" value={field.help ?? ''} onChange={(e) => text('help', e.target.value)} />
+      </label>
+      {takesPlaceholder(field.type) && (
+        <label className="field-label">Example answer (optional)
+          <input className="input" aria-label={`${name} placeholder`} placeholder="Shown in the empty box" value={field.placeholder ?? ''} onChange={(e) => text('placeholder', e.target.value)} />
+        </label>
+      )}
     </>
   );
 }
 
-function EntryEditor({ block, index, onChange, onStep }: Props & { index: number }) {
+/** What an entry is, in the words of its summary row: "Short text · Required · Shown when …". */
+function entryDetail(entry: Field | Section): string {
+  const words = isSection(entry) ? ['Section'] : [TYPES.find(([t]) => t === entry.type)?.[1] ?? entry.type];
+  if (!isSection(entry) && entry.required === true) words.push('Required');
+  if (entry.when) words.push('Only when…');
+  return words.join(' · ');
+}
+
+interface EntryProps extends Props {
+  index: number;
+  open: boolean;
+  onToggle(): void;
+  onRemoved(): void;
+}
+
+function EntryEditor({ block, index, onChange, onStep, open, onToggle, onRemoved }: EntryProps) {
   const raw = block.fields[index];
   if (raw === undefined) return null;
   const entry = asField(raw, index, block.fields);
@@ -78,35 +102,62 @@ function EntryEditor({ block, index, onChange, onStep }: Props & { index: number
     const moved = moveEntry(block, index, delta);
     if (moved) onStep(moved);
   };
+  const actions = (
+    <>
+      <ItemAction icon="up" label={`Move ${name} up`} disabled={!moveEntry(block, index, -1)} onClick={() => move(-1)} />
+      <ItemAction icon="down" label={`Move ${name} down`} disabled={!moveEntry(block, index, 1)} onClick={() => move(1)} />
+      <ItemAction icon="close" label={`Remove ${name}`} disabled={!canRemove(block, index)} onClick={() => { onStep(removeEntry(block, index)); onRemoved(); }} />
+    </>
+  );
   return (
-    <li className={`form-entry${section ? ' form-section' : ''}`} data-testid="form-entry" data-entry-id={entry.id}>
+    <ItemRow
+      testId="form-entry" summaryTestId="form-entry-summary" className={section ? 'form-section' : undefined} data={{ 'entry-id': entry.id }}
+      title={section ? entry.section : entry.label} detail={entryDetail(entry)} open={open} onToggle={onToggle} actions={actions}
+    >
       {section
-        ? <input className="input" aria-label={`${name} title`} value={entry.section} onChange={(e) => put({ ...entry, section: e.target.value }, false)} />
+        ? <label className="field-label">Section title<input className="input" aria-label={`${name} title`} value={entry.section} onChange={(e) => put({ ...entry, section: e.target.value }, false)} /></label>
         : <FieldEditor field={entry} name={name} onType={type} onStep={(f) => put(f, true)} />}
       <FormRules form={block} index={index} name={name} when={entry.when} onStep={(w) => when(w, true)} onType={(w) => when(w, false)} />
-      <div className="form-entry-actions">
-        <button type="button" className="btn icon-btn" aria-label={`Move ${name} up`} disabled={!moveEntry(block, index, -1)} onClick={() => move(-1)}>↑</button>
-        <button type="button" className="btn icon-btn" aria-label={`Move ${name} down`} disabled={!moveEntry(block, index, 1)} onClick={() => move(1)}>↓</button>
-        <button type="button" className="btn icon-btn" aria-label={`Remove ${name}`} disabled={!canRemove(block, index)} onClick={() => onStep(removeEntry(block, index))}>×</button>
-      </div>
-    </li>
+    </ItemRow>
   );
+}
+
+/** The id of the entry `added` has and `before` has not: the one just added (a new section, not its first field). */
+function addedId(before: FormDoc, added: FormDoc): string | undefined {
+  const had = new Set(entryIds(before));
+  return entryIds(added).find((id) => !had.has(id));
+}
+
+/** Each entry's id, as its row knows it (asField). */
+function entryIds(block: FormDoc): string[] {
+  return block.fields.map((raw, i) => asField(raw, i, block.fields).id);
 }
 
 export function FormFields({ block, onChange, onStep }: Props) {
   const full = block.fields.length >= MAX_ENTRIES;
+  const open = useOpenItem<string>(block.id);
+  const ids = entryIds(block);
+  const add = (next: FormDoc) => {
+    onStep(next);
+    open.show(addedId(block, next) ?? null);
+  };
   return (
     <>
       <label className="field-label">Title<input className="input" data-testid="field-title" value={block.title} onChange={(e) => onChange({ ...block, title: e.target.value })} /></label>
       <fieldset className="fieldset" data-testid="form-fields">
         <legend>Questions</legend>
-        <ol className="form-entries">
-          {block.fields.map((_, i) => <EntryEditor key={i} block={block} index={i} onChange={onChange} onStep={onStep} />)}
+        <ol className="item-list form-entries">
+          {block.fields.map((_, i) => {
+            const id = ids[i] ?? `field-${i + 1}`;
+            return <EntryEditor key={i} block={block} index={i} onChange={onChange} onStep={onStep} open={open.open === id} onToggle={() => open.toggle(id)} onRemoved={() => open.open === id && open.show(null)} />;
+          })}
         </ol>
-        <div className="field-row">
-          <button type="button" className="btn" data-testid="add-field" disabled={full} onClick={() => onStep(addField(block))}>+ Question</button>
-          <button type="button" className="btn" data-testid="add-section" disabled={block.fields.length + 2 > MAX_ENTRIES} onClick={() => onStep(addSection(block))}>+ Section</button>
-        </div>
+        <ItemAdd>
+          <div className="field-row">
+            <button type="button" className="btn" data-testid="add-field" disabled={full} onClick={() => add(addField(block))}>+ Question</button>
+            <button type="button" className="btn" data-testid="add-section" disabled={block.fields.length + 2 > MAX_ENTRIES} onClick={() => add(addSection(block))}>+ Section</button>
+          </div>
+        </ItemAdd>
       </fieldset>
       <label className="field-label">Button<input className="input" data-testid="field-submit" value={block.submit} onChange={(e) => onChange({ ...block, submit: e.target.value })} /></label>
     </>

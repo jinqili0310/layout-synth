@@ -6,10 +6,14 @@ is still there as **Automatic**, the default, so pages that never chose a link l
 
 ## Editing
 
-Select a hero or a Buttons block. The Block tab lists its buttons, one row each:
+Select a hero or a Buttons block. The Block tab lists its buttons as closed summary rows, "Shop coffee → Shop
+page" (R51, [panel.md](panel.md)); click a row to open its fields. One row is open at a time:
 
 - **Label**: the button's text. You can also click a button of the selected block on the canvas and type the
-  label there; Enter, Escape or clicking away finishes.
+  label there; Enter, Escape or clicking away finishes. A label too long for one line (over 40 characters or
+  9 em in the widest font) is shown shortened at a word, "Join the coffee...", with a hint under the field and
+  the standard warning in the Block tab and the outline. The page keeps the typed label; only what is drawn,
+  previewed and downloaded is shortened, so the block always lays out.
 - **Links to**: a select.
   - **Automatic (…)** names the page, section or action the guess picks today, for example
     "Automatic (Page: Shop)".
@@ -21,7 +25,8 @@ Select a hero or a Buttons block. The Block tab lists its buttons, one row each:
   - **Email**, **Phone** and **Web address (new tab)** show an address field, which is checked as you type. An
     email needs `name@domain.tld`; a phone needs 7 to 15 digits, with an optional leading `+`; a web address must
     be `https://` with a host. A web address opens in a new tab in Preview and Download.
-- **Remove** takes the button out, and **+ Button** adds one, up to three. A Buttons block keeps at least one;
+- **Remove** (the × at the right of the row) takes the button out, and **Add button** adds one, up to three, and
+  opens it. A Buttons block keeps at least one;
   a hero can have none.
 
 Each choice is one undo step. Typing a label or an address coalesces like any other typing in the block.

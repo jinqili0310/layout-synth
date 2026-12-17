@@ -6,12 +6,13 @@
  */
 import limitsJson from '../../../../docs/layout/data/limits.json';
 import fontMetrics from '../../../../docs/layout/data/font-metrics.json';
-import { widestTextUnits, widestWordAdvance, type CompositeKind } from '@layout-synth/layout';
+import { widestWordAdvance, type CompositeKind } from '@layout-synth/layout';
 import { defaultComposite, type DocComposite } from './compositeDoc';
 import type { Fits, Picker } from './convertPick';
 import { emptyBlock, type DocBlock } from './doc';
 import { entryLabel } from './formLogic';
 import type { AddKind } from './labels';
+import { fitsLabel } from './labelFit';
 import { placeholderImage } from './samples';
 
 const C = limitsJson.composite;
@@ -21,10 +22,7 @@ const ALT_CHARS = 500;
 
 const pair = ([a = 0, b = 0]: readonly number[]): [number, number] => [a, b];
 const chars = (n: number): Fits => (text) => text.length <= n;
-const [LABEL_N, LABEL_D] = pair(C.labelEm);
 const [DISPLAY_N, DISPLAY_D] = pair(C.displayEm);
-/** A label: at most labelChars characters and labelEm wide in every Look font, as the validator checks (SPEC 2.5). */
-export const fitsLabel: Fits = (text) => text.length <= C.labelChars && widestTextUnits(text) * LABEL_D <= LABEL_N * UNITS;
 /** A big value: one word of at most displayChars characters and displayEm wide in every Look font. */
 const DISPLAY: Fits = (text) => {
   const units = widestWordAdvance(text);

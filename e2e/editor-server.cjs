@@ -166,6 +166,12 @@ async function selectBlock(page, id) {
   await page.locator(`[data-testid=selection]`).waitFor();
 }
 
+/** Opens a side panel item row (R51, ItemRows.tsx) by its summary, unless it is open already. */
+async function openItem(summary) {
+  if ((await summary.getAttribute('aria-expanded')) !== 'true') await summary.click();
+  await summary.locator('xpath=ancestor::li[1]').locator('.item-body').waitFor();
+}
+
 /** The drawn box of a block. */
 const boxOf = (page, id) => page.locator(`[data-testid=page] .lp-box[data-block="${id}"]`);
 
@@ -177,4 +183,4 @@ async function verifyNow(page, timeout = 60_000) {
   return page.getByTestId('verify-result').innerText();
 }
 
-module.exports = { startEditor, stepper, expect, settled, pageSeq, saysLaidOut, shoot, useShots, openTab, laidOut, verifyNow, tools, devMode, panelTab, outlineIds, drawnIds, selectBlock, boxOf };
+module.exports = { startEditor, stepper, expect, settled, pageSeq, saysLaidOut, shoot, useShots, openTab, laidOut, verifyNow, tools, devMode, panelTab, outlineIds, drawnIds, selectBlock, boxOf, openItem };

@@ -1,13 +1,14 @@
 /**
  * A list of the site's page links as an editable list: the footer's Help column (the menu's links are a checklist
- * of the pages, MenuChecklist.tsx; the canvas "+" on the menu bar adds one with AddLinkSelect). A label and a page for each link, moved up or down or removed, and "+ Add link" for a
- * page not in the list yet. Labels follow the solver's label rules (SPEC 2.5): one that breaks them is flagged,
+ * of the pages, MenuChecklist.tsx; the canvas "+" on the menu bar adds one with AddLinkSelect). Each link is a
+ * summary row (R51, ItemRows.tsx) that opens to its label and page; moved up or down or removed, and "+ Add link"
+ * for a page not in the list yet. Labels follow the solver's label rules (SPEC 2.5): one that breaks them is flagged,
  * and the page title is shown until it is fixed. `menu-*` and `help-*` name the two lists' controls.
  */
 import { addHelp, moveHelp, pagesOffHelp, relabelHelp, removeHelp, retargetHelp } from '../model/footerLinks';
 import { addLink, moveLink, pagesOffMenu, relabelLink, removeLink, retargetLink } from '../model/menu';
 import { helpEntries, labelProblem, MAX_LINKS, menuEntries, type MenuEntry, type Site, type SitePage } from '../model/site';
-import { Icon } from './icons';
+import { ItemAction, ItemAdd, ItemRow, useOpenItem } from './ItemRows';
 
 export interface MenuListProps {
   site: Site;
@@ -50,43 +51,56 @@ interface RowProps extends MenuListProps {
   entry: MenuEntry;
   index: number;
   count: number;
-  /** Pages this link can go to instead: those not in the menu. */
+  /** Pages this link can go to instead: those not in the list. */
   others: readonly SitePage[];
+  open: boolean;
+  onToggle(): void;
+  onRemoved(): void;
 }
 
-function LinkRow({ ops, entry, index, count, others, pages, onSite }: RowProps) {
+function LinkRow({ ops, entry, index, count, others, pages, onSite, open, onToggle, onRemoved }: RowProps) {
   const t = ops.id;
   const n = index + 1;
   const problem = entry.custom !== undefined && entry.custom.trim() !== '' ? labelProblem(entry.custom) : undefined;
   const title = pages.find((p) => p.id === entry.page)?.title ?? '';
+  const warn = problem && `${problem} ${ops.shows} shows “${entry.label}” until it fits.`;
+  const actions = (
+    <>
+      <ItemAction icon="up" label={`Move link ${n} up`} testId={`${t}-link-up`} disabled={index === 0} onClick={() => onSite((s) => ops.move(s, pages, index, -1))} />
+      <ItemAction icon="down" label={`Move link ${n} down`} testId={`${t}-link-down`} disabled={index === count - 1} onClick={() => onSite((s) => ops.move(s, pages, index, 1))} />
+      <ItemAction icon="close" label={`Remove link ${n} (${entry.label})`} testId={`${t}-link-remove`} onClick={() => { onSite((s) => ops.remove(s, pages, index)); onRemoved(); }} />
+    </>
+  );
   return (
-    <li className="menu-row" data-testid={`${t}-link`} data-page={entry.page}>
-      <div className="menu-row-fields">
+    <ItemRow testId={`${t}-link`} data={{ page: entry.page }} title={entry.label} detail={`→ ${title || 'Untitled'} page`} warn={warn} open={open} onToggle={onToggle} actions={actions}>
+      <label className="field-label">Label
         <input
-          className="input" aria-label={`Link ${n} label`} data-testid={`${t}-link-label`} placeholder={entry.label}
+          className="input" aria-label={`Link ${n} label`} data-testid={`${t}-link-label`} placeholder={title || 'Untitled'}
           value={entry.custom ?? ''} aria-invalid={problem !== undefined}
           onChange={(e) => onSite((s) => ops.relabel(s, pages, index, e.target.value), `site:${t}-label:${index}`)}
         />
+      </label>
+      <label className="field-label">Links to
         <select className="input" aria-label={`Link ${n} page`} data-testid={`${t}-link-page`} value={entry.page} onChange={(e) => onSite((s) => ops.retarget(s, pages, index, e.target.value))}>
           <option value={entry.page}>{title || 'Untitled'}</option>
           {others.map((p) => <option key={p.id} value={p.id}>{p.title || 'Untitled'}</option>)}
         </select>
-      </div>
-      <div className="menu-row-actions">
-        <button type="button" className="btn icon-btn" aria-label={`Move link ${n} up`} data-testid={`${t}-link-up`} disabled={index === 0} onClick={() => onSite((s) => ops.move(s, pages, index, -1))}><Icon name="up" size={12} /></button>
-        <button type="button" className="btn icon-btn" aria-label={`Move link ${n} down`} data-testid={`${t}-link-down`} disabled={index === count - 1} onClick={() => onSite((s) => ops.move(s, pages, index, 1))}><Icon name="down" size={12} /></button>
-        <button type="button" className="btn icon-btn" aria-label={`Remove link ${n}`} data-testid={`${t}-link-remove`} onClick={() => onSite((s) => ops.remove(s, pages, index))}>×</button>
-      </div>
-      {problem && <span className="hint warn" data-testid={`${t}-link-warn`}>{`${problem} ${ops.shows} shows “${entry.label}” until it fits.`}</span>}
-    </li>
+      </label>
+      {warn && <span className="hint warn" data-testid={`${t}-link-warn`}>{warn}</span>}
+    </ItemRow>
   );
 }
 
 /** A choice of the pages not in the list (the menu, unless `ops` says otherwise); picking one adds its link at the end. */
-export function AddLinkSelect({ site, pages, onSite, className, testId, label, ops = MENU }: MenuListProps & { className: string; testId: string; label: string; ops?: LinkOps }) {
+export function AddLinkSelect({ site, pages, onSite, className, testId, label, ops = MENU, onAdded }: MenuListProps & { className: string; testId: string; label: string; ops?: LinkOps; onAdded?(page: string): void }) {
   const off = ops.off(site, pages);
+  const add = (page: string): void => {
+    if (!page) return;
+    onSite((s) => ops.add(s, pages, page));
+    onAdded?.(page);
+  };
   return (
-    <select className={className} aria-label={label} title={label} data-testid={testId} value="" disabled={off.length === 0} onChange={(e) => e.target.value && onSite((s) => ops.add(s, pages, e.target.value))}>
+    <select className={className} aria-label={label} title={label} data-testid={testId} value="" disabled={off.length === 0} onChange={(e) => add(e.target.value)}>
       <option value="" disabled>{label}</option>
       {off.map((p) => <option key={p.id} value={p.id}>{p.title || 'Untitled'}</option>)}
     </select>
@@ -98,17 +112,25 @@ function LinkList({ ops, help, ...props }: MenuListProps & { ops: LinkOps; help:
   const on = new Set(entries.map((e) => e.page));
   const others = props.pages.filter((p) => !on.has(p.id));
   const hint = entries.length >= MAX_LINKS ? ops.full : others.length === 0 ? ops.everyPage : undefined;
+  const open = useOpenItem<string>(ops.id);
   const t = ops.id;
   return (
     <div className="menu-list" data-testid={`${t}-list`}>
       <p className="section-help">{help}</p>
       {entries.length === 0 ? <p className="hint" data-testid={`${t}-empty`}>{ops.empty}</p> : (
-        <ol className="menu-rows" data-testid={t === 'menu' ? 'site-links' : 'help-links'}>
-          {entries.map((entry, i) => <LinkRow key={`${i}-${entry.page}`} {...props} ops={ops} entry={entry} index={i} count={entries.length} others={others} />)}
+        <ol className="item-list" data-testid={t === 'menu' ? 'site-links' : 'help-links'}>
+          {entries.map((entry, i) => (
+            <LinkRow
+              key={`${i}-${entry.page}`} {...props} ops={ops} entry={entry} index={i} count={entries.length} others={others}
+              open={open.open === entry.page} onToggle={() => open.toggle(entry.page)} onRemoved={() => open.open === entry.page && open.show(null)}
+            />
+          ))}
         </ol>
       )}
-      <AddLinkSelect {...props} ops={ops} className="input" testId={`${t}-add`} label="+ Add link" />
-      {hint && <span className="hint" data-testid={`${t}-add-hint`}>{hint}</span>}
+      <ItemAdd>
+        <AddLinkSelect {...props} ops={ops} className="input" testId={`${t}-add`} label="+ Add link" onAdded={(page) => open.show(page)} />
+        {hint && <span className="hint" data-testid={`${t}-add-hint`}>{hint}</span>}
+      </ItemAdd>
     </div>
   );
 }

@@ -1,8 +1,13 @@
 /**
- * The Block tab's buttons (docs/editor/buttons.md): per button its label, where it links to and that link's address,
- * remove, and "+ Button" up to three. Automatic keeps the guess the page makes from the label (export/targets.ts).
+ * The Block tab's buttons (docs/editor/buttons.md): one summary row per button, its label and where it goes, that opens
+ * to its label, where it links to and that link's address (R51, ItemRows.tsx); remove, and "Add button" up to three.
+ * Automatic keeps the guess the page makes from the label (export/targets.ts).
  */
 import { addButton, addressProblem, linkKind, linksOf, linkValue, makeLink, MAX_BUTTONS, removeButton, setLabel, setLink, type ButtonLink, type LinkBlock, type LinkKind } from '../model/buttonLinks';
+import { destinationOf } from '../model/buttonSummary';
+import { Icon } from './icons';
+import { fitsLabel, shortLabel } from '../model/labelFit';
+import { afterRemove, ItemAction, ItemAdd, ItemRow, useOpenItem } from './ItemRows';
 import type { LinkChoices } from './useButtonLinks';
 
 export interface ButtonEdits {
@@ -70,27 +75,67 @@ function AddressInput({ link, index, onChange }: { link: ButtonLink; index: numb
   );
 }
 
+function ButtonRow({ block, index, link, auto, choices, edits, open, onToggle, onRemove }: RowProps) {
+  const label = block.labels[index] ?? '';
+  const where = destinationOf(link, auto, { pages: new Map(choices.pages.map((p) => [p.id, p.title])), sections: new Map(choices.sections.map((s) => [s.id, s.name])) });
+  const least = block.kind === 'buttons' ? 1 : 0;
+  const long = fitsLabel(label.trim()) ? undefined : `Too long for one line: shows as "${shortLabel(label.trim())}".`;
+  return (
+    <ItemRow
+      testId={`button-row-${index}`} summaryTestId={`button-summary-${index}`} title={label} placeholder={`Button ${index + 1}`}
+      detail={<>→ <span data-testid={`button-to-${index}`}>{where.text}</span></>} warn={where.warn ?? long} open={open} onToggle={onToggle}
+      actions={<ItemAction icon="close" label={`Remove button ${index + 1}${label ? ` (${label})` : ''}`} testId={`button-remove-${index}`} disabled={block.labels.length <= least} onClick={onRemove} />}
+    >
+      <label className="field-label">Label
+        <input className="input" aria-label={`Button ${index + 1} label`} aria-invalid={long !== undefined} data-testid={`button-label-${index}`} value={label} onChange={(e) => edits.type(setLabel(block, index, e.target.value))} />
+        {long && <span className="field-error" data-testid={`button-label-hint-${index}`}>{long}</span>}
+      </label>
+      <LinkSelect link={link} index={index} auto={auto} choices={choices} onChange={(next) => edits.choose(setLink(block, index, next))} />
+      {link && <AddressInput link={link} index={index} onChange={(next) => edits.type(setLink(block, index, next))} />}
+    </ItemRow>
+  );
+}
+
+interface RowProps {
+  block: LinkBlock;
+  index: number;
+  link: ButtonLink | null;
+  auto: string;
+  choices: LinkChoices;
+  edits: ButtonEdits;
+  open: boolean;
+  onToggle(): void;
+  onRemove(): void;
+}
+
 export function ButtonsField({ block, choices, edits }: { block: LinkBlock; choices: LinkChoices; edits: ButtonEdits }) {
   const links = linksOf(block);
   const auto = choices.automatic.get(block.id) ?? [];
-  const least = block.kind === 'buttons' ? 1 : 0;
+  const open = useOpenItem<number>(block.id);
+  const full = block.labels.length >= MAX_BUTTONS;
+  const add = (): void => {
+    edits.choose(addButton(block, `Button ${block.labels.length + 1}`));
+    open.show(block.labels.length);
+  };
   return (
-    <fieldset className="fieldset" data-testid="buttons-field">
+    <fieldset className="fieldset item-fieldset" data-testid="buttons-field">
       <legend>Buttons</legend>
-      {block.labels.map((label, i) => {
-        const link = links[i] ?? null;
-        return (
-          <div className="button-row" key={i} data-testid={`button-row-${i}`}>
-            <div className="bar-row">
-              <input className="input bar-label" aria-label={`Button ${i + 1} label`} data-testid={`button-label-${i}`} value={label} onChange={(e) => edits.type(setLabel(block, i, e.target.value))} />
-              <button type="button" className="btn icon-btn" aria-label={`Remove button ${i + 1}`} data-testid={`button-remove-${i}`} disabled={block.labels.length <= least} onClick={() => edits.choose(removeButton(block, i))}>×</button>
-            </div>
-            <LinkSelect link={link} index={i} auto={auto[i] ?? 'Nowhere'} choices={choices} onChange={(next) => edits.choose(setLink(block, i, next))} />
-            {link && <AddressInput link={link} index={i} onChange={(next) => edits.type(setLink(block, i, next))} />}
-          </div>
-        );
-      })}
-      <button type="button" className="btn" data-testid="button-add" disabled={block.labels.length >= MAX_BUTTONS} onClick={() => edits.choose(addButton(block, `Button ${block.labels.length + 1}`))}>+ Button</button>
+      <ul className="item-list">
+        {block.labels.map((_, i) => (
+          <ButtonRow
+            key={i} block={block} index={i} link={links[i] ?? null} auto={auto[i] ?? 'Nowhere'} choices={choices} edits={edits} open={open.open === i}
+            onToggle={() => open.toggle(i)}
+            onRemove={() => {
+              edits.choose(removeButton(block, i));
+              open.show(afterRemove(open.open, i));
+            }}
+          />
+        ))}
+      </ul>
+      <ItemAdd>
+        <button type="button" className="btn" data-testid="button-add" disabled={full} onClick={add}><Icon name="plus" size={14} />Add button</button>
+        {full && <span className="hint" data-testid="button-add-hint">{`At most ${MAX_BUTTONS} buttons.`}</span>}
+      </ItemAdd>
     </fieldset>
   );
 }

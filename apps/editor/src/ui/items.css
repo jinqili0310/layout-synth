@@ -1,0 +1,38 @@
+/* The side panel's repeated items (R51, ItemRows.tsx): a summary row per item that opens in place to its fields. */
+.item-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.item-row { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.item-row.open { border-color: #c7d2fe; box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06); }
+.item-head { display: flex; align-items: center; gap: 2px; min-height: 36px; padding-right: 4px; }
+.item-summary {
+  display: flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; min-height: 36px; padding: 6px 4px 6px 10px;
+  border: 0; border-radius: var(--radius); background: transparent; text-align: left; cursor: pointer;
+}
+.item-summary:hover { background: var(--bg-2); }
+.item-summary:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.item-text { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
+.item-title { flex: 0 1 auto; max-width: 100%; min-width: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.item-title.empty { color: var(--faint); font-weight: 400; }
+.item-detail { flex: 0 1 auto; max-width: 100%; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.item-warn { display: inline-flex; flex: none; color: var(--danger); }
+.item-chevron { display: inline-flex; flex: none; margin-left: auto; color: var(--faint); }
+.item-row.open .item-chevron { transform: rotate(180deg); }
+.item-actions { display: flex; flex: none; gap: 2px; }
+.item-action {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.item-action:hover:not(:disabled) { background: var(--bg-2); color: var(--ink); }
+.item-action.remove:hover:not(:disabled) { color: var(--danger); }
+.item-action:disabled { opacity: 0.35; cursor: default; }
+.item-action:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.item-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 12px; border-top: 1px solid var(--line-2); }
+.item-body .input { width: 100%; min-width: 0; }
+.item-body .text-area { min-height: 64px; }
+.item-add { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.item-add > .btn, .item-add > .input { width: 100%; }
+.item-add > .field-row > .btn { flex: 1 1 0; }
+/* A fieldset is as wide as its content's min-content by default; one-line summaries would push it past the panel. */
+.fieldset:has(.item-list) { min-inline-size: 0; }
+/* A form's section heads the questions under it. */
+.item-row.form-section { background: var(--bg-2); }
+.item-row.form-section .item-title { font-weight: 600; }

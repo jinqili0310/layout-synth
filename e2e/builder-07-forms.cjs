@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
 const { copyFileSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { startEditor, stepper, expect, settled, shoot, useShots, laidOut, outlineIds, verifyNow, panelTab, selectBlock, openTab } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, shoot, useShots, laidOut, outlineIds, verifyNow, panelTab, selectBlock, openTab, openItem } = require('./editor-server.cjs');
 const { verifyCli } = require('./layout/harness.cjs');
 
 useShots('builder-07-forms');
@@ -66,9 +66,11 @@ async function stepBuild(page) {
   await section.getByTestId('add-condition').click();
   await section.getByLabel(/^Section \d+ rule 1 answer$/).selectOption('Other');
   const details = entry(page, 'details');
+  await openItem(details.getByTestId('form-entry-summary'));
   await details.getByLabel(/^Field \d+ label$/).fill('What else?');
   await details.getByLabel(/^Field \d+ required$/).check();
   await settled(page);
+  await openItem(section.getByTestId('form-entry-summary'));
   const words = await section.getByTestId('condition-text').innerText();
   expect(words === BADGE, `condition: ${words}`);
   const badge = page.locator('[data-testid=when-badge][data-entry=more-details]');
@@ -117,6 +119,7 @@ async function stepUndoReload(page) {
   await settled(page);
   await selectBlock(page, FORM);
   await panelTab(page, 'block');
+  await openItem(entry(page, 'more-details').getByTestId('form-entry-summary'));
   const words = await entry(page, 'more-details').getByTestId('condition-text').innerText();
   expect(words === BADGE, `after reload: ${words}`);
   await page.locator('[data-testid=when-badge][data-entry=more-details]').waitFor({ timeout: 10_000 });

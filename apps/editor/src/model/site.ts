@@ -7,7 +7,7 @@
  */
 import limitsJson from '../../../../docs/layout/data/limits.json';
 import type { BackToTop } from './backToTop';
-import { fitsLabel } from './convertBuild';
+import { fitsLabel } from './labelFit';
 import { brandFields, expandNote, NOTE_TOKENS, type FooterBrand } from './footerBrand';
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
 import { menuLogo, type SiteLogo } from './logo';

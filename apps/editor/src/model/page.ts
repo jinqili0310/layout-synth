@@ -9,6 +9,7 @@ import type { DocBlock, EditorDoc } from './doc';
 import { withoutUndefined } from './edits';
 import { normalizeText, unsupportedCharacters } from './normalize';
 import { compositeCandidate, compositeTexts, defaultComposite, isEmptyComposite } from './compositeDoc';
+import { labelTooLong, shortLabel } from './labelFit';
 import { layoutFonts } from '../theme/fonts';
 import { packById } from '../theme/packs';
 
@@ -106,12 +107,25 @@ function captioned(block: Block & { kind: 'image' }, caption: string | undefined
   return { ok: true, block, drawn: { ...block, caption: CAPTION_PROBLEM }, caption: 'problem', warning };
 }
 
+/** A buttons or hero block with each label too long for one line shortened (labelFit.ts), and why. */
+function fitted(block: Block): { block: Block; warning?: string } {
+  if (block.kind !== 'buttons' && block.kind !== 'hero') return { block };
+  const warnings = block.labels.map((label, i) => labelTooLong(label, `Button ${i + 1}`)).filter((w) => w !== undefined);
+  if (warnings.length === 0) return { block };
+  const warning = warnings.join(' ');
+  if (block.kind === 'hero') return { block: { ...block, labels: block.labels.map(shortLabel) }, warning };
+  const [first, ...rest] = block.labels;
+  return { block: { ...block, labels: [shortLabel(first), ...rest.map(shortLabel)] }, warning };
+}
+
 function computeStatus(block: DocBlock): BlockStatus {
   const next = candidate(block);
   if ('empty' in next) return { ok: false, empty: true, message: emptyMessage(block) };
   if ('unsupported' in next) return { ok: false, empty: false, message: unsupportedMessage(next.unsupported) };
-  const issues = issuesOf(next);
+  const fit = fitted(next);
+  const issues = issuesOf(fit.block);
   if (issues.length > 0) return { ok: false, empty: false, message: describe(issues) };
+  if (fit.warning) return { ok: true, block: fit.block, warning: fit.warning };
   return next.kind === 'image' ? captioned(next, block.kind === 'image' ? block.caption : undefined) : { ok: true, block: next };
 }
 

@@ -1,13 +1,13 @@
 /**
- * The footer's social links in its Block tab: a platform from a fixed set, its URL or handle (checked as it is
- * typed), moved up or down or removed, and "+ Add" for a platform not in the list yet, at most MAX_SOCIAL. A link
- * with an empty or unusable value is kept here but not shown in the footer. Each edit is one undo step; typing in
- * one value is one step.
+ * The footer's social links in its Block tab, one summary row each (R51, ItemRows.tsx) that opens to its value: a
+ * platform from a fixed set, its URL or handle (checked as it is typed), moved up or down or removed, and "+ Add"
+ * for a platform not in the list yet, at most MAX_SOCIAL. A link with an empty or unusable value is kept here but
+ * not shown in the footer. Each edit is one undo step; typing in one value is one step.
  */
 import { kindsOff, MAX_SOCIAL, SOCIAL_NAMES, socialEdits, socialProblem, type SocialKind, type SocialLink } from '../model/footerSocial';
 import type { Site, SiteFooter } from '../model/site';
 import { socialSvg } from '../theme/socialIcons';
-import { Icon } from './icons';
+import { ItemAction, ItemAdd, ItemRow, useOpenItem } from './ItemRows';
 
 export interface SocialListProps {
   site: Site;
@@ -33,56 +33,74 @@ interface RowProps extends SocialListProps {
   link: SocialLink;
   index: number;
   count: number;
+  open: boolean;
+  onToggle(): void;
+  onRemoved(): void;
 }
 
-function SocialRow({ link, index, count, onSite }: RowProps) {
+function SocialRow({ link, index, count, onSite, open, onToggle, onRemoved }: RowProps) {
   const name = SOCIAL_NAMES[link.kind];
   const problem = socialProblem(link);
+  const warn = problem && `${problem} The footer leaves ${name} out until it is fixed.`;
   const edit = (e: Edit, coalesce?: string): void => onSite((s) => withSocial(s, e), coalesce);
+  const actions = (
+    <>
+      <ItemAction icon="up" label={`Move ${name} up`} testId="social-link-up" disabled={index === 0} onClick={() => edit(socialEdits.move(index, -1))} />
+      <ItemAction icon="down" label={`Move ${name} down`} testId="social-link-down" disabled={index === count - 1} onClick={() => edit(socialEdits.move(index, 1))} />
+      <ItemAction icon="close" label={`Remove ${name}`} testId="social-link-remove" onClick={() => { edit(socialEdits.remove(index)); onRemoved(); }} />
+    </>
+  );
   return (
-    <li className="menu-row" data-testid="social-link" data-kind={link.kind}>
-      <div className="menu-row-fields">
-        <label className="social-name"><SocialGlyph kind={link.kind} />{name}</label>
+    <ItemRow
+      testId="social-link" data={{ kind: link.kind }} icon={<SocialGlyph kind={link.kind} />} title={name}
+      detail={link.value.trim() || 'No link yet'} warn={warn} open={open} onToggle={onToggle} actions={actions}
+    >
+      <label className="field-label">{link.kind === 'email' ? 'Email address' : 'Link or handle'}
         <input
           className="input" aria-label={`${name} link or handle`} data-testid="social-link-value" value={link.value} aria-invalid={problem !== undefined}
           placeholder={link.kind === 'email' ? 'hello@example.com' : '@yourshop or https://…'}
           onChange={(e) => edit(socialEdits.set(index, e.target.value), `site:social:${link.kind}`)}
         />
-      </div>
-      <div className="menu-row-actions">
-        <button type="button" className="btn icon-btn" aria-label={`Move ${name} up`} data-testid="social-link-up" disabled={index === 0} onClick={() => edit(socialEdits.move(index, -1))}><Icon name="up" size={12} /></button>
-        <button type="button" className="btn icon-btn" aria-label={`Move ${name} down`} data-testid="social-link-down" disabled={index === count - 1} onClick={() => edit(socialEdits.move(index, 1))}><Icon name="down" size={12} /></button>
-        <button type="button" className="btn icon-btn" aria-label={`Remove ${name}`} data-testid="social-link-remove" onClick={() => edit(socialEdits.remove(index))}>×</button>
-      </div>
-      {problem && <span className="hint warn" data-testid="social-link-warn">{`${problem} The footer leaves ${name} out until it is fixed.`}</span>}
-    </li>
+      </label>
+      {warn && <span className="hint warn" data-testid="social-link-warn">{warn}</span>}
+    </ItemRow>
   );
 }
 
 export function SocialList({ site, onSite }: SocialListProps) {
   const links = site.footer?.social ?? [];
   const off = kindsOff(links);
+  const open = useOpenItem<SocialKind>('social');
   return (
     <div className="menu-list" data-testid="social-list">
       <span className="field-label">Social links</span>
       {links.length === 0 && <span className="hint">No social links: the footer shows no icons.</span>}
-      <ul className="menu-rows">
-        {links.map((link, i) => <SocialRow key={link.kind} link={link} index={i} count={links.length} site={site} onSite={onSite} />)}
+      <ul className="item-list">
+        {links.map((link, i) => (
+          <SocialRow
+            key={link.kind} link={link} index={i} count={links.length} site={site} onSite={onSite}
+            open={open.open === link.kind} onToggle={() => open.toggle(link.kind)} onRemoved={() => open.open === link.kind && open.show(null)}
+          />
+        ))}
       </ul>
-      {off.length > 0
-        ? (
-          <select
-            className="input" aria-label="Add a social link" data-testid="social-add" value=""
-            onChange={(e) => {
-              const kind = off.find((k) => k === e.target.value);
-              if (kind) onSite((s) => withSocial(s, socialEdits.add(kind)));
-            }}
-          >
-            <option value="">+ Add a social link…</option>
-            {off.map((kind) => <option key={kind} value={kind}>{SOCIAL_NAMES[kind]}</option>)}
-          </select>
-        )
-        : <span className="hint">{links.length >= MAX_SOCIAL ? `At most ${MAX_SOCIAL} social links.` : 'Every platform is in the list.'}</span>}
+      <ItemAdd>
+        {off.length > 0
+          ? (
+            <select
+              className="input" aria-label="Add a social link" data-testid="social-add" value=""
+              onChange={(e) => {
+                const kind = off.find((k) => k === e.target.value);
+                if (!kind) return;
+                onSite((s) => withSocial(s, socialEdits.add(kind)));
+                open.show(kind);
+              }}
+            >
+              <option value="">+ Add a social link…</option>
+              {off.map((kind) => <option key={kind} value={kind}>{SOCIAL_NAMES[kind]}</option>)}
+            </select>
+          )
+          : <span className="hint">{links.length >= MAX_SOCIAL ? `At most ${MAX_SOCIAL} social links.` : 'Every platform is in the list.'}</span>}
+      </ItemAdd>
     </div>
   );
 }
