@@ -8,6 +8,12 @@
         6,
         5
       ],
+      "ratioPowers": [
+        1200000,
+        1440000,
+        1728000,
+        2073600
+      ],
       "baseline": 4,
       "maxContentWidth": 1280,
       "typeScale": [
@@ -140,7 +146,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 16,
+            "gutter": 12,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 36,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 48
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 20,
+            "gutter": 20,
+            "rowGap": 28,
+            "sectionGap": 60
+          },
+          {
+            "margin": 36,
+            "gutter": 24,
+            "rowGap": 28,
+            "sectionGap": 60
+          },
+          {
+            "margin": 60,
+            "gutter": 36,
+            "rowGap": 28,
+            "sectionGap": 60
+          }
+        ]
+      }
     },
     "major-third": {
       "label": "modular scale, major third (5:4)",
@@ -148,6 +196,12 @@
       "split": [
         5,
         4
+      ],
+      "ratioPowers": [
+        1250000,
+        1562500,
+        1953125,
+        2441406
       ],
       "baseline": 4,
       "maxContentWidth": 1280,
@@ -279,7 +333,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 16,
+            "gutter": 12,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 40
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 48
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 20,
+            "gutter": 20,
+            "rowGap": 32,
+            "sectionGap": 60
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 60
+          },
+          {
+            "margin": 60,
+            "gutter": 40,
+            "rowGap": 32,
+            "sectionGap": 60
+          }
+        ]
+      }
     },
     "perfect-fourth": {
       "label": "modular scale, perfect fourth (4:3)",
@@ -287,6 +383,12 @@
       "split": [
         4,
         3
+      ],
+      "ratioPowers": [
+        1333333,
+        1777778,
+        2370370,
+        3160494
       ],
       "baseline": 4,
       "maxContentWidth": 1280,
@@ -416,7 +518,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 16,
+            "gutter": 12,
+            "rowGap": 20,
+            "sectionGap": 44
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 44
+          },
+          {
+            "margin": 44,
+            "gutter": 24,
+            "rowGap": 20,
+            "sectionGap": 60
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 20,
+            "gutter": 20,
+            "rowGap": 32,
+            "sectionGap": 80
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 80
+          },
+          {
+            "margin": 80,
+            "gutter": 44,
+            "rowGap": 32,
+            "sectionGap": 80
+          }
+        ]
+      }
     },
     "augmented-fourth": {
       "label": "modular scale, augmented fourth (sqrt 2)",
@@ -424,6 +568,12 @@
       "split": [
         7,
         5
+      ],
+      "ratioPowers": [
+        1414214,
+        2000000,
+        2828427,
+        4000000
       ],
       "baseline": 8,
       "maxContentWidth": 1440,
@@ -550,7 +700,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 16,
+            "gutter": 8,
+            "rowGap": 16,
+            "sectionGap": 32
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 48
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 48
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 24,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 64
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 64
+          },
+          {
+            "margin": 64,
+            "gutter": 48,
+            "rowGap": 32,
+            "sectionGap": 64
+          }
+        ]
+      }
     },
     "perfect-fifth": {
       "label": "modular scale, perfect fifth (3:2)",
@@ -558,6 +750,12 @@
       "split": [
         3,
         2
+      ],
+      "ratioPowers": [
+        1500000,
+        2250000,
+        3375000,
+        5062500
       ],
       "baseline": 8,
       "maxContentWidth": 1440,
@@ -683,7 +881,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 16,
+            "gutter": 8,
+            "rowGap": 16,
+            "sectionGap": 40
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 64
+          },
+          {
+            "margin": 40,
+            "gutter": 16,
+            "rowGap": 16,
+            "sectionGap": 64
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 24,
+            "gutter": 24,
+            "rowGap": 40,
+            "sectionGap": 88
+          },
+          {
+            "margin": 40,
+            "gutter": 24,
+            "rowGap": 40,
+            "sectionGap": 88
+          },
+          {
+            "margin": 88,
+            "gutter": 40,
+            "rowGap": 40,
+            "sectionGap": 88
+          }
+        ]
+      }
     },
     "golden": {
       "label": "golden ratio",
@@ -691,6 +931,12 @@
       "split": [
         8,
         5
+      ],
+      "ratioPowers": [
+        1618034,
+        2618034,
+        4236068,
+        6854102
       ],
       "baseline": 8,
       "maxContentWidth": 1440,
@@ -816,7 +1062,49 @@
             ]
           }
         }
-      ]
+      ],
+      "densities": {
+        "tight": [
+          {
+            "margin": 16,
+            "gutter": 8,
+            "rowGap": 16,
+            "sectionGap": 32
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 56
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 16,
+            "sectionGap": 56
+          }
+        ],
+        "roomy": [
+          {
+            "margin": 24,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 88
+          },
+          {
+            "margin": 32,
+            "gutter": 24,
+            "rowGap": 32,
+            "sectionGap": 88
+          },
+          {
+            "margin": 88,
+            "gutter": 56,
+            "rowGap": 32,
+            "sectionGap": 88
+          }
+        ]
+      }
     }
   }
 }

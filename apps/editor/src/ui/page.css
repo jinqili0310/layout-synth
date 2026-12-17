@@ -1,6 +1,7 @@
 /*
  * The laid-out page. Every position and size comes from the solver (geometry.ts); this file only draws the boxes
- * with the font settings SPEC 4.4 requires, so the browser breaks text the way the model measured it.
+ * with the font settings SPEC 4.4 requires, so the browser breaks text the way the model measured it. Every bundled
+ * font (SPEC 4.1) is declared here; theme/css.ts picks the Look's two as `--lp-display` and `--lp-body`.
  */
 @font-face {
   font-family: 'Inter Layout';
@@ -10,11 +11,55 @@
   src: url('../../../../docs/layout/data/fonts/inter-latin-400-normal.woff') format('woff');
 }
 
+@font-face {
+  font-family: 'DM Serif Display Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/dm-serif-display-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Lora Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/lora-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Space Grotesk Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/space-grotesk-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'Fraunces Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/fraunces-latin-400-normal.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'DM Sans Layout';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../../../../docs/layout/data/fonts/dm-sans-latin-400-normal.woff') format('woff');
+}
+
+/*
+ * Colours: this file names none. Every colour is a `--lp-*` variable that theme/css.ts sets from the chosen pack
+ * (docs/editor/themes.md); the editor injects those rules and Download embeds them.
+ */
 .lp-page {
   position: relative;
-  background: #fff;
-  color: #1d1d1f;
-  font-family: 'Inter Layout';
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  font-family: var(--lp-body, 'Inter Layout');
   font-weight: 400;
   font-style: normal;
   font-synthesis: none;
@@ -53,7 +98,25 @@
 
 .lp-line { display: block; }
 
-.lp-heading { font-weight: 400; color: #111; }
+/*
+ * A picture's caption (SPEC 5.1): its model lines in the bottom c px of the image box, under the picture, in the
+ * body font at the text size, in the section's muted role. The figure only groups the two for assistive tech.
+ */
+.lp-figure { display: contents; margin: 0; }
+.lp-caption {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  white-space: nowrap;
+  text-align: left;
+  text-indent: 0;
+  font-family: var(--lp-body, 'Inter Layout');
+  color: var(--lp-muted);
+}
+
+.lp-heading { font-family: var(--lp-display, 'Inter Layout'); font-weight: 400; color: var(--lp-title); }
 
 .lp-image {
   display: block;
@@ -62,8 +125,10 @@
   object-fit: cover;
   object-position: center;
   border-radius: 4px;
-  background: #eef0f3;
+  background: var(--lp-soft);
 }
+
+.lp-picture svg { display: block; width: 100%; height: 100%; border-radius: 4px; }
 
 .lp-image-missing {
   display: flex;
@@ -72,10 +137,159 @@
   width: 100%;
   height: 100%;
   border-radius: 4px;
-  background: repeating-linear-gradient(45deg, #f1f2f4, #f1f2f4 8px, #e6e8eb 8px, #e6e8eb 16px);
-  color: #6b7280;
+  box-sizing: border-box;
+  border: 1px dashed var(--lp-field);
+  background: var(--lp-soft);
+  color: var(--lp-muted);
   font-size: 13px;
 }
 
+/*
+ * Composite blocks (SPEC 2.5): every mark is placed by compositeMarks.ts; text marks are model lines, never
+ * wrapped by the browser. The accent is a theme token, not geometry.
+ */
+.lc { position: absolute; box-sizing: border-box; display: block; white-space: nowrap; margin: 0; padding: 0; }
+.lc-muted { color: var(--lp-muted); }
+.lc-title { color: var(--lp-title); }
+.lc-numeral { color: var(--lp-accent); }
+.lc-bullet { border-radius: 50%; background: var(--lp-accent); }
+.lc-quote { color: var(--lp-title); font-style: normal; }
+.lc-quote-rule, .lc-rule { background: var(--lp-accent); }
+.lc-divider { background: var(--lp-line); }
+.lc-chip { text-align: center; display: flex; align-items: center; justify-content: center; }
+.lc-button { border: 1px solid var(--lp-field); border-radius: 6px; color: var(--lp-title); background: var(--lp-surface); }
+.lc-button-primary { border-color: var(--lp-title); background: var(--lp-title); color: var(--lp-surface); }
+.lc-brand { justify-content: flex-start; color: var(--lp-title); }
+.lc-link { color: var(--lp-muted); }
+/* A menu bar's arrangements (SPEC 2.5): the first link as a button, and the compact form's menu button (three bars). */
+.lc-nav-button { color: var(--lp-surface); }
+.lc-nav-toggle {
+  border: 1px solid var(--lp-field); border-radius: 6px; background-color: var(--lp-surface); color: var(--lp-title);
+}
+/* The three bars are flat currentColor borders (theme rule 2 refuses gradients): outer two on ::before, middle on ::after. */
+.lc-nav-toggle::before, .lc-nav-toggle::after { content: ''; position: absolute; left: 25%; width: 50%; box-sizing: border-box; }
+.lc-nav-toggle::before { top: calc(30% - 1px); height: calc(40% + 2px); border-top: 2px solid; border-bottom: 2px solid; }
+.lc-nav-toggle::after { top: calc(50% - 1px); height: 2px; border-top: 2px solid; }
+/* A surface (SPEC 2.5): the accent edge is the top border, so it follows the rounded corners and never overhangs. */
+.lc-card {
+  border: 1px solid var(--lp-line); border-top: var(--lp-edge-width, 1px) solid var(--lp-edge, var(--lp-line));
+  border-radius: 8px; background: var(--lp-surface);
+}
+/* A card icon: one of the bundled drawings (theme/icons.ts) as a mask, painted in the accent. */
+.lc-icon { background: var(--lp-accent); -webkit-mask: var(--lc-icon) center / contain no-repeat; mask: var(--lc-icon) center / contain no-repeat; }
+.lc-big { color: var(--lp-title); }
+.lc-check { border-radius: 50%; background: var(--lp-accent); }
+.lc-axis-line { background: var(--lp-field); }
+.lc-bar { border-radius: 3px 3px 0 0; background: var(--lp-accent); }
+.lc-axis { text-align: center; overflow: hidden; text-overflow: ellipsis; color: var(--lp-muted); padding: 0 2px; }
+.lc-star {
+  background: var(--lp-field);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.lc-step { border-radius: 999px; border: 1px solid var(--lp-line); color: var(--lp-muted); padding-left: 1em; }
+.lc-step.lc-step-on { border-color: var(--lp-accent); color: var(--lp-title); }
+.lc-step-number {
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-soft);
+  color: var(--lp-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6em;
+  line-height: 1;
+}
+.lc-step-number.lc-step-on { border-color: var(--lp-accent); background: var(--lp-accent); color: var(--lp-on-accent); }
+.lc-field-label { color: var(--lp-ink); }
+.lc-field-label-bar { border-radius: 3px; background: var(--lp-line); }
+.lc-field { border: 1px solid var(--lp-field); border-radius: 6px; background: var(--lp-surface); }
+/* A footer is its section's own surface: no inner box (SPEC 2.5 "Surfaces"). */
+.lc-footer-head { font-weight: 600; }
+.lc-footer-link { color: var(--lp-muted); }
+.lc-field-select::after { content: '\25BE'; position: absolute; right: 0.6em; top: 50%; transform: translateY(-50%); color: var(--lp-muted); }
+.lc-dot { border: 1px solid var(--lp-field); border-radius: 50%; background: var(--lp-surface); }
+.lc-tick { border: 1px solid var(--lp-field); border-radius: 3px; background: var(--lp-surface); }
+.lc-dot.lc-on { border: 0.3em solid var(--lp-accent); }
+.lc-tick.lc-on { background: var(--lp-accent); border-color: var(--lp-accent); }
+.lc-choice { border: 1px solid var(--lp-field); border-radius: 6px; background: var(--lp-surface); color: var(--lp-ink); }
+.lc-choice.lc-on { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--lp-on-accent); }
+.lc-section-rule { border-top: 1px solid var(--lp-line); }
+.lc-footer-tagline { font-style: italic; }
+.lc-centre { text-align: center; }
+/* A social icon: a bundled drawing (theme/socialIcons.ts) as a mask in the title colour, inside its 1.5 em cell; on
+   a pseudo-element, so a focused link's outline is not masked away. */
+.lc-social { color: var(--lp-title); }
+.lc-social::before {
+  content: ''; position: absolute; inset: 2px; background: var(--lp-title);
+  -webkit-mask: var(--lc-icon) center / contain no-repeat; mask: var(--lc-icon) center / contain no-repeat;
+}
+a.lc-social:hover::before { background: var(--lp-accent); }
+/* The brand mark: the brand's initial on a shape picked from its letters (footerMarks.ts), in the accent. */
+.lc-mark {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: 22%;
+  background: var(--lp-mark); color: var(--lp-on-mark); font-family: var(--lp-display); font-weight: 700;
+}
+.lc-banner { background: var(--lp-title); border-radius: 4px; }
+.lc-banner-track { color: var(--lp-surface); overflow: hidden; }
+.lc-banner-run { display: inline-block; animation: lc-marquee 24s linear infinite; }
+@keyframes lc-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .lc-banner-run { animation: none; } }
+
+/*
+ * Section colours (the section bar's swatches): theme roles only. A band is drawn behind the section, full width,
+ * and each of its boxes takes that colour's paint slots (theme/css.ts writes the `.lp-tone-*` rules); no position
+ * or size changes.
+ */
+.lp-band { position: absolute; left: 0; right: 0; pointer-events: none; background: var(--lp-bg); }
+
 /* Debug outlines (toolbar toggle). */
 .lp-outlines .lp-box { outline: 1px dashed rgba(37, 99, 235, 0.45); outline-offset: -1px; }
+
+/* G3 (SPEC 2.8, 5.1): a hero's display title, and pictures that bleed to the page edge or are cut on a slant. */
+.lc-hero-title { font-family: var(--lp-display, 'Inter Layout'); color: var(--lp-title); white-space: nowrap; }
+.lc-hero-text { color: var(--lp-muted, inherit); }
+.lp-bleed .lp-image, .lp-bleed.lp-picture svg, .lp-bleed .lp-picture svg { border-radius: 0; }
+.lp-slant .lp-image, .lp-slant.lp-picture svg, .lp-slant .lp-picture svg { border-radius: 0; }
+
+/*
+ * The "Back to top" button (export/topButton.ts) and the editor's marker of where it sits: the inverse pair (the
+ * title role behind the surface role) ringed in the page background, so it stands out over every section colour.
+ * Its size is the scale's control: 2 text lines high, one em of padding beside a label (SPEC 2.5).
+ */
+.lp-top {
+  position: fixed;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  height: var(--lp-top-height, 48px);
+  min-width: var(--lp-top-height, 48px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lp-title);
+  color: var(--lp-surface);
+  box-shadow: 0 0 0 2px var(--lp-bg);
+  font-family: var(--lp-body, 'Inter Layout');
+  font-size: var(--lp-top-size, 16px);
+  line-height: var(--lp-top-line, 24px);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms, visibility 0s linear 200ms;
+}
+.lp-top[data-style='label'] { padding: 0 1em; }
+.lp-top[hidden] { display: none; }
+.lp-top.lp-top-shown { opacity: 1; visibility: visible; transition: opacity 200ms; }
+.lp-top:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.lp-top-icon { display: block; flex: none; width: 1em; height: 1em; }
+.lp-top-marker { position: absolute; opacity: 1; visibility: visible; cursor: default; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-top, .lp-top.lp-top-shown { transition: none; }
+}

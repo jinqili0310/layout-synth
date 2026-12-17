@@ -1,18 +1,33 @@
 /** The Add tab: where the next block goes, a search box, and the block palette (click to add, or drag). */
 import { useEffect, useRef, useState } from 'react';
 import { matchesSearch, PALETTE, type AddKind, type PaletteItem } from '../model/labels';
+import type { Pack } from '../theme/packs';
+import { PaletteTile } from './PaletteTile';
+import { PictureCard } from './PictureCard';
 
 export const ADD_DRAG_TYPE = 'application/x-layout-add';
+/** Also set when the dragged palette item is a heading, so a drag can be judged before it is dropped. */
+const HEADING_KINDS: ReadonlySet<AddKind> = new Set<AddKind>(['h1', 'h2', 'h3', 'menu', 'footer']);
+export const ADD_HEADING_TYPE = 'application/x-layout-add-heading';
+
+/** The palette item being dragged: a drag's data can only be read at the drop, the live preview needs it before. */
+let dragged: AddKind | undefined;
+export function draggedAddKind(): AddKind | undefined {
+  return dragged;
+}
 
 export interface AddTabProps {
   /** "under Heading "Prices"": where a clicked block goes. */
   hint: string;
   /** Changes whenever the search box should take the focus ("/" in an empty block). */
   focusSearch: number;
+  /** The theme pack, for the placeholder picture's colours. */
+  pack: Pack;
   onAdd(kind: AddKind): void;
+  onAddPicture(src: string): void;
 }
 
-export function AddTab({ hint, focusSearch, onAdd }: AddTabProps) {
+export function AddTab({ hint, focusSearch, pack, onAdd, onAddPicture }: AddTabProps) {
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -42,6 +57,7 @@ export function AddTab({ hint, focusSearch, onAdd }: AddTabProps) {
           }
         }}
       />
+      {query === '' && <PictureCard pack={pack} onAdd={onAddPicture} />}
       {groups.map((group) => <PaletteGroup key={group.name} name={group.name} items={group.items} onAdd={onAdd} />)}
       {groups.length === 0 && <p className="muted">No block matches.</p>}
     </div>
@@ -54,18 +70,22 @@ function PaletteGroup({ name, items, onAdd }: { name: string; items: readonly Pa
       <h3 className="palette-title">{name}</h3>
       <div className="palette-grid">
         {items.map((item) => (
-          <button
+          <PaletteTile
             key={item.kind}
-            type="button"
-            className="palette-item"
+            item={item}
             data-testid={`add-${item.kind}`}
             draggable
-            onDragStart={(e) => { e.dataTransfer.setData(ADD_DRAG_TYPE, item.kind); e.dataTransfer.effectAllowed = 'copy'; }}
+            onDragStart={(e) => {
+              e.dataTransfer.setData(ADD_DRAG_TYPE, item.kind);
+              if (HEADING_KINDS.has(item.kind)) e.dataTransfer.setData(ADD_HEADING_TYPE, '1');
+              e.dataTransfer.effectAllowed = 'copy';
+              dragged = item.kind;
+            }}
+            onDragEnd={() => {
+              dragged = undefined;
+            }}
             onClick={() => onAdd(item.kind)}
-          >
-            <span className="palette-glyph" aria-hidden="true">{item.glyph}</span>
-            {item.label}
-          </button>
+          />
         ))}
       </div>
     </section>

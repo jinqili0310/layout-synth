@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import './ui/app.css';
 import './ui/panels.css';
+import './ui/items.css';
+import './ui/space.css';
+import './ui/sideResize.css';
 import './ui/canvas.css';
+import './ui/picker.css';
 import './ui/page.css';
 
 const root = document.getElementById('root');

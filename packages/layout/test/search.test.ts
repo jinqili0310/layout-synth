@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSolver, layoutAt, serializeLayout, solveAt, type Block, type LayoutPage } from '../src/index';
+import { createSolver, defaultLane, layoutAt, serializeLayout, solveAt, type Block, type LayoutPage } from '../src/index';
 import { HEURISTICS, randomPage } from './random-page';
 
 function page(blocks: Block[]): LayoutPage {
@@ -61,8 +61,11 @@ describe('solveAt: cost and determinism', () => {
       let baseline = 0;
       random.blocks.forEach((block, i) => {
         if (block.kind === 'heading') return;
-        const columns = solution.frame.tier.lanes.text.last - solution.frame.tier.lanes.text.first + 1;
-        const alone = solver.rowAt(w, i, i + 1, { lane: 'text', spans: [columns] });
+        const aloneIn = (lane: 'text' | 'wide' | 'full') => {
+          const { first, last } = solution.frame.tier.lanes[lane];
+          return solver.rowAt(w, i, i + 1, { lane, spans: [last - first + 1] });
+        };
+        const alone = aloneIn(defaultLane(block.kind)) ?? aloneIn('text');
         if (!alone) throw new Error(`block ${block.id} cannot stand alone at ${w}`);
         baseline += alone.cost;
       });
@@ -94,7 +97,7 @@ function spansOf(total: number, parts: number): number[][] {
   return out;
 }
 
-/** The cheapest layout by trying every partition into rows of 1-4 boxes, every lane and every span split. */
+/** The cheapest layout by trying every partition into rows of 1-4 boxes, every lane, every span split and every ratio row. */
 function bruteForce(solver: ReturnType<typeof createSolver>, w: number, count: number): number {
   const { lanes } = solver.at(w).frame.tier;
   const rowCost = (start: number, end: number): number => {
@@ -103,6 +106,7 @@ function bruteForce(solver: ReturnType<typeof createSolver>, w: number, count: n
       const columns = lanes[lane].last - lanes[lane].first + 1;
       if (end - start > columns) continue;
       for (const spans of spansOf(columns, end - start)) best = Math.min(best, solver.rowAt(w, start, end, { lane, spans })?.cost ?? best);
+      for (const split of [1, -1, 2, -2]) best = Math.min(best, solver.rowAt(w, start, end, { lane, spans: [], split })?.cost ?? best);
     }
     return best;
   };

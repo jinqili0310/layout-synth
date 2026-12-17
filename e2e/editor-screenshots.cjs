@@ -17,10 +17,10 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 2 });
-    await page.goto(`${editor.url}/?w=1440`, { waitUntil: 'load' });
+    await page.goto(`${editor.url}/?sample=engine&w=1440`, { waitUntil: 'load' });
     await page.evaluate(() => localStorage.clear());
     const shot = async (name, w) => {
-      await page.goto(`${editor.url}/?w=${w}`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=${w}`, { waitUntil: 'load' });
       await settled(page);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(300);
@@ -32,13 +32,13 @@ async function main() {
     await shot('editor-phone-390.png', 390);
     await page.setViewportSize({ width: 1600, height: 1000 });
     await panelTab(page, 'style');
-    await page.getByTestId('heuristic').selectOption({ index: 3 });
+    await page.getByTestId('proportion-perfect-fourth').click();
     await settled(page);
     await shot('editor-desktop-1440-modular.png', 1440);
     await tools(page);
     await page.getByLabel('Random page size').selectOption('1000');
     await page.getByTestId('random-page').click();
-    await page.waitForFunction(() => (document.querySelector('[data-testid=status]')?.textContent ?? '').includes('1000 of 1000'), null, { timeout: 60_000 });
+    await page.waitForFunction(() => /(?<!\d)1000 of 1000 blocks laid out/.test(document.querySelector('[data-testid=status]')?.textContent ?? ''), null, { timeout: 60_000 });
     await shot('editor-random-1000-1280.png', 1280);
   } finally {
     await browser.close();

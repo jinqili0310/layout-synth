@@ -4,18 +4,25 @@
  */
 const { spawn } = require('node:child_process');
 const { mkdirSync } = require('node:fs');
+const http = require('node:http');
 const { join } = require('node:path');
 
 const PORT = 3002;
 const ROOT = join(__dirname, '..');
 
-async function answers(url) {
-  try {
-    const res = await fetch(url);
-    return res.ok;
-  } catch {
-    return false;
-  }
+/**
+ * node:http rather than fetch: Node 26's built-in fetch can throw "setTypeOfService EINVAL" from a socket callback
+ * while vite is starting, which no try/catch around the call can catch and which ends the whole e2e chain.
+ */
+function answers(url) {
+  return new Promise((resolve) => {
+    const req = http.get(url, (res) => {
+      res.resume();
+      resolve(res.statusCode !== undefined && res.statusCode >= 200 && res.statusCode < 300);
+    });
+    req.setTimeout(5_000, () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
 }
 
 async function startEditor() {
@@ -62,19 +69,33 @@ function stepper() {
 
 const expect = (cond, message) => { if (!cond) throw new Error(message); };
 
-/** Waits until the worker has answered every request the editor sent. */
-async function settled(page, timeout = 60_000) {
-  await page.waitForFunction(() => document.querySelector('[data-testid=status]')?.getAttribute('data-busy') === '0', null, { timeout });
-  await page.waitForTimeout(120);
-  await page.waitForFunction(() => document.querySelector('[data-testid=status]')?.getAttribute('data-busy') === '0', null, { timeout });
+/** The number of the page the status line describes; each new page the editor lays out gets the next one. */
+const pageSeq = async (page) => Number(await page.getByTestId('status').getAttribute('data-seq'));
+
+/**
+ * Waits until the drawn layout is the worker's answer for the current page: the last input has been rendered
+ * (two animation frames), then the status line's data-busy is 0, which the editor sets only once the current
+ * page has been sent to the worker and every request is answered. With `since`, also waits for a page newer
+ * than page number `since` (from pageSeq).
+ */
+async function settled(page, timeout = 60_000, since = null) {
+  // A reload in between (the dev server's) only means there is no input left to render.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => undefined);
+  await page.waitForFunction((after) => {
+    const status = document.querySelector('[data-testid=status]');
+    return status?.getAttribute('data-busy') === '0' && (after === null || Number(status.getAttribute('data-seq')) > after);
+  }, since, { timeout });
 }
+
+/** Whether a status line says `done` of `total` blocks are laid out (so "1 of 1" does not match "11 of 11"). */
+const saysLaidOut = (text, done, total = done) => new RegExp(`(?<!\\d)${done} of ${total} blocks laid out`).test(text);
 
 /** Where the e2e scripts save their screenshots of key steps: docs/layout/e2e-screenshots/<layer>/. */
 let SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', '05');
 function useShots(layer) { SHOTS = join(ROOT, 'docs', 'layout', 'e2e-screenshots', layer); }
 
-/** Saves a screenshot of the page, or of one element, once fonts and pictures have settled. */
-async function shoot(page, name, target) {
+/** Saves a screenshot of the page (or of its `clip` rectangle), or of one element, once fonts and pictures have settled. */
+async function shoot(page, name, target, clip) {
   mkdirSync(SHOTS, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode().catch(() => undefined))));
@@ -82,7 +103,7 @@ async function shoot(page, name, target) {
   await page.waitForTimeout(150);
   const path = join(SHOTS, name);
   if (target) await target.screenshot({ path, animations: 'disabled', caret: 'hide' });
-  else await page.screenshot({ path, animations: 'disabled', caret: 'hide' });
+  else await page.screenshot({ path, clip, animations: 'disabled', caret: 'hide' });
   return name;
 }
 
@@ -102,12 +123,25 @@ async function openTab(browser, url, viewport = { width: 1280, height: 800 }) {
 async function laidOut(page, n, timeout) {
   await settled(page, timeout);
   const text = await page.getByTestId('status').innerText();
-  expect(text.includes(`${n} of ${n} blocks laid out`), `status: ${text}`);
+  expect(saysLaidOut(text, n), `status: ${text}`);
   return text;
 }
 
-/** Opens the Tools menu unless it is open; returns the menu. */
+/**
+ * Turns on developer mode (R52) in the open tab without a reload: the flag the editor keeps for `?dev=1`, then the
+ * storage event another tab's change would send, which the editor listens to.
+ */
+async function devMode(page) {
+  await page.evaluate(() => {
+    if (localStorage.getItem('layout-editor:dev') === '1') return;
+    localStorage.setItem('layout-editor:dev', '1');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'layout-editor:dev', newValue: '1', storageArea: localStorage }));
+  });
+}
+
+/** Opens the Tools menu, in developer mode for its engine and test tools, unless it is open; returns the menu. */
 async function tools(page) {
+  await devMode(page);
   const button = page.getByTestId('tools');
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
   return page.getByTestId('tools-menu');
@@ -132,6 +166,12 @@ async function selectBlock(page, id) {
   await page.locator(`[data-testid=selection]`).waitFor();
 }
 
+/** Opens a side panel item row (R51, ItemRows.tsx) by its summary, unless it is open already. */
+async function openItem(summary) {
+  if ((await summary.getAttribute('aria-expanded')) !== 'true') await summary.click();
+  await summary.locator('xpath=ancestor::li[1]').locator('.item-body').waitFor();
+}
+
 /** The drawn box of a block. */
 const boxOf = (page, id) => page.locator(`[data-testid=page] .lp-box[data-block="${id}"]`);
 
@@ -143,4 +183,4 @@ async function verifyNow(page, timeout = 60_000) {
   return page.getByTestId('verify-result').innerText();
 }
 
-module.exports = { startEditor, stepper, expect, settled, shoot, useShots, openTab, laidOut, verifyNow, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf };
+module.exports = { startEditor, stepper, expect, settled, pageSeq, saysLaidOut, shoot, useShots, openTab, laidOut, verifyNow, tools, devMode, panelTab, outlineIds, drawnIds, selectBlock, boxOf, openItem };

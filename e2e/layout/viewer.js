@@ -24,13 +24,27 @@
     return { x0, c, left, right, n: frame.columns };
   }
 
+  /** x and width of each box (SPEC 5.1); a ratio row's two boxes meet at the lane's guide for r^|split| (SPEC 3.6). */
+  function spots(row, grid, frame, preset, w) {
+    const tier = preset && preset.tiers.find((t) => t.minWidth <= w && w <= t.maxWidth);
+    if (row.split === undefined || row.boxes.length !== 2 || !tier) {
+      return row.boxes.map((box) => ({ x: grid.left(box.col), width: grid.right(box.col + box.span - 1) - grid.left(box.col) }));
+    }
+    const [first, last] = tier.lanes[row.lane];
+    const usable = grid.right(last) - grid.left(first) - frame.gutter;
+    const q = 1000000 + preset.ratioPowers[Math.abs(row.split) - 1];
+    const narrow = Math.floor((2 * usable * 1000000 + q) / (2 * q));
+    const w0 = row.split > 0 ? usable - narrow : narrow;
+    return [{ x: grid.left(first), width: w0 }, { x: grid.left(first) + w0 + frame.gutter, width: usable - w0 }];
+  }
+
   /** layout/2 (SPEC 5): the frame entry covering w, and the row instances covering w in array order. */
   function rowsAt(layout, w) {
     const entry = (layout.frames || []).find((f) => f.from <= w && w <= f.to);
     if (!entry) return { problem: `no frame covers ${w} px` };
     if (!Array.isArray(layout.rows)) return { problem: 'the layout has no rows' };
     const rows = layout.rows.filter((r) => r.from <= w && w <= r.to && Array.isArray(r.boxes) && r.boxes.length > 0);
-    return { frame: entry.frame, rows: rows.map((r) => ({ height: heightAt(r.height, w), boxes: r.boxes })) };
+    return { frame: entry.frame, rows: rows.map((r) => ({ lane: r.lane, split: r.split, height: heightAt(r.height, w), boxes: r.boxes })) };
   }
 
   function place(scene) {
@@ -45,10 +59,9 @@
     at.rows.forEach((row, r) => {
       const first = kinds.get(row.boxes[0] && row.boxes[0].block);
       if (r > 0) y += first && first.kind === 'heading' ? at.frame.sectionGap : at.frame.rowGap;
-      for (const box of row.boxes) {
-        const x = grid.left(box.col);
-        boxes.push({ block: box.block, fontSize: box.fontSize, x, y, width: grid.right(box.col + box.span - 1) - x, height: row.height });
-      }
+      spots(row, grid, at.frame, preset, w).forEach(({ x, width }, i) => {
+        boxes.push({ block: row.boxes[i].block, fontSize: row.boxes[i].fontSize, x, y, width, height: row.height });
+      });
       y += row.height;
     });
     return { frame: at.frame, grid, boxes, height: y, rows: at.rows.length };

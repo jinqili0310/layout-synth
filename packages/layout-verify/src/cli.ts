@@ -3,7 +3,7 @@
  * Exit 0: no violations. 1: violations. 2: usage, read or parse error.
  */
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isEntryPoint } from './entry';
 import { DEFAULT_MAX_VIOLATIONS, formatReport } from './report';
 import { verify } from './verify';
 
@@ -64,7 +64,7 @@ export function runCli(argv: string[], io: CliIo): number {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isEntryPoint(import.meta.url)) {
   process.exitCode = runCli(process.argv.slice(2), {
     out: (text) => process.stdout.write(text),
     err: (text) => process.stderr.write(text),

@@ -10,7 +10,7 @@
  *   3. A picture from a local file (its shape is read from the file) and one from an address are added in the
  *      Block tab.
  *   4. Alt+ArrowUp moves a paragraph up; the drawn boxes follow the new order.
- *   5. A block dragged by its blue tab moves to the drop place.
+ *   5. A block dragged by its body moves to the drop place.
  *   6. Input outside the spec limits shows a message and the block is left out; fixing it brings it back.
  *   7. Delete with the tab's button; Backspace on an empty block deletes it.
  *   8. The verifier finds no violation in the layout.
@@ -19,7 +19,7 @@
  * No page error and no console error is allowed. Screenshots of the key steps go to docs/layout/e2e-screenshots/05/.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, shoot, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, saysLaidOut, shoot, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf } = require('./editor-server.cjs');
 
 const SVG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#7aa"/></svg>');
 
@@ -57,13 +57,13 @@ async function main() {
     const laidOut = async (n) => {
       await settled(page);
       const text = await status();
-      expect(text.includes(`${n} of ${n} blocks laid out`), `status: ${text}`);
+      expect(saysLaidOut(text, n), `status: ${text}`);
       return text;
     };
     const editor$ = (name) => page.getByRole('textbox', { name, exact: true });
 
     await step('a fresh browser opens on the sample page, fully laid out', async () => {
-      await page.goto(`${editor.url}/?w=1280`, { waitUntil: 'load' });
+      await page.goto(`${editor.url}/?sample=engine&w=1280`, { waitUntil: 'load' });
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: 'load' });
       await laidOut(13);
@@ -103,7 +103,7 @@ async function main() {
     });
 
     await step('Alt+ArrowUp moves a paragraph up and the boxes follow', async () => {
-      await boxOf(page, await idOf(page, 'Second paragraph')).click();
+      await boxOf(page, await idOf(page, 'Second paragraph')).dblclick();
       await editor$('Text').press('Alt+ArrowUp');
       await expectOrder(page, ['Smoke heading', 'Second paragraph.', 'First paragraph']);
       await editor$('Text').press('Escape');
@@ -111,11 +111,14 @@ async function main() {
       await sameOrder(page);
     });
 
-    await step('a block dragged by its blue tab moves to the drop place', async () => {
+    await step('a block dragged by its body moves to the drop place', async () => {
       const before = await outlineIds(page);
-      await selectBlock(page, before[4]);
       const first = await boxOf(page, before[0]).boundingBox();
-      await page.getByTestId('block-tab-handle').dragTo(page.getByTestId('canvas-stage'), { targetPosition: { x: first.x - (await page.getByTestId('canvas-stage').boundingBox()).x + 20, y: first.y - (await page.getByTestId('canvas-stage').boundingBox()).y + 2 } });
+      const moved = await boxOf(page, before[4]).boundingBox();
+      await page.mouse.move(moved.x + 10, moved.y + moved.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(first.x + 20, first.y + 2, { steps: 10 });
+      await page.mouse.up();
       const after = await outlineIds(page);
       expect(after[0] === before[4] && after[1] === before[0], `order ${after.join(',')} from ${before.join(',')}`);
       await laidOut(5);
@@ -131,7 +134,7 @@ async function main() {
       const alert = await tab.getByRole('alert').innerText();
       expect(/Minimum width/.test(alert), `message: ${alert}`);
       await settled(page);
-      expect((await status()).includes('4 of 5 blocks laid out'), await status());
+      expect(saysLaidOut(await status(), 4, 5), await status());
       await tab.getByLabel('Minimum width').fill('');
       await laidOut(5);
       await selectBlock(page, await idOf(page, 'Smoke heading'));
@@ -148,7 +151,7 @@ async function main() {
       await selectBlock(page, svg);
       await page.getByTestId('selection').getByRole('button', { name: 'Delete' }).click();
       expect((await outlineIds(page)).length === ids.length - 1, 'the picture was not deleted');
-      await boxOf(page, await idOf(page, 'First paragraph')).click();
+      await boxOf(page, await idOf(page, 'First paragraph')).dblclick();
       await editor$('Text').press('End');
       await editor$('Text').press('Enter');
       expect((await outlineIds(page)).length === ids.length, 'Enter did not add a block');
@@ -163,7 +166,7 @@ async function main() {
       await page.getByTestId('verify').click();
       await page.waitForFunction(() => /Verified|violation/.test(document.querySelector('[data-testid=verify-result]')?.textContent ?? ''));
       const text = await page.getByTestId('verify-result').innerText();
-      expect(/0 violations/.test(text), text);
+      expect(/^Verified: 0 violations/.test(text), text);
       await page.keyboard.press('Escape');
       return text;
     });
@@ -191,7 +194,7 @@ async function main() {
       const narrow = await page.getByTestId('page').getAttribute('data-width');
       expect(Number(narrow) < 500, `width ${narrow}`);
       await panelTab(page, 'style');
-      await page.getByTestId('heuristic').selectOption({ index: 3 });
+      await page.getByTestId('proportion-perfect-fourth').click();
       await laidOut(4);
       const box = await page.locator('.lp-box').first().boundingBox();
       expect(wide && box && box.width !== wide.width, 'boxes did not change');

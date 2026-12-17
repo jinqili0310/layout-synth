@@ -1,9 +1,13 @@
 /**
  * Rules that depend only on the rows present at a width and their structure, not on the width itself
- * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row and snap.font.
+ * (SPEC 6.2 to 6.4): coverage.blocks, align.column, overlap, fill.lane, heading.row, alone.row, default.lane, snap.font, ratio.split,
+ * align.firstBaseline, align.centre, image.bleed and image.slant.
  */
 import type { Tier } from '../data';
-import type { Block, Row, ViolationCode } from '../types';
+import type { Block, Composition, Row, ViolationCode } from '../types';
+import { checkCentre, checkPictures } from './composition';
+import { checkDefaultLane } from './defaults';
+import { checkBaselines, checkSplit } from './ratio';
 
 export interface Finding {
   code: ViolationCode;
@@ -36,11 +40,11 @@ export function checkOrder(rows: readonly Row[], order: string[]): Finding[] {
   return [];
 }
 
-/** Font size SPEC 3.4 assigns a block, or undefined for images. */
+/** Font size SPEC 3.4 assigns a block (text and composite blocks take textSize), or undefined for images. */
 export function expectedFontSize(block: Block, tier: Tier): number | undefined {
-  if (block.kind === 'text') return tier.textSize;
+  if (block.kind === 'image') return undefined;
   if (block.kind === 'heading') return tier.headingSizes[block.level - 1];
-  return undefined;
+  return tier.textSize;
 }
 
 function checkColumns(row: Row, n: number, out: Finding[]): boolean {
@@ -72,12 +76,23 @@ function checkFill(row: Row, tier: Tier, out: Finding[]): void {
   }
 }
 
+/** A menu bar or footer always, a divider or moving banner while it has no span of its own (SPEC 3.3). */
+function aloneKind(block: Block): boolean {
+  if (block.kind === 'menu' || block.kind === 'footer') return true;
+  if (block.kind !== 'divider' && block.kind !== 'banner') return false;
+  return !('span' in block) || block.span === undefined;
+}
+
 function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Finding[]): void {
   for (const box of row.boxes) {
     const block = blocks.get(box.block);
     if (!block) continue;
-    if (block.kind === 'heading' && (row.boxes.length > 1 || row.lane !== 'full')) {
+    const alone = row.boxes.length === 1 && row.lane === 'full';
+    if (block.kind === 'heading' && !alone) {
       out.push(finding('heading.row', box.block, `heading shares its row or is in the ${row.lane} lane`));
+    }
+    if (aloneKind(block) && !alone) {
+      out.push(finding('alone.row', box.block, `${block.kind} shares its row or is in the ${row.lane} lane`));
     }
     const expected = expectedFontSize(block, tier);
     if (expected !== undefined && box.fontSize !== expected) {
@@ -86,10 +101,24 @@ function checkKinds(row: Row, tier: Tier, blocks: Map<string, Block>, out: Findi
   }
 }
 
-export function rowFacts(row: Row, tier: Tier, blocks: Map<string, Block>): RowFacts {
+/** What the structural rules read from the page and its preset. */
+export interface PageRules {
+  blocks: Map<string, Block>;
+  powers: readonly number[];
+  composition: Composition;
+}
+
+export function rowFacts(row: Row, tier: Tier, { blocks, powers, composition }: PageRules): RowFacts {
   const structure: Finding[] = [];
   const ok = checkColumns(row, tier.columns, structure);
-  if (ok) checkFill(row, tier, structure);
+  // SPEC 6.4: after align.column fails, the rest of the row is not checked.
+  if (!ok) return { structure, ok };
+  checkFill(row, tier, structure);
   checkKinds(row, tier, blocks, structure);
+  structure.push(...checkDefaultLane(row, tier, blocks));
+  structure.push(...checkSplit(row, tier, powers));
+  if (row.align === undefined) structure.push(...checkBaselines(row, blocks));
+  structure.push(...checkCentre(row, tier, blocks, composition));
+  structure.push(...checkPictures(row, tier, blocks, composition));
   return { structure, ok };
 }

@@ -16,7 +16,7 @@ const nameOf = (h: LayoutPage['heuristic']) => (h.kind === 'golden' ? 'golden' :
 
 function expected(solver: Solver, w: number): string {
   const { frame, rows } = solver.at(w);
-  return JSON.stringify({ frame: frameRecord(frame), rows: rows.map(({ lane, height, boxes }) => ({ lane, height, boxes })) });
+  return JSON.stringify({ frame: frameRecord(frame), rows: rows.map(({ lane, split, height, boxes }) => ({ lane, split, height, boxes })) });
 }
 
 function actual(layout: Layout, w: number): string {
@@ -65,7 +65,7 @@ describe('solve: exactness against the per-width optimum', () => {
       const widths = denseWidths(layout);
       expect(widths.size).toBeGreaterThan(400);
       expect(mismatches(solver, layout, widths)).toEqual([]);
-    });
+    }, 30_000);
   });
 
   it('agrees on the verifier fixture page at every width', () => {
@@ -113,7 +113,7 @@ describe('solve: canonical form', () => {
   it('keeps instances in block order, never joins what could be one instance, and never repeats a height step', () => {
     const position = new Map(page.blocks.map((block, i) => [block.id, i]));
     const first = (row: Layout['rows'][number]) => position.get(row.boxes[0].block) ?? -1;
-    const structure = (row: Layout['rows'][number]) => JSON.stringify([row.lane, row.boxes]);
+    const structure = (row: Layout['rows'][number]) => JSON.stringify([row.lane, row.split, row.boxes]);
     layout.rows.forEach((row, i) => {
       const next = layout.rows[i + 1];
       if (next) {

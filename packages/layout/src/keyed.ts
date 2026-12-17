@@ -3,16 +3,17 @@
  * searchKey is equal share one dynamic program over the whole page. Its state is kept so an edit can resume
  * it (edit.ts) instead of starting again.
  *
- * Over the whole page, best[i] is the least cost of blocks 0..i-1; a heading's row is forced (best[i] =
- * best[i - 1]) and no row crosses a heading. This is the per-run search of search.ts with every value of a
+ * Over the whole page, best[i] is the least cost of blocks 0..i-1; the row of a block that stands alone (a
+ * heading, menu bar or footer) is forced (best[i] = best[i - 1] + its cost) and no row crosses one. This is the per-run search of search.ts with every value of a
  * run shifted by the same integer, so comparisons, tie-breaks and choices are the same.
  */
 import { LANE_ORDER, MAX_WIDTH, MIN_WIDTH, type LaneName, type PresetData } from './data';
-import { MAX_ROW_BOXES } from './cost';
+import { MAX_ROW_BOXES, type CostProfile } from './cost';
+import type { Composition } from './types.generated';
 import { LayoutError } from './errors';
 import { frameAt, searchKey, type WidthFrame } from './frame';
-import type { Prepared } from './prepare';
-import { headingRow, type RowChoice, type RowTable } from './row';
+import { aloneRow, type RowChoice } from './row';
+import type { RowTable } from './rowTable';
 
 /** Consecutive widths that share a search key. */
 export interface WidthRun {
@@ -27,12 +28,12 @@ export interface KeyTable {
   runs: WidthRun[];
 }
 
-export function buildKeyTable(preset: PresetData): KeyTable {
+export function buildKeyTable(preset: PresetData, profile: CostProfile, composition: Composition = 'calm'): KeyTable {
   const index = new Map<string, number>();
   const frames: WidthFrame[] = [];
   const runs: WidthRun[] = [];
   for (let w = MIN_WIDTH; w <= MAX_WIDTH; w++) {
-    const frame = frameAt(preset, w);
+    const frame = frameAt(preset, w, profile, composition);
     // The tier is part of the key so that a run never crosses a tier: boxes take their columns and font sizes from it.
     const text = `${preset.tiers.indexOf(frame.tier)}|${searchKey(frame)}`;
     let key = index.get(text);
@@ -68,13 +69,15 @@ export function spansOf(id: number): readonly number[] {
 
 /**
  * The search's state for one key over a page of n blocks. Index i describes the best row ending before
- * block i: meta = k | lane << 3 (k blocks; 0 when no row can end there), its height and spans, and whether
+ * block i: meta = k | lane << 3 | (split + 2) << 5 | align << 8 (k blocks, 0 when no row can end there; split as
+ * in SPEC 3.6; align 1 on a centred row, SPEC 2.8),
+ * its height and spans, and whether
  * it is on the chosen path from n down to 0.
  */
 export interface KeyState {
   n: number;
   best: Float64Array;
-  meta: Uint8Array;
+  meta: Uint16Array;
   height: Int32Array;
   spans: Uint16Array;
   onPath: Uint8Array;
@@ -82,7 +85,7 @@ export interface KeyState {
 
 export function emptyState(n: number): KeyState {
   return {
-    n, best: new Float64Array(n + 1), meta: new Uint8Array(n + 1), height: new Int32Array(n + 1),
+    n, best: new Float64Array(n + 1), meta: new Uint16Array(n + 1), height: new Int32Array(n + 1),
     spans: new Uint16Array(n + 1), onPath: new Uint8Array(n + 1),
   };
 }
@@ -92,11 +95,19 @@ export function rowCount(state: KeyState, i: number): number {
 }
 
 export function laneAt(state: KeyState, i: number): LaneName {
-  return LANE_ORDER[(state.meta[i] ?? 0) >> 3] ?? 'text';
+  return LANE_ORDER[((state.meta[i] ?? 0) >> 3) & 3] ?? 'text';
+}
+
+export function splitAt(state: KeyState, i: number): number {
+  return (((state.meta[i] ?? 0) >> 5) & 7) - 2;
+}
+
+export function alignAt(state: KeyState, i: number): boolean {
+  return ((state.meta[i] ?? 0) >> 8) === 1;
 }
 
 function record(state: KeyState, i: number, k: number, row: RowChoice): void {
-  state.meta[i] = k | (LANE_ORDER.indexOf(row.lane) << 3);
+  state.meta[i] = k | (LANE_ORDER.indexOf(row.lane) << 3) | ((row.split + 2) << 5) | (row.align ? 256 : 0);
   state.height[i] = row.height;
   state.spans[i] = spansId(row.spans);
 }
@@ -105,16 +116,18 @@ function record(state: KeyState, i: number, k: number, row: RowChoice): void {
 export function step(state: KeyState, i: number, table: RowTable): void {
   const { items } = table;
   const last = items[i - 1];
-  if (last?.kind === 'heading') {
-    state.best[i] = state.best[i - 1] ?? Number.POSITIVE_INFINITY;
-    record(state, i, 1, headingRow(table.frame, last));
+  if (last?.alone) {
+    const row = aloneRow(table.frame, items, i - 1);
+    state.best[i] = row ? (state.best[i - 1] ?? Number.POSITIVE_INFINITY) + row.cost : Number.POSITIVE_INFINITY;
+    if (row) record(state, i, 1, row);
+    else state.meta[i] = 0;
     return;
   }
   let best = Number.POSITIVE_INFINITY;
   let chosen: RowChoice | undefined;
   let chosenK = 0;
   for (let k = 1; k <= MAX_ROW_BOXES && i - k >= 0; k++) {
-    if (k > 1 && items[i - k]?.kind === 'heading') break;
+    if (k > 1 && items[i - k]?.alone) break;
     const before = state.best[i - k] ?? Number.POSITIVE_INFINITY;
     if (before === Number.POSITIVE_INFINITY || before >= best) continue;
     const row = table.best(i - k, i, best - before);
@@ -153,6 +166,8 @@ export interface PathRow {
   count: number;
   lane: LaneName;
   spans: number;
+  split: number;
+  align: boolean;
   height: number;
 }
 
@@ -165,7 +180,7 @@ export function pathRows(state: KeyState, a: number, b: number): PathRow[] {
     const count = rowCount(state, e);
     const start = e - count;
     if (start < a || start >= b) continue;
-    rows.push({ start, count, lane: laneAt(state, e), spans: state.spans[e] ?? 0, height: state.height[e] ?? 0 });
+    rows.push({ start, count, lane: laneAt(state, e), spans: state.spans[e] ?? 0, split: splitAt(state, e), align: alignAt(state, e), height: state.height[e] ?? 0 });
   }
   return rows;
 }

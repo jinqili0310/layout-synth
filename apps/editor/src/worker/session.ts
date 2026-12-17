@@ -1,17 +1,19 @@
 /**
  * The editor's side of the solver worker. `sync(page)` sends the one edit that turns the last page sent into
- * this one (a full load when the heuristic changes); each reply is applied to the rows of the page it belongs
+ * this one (a full load when the heuristic, the variant or the density changes); each reply is applied to the rows of the page it belongs
  * to, so what is drawn always is the layout of a page the worker really solved. After a failure the session
- * reloads the latest page and ignores replies to requests sent before the reload.
+ * reloads the latest page and ignores replies to requests sent before the reload. When the worker raises an
+ * error instead of answering, every request in flight is given up and the next sync loads again.
  */
-import type { Heuristic, Layout, LayoutPage } from '@layout-synth/layout';
+import type { Layout, LayoutPage } from '@layout-synth/layout';
 import type { Report } from '@layout-synth/layout-verify';
 import { diffBlocks } from '../model/pageDiff';
 import type { WorkerReply, WorkerRequest } from './protocol';
 
 export interface Channel {
   post(request: WorkerRequest): void;
-  listen(onReply: (reply: WorkerReply) => void): void;
+  /** `onLost` is called when the worker fails without answering, so replies to requests in flight never come. */
+  listen(onReply: (reply: WorkerReply) => void, onLost: (message: string) => void): void;
 }
 
 export interface SessionState {
@@ -32,8 +34,15 @@ interface Expected {
   verify?: (report: Report | Error) => void;
 }
 
-function sameHeuristic(a: Heuristic, b: Heuristic): boolean {
-  return a.kind === b.kind && (a.kind === 'golden' || (b.kind === 'modular' && a.ratio === b.ratio));
+/**
+ * Whether two pages differ only in their blocks, so the worker can take a block edit. Any other page input
+ * (heuristic, variant, density, spacing, fonts, or one added later) needs the page loaded again.
+ */
+export function sameSettings(a: LayoutPage, b: LayoutPage): boolean {
+  const { blocks: _a, ...restA } = a;
+  const { blocks: _b, ...restB } = b;
+  const settings = (rest: object): string => JSON.stringify(Object.entries(rest).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)));
+  return settings(restA) === settings(restB);
 }
 
 function applyDiff(layout: Layout, diff: { index: number; deleteCount: number; rows: Layout['rows'] }[]): Layout {
@@ -51,7 +60,7 @@ export class LayoutSession {
   private state: SessionState = { layout: undefined, page: undefined, pending: 0, lastOp: undefined, error: undefined };
 
   constructor(private readonly channel: Channel, private readonly onChange: (state: SessionState) => void) {
-    channel.listen((reply) => this.receive(reply));
+    channel.listen((reply) => this.receive(reply), (message) => this.lost(message));
   }
 
   current(): SessionState {
@@ -60,7 +69,7 @@ export class LayoutSession {
 
   sync(page: LayoutPage): void {
     const sent = this.sent;
-    if (!sent || !sameHeuristic(sent.heuristic, page.heuristic)) {
+    if (!sent || !sameSettings(sent, page)) {
       this.send({ type: 'load', page }, page);
       return;
     }
@@ -69,11 +78,16 @@ export class LayoutSession {
     this.send({ type: 'edit', edit }, page);
   }
 
-  verify(): Promise<Report> {
-    const page = this.sent;
-    if (!page) return Promise.reject(new Error('no page is loaded'));
+  /**
+   * Verifies the worker's layout of `page`, sending it first if it has not been synced yet: every state of its
+   * forms, or with `scope: 'drawn'` only the page as laid out.
+   */
+  verify(page: LayoutPage, scope?: 'drawn'): Promise<Report> {
+    this.sync(page);
+    if (!this.sent) return Promise.reject(new Error('no page is loaded'));
+    const sent = this.sent;
     return new Promise((resolve, reject) => {
-      const id = this.send({ type: 'verify' }, page);
+      const id = this.send(scope ? { type: 'verify', scope } : { type: 'verify' }, sent);
       const entry = this.expected.get(id);
       if (entry) entry.verify = (result) => (result instanceof Error ? reject(result) : resolve(result));
     });
@@ -111,13 +125,26 @@ export class LayoutSession {
   }
 
   private fail(id: number, message: string, entry: Expected): void {
+    // A request sent before the last reload fails because of the failure that caused the reload, whose message stays.
+    if (id < this.reloadFrom) {
+      this.update({ pending: this.expected.size });
+      return;
+    }
     this.update({ error: message, pending: this.expected.size });
-    if (id < this.reloadFrom) return;
     const page = this.sent;
     this.sent = undefined;
     this.reloadFrom = this.nextId;
     // A failed load is not retried: the next sync loads again.
     if (entry.type !== 'load' && page) this.sync(page);
+  }
+
+  private lost(message: string): void {
+    const waiting = [...this.expected.values()];
+    this.expected.clear();
+    this.sent = undefined;
+    this.reloadFrom = this.nextId;
+    this.update({ error: message, pending: 0 });
+    for (const entry of waiting) entry.verify?.(new Error(message));
   }
 
   private update(patch: Partial<SessionState>): void {
@@ -130,6 +157,10 @@ export class LayoutSession {
 export function workerChannel(worker: Worker): Channel {
   return {
     post: (request) => worker.postMessage(request),
-    listen: (onReply) => worker.addEventListener('message', (event: MessageEvent<WorkerReply>) => onReply(event.data)),
+    listen: (onReply, onLost) => {
+      worker.addEventListener('message', (event: MessageEvent<WorkerReply>) => onReply(event.data));
+      worker.addEventListener('error', (event) => onLost(event instanceof ErrorEvent && event.message ? event.message : 'the solver stopped with an error'));
+      worker.addEventListener('messageerror', () => onLost('a reply from the solver could not be read'));
+    },
   };
 }

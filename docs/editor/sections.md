@@ -1,0 +1,81 @@
+# Sections and the outline
+
+A page is a run of **sections**. A section starts at a heading (a Title or a Heading) and runs up to the next
+one; the blocks before the first heading make the "Intro" section. The site's top (`site-top`) and footer
+(`site-footer`) are sections of their own, shared by every page. Sections are not stored: they are derived from
+the block list (`apps/editor/src/model/sections.ts`), so they can never disagree with the page.
+
+## The outline ("On this page")
+
+`apps/editor/src/ui/OutlineTree.tsx` lists the page grouped by section:
+
+- a **section row** for each section: the section colour as a dot, the name (the heading's text, "Intro", "Top of
+  every page" or "Footer") and the number of blocks; the shared top and footer are tagged "every page";
+- the section's **blocks** nested under it, in page order, each once; they still select on click and reorder by
+  dragging, as before;
+- an **"Add block"** slot at the end of each section of the page (not on the shared top and footer, which are
+  edited in Style → Site). It selects the section, sets the next block's place after the section's last block and
+  opens the Add tab, so the next block added lands at the end of that section.
+
+## Selecting a section
+
+A click on a section row selects the section (`useSectionSelect.ts`). Selection is UI state only; nothing is
+saved.
+
+- The canvas draws a frame around exactly the section's blocks, with a tab "Section · name" and its own "Add
+  block" button. The section bar above the page shows the name, and its colour swatches and "Try another layout"
+  apply to that section.
+- Gaps inside the selected section are not drawn or hit while it is selected: the frame is chrome, and chrome wins
+  (as for a selected block, see `spacing.md`).
+- Selecting a block or a gap, Escape and a click on the page background clear it.
+
+## Which section the bar names
+
+The section bar always names the section its name, swatches and "Try another layout" act on
+(`model/readingSection.ts`, `ui/useBarSection.ts`):
+
+- A selected block or section wins while any of it is on screen. Scrolling never clears the selection; once the
+  selection is scrolled out of view, the bar follows the scroll.
+- Otherwise the bar names the section crossing the reading line, a third of the way down the canvas view. A section
+  reaches halfway to its neighbours, so every line position belongs to exactly one section. At the very top and
+  bottom of the scroll it names the first and last section. Near either end the line slides to the view's edge
+  (`readingLine`): over the first third of a view of scroll it comes in from the top edge, and over the last two
+  thirds it moves down to the bottom edge, so a short section next to the first or last one is still named before
+  the scroll runs out.
+- Hysteresis: the current section is kept until the line is 24 screen px past its edge, so the bar does not
+  flicker at a boundary.
+- The shared "Top of every page" and "Footer" are skipped while scrolling (at the top, the line sits on the first
+  section of the page itself); they are named only when selected.
+- Scroll is read once per animation frame from the canvas's scroll listener, in screen px through the current zoom;
+  the editor's state changes only when the named section or the selection's visibility changes.
+
+This is the editor's one **current section** (`useSections` `key`). Everything that shows "which section you are
+on" reads it and none computes its own: the section bar names it, and the "On this page" outline marks its row
+"you are here" (a ringed dot and a short bar at the row's left edge, `aria-current="location"`), apart from the
+selection's blue fill, so both can show at once. When the current section changes, its outline row is scrolled
+into the sidebar's view if the outline overflows, and again when the list's box gets shorter (a window resize or
+the sidebar divider). Clicking a section row selects the section and scrolls the canvas
+to it; the same selection and hysteresis rules then apply, so the click and the scroll never disagree.
+
+## New section
+
+A **"+"** in the canvas's left gutter sits at every section boundary and after the last section of the page
+(above the shared footer). Hovering or focusing it draws a line across the page with the label "New section". A
+click inserts an empty Heading there and starts typing its name: the heading opens the new section, and what is
+typed becomes the section's name. It goes through the editor's insert path, so it is one undo step and the
+solver places it like any other heading (no geometry is set by hand).
+
+## Checks
+
+- `e2e/builder-07-current.cjs` (screenshots in `docs/layout/e2e-screenshots/builder-07-current/`): sweeping Home
+  at 1440 and 390 px, the bar and the outline's marked row name the same section at every stop; a red case where
+  only one of them is left on the previous section is caught; clicking a section row scrolls there and both
+  follow; in a short window the marked row stays in the sidebar's view. `e2e/builder-07-section-bar.cjs` asserts
+  the outline's marker alongside the bar in its scroll and selection cases.
+
+- `apps/editor/test/sections.test.ts`: groups, names, the end of a section, the new-section spots and spans.
+- `e2e/builder-07-outline.cjs` (screenshots in `docs/layout/e2e-screenshots/builder-07-outline/`): the outline's
+  groups are the page's, in order; a selected section's frame holds exactly its blocks and its colour band, no gap
+  reaches into it, and Escape or a block selection clears it; "+ New section" at a boundary and at the end, typing
+  names the section, Verify passes and one undo gives back the identical outline and layout; "Add block" from the
+  outline and from the frame adds at the end of that section.

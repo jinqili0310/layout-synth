@@ -1,10 +1,14 @@
-/** Keys that work anywhere outside a text field: undo and redo, Delete for the selected block, Escape. */
+/**
+ * Keys that work anywhere outside a text field: undo and redo, Delete for the selected block, Alt+Up/Down to
+ * move it, Escape.
+ */
 import { useEffect } from 'react';
 
 export interface Shortcuts {
   undo(): void;
   redo(): void;
   deleteSelected(): void;
+  moveSelected(delta: number): void;
   escape(): void;
 }
 
@@ -26,6 +30,9 @@ export function useShortcuts(keys: Shortcuts): void {
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && !inField(e.target)) {
         e.preventDefault();
         keys.deleteSelected();
+      } else if (e.altKey && !mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inField(e.target)) {
+        e.preventDefault();
+        keys.moveSelected(e.key === 'ArrowUp' ? -1 : 1);
       } else if (e.key === 'Escape' && !inField(e.target)) {
         keys.escape();
       }

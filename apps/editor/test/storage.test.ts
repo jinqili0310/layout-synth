@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDoc, type EditorDoc } from '../src/model/doc';
+import { starterPages } from '../src/model/starter';
 import { PageStore, readDoc, type KeyValueStorage } from '../src/model/storage';
+import { testPages } from '../src/model/testPages';
 
 /** A Storage with a byte quota that throws the browser's QuotaExceededError when full. */
 class FakeStorage implements KeyValueStorage {
@@ -47,6 +49,33 @@ describe('PageStore', () => {
     expect(store.load('p')).toEqual(small);
   });
 
+  it('stores the same bytes for the same page, whatever order its fields were set in', () => {
+    const full: EditorDoc = {
+      ...withText(emptyDoc('p', 'P'), 'hello'), variant: 2, density: 'roomy', composition: 'lively', spacing: { rowGap: 1 },
+      theme: 'letter', tones: { start: 'soft' }, styles: { start: { style: 'stacked', order: ['b'] } },
+    };
+    const reversed = Object.fromEntries(Object.entries(full).reverse()) as unknown as EditorDoc;
+    const bytes = (doc: EditorDoc): string | null => {
+      const storage = new FakeStorage();
+      new PageStore(storage).save(doc);
+      return storage.getItem('layout-editor:page:p');
+    };
+    expect(bytes(reversed)).toBe(bytes(full));
+  });
+
+  it('stores a page read back from storage as the same bytes, so undo restores what was stored (every starter and test page)', () => {
+    for (const doc of [...starterPages(), ...testPages()]) {
+      const storage = new FakeStorage();
+      const store = new PageStore(storage);
+      store.save(doc);
+      const first = storage.getItem(`layout-editor:page:${doc.id}`);
+      const loaded = store.load(doc.id);
+      expect(loaded, doc.id).toBeDefined();
+      if (loaded) store.save(loaded);
+      expect(storage.getItem(`layout-editor:page:${doc.id}`), doc.id).toBe(first);
+    }
+  });
+
   it('forgets a deleted page and moves the current page to another', () => {
     const store = new PageStore(new FakeStorage());
     store.save(emptyDoc('a', 'A'));
@@ -55,11 +84,29 @@ describe('PageStore', () => {
     expect(store.load('b')).toBeUndefined();
   });
 
+  it('puts the pages in a given order, the ones it does not name after them as they were', () => {
+    const store = new PageStore(new FakeStorage());
+    for (const id of ['a', 'b', 'c', 'd']) store.save(emptyDoc(id, id));
+    store.setOrder(['c', 'a']);
+    expect(store.index().pages.map((p) => p.id)).toEqual(['c', 'a', 'b', 'd']);
+    expect(store.index().current).toBe('d');
+  });
+
   it('reads corrupt or foreign values as absent', () => {
     const storage = new FakeStorage();
     storage.setItem('layout-editor:page:x', '{not json');
     expect(new PageStore(storage).load('x')).toBeUndefined();
     expect(readDoc({ id: 'x', title: 'X', heuristic: { kind: 'modular', ratio: 'huge' }, blocks: [] })).toBeUndefined();
     expect(readDoc({ id: 'x', title: 'X', heuristic: { kind: 'golden' }, blocks: [{ id: 'b', kind: 'video' }] })).toBeUndefined();
+  });
+
+  it('gives a repeated block id a fresh one, keeping the order and the first block its id', () => {
+    const text = (id: string, t: string) => ({ id, kind: 'text', text: t });
+    const doc = readDoc({ id: 'x', title: 'X', heuristic: { kind: 'golden' }, blocks: [text('a', '1'), text('b', '2'), text('a', '3'), text('b', '4')] });
+    const ids = doc?.blocks.map((b) => b.id) ?? [];
+    expect(doc?.blocks.map((b) => (b.kind === 'text' ? b.text : ''))).toEqual(['1', '2', '3', '4']);
+    expect(ids.slice(0, 2)).toEqual(['a', 'b']);
+    expect(new Set(ids).size).toBe(4);
+    for (const id of ids) expect(id).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
   });
 });

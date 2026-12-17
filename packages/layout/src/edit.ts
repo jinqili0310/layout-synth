@@ -9,7 +9,8 @@ import { LayoutError } from './errors';
 import { buildGroups, type Instance, type InstanceSource } from './instances';
 import { emptyState, markPath, rowCount, step, type KeyState, type KeyTable } from './keyed';
 import type { Prepared } from './prepare';
-import { RowTable } from './row';
+import { RowTable } from './rowTable';
+import { chainAt, runKind } from './runs';
 
 export interface Splice {
   /** First replaced block, number replaced, number inserted. */
@@ -22,11 +23,11 @@ export interface Splice {
 
 /**
  * Whether the search may stop after node i: every node a later row can start from (i itself, and the up to
- * three before it not separated from i by a heading) lies after the inserted blocks and holds the old value
+ * three before it not separated from i by a block that stands alone) lies after the inserted blocks and holds the old value
  * plus one constant c. Costs are integers and the tie-break compares differences only, so every later choice
  * is then the old one and every later value the old one plus c. The scan must end inside the blocks after
  * the edit, which are the same in both pages, so that the old page's scan from i - o sees the same nodes: a
- * heading before the edit, or the start of the page, may end the new scan where the old one would continue
+ * block that stands alone before the edit, or the start of the page, may end the new scan where the old one would continue
  * into blocks the edit replaced. So the region test comes first and the scan is not clamped at node 0.
  */
 function shiftAt(next: KeyState, old: KeyState, items: readonly Prepared[], i: number, edit: Splice): number | undefined {
@@ -34,7 +35,7 @@ function shiftAt(next: KeyState, old: KeyState, items: readonly Prepared[], i: n
   let shift: number | undefined;
   for (let j = i; j > i - MAX_ROW_BOXES; j--) {
     if (j < edit.p + edit.m) return undefined;
-    if (j < i && items[j]?.kind === 'heading') break;
+    if (j < i && items[j]?.alone) break;
     const delta = (next.best[j] ?? Number.NaN) - (old.best[j - o] ?? Number.NaN);
     if (!Number.isFinite(delta) || (shift !== undefined && delta !== shift)) return undefined;
     shift = delta;
@@ -101,6 +102,20 @@ function joinPath(next: KeyState, old: KeyState, x: number, q: number, o: number
   markPath(next, q, x);
 }
 
+/**
+ * The edit grown to whole runs (SPEC 3.7, `run.span`): a run's span depends on all its members, so the blocks of the
+ * runs through the blocks just before and just after the edit are re-solved as if replaced. They are the same blocks
+ * in both pages, so the old runs that met the edit are inside the grown one.
+ */
+function widenSplice(edit: Splice): Splice {
+  const { p, d, m, items } = edit;
+  const back = p > 0 && runKind(items[p - 1]) !== undefined ? p - chainAt(items, p - 1)[0] : 0;
+  const after = p + m;
+  const ahead = after < items.length && runKind(items[after]) !== undefined ? chainAt(items, after)[1] - after : 0;
+  if (back === 0 && ahead === 0) return edit;
+  return { p: p - back, d: d + back + ahead, m: m + back + ahead, items };
+}
+
 export interface GroupEdit {
   states: KeyState[];
   groups: Instance[][];
@@ -113,7 +128,8 @@ export interface GroupEdit {
  * Re-solves every key and rebuilds the instance groups whose rows may have changed. The old states and
  * groups are left as they were, so a failed edit leaves the solver unchanged.
  */
-export function applySplice(keys: KeyTable, old: readonly KeyState[], groups: readonly Instance[][], edit: Splice): GroupEdit {
+export function applySplice(keys: KeyTable, old: readonly KeyState[], groups: readonly Instance[][], given: Splice): GroupEdit {
+  const edit = widenSplice(given);
   let a = edit.p;
   let b = edit.p + edit.m;
   const states = old.map((state, key) => {

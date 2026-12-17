@@ -6,6 +6,7 @@ import presetsJson from '../../../docs/layout/data/presets.json';
 import devicesJson from '../../../docs/layout/data/devices.json';
 import limitsJson from '../../../docs/layout/data/limits.json';
 import fontJson from '../../../docs/layout/data/font-metrics.json';
+import { DENSITIES, DENSITY_STEPS, SPACING_FIELDS, scaleProblems, steppedSpacing, type Density, type DensityTables, type PresetScales, type Spacing } from './scales';
 
 export type LaneName = 'text' | 'wide' | 'full';
 export const LANE_NAMES: readonly LaneName[] = ['text', 'wide', 'full'];
@@ -35,8 +36,16 @@ export interface Preset {
   maxContentWidth: number;
   typeScale: number[];
   spacingScale: number[];
+  /** P0..P4 of SPEC 3: the ratio's powers in millionths, P0 = 10^6. */
+  powers: number[];
+  /** The tiers at normal density, as presets.json lists them. */
   tiers: Tier[];
+  /** The tiers at each density (SPEC 3.5): `tiers` with margin, gutter and gaps replaced; normal is `tiers`. */
+  densities: Record<Density, Tier[]>;
 }
+
+/** P0 (SPEC 3). */
+export const MILLION = 1000000;
 
 export class DataError extends Error {
   readonly code = 'layout-verify.data';
@@ -52,9 +61,26 @@ function range(pair: number[], where: string): ColumnRange {
   return { first, last };
 }
 
+/** Throws unless the preset's scales, gaps, heading sizes, line heights and ratio powers are those SPEC 3.5 derives. */
+export function checkPresetScales(key: string, preset: PresetScales & { densities?: DensityTables }): void {
+  const problems = scaleProblems(key, preset);
+  if (problems.length > 0) throw new DataError(`presets.json ${key} does not follow SPEC 3.5: ${problems.join('; ')}`);
+}
+
+/** The tiers at a tabulated density: each tier with its four spacing fields replaced (SPEC 3). */
+function atDensity(tiers: Tier[], table: readonly Spacing[], where: string): Tier[] {
+  if (table.length !== tiers.length) throw new DataError(`${where}: expected ${tiers.length} entries`);
+  return tiers.map((tier, i) => {
+    const entry = table[i];
+    if (!entry) throw new DataError(`${where}[${i}]: missing`);
+    return { ...tier, margin: entry.margin, gutter: entry.gutter, rowGap: entry.rowGap, sectionGap: entry.sectionGap };
+  });
+}
+
 function readPresets(): Map<string, Preset> {
   const out = new Map<string, Preset>();
   for (const [key, raw] of Object.entries(presetsJson.presets)) {
+    checkPresetScales(key, raw);
     const tiers = raw.tiers.map((t) => ({
       ...t,
       lanes: {
@@ -63,7 +89,14 @@ function readPresets(): Map<string, Preset> {
         full: range(t.lanes.full, `${key} lanes.full`),
       },
     }));
-    out.set(key, { baseline: raw.baseline, maxContentWidth: raw.maxContentWidth, typeScale: raw.typeScale, spacingScale: raw.spacingScale, tiers });
+    if (raw.ratioPowers.length !== 4) throw new DataError(`${key} ratioPowers: expected four entries`);
+    const powers = [MILLION, ...raw.ratioPowers];
+    const densities = {
+      tight: atDensity(tiers, raw.densities.tight, `${key} densities.tight`),
+      normal: tiers,
+      roomy: atDensity(tiers, raw.densities.roomy, `${key} densities.roomy`),
+    };
+    out.set(key, { baseline: raw.baseline, maxContentWidth: raw.maxContentWidth, typeScale: raw.typeScale, spacingScale: raw.spacingScale, powers, tiers, densities });
   }
   return out;
 }
@@ -76,26 +109,86 @@ export function presetFor(key: string): Preset {
   return preset;
 }
 
-/** The tier whose width range contains w (SPEC 3.1). */
-export function tierAt(preset: Preset, w: number): Tier {
-  const tier = preset.tiers.find((t) => t.minWidth <= w && w <= t.maxWidth);
+export { DENSITIES, type Density };
+
+/** A page's per-field spacing offsets (SPEC 2.1); absent fields are 0. */
+export type SpacingOffsets = Partial<Record<(typeof SPACING_FIELDS)[number], number>>;
+
+/** The total step of each spacing field: the density's step plus the field's offset (SPEC 3.5). */
+export function totalSteps(density: Density = 'normal', offsets: SpacingOffsets = {}): Spacing {
+  const at = (field: (typeof SPACING_FIELDS)[number]): number => DENSITY_STEPS[density] + (offsets[field] ?? 0);
+  return { margin: at('margin'), gutter: at('gutter'), rowGap: at('rowGap'), sectionGap: at('sectionGap') };
+}
+
+/**
+ * The tiers of a preset at a density and spacing (SPEC 3.1 and 3.5); normal by default. Without offsets these
+ * are the tabulated density tiers; otherwise each moving field is stepped along the spacing scale from its normal
+ * value, -1 where that leaves the scale (the spacing.scale rule reports it).
+ */
+export function tiersAt(preset: Preset, density: Density = 'normal', offsets?: SpacingOffsets): Tier[] {
+  if (!offsets || SPACING_FIELDS.every((f) => (offsets[f] ?? 0) === 0)) return preset.densities[density];
+  const steps = totalSteps(density, offsets);
+  return preset.tiers.map((tier) => ({ ...tier, ...steppedSpacing(tier, preset.spacingScale, steps) }));
+}
+
+/** The tier containing w in a list of tiers (SPEC 3.1). */
+export function tierIn(tiers: readonly Tier[], w: number): Tier {
+  const tier = tiers.find((t) => t.minWidth <= w && w <= t.maxWidth);
   if (!tier) throw new DataError(`no tier contains width ${w}`);
   return tier;
 }
 
+/** The tier whose width range contains w, at a density and spacing (SPEC 3.1); normal by default. */
+export function tierAt(preset: Preset, w: number, density: Density = 'normal', offsets?: SpacingOffsets): Tier {
+  return tierIn(tiersAt(preset, density, offsets), w);
+}
+
 export const UNITS_PER_EM = fontJson.unitsPerEm;
 
-/** Advance in font units per code point 0..255; -1 where the font data has no entry. */
-export const ADVANCES: Int32Array = (() => {
+/** One bundled font (SPEC 4.1): advances per code point 0..255 in the common unit U; -1 where none. */
+export interface FontTable {
+  id: string;
+  advances: Int32Array;
+  space: number;
+}
+
+function fontTable(font: (typeof fontJson.fonts)[number]): FontTable {
+  if (UNITS_PER_EM % font.fontUnitsPerEm !== 0) throw new DataError(`font ${font.id}: ${font.fontUnitsPerEm} does not divide ${UNITS_PER_EM}`);
   const table = new Int32Array(256).fill(-1);
-  for (const [cp, adv] of Object.entries(fontJson.advances)) {
+  for (const [cp, adv] of Object.entries(font.advances)) {
     const index = Number(cp);
     if (Number.isInteger(index) && index >= 0 && index < 256) table[index] = adv;
   }
-  return table;
-})();
+  const space = table[32] ?? -1;
+  if (space < 0) throw new DataError(`font ${font.id}: no advance for U+0020`);
+  return { id: font.id, advances: table, space };
+}
 
-export const SPACE_ADVANCE = ADVANCES[32] ?? 0;
+/** Every bundled font, in file order. */
+export const FONT_TABLES: readonly FontTable[] = fontJson.fonts.map(fontTable);
+
+/** The font an absent `fonts` field means (SPEC 2.7). */
+export const DEFAULT_FONT_TABLE: FontTable =
+  FONT_TABLES.find((font) => font.id === fontJson.default) ?? ((): never => { throw new DataError(`no default font ${fontJson.default}`); })();
+
+export function fontTableOf(id: string | undefined): FontTable {
+  if (id === undefined) return DEFAULT_FONT_TABLE;
+  const font = FONT_TABLES.find((f) => f.id === id);
+  if (!font) throw new DataError(`no font ${id}`);
+  return font;
+}
+
+/** The page's two fonts (SPEC 2.7): headings in `display`, text and composite blocks in `body`. */
+export interface PageFontTables {
+  display: FontTable;
+  body: FontTable;
+}
+
+export function pageFontTables(fonts: { display?: string; body?: string } | undefined): PageFontTables {
+  return { display: fontTableOf(fonts?.display), body: fontTableOf(fonts?.body) };
+}
+
+export const DEFAULT_PAGE_FONTS: PageFontTables = pageFontTables(undefined);
 
 /** Image height cap at each width (SPEC 7), indexed by w - MIN_WIDTH. */
 export const IMAGE_CAP: Int32Array = (() => {

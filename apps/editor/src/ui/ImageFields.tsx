@@ -1,4 +1,4 @@
-/** Picture source (address or file), description and crop tolerance of an image block. */
+/** Picture source (address or file), description, caption and crop tolerance of an image block. */
 import { useState } from 'react';
 import { newId } from '../ids';
 import { measureUrl, prepareFile, saveLocalImage } from '../io/localImages';
@@ -6,6 +6,10 @@ import type { DocImage } from '../model/doc';
 import { withoutUndefined } from '../model/edits';
 import { aspectOf, aspectProblem, cropRange, defaultCropTolerance } from '../model/images';
 import { LIMITS } from '../model/limits';
+import { isPictureSrc } from '../theme/pictures';
+import { CaptionField } from './CaptionField';
+import { ImageDecor } from './ImageDecor';
+import { PictureFields } from './PictureFields';
 
 export interface ImageFieldsProps {
   block: DocImage;
@@ -24,7 +28,7 @@ function messageOf(error: unknown): string {
 }
 
 export function ImageFields({ block, onChange }: ImageFieldsProps) {
-  const [address, setAddress] = useState(block.src.startsWith('local:') || block.src.startsWith('data:') ? '' : block.src);
+  const [address, setAddress] = useState(block.src.startsWith('local:') || block.src.startsWith('data:') || isPictureSrc(block.src) ? '' : block.src);
   const [notice, setNotice] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const range = cropRange(block.aspect);
@@ -77,6 +81,7 @@ export function ImageFields({ block, onChange }: ImageFieldsProps) {
 
   return (
     <div className="image-fields">
+      <PictureFields block={block} onChange={onChange} />
       <div className="field-row">
         <input
           className="input grow"
@@ -102,6 +107,7 @@ export function ImageFields({ block, onChange }: ImageFieldsProps) {
           onChange={(e) => onChange(withoutUndefined({ ...block, alt: e.target.value === '' ? undefined : e.target.value }))}
         />
       </div>
+      <CaptionField block={block} onChange={onChange} />
       {block.src !== '' && (
         <div className="field-row small">
           <span>{`Shape ${block.aspect[0]}:${block.aspect[1]}`}</span>
@@ -119,6 +125,7 @@ export function ImageFields({ block, onChange }: ImageFieldsProps) {
           </label>
         </div>
       )}
+      <ImageDecor block={block} onChange={onChange} />
       {busy && <div className="hint">Loading the picture…</div>}
       {notice && <div className="problem" role="alert">{notice}</div>}
     </div>

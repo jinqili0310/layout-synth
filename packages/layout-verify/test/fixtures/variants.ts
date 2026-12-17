@@ -104,9 +104,39 @@ export const VARIANTS: Variant[] = [
     apply: edit((f) => { frameAt(f.layout, 2).frame.gutter = 24; }),
   },
   {
+    name: 'a phone frame whose margin is below the inset (SPEC 3.8)',
+    expect: { code: 'inset', from: 320 },
+    apply: edit((f) => { frameAt(f.layout, 0).frame.margin = 12; }),
+  },
+  {
     name: 'a heading in the text lane',
     expect: { code: 'heading.row', block: 'h', from: 320 },
     apply: edit((f) => { rowAt(f.layout, 0, 0).lane = 'text'; }),
+  },
+  {
+    name: 'a menu bar in the text lane',
+    expect: { code: 'alone.row', block: 'm', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks.push({ id: 'm', kind: 'menu', brand: 'Acme', links: [] });
+      const lanes: [number, number, number][] = [[320, 0, 4], [560, 2, 4], [1024, 3, 6]];
+      for (const [from, col, span] of lanes) {
+        const to = f.layout.frames.find((r) => r.from === from)?.to ?? from;
+        f.layout.rows.push({ from, to, lane: 'text', height: [[from, 48]], boxes: [{ block: 'm', col, span, fontSize: 16 }] });
+      }
+    }),
+  },
+  {
+    name: 'a lone text with no span in the wide lane of an 8-column tier',
+    expect: { code: 'default.lane', block: 't1', from: 560 },
+    apply: edit((f) => {
+      rowAt(f.layout, 1, 1).lane = 'wide';
+      Object.assign(boxAt(f.layout, 1, 1, 0), { col: 1, span: 6 });
+    }),
+  },
+  {
+    name: 'an image with no span in the text lane where it fits the wide lane',
+    expect: { code: 'default.lane', block: 'i1', from: 560 },
+    apply: edit((f) => { delete (blockAt(f.page, 'i1') as { span?: number }).span; }),
   },
   {
     name: 'a row that leaves a lane column uncovered',
@@ -118,6 +148,7 @@ export const VARIANTS: Variant[] = [
     expect: { code: 'overlap', block: 'i3', from: 1024 },
     apply: edit((f) => {
       Object.assign(boxAt(f.layout, 2, 4, 0), { col: 0, span: 7 });
+      Object.assign(boxAt(f.layout, 2, 4, 1), { col: 5, span: 7 });
       rowAt(f.layout, 2, 4).height = [[1024, 280]];
     }),
   },
@@ -170,5 +201,89 @@ export const VARIANTS: Variant[] = [
       row.height = [[560, 320]];
       Object.assign(boxAt(f.layout, 1, 3, 0), { col: 0, span: 8 });
     }),
+  },
+  {
+    name: 'a split on a row of a 4-column tier',
+    expect: { code: 'ratio.split', block: 'tA', from: 320 },
+    apply: edit((f) => { rowAt(f.layout, 0, 2).split = -1; }),
+  },
+  {
+    name: 'a split row at 8 columns whose boxes are not on its nominal columns',
+    expect: { code: 'ratio.split', block: 'tA', from: 560 },
+    apply: edit((f) => {
+      Object.assign(boxAt(f.layout, 1, 2, 0), { col: 1, span: 3 });
+      Object.assign(boxAt(f.layout, 1, 2, 1), { col: 4, span: 3 });
+    }),
+  },
+  {
+    name: 'a split row of three boxes at 12 columns',
+    expect: { code: 'ratio.split', block: 't1', from: 1024 },
+    apply: edit((f) => {
+      const row = rowAt(f.layout, 2, 1);
+      row.split = -1;
+      row.boxes = [{ block: 't1', col: 3, span: 2, fontSize: 16 }, { block: 'tA', col: 5, span: 2, fontSize: 16 }, { block: 'tB', col: 7, span: 2, fontSize: 16 }];
+      f.layout.rows.splice(8, 1);
+    }),
+  },
+  {
+    name: 'a text box beside buttons, whose label sits half a line lower',
+    expect: { code: 'align.firstBaseline', block: 'tB', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks = f.page.blocks.map((b) => (b.id === 'tB' ? { id: 'tB', kind: 'buttons', labels: ['Go'] } : b));
+      for (let tier = 0; tier < 3; tier++) rowAt(f.layout, tier, 2).height = [[rowAt(f.layout, tier, 2).from, 48]];
+    }),
+  },
+  {
+    name: 'two big numbers in a run, one column and three wide on a phone',
+    expect: { code: 'run.span', block: 'i3', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks = f.page.blocks.map((b) => (b.id === 'i2' || b.id === 'i3' ? { id: b.id, kind: 'number', value: '9', label: 'x' } : b));
+      for (let tier = 0; tier < 3; tier++) {
+        const row = rowAt(f.layout, tier, 4);
+        row.height = [[row.from, 72]];
+        for (const box of row.boxes) box.fontSize = 16;
+      }
+      Object.assign(boxAt(f.layout, 0, 4, 0), { span: 1 });
+      Object.assign(boxAt(f.layout, 0, 4, 1), { col: 1, span: 3 });
+    }),
+  },
+  {
+    name: 'a 2 + 4 column row at 8 columns, whose widths are not a power of the ratio',
+    expect: { code: 'ratio.siblings', block: 'tB', from: 560 },
+    apply: edit((f) => { delete rowAt(f.layout, 1, 2).split; }),
+  },
+  {
+    name: 'a centred row in the 4-column tier',
+    expect: { code: 'align.centre', block: 'tA', from: 320 },
+    apply: edit((f) => {
+      f.page.blocks = f.page.blocks.map((b) => (b.id === 'tB' ? { id: 'tB', kind: 'buttons', labels: ['Go'], beside: true } : b));
+      for (let tier = 0; tier < 3; tier++) Object.assign(rowAt(f.layout, tier, 2), { align: 'centre', height: [[rowAt(f.layout, tier, 2).from, 48]] });
+    }),
+  },
+  {
+    name: 'a centred row that fits drawn from the top',
+    expect: { code: 'align.needless', block: 'tA', from: 560 },
+    apply: edit((f) => {
+      setBlock(f, 'tB', { beside: true });
+      rowAt(f.layout, 1, 2).align = 'centre';
+    }),
+  },
+  {
+    name: 'a centred row of two text boxes with more than a line of space each',
+    expect: { code: 'dead.centre', block: 'tA', from: 560 },
+    apply: edit((f) => {
+      setBlock(f, 'tB', { beside: true });
+      Object.assign(rowAt(f.layout, 1, 2), { align: 'centre', height: [[560, 56]] });
+    }),
+  },
+  {
+    name: 'a bleeding image at the left edge without its bleed',
+    expect: { code: 'image.bleed', block: 'i2', from: 560 },
+    apply: edit((f) => setBlock(f, 'i2', { bleed: true })),
+  },
+  {
+    name: 'a slanted image beside another without its slant',
+    expect: { code: 'image.slant', block: 'i3', from: 560 },
+    apply: edit((f) => setBlock(f, 'i3', { slant: true })),
   },
 ];

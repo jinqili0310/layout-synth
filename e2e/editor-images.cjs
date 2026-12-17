@@ -9,16 +9,17 @@
  *      as `local:<id>`, so localStorage holds no picture data.
  *   2. The crop tolerance slider offers only the range the spec allows for the shape: a 2:3 portrait must be
  *      croppable to a square, so its slider is fixed at 50%.
- *   3. Out-of-limit input is refused with a message and the block is left off the page: a picture wider than
- *      4:1 or taller than 2:3, an address over 2,048 characters, a heading over 200 characters, a word too wide
- *      for a column, and minimum and maximum widths outside the spec. Fixing the input brings the block back.
+ *   3. Out-of-limit input is refused with a message. A picture wider than 4:1 or taller than 2:3, or an address
+ *      over 2,048 characters, is not applied: the new image keeps its generated placeholder picture and stays on
+ *      the page. A heading over 200 characters, a word too wide for a column, and minimum and maximum widths
+ *      outside the spec leave the block off the page; fixing the input brings it back.
  *   4. After a reload the pictures come back from IndexedDB, decoded at their stored size, and the verifier
  *      finds no violation.
  *   5. Deleting the page deletes its pictures from IndexedDB.
  * Screenshots of the key steps go to docs/layout/e2e-screenshots/05/.
  */
 const { chromium } = require('playwright');
-const { startEditor, stepper, expect, settled, shoot, openTab, laidOut, verifyNow, tools, panelTab, selectBlock } = require('./editor-server.cjs');
+const { startEditor, stepper, expect, settled, saysLaidOut, shoot, openTab, laidOut, verifyNow, tools, panelTab, selectBlock } = require('./editor-server.cjs');
 
 /** A PNG file of the given size drawn by the browser: a gradient so a crop is visible. */
 async function png(page, width, height, from, to) {
@@ -123,7 +124,11 @@ async function badPictures(page) {
   expect(/at most 2048 are allowed/.test(long), `message: ${long}`);
   await settled(page);
   const status = await page.getByTestId('status').innerText();
-  expect(status.includes(`3 of ${blocks + 3} blocks laid out`), `status: ${status}`);
+  expect(saysLaidOut(status, blocks + 3), `status: ${status}`);
+  for (const id of [address, tall.id, wide.id]) {
+    const kept = page.locator(`[data-testid=page] .lp-box[data-block="${id}"] svg.lp-pic`);
+    expect((await kept.count()) === 1, `${id} lost its placeholder picture after a refused input`);
+  }
   await shootTall(page, 'refused-pictures.png');
   for (const id of [address, tall.id, wide.id]) {
     await selectBlock(page, id);
@@ -161,7 +166,7 @@ async function badText(page) {
   const max = await blockTab(page).getByRole('alert').innerText();
   expect(/Maximum width must be a whole number of at least 720/.test(max), max);
   await settled(page);
-  expect((await page.getByTestId('status').innerText()).includes('3 of 5 blocks laid out'), await page.getByTestId('status').innerText());
+  expect(saysLaidOut(await page.getByTestId('status').innerText(), 3, 5), await page.getByTestId('status').innerText());
   await shootTall(page, 'refused-text-and-widths.png');
   await blockTab(page).getByLabel('Maximum width').fill('');
   await selectBlock(page, heading.id);
@@ -206,7 +211,7 @@ async function main() {
   const browser = await chromium.launch();
   const { results, step } = stepper();
   try {
-    const { page, errors } = await openTab(browser, `${editor.url}/?w=1024`);
+    const { page, errors } = await openTab(browser, `${editor.url}/?sample=engine&w=1024`);
     await laidOut(page, 13);
     await page.getByRole('button', { name: 'New page' }).click();
     await page.getByTestId('page-title').fill('Pictures');

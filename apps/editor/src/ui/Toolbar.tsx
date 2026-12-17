@@ -1,5 +1,5 @@
 /** The row above the canvas: device widths, the width ruler, zoom and fit, then undo, Preview and Download. */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Breakpoints } from '../model/breakpoints';
 import { MAX_WIDTH, MIN_WIDTH } from '../model/limits';
 import { Icon, type IconName } from './icons';
@@ -48,6 +48,43 @@ function IconButton({ icon, label, onClick, pressed, disabled, testId, children 
   );
 }
 
+/**
+ * The typed width: what is typed stays in the field (a half-typed "12" is not a width) until Enter or leaving
+ * the field sets the width, clamped to the limits; Escape gives the field the current width back. A step with
+ * the arrow keys or the spinner (the input's native change event, which typing does not fire) sets it at once.
+ */
+function WidthField({ width, onWidth }: { width: number; onWidth(width: number): void }) {
+  const [typed, setTyped] = useState<string | undefined>(undefined);
+  const input = useRef<HTMLInputElement>(null);
+  const commit = (text: string | undefined): void => {
+    if (text === undefined) return;
+    setTyped(undefined);
+    const value = Number(text);
+    if (text.trim() !== '' && Number.isFinite(value)) onWidth(value);
+  };
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  useEffect(() => {
+    const el = input.current;
+    const onStep = (): void => commitRef.current(el?.value);
+    el?.addEventListener('change', onStep);
+    return () => el?.removeEventListener('change', onStep);
+  }, []);
+  return (
+    <label className="width-field">
+      <input
+        ref={input} className="width-input" type="number" aria-label="Width" data-testid="width-input" min={MIN_WIDTH} max={MAX_WIDTH}
+        value={typed ?? width} onChange={(e) => setTyped(e.target.value)} onBlur={() => commit(typed)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit(typed);
+          else if (e.key === 'Escape') setTyped(undefined);
+        }}
+      />
+      px
+    </label>
+  );
+}
+
 export function Toolbar(props: ToolbarProps) {
   const { width, fit, scale, zoom } = props;
   const setWidth = (w: number): void => {
@@ -62,10 +99,7 @@ export function Toolbar(props: ToolbarProps) {
         ))}
       </div>
       <Ruler width={width} points={props.points} disabled={false} onWidth={setWidth} />
-      <label className="width-field">
-        <input className="width-input" type="number" aria-label="Width" data-testid="width-input" min={MIN_WIDTH} max={MAX_WIDTH} value={width} onChange={(e) => e.target.value !== '' && setWidth(Number(e.target.value))} />
-        px
-      </label>
+      <WidthField width={width} onWidth={setWidth} />
       <div className="tool-group">
         <IconButton icon="zoomOut" label="Zoom out" testId="zoom-out" onClick={() => props.onZoom(zoom / ZOOM_STEP)} />
         <button type="button" className="tool zoom-label" data-testid="zoom" title="Reset zoom" onClick={() => props.onZoom(1)}>{`${Math.round(scale * 100)}%`}</button>
@@ -78,8 +112,8 @@ export function Toolbar(props: ToolbarProps) {
         <IconButton icon="redo" label="Redo" testId="redo" disabled={!props.canRedo} onClick={props.onRedo} />
         <IconButton icon="panelRight" label={props.rightPanel ? 'Hide side panel' : 'Show side panel'} testId="toggle-right" pressed={props.rightPanel} onClick={() => props.onRightPanel(!props.rightPanel)} />
       </div>
-      <button type="button" className="btn ghost" data-testid="preview" onClick={props.onPreview}><Icon name="play" size={14} />Preview</button>
-      <button type="button" className="btn primary" data-testid="download" onClick={props.onDownload}><Icon name="download" size={14} />Download</button>
+      <button type="button" className="btn ghost" aria-label="Preview" title="Preview" data-testid="preview" onClick={props.onPreview}><Icon name="play" size={14} /><span className="btn-label">Preview</span></button>
+      <button type="button" className="btn primary" aria-label="Download" title="Download" data-testid="download" onClick={props.onDownload}><Icon name="download" size={14} /><span className="btn-label">Download</span></button>
     </div>
   );
 }

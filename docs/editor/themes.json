@@ -1,0 +1,425 @@
+{
+  "$comment": "Theme packs (docs/editor/themes.md). Colours are roles; sections and pictures pick roles through the schemes; every rule must hold in every pack and scheme.",
+  "roles": [
+    "background",
+    "surface",
+    "soft",
+    "line",
+    "field",
+    "ink",
+    "muted",
+    "title",
+    "accent",
+    "onAccent",
+    "accentSoft",
+    "inverse",
+    "inverseSoft",
+    "inverseLine",
+    "onInverse",
+    "inverseMuted",
+    "inverseAccent"
+  ],
+  "slots": [
+    "bg",
+    "surface",
+    "soft",
+    "line",
+    "field",
+    "ink",
+    "muted",
+    "title",
+    "accent",
+    "onAccent",
+    "tint",
+    "sky",
+    "far",
+    "near",
+    "sun"
+  ],
+  "schemes": {
+    "background": {
+      "bg": "background",
+      "surface": "surface",
+      "soft": "soft",
+      "line": "line",
+      "field": "field",
+      "ink": "ink",
+      "muted": "muted",
+      "title": "title",
+      "accent": "accent",
+      "onAccent": "onAccent",
+      "tint": "accentSoft",
+      "sky": "accent",
+      "far": "accentSoft",
+      "near": "inverse",
+      "sun": "surface"
+    },
+    "soft": {
+      "bg": "soft",
+      "surface": "surface",
+      "soft": "background",
+      "line": "line",
+      "field": "field",
+      "ink": "ink",
+      "muted": "muted",
+      "title": "title",
+      "accent": "accent",
+      "onAccent": "onAccent",
+      "tint": "accentSoft",
+      "sky": "inverse",
+      "far": "inverseAccent",
+      "near": "accent",
+      "sun": "accentSoft"
+    },
+    "accent": {
+      "bg": "accent",
+      "surface": "accent",
+      "soft": "accent",
+      "line": "onAccent",
+      "field": "onAccent",
+      "ink": "onAccent",
+      "muted": "onAccent",
+      "title": "onAccent",
+      "accent": "onAccent",
+      "onAccent": "accent",
+      "tint": "accent",
+      "sky": "onAccent",
+      "far": "accentSoft",
+      "near": "inverse",
+      "sun": "accent"
+    },
+    "inverse": {
+      "bg": "inverse",
+      "surface": "inverseSoft",
+      "soft": "inverseSoft",
+      "line": "inverseLine",
+      "field": "inverseMuted",
+      "ink": "onInverse",
+      "muted": "inverseMuted",
+      "title": "onInverse",
+      "accent": "inverseAccent",
+      "onAccent": "inverse",
+      "tint": "inverseSoft",
+      "sky": "inverseAccent",
+      "far": "accentSoft",
+      "near": "accent",
+      "sun": "inverse"
+    }
+  },
+  "rules": [
+    {
+      "fg": "ink",
+      "bg": "bg",
+      "min": 4.5,
+      "use": "body text"
+    },
+    {
+      "fg": "muted",
+      "bg": "bg",
+      "min": 4.5,
+      "use": "secondary text"
+    },
+    {
+      "fg": "title",
+      "bg": "bg",
+      "min": 4.5,
+      "use": "headings"
+    },
+    {
+      "fg": "accent",
+      "bg": "bg",
+      "min": 4.5,
+      "use": "numerals"
+    },
+    {
+      "fg": "ink",
+      "bg": "surface",
+      "min": 4.5,
+      "use": "text in cards and fields"
+    },
+    {
+      "fg": "muted",
+      "bg": "surface",
+      "min": 4.5,
+      "use": "secondary text in cards"
+    },
+    {
+      "fg": "title",
+      "bg": "surface",
+      "min": 4.5,
+      "use": "headings in cards, button labels"
+    },
+    {
+      "fg": "accent",
+      "bg": "surface",
+      "min": 4.5,
+      "use": "numerals in cards"
+    },
+    {
+      "fg": "ink",
+      "bg": "soft",
+      "min": 4.5,
+      "use": "footer text"
+    },
+    {
+      "fg": "muted",
+      "bg": "soft",
+      "min": 4.5,
+      "use": "footer links"
+    },
+    {
+      "fg": "title",
+      "bg": "soft",
+      "min": 4.5,
+      "use": "footer brand"
+    },
+    {
+      "fg": "surface",
+      "bg": "title",
+      "min": 4.5,
+      "use": "primary button and banner text"
+    },
+    {
+      "fg": "onAccent",
+      "bg": "accent",
+      "min": 4.5,
+      "use": "step numbers"
+    },
+    {
+      "fg": "field",
+      "bg": "bg",
+      "min": 3,
+      "use": "dividers, control borders"
+    },
+    {
+      "fg": "field",
+      "bg": "surface",
+      "min": 3,
+      "use": "field borders"
+    },
+    {
+      "fg": "accent",
+      "bg": "surface",
+      "min": 3,
+      "use": "icon borders, quote rules"
+    },
+    {
+      "fg": "sky",
+      "bg": "bg",
+      "min": 3,
+      "use": "picture edge against its section"
+    }
+  ],
+  "packs": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "description": "The first colours: white, near-black and a burnt orange.",
+      "dark": false,
+      "edge": true,
+      "fonts": {
+        "display": "inter",
+        "body": "inter"
+      },
+      "roles": {
+        "background": "#ffffff",
+        "surface": "#ffffff",
+        "soft": "#f6f7f9",
+        "line": "#e5e7eb",
+        "field": "#80868f",
+        "ink": "#1d1d1f",
+        "muted": "#6b7280",
+        "title": "#111111",
+        "accent": "#c2410c",
+        "onAccent": "#ffffff",
+        "accentSoft": "#fed7aa",
+        "inverse": "#111318",
+        "inverseSoft": "#1f2937",
+        "inverseLine": "#374151",
+        "onInverse": "#ffffff",
+        "inverseMuted": "#9ca3af",
+        "inverseAccent": "#fb923c"
+      }
+    },
+    {
+      "id": "harbour",
+      "name": "Harbour",
+      "description": "Deep navy and sea teal. Calm and trustworthy.",
+      "dark": false,
+      "edge": true,
+      "fonts": {
+        "display": "dm-serif-display",
+        "body": "dm-sans"
+      },
+      "roles": {
+        "background": "#ffffff",
+        "surface": "#ffffff",
+        "soft": "#eef4f7",
+        "line": "#d5e1e8",
+        "field": "#7b8f9c",
+        "ink": "#13293d",
+        "muted": "#4f6475",
+        "title": "#0b1f33",
+        "accent": "#0f6e7a",
+        "onAccent": "#ffffff",
+        "accentSoft": "#c9ecef",
+        "inverse": "#0b1f33",
+        "inverseSoft": "#16324a",
+        "inverseLine": "#2b4a63",
+        "onInverse": "#ffffff",
+        "inverseMuted": "#a9bfcf",
+        "inverseAccent": "#6fd3dc"
+      }
+    },
+    {
+      "id": "orchard",
+      "name": "Orchard",
+      "description": "Leaf green on warm cream. Friendly and natural.",
+      "dark": false,
+      "edge": true,
+      "fonts": {
+        "display": "fraunces",
+        "body": "dm-sans"
+      },
+      "roles": {
+        "background": "#fffdf7",
+        "surface": "#ffffff",
+        "soft": "#f3efe2",
+        "line": "#e4dccb",
+        "field": "#8f8670",
+        "ink": "#2b2a22",
+        "muted": "#615d4c",
+        "title": "#1f2a1a",
+        "accent": "#3a7326",
+        "onAccent": "#ffffff",
+        "accentSoft": "#d8ecc8",
+        "inverse": "#1f2a1a",
+        "inverseSoft": "#2c3a25",
+        "inverseLine": "#44553b",
+        "onInverse": "#fffdf7",
+        "inverseMuted": "#c4cdb7",
+        "inverseAccent": "#a5d67f"
+      }
+    },
+    {
+      "id": "nightshade",
+      "name": "Nightshade",
+      "description": "A dark page with a soft violet. Good for evening places.",
+      "dark": true,
+      "edge": true,
+      "fonts": {
+        "display": "space-grotesk",
+        "body": "inter"
+      },
+      "roles": {
+        "background": "#15131d",
+        "surface": "#1f1c2b",
+        "soft": "#1b1826",
+        "line": "#2e2a3d",
+        "field": "#7d7698",
+        "ink": "#e9e6f2",
+        "muted": "#a8a2bd",
+        "title": "#ffffff",
+        "accent": "#c4a7ff",
+        "onAccent": "#1a1033",
+        "accentSoft": "#3a2d5c",
+        "inverse": "#f4f1fa",
+        "inverseSoft": "#ffffff",
+        "inverseLine": "#dcd6ea",
+        "onInverse": "#1a1626",
+        "inverseMuted": "#5d5672",
+        "inverseAccent": "#6b3fd1"
+      }
+    },
+    {
+      "id": "signal",
+      "name": "Signal",
+      "description": "Black, white, a bold red and a bright yellow. Loud and clear.",
+      "dark": false,
+      "edge": true,
+      "fonts": {
+        "display": "space-grotesk",
+        "body": "space-grotesk"
+      },
+      "roles": {
+        "background": "#ffffff",
+        "surface": "#ffffff",
+        "soft": "#fff6db",
+        "line": "#f0e2b6",
+        "field": "#8c7a45",
+        "ink": "#1a1a1a",
+        "muted": "#5c5c5c",
+        "title": "#000000",
+        "accent": "#c8102e",
+        "onAccent": "#ffffff",
+        "accentSoft": "#ffd84d",
+        "inverse": "#1a1a1a",
+        "inverseSoft": "#2a2a2a",
+        "inverseLine": "#444444",
+        "onInverse": "#ffffff",
+        "inverseMuted": "#bdbdbd",
+        "inverseAccent": "#ffd84d"
+      }
+    },
+    {
+      "id": "blueprint",
+      "name": "Blueprint",
+      "description": "Cool blues on a pale sky. Precise and technical.",
+      "dark": false,
+      "edge": true,
+      "fonts": {
+        "display": "space-grotesk",
+        "body": "dm-sans"
+      },
+      "roles": {
+        "background": "#f7faff",
+        "surface": "#ffffff",
+        "soft": "#e8f0fe",
+        "line": "#c9d8f2",
+        "field": "#6e86b0",
+        "ink": "#102a54",
+        "muted": "#45608c",
+        "title": "#0a2147",
+        "accent": "#1f5fd1",
+        "onAccent": "#ffffff",
+        "accentSoft": "#cfe0ff",
+        "inverse": "#0d2a5c",
+        "inverseSoft": "#163a78",
+        "inverseLine": "#2c5296",
+        "onInverse": "#ffffff",
+        "inverseMuted": "#b5c9ec",
+        "inverseAccent": "#9cc2ff"
+      }
+    },
+    {
+      "id": "letter",
+      "name": "Letter",
+      "description": "Ink on paper with an oxblood mark. Quiet and literary.",
+      "dark": false,
+      "edge": false,
+      "fonts": {
+        "display": "dm-serif-display",
+        "body": "lora"
+      },
+      "roles": {
+        "background": "#fbfaf7",
+        "surface": "#ffffff",
+        "soft": "#f0eee8",
+        "line": "#dedad0",
+        "field": "#8a857a",
+        "ink": "#222222",
+        "muted": "#5f5b53",
+        "title": "#111111",
+        "accent": "#8b2f1c",
+        "onAccent": "#ffffff",
+        "accentSoft": "#ead7cf",
+        "inverse": "#222222",
+        "inverseSoft": "#333333",
+        "inverseLine": "#4a4a4a",
+        "onInverse": "#fbfaf7",
+        "inverseMuted": "#bdb8ad",
+        "inverseAccent": "#e6a58f"
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@
  * function of the page and w, `layout()` the whole layout/2, and the edit methods change the page and return
  * the new layout, re-solving only what the edit can affect (edit.ts).
  */
+import { profileFor, type CostProfile } from './cost';
 import { presetFor, type LaneName, type PresetData } from './data';
 import { applySplice } from './edit';
 import { LayoutError } from './errors';
@@ -10,14 +11,21 @@ import { textStyle } from './fit';
 import { frameAt, type WidthFrame } from './frame';
 import { buildFrames, buildGroups, layoutOf, type Instance } from './instances';
 import { buildKeyTable, solveKey, type KeyState, type KeyTable } from './keyed';
+import { pageFonts } from './fonts';
 import { prepareBlocks, type Prepared } from './prepare';
-import { RowTable, evaluateRow, type RowChoice } from './row';
+import { evaluateRow, type RowChoice } from './row';
+import { RowTable } from './rowTable';
+import { boxDecor } from './decor';
 import { searchRows, type RowPlan } from './search';
-import type { Block, Box, Layout, LayoutPage, Row } from './types.generated';
+import type { Block, Box, Composition, Layout, LayoutPage, Row } from './types.generated';
 import { requireValidPage, requireValidSplice } from './validate';
 
 export interface SolvedRow {
   lane: LaneName;
+  /** Present on a ratio row (SPEC 3.6). */
+  split?: number;
+  /** True on a centred row (SPEC 2.8). */
+  align?: boolean;
   height: number;
   boxes: Row['boxes'];
   cost: number;
@@ -49,7 +57,7 @@ export interface Solver {
   readonly page: LayoutPage;
   at(w: number): WidthSolution;
   /** One row on a given lane and spans for blocks start..end-1, or undefined when infeasible. */
-  rowAt(w: number, start: number, end: number, placement: { lane: LaneName; spans: readonly number[] }): RowChoice | undefined;
+  rowAt(w: number, start: number, end: number, placement: { lane: LaneName; spans: readonly number[]; split?: number }): RowChoice | undefined;
   /** The whole layout, 320 to 2560 px, in canonical form; equals at(w) at every width (COST.md section 5). */
   layout(): Layout;
   /** Replaces deleteCount blocks at index with `blocks`; the result equals solve() of the edited page. */
@@ -84,11 +92,11 @@ function boxesOf(plan: RowPlan, frame: WidthFrame, items: readonly Prepared[]): 
   });
   const [first, ...rest] = boxes;
   if (!first) throw new LayoutError('layout.infeasible', `row at block index ${plan.start} is empty`);
-  return [first, ...rest];
+  return boxDecor([first, ...rest], items.slice(plan.start, plan.end), frame);
 }
 
-function solveAll(preset: PresetData, items: readonly Prepared[]): Solved {
-  const keys = buildKeyTable(preset);
+function solveAll(preset: PresetData, profile: CostProfile, composition: Composition, items: readonly Prepared[]): Solved {
+  const keys = buildKeyTable(preset, profile, composition);
   const states = keys.frames.map((frame) => solveKey(new RowTable(frame, items), items.length));
   const groups = buildGroups({ items, keys, states }, 0, items.length);
   const frames = buildFrames(keys);
@@ -103,11 +111,14 @@ function countRows(groups: readonly (readonly Instance[])[], from: number, to: n
 
 export function createSolver(input: unknown): Solver {
   let page = requireValidPage(input);
-  const preset = presetFor(page.heuristic);
-  let items = prepareBlocks(page.blocks);
+  const preset = presetFor(page.heuristic, page.density, page.spacing);
+  const profile = profileFor(page.variant);
+  const composition = page.composition ?? 'calm';
+  const fonts = pageFonts(page.fonts);
+  let items = prepareBlocks(page.blocks, fonts);
   let solved: Solved | undefined;
   const full = (): Solved => {
-    solved ??= solveAll(preset, items);
+    solved ??= solveAll(preset, profile, composition, items);
     return solved;
   };
 
@@ -115,7 +126,7 @@ export function createSolver(input: unknown): Solver {
     const nextPage = requireValidSplice(page, index, deleteCount, blocks);
     const before = full();
     const added = nextPage.blocks.slice(index, nextPage.blocks.length - page.blocks.length + deleteCount + index);
-    const nextItems = [...items.slice(0, index), ...prepareBlocks(added), ...items.slice(index + deleteCount)];
+    const nextItems = [...items.slice(0, index), ...prepareBlocks(added, fonts), ...items.slice(index + deleteCount)];
     const edit = { p: index, d: deleteCount, m: added.length, items: nextItems };
     const { states, groups, a, b } = applySplice(before.keys, before.states, before.groups, edit);
     const layout = layoutOf(before.frames, groups);
@@ -133,15 +144,18 @@ export function createSolver(input: unknown): Solver {
   return {
     get page() { return page; },
     at(w) {
-      const frame = frameAt(preset, w);
-      const rows = searchRows(frame, items).map((plan): SolvedRow => ({
-        lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost,
-      }));
+      const frame = frameAt(preset, w, profile, composition);
+      const rows = searchRows(frame, items).map((plan): SolvedRow => {
+        const row: SolvedRow = { lane: plan.choice.lane, height: plan.choice.height, boxes: boxesOf(plan, frame, items), cost: plan.choice.cost };
+        if (plan.choice.split !== 0) row.split = plan.choice.split;
+        if (plan.choice.align) row.align = true;
+        return row;
+      });
       return { w, frame, rows, cost: rows.reduce((sum, row) => sum + row.cost, 0) };
     },
     layout: () => full().layout,
     rowAt(w, start, end, placement) {
-      return evaluateRow({ frame: frameAt(preset, w), items, start, end }, placement.lane, placement.spans);
+      return evaluateRow({ frame: frameAt(preset, w, profile, composition), items, start, end }, placement.lane, placement.spans, Number.POSITIVE_INFINITY, placement.split ?? 0);
     },
     splice,
     insert: (index, block) => splice(index, 0, [block]),

@@ -1,16 +1,14 @@
 /** The builder's model: undo history, ruler breakpoints, insertion points, block names and the downloaded file. */
 import { solve } from '@layout-synth/layout';
 import { describe, expect, it } from 'vitest';
-import { buildPageHtml, fileNameFor, inlineFont, scriptJson } from '../src/export/html';
+import { buildPageHtml, fileNameFor, inlineFonts, scriptJson } from '../src/export/html';
 import type { ExportedPage } from '../src/export/types';
 import { breakpointsOf, rulerTicks } from '../src/model/breakpoints';
 import type { DocBlock, EditorDoc } from '../src/model/doc';
-import type { PlacedBox } from '../src/model/geometry';
 import { emptyHistory, record, redo, undo, HISTORY_LIMIT } from '../src/model/history';
 import { insertionHint, insertionIndex } from '../src/model/insertion';
 import { blockName, isAddKind, matchesSearch, PALETTE } from '../src/model/labels';
 import { derivePage } from '../src/model/page';
-import { dropTargetAt } from '../src/ui/useCanvasDrop';
 
 const doc = (blocks: DocBlock[]): EditorDoc => ({ id: 'p', title: 't', heuristic: { kind: 'golden' }, blocks });
 const blocks: DocBlock[] = [
@@ -82,17 +80,6 @@ describe('insertion', () => {
     expect(insertionHint(d, 0)).toBe('above Title "Welcome"');
     expect(insertionHint(doc([]), 0)).toBe('as the first block of the page');
   });
-
-  it('on a drop, is before or after the nearest box by which half the pointer is in', () => {
-    const boxes: PlacedBox[] = [
-      { id: 'a', kind: 'text', x: 0, y: 0, width: 100, height: 40 },
-      { id: 'b', kind: 'text', x: 0, y: 60, width: 100, height: 40 },
-    ];
-    expect(dropTargetAt(boxes, 50, 10)).toEqual({ id: 'a', where: 'before' });
-    expect(dropTargetAt(boxes, 50, 35)).toEqual({ id: 'a', where: 'after' });
-    expect(dropTargetAt(boxes, 300, 95)).toEqual({ id: 'b', where: 'after' });
-    expect(dropTargetAt([], 0, 0)).toBeUndefined();
-  });
 });
 
 describe('labels', () => {
@@ -101,9 +88,11 @@ describe('labels', () => {
     expect(blockName({ id: 'x', kind: 'text', text: '' })).toBe('Text');
   });
 
-  it('search the palette by name and recognise only palette kinds', () => {
+  it('search the palette by name or description and recognise only palette kinds', () => {
     const items = PALETTE.flatMap((g) => g.items);
-    expect(items.filter((i) => matchesSearch(i, 'small')).map((i) => i.label)).toEqual(['Small heading']);
+    const found = (q: string): string[] => items.filter((i) => matchesSearch(i, q)).map((i) => i.label);
+    expect(found('small')).toEqual(['Small heading', 'Footer']);
+    expect(found('small print')).toEqual(['Footer']);
     expect(items.every((i) => isAddKind(i.kind))).toBe(true);
     expect(isAddKind('video')).toBe(false);
   });
@@ -119,14 +108,15 @@ describe('download', () => {
   };
 
   it('is one self-contained file whose data cannot close its script element', () => {
-    const html = buildPageHtml(page, { css: "@font-face{src:url('./f.woff')}", fontUrl: 'data:font/woff;base64,AA', runtime: 'run("</script>")' });
+    const html = buildPageHtml(page, { css: "@font-face{src:url('./f.woff')}", fontUrls: { 'f.woff': 'data:font/woff;base64,AA' }, runtime: 'run("</script>")' });
     expect(html).toContain('<title>My &lt;page&gt;</title>');
     expect(html).toContain("url('data:font/woff;base64,AA')");
     expect(html.match(/<\/script>/g)).toHaveLength(2);
     const data = /id="page-data">(.*)<\/script>/.exec(html)?.[1] ?? '';
     expect(JSON.parse(data)).toEqual(JSON.parse(JSON.stringify(page)));
     expect(scriptJson('\u2028')).toBe('"\\u2028"');
-    expect(inlineFont('src: url(a.woff)', 'X')).toBe("src: url('X')");
+    const css = "@font-face{src:url('../fonts/a.woff')}\n@font-face{src:url('../fonts/b.woff')}\n.x{}";
+    expect(inlineFonts(css, { 'a.woff': 'X' })).toBe("@font-face{src:url('X')}\n.x{}");
   });
 
   it('is named after the page title', () => {

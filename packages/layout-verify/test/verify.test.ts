@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { verify } from '../src/verify';
 import { VIOLATION_CODES } from '../src/types';
 import { VARIANTS } from './fixtures/variants';
-import { frameAt, loadBase, rowAt } from './helpers';
+import { boxAt, frameAt, loadBase, rowAt } from './helpers';
 
 describe('verify on hand-made fixtures', () => {
   it('passes the base fixture at every width', () => {
@@ -64,6 +64,20 @@ describe('verify on hand-made fixtures', () => {
     Object.assign(rowAt(layout, 1, 1), { from: 601, height: [[601, 24]] });
     const report = verify(page, layout);
     expect(report.violations.map((v) => [v.code, v.block, v.from, v.to])).toEqual([['fill.lane', 't1', 560, 600]]);
+  });
+
+  it('does not check the rest of a row that fails align.column (SPEC 6.4)', () => {
+    const { page, layout } = loadBase();
+    const heading = rowAt(layout, 0, 0);
+    heading.lane = 'text';
+    Object.assign(boxAt(layout, 0, 0, 0), { span: 5, fontSize: 20 });
+    page.blocks = page.blocks.map((b) => (b.id === 'tB' ? { id: 'tB', kind: 'buttons', labels: ['Go'] } : b));
+    for (const tier of [0, 1, 2]) boxAt(layout, tier, 2, 1).span = 8;
+    const report = verify(page, layout);
+    expect(report.violations.map((v) => [v.code, v.block, v.from, v.to])).toEqual([
+      ['align.column', 'h', 320, 559],
+      ['align.column', 'tB', 320, 2560],
+    ]);
   });
 
   it('lists at most maxViolations and says it truncated', () => {

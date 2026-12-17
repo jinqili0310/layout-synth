@@ -226,10 +226,45 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource/dm-sans@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/dm-sans@npm:5.3.1"
+  checksum: 10c0/f4e3e5f4e9c202701c90202fabcab14a97a4fd54967f02764a4bfcfb55afb1576a760e0d09e753c4df4250f75a801bd9b80e97504da26e782e8d1fd1900edb0d
+  languageName: node
+  linkType: hard
+
+"@fontsource/dm-serif-display@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/dm-serif-display@npm:5.3.1"
+  checksum: 10c0/21346f3a03687842828546cdf53c94038e771d6633066393e9f955dcd69763c666cd5bac3d4c355942f7ff5fc3846fb3110ea0229b8d4f43fca23ab0897eaf5a
+  languageName: node
+  linkType: hard
+
+"@fontsource/fraunces@npm:5.3.2":
+  version: 5.3.2
+  resolution: "@fontsource/fraunces@npm:5.3.2"
+  checksum: 10c0/a60378bc6ac56907436157fad84494885e3872b4f2eedb9c84e73a423ad78e733ed7b025c4abf217da475decb411224394c2a417fea59b1c5f2651313aa61cc8
+  languageName: node
+  linkType: hard
+
 "@fontsource/inter@npm:5.3.0":
   version: 5.3.0
   resolution: "@fontsource/inter@npm:5.3.0"
   checksum: 10c0/568601c10c83601c23005f8cd7434499df6e007eaa22c4dabbb1dcae327cc8e4a148ece8d4a4edaa8bafc5d2371ea97a37d1cc91ffbed77a43e2d8c15a6e831b
+  languageName: node
+  linkType: hard
+
+"@fontsource/lora@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/lora@npm:5.3.1"
+  checksum: 10c0/70858266f7f9685b95b3594fa995dff2f81b46b45ceaeef4e567ca4e7c8f737704d6e2e11b7a386b7d4b340cc62ef937be18615a61c0ea394eb2fc0fd0e5b269
+  languageName: node
+  linkType: hard
+
+"@fontsource/space-grotesk@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/space-grotesk@npm:5.3.1"
+  checksum: 10c0/515599d7f730e1a0360041b9e843867ad0f6976aaa6de4477019398d152bf5bd26d3ea894dfea28f7d96e83365b860f24fbe696ce295ae537964052dfb3f31cd
   languageName: node
   linkType: hard
 
@@ -889,7 +924,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "layout-synth@workspace:."
   dependencies:
+    "@fontsource/dm-sans": "npm:5.3.1"
+    "@fontsource/dm-serif-display": "npm:5.3.1"
+    "@fontsource/fraunces": "npm:5.3.2"
     "@fontsource/inter": "npm:5.3.0"
+    "@fontsource/lora": "npm:5.3.1"
+    "@fontsource/space-grotesk": "npm:5.3.1"
     "@types/node": "npm:^22.20.5"
     playwright: "npm:1.64.1"
     tsx: "npm:4.23.15"

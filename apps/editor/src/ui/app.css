@@ -29,12 +29,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .app {
   display: grid;
   height: 100%;
-  grid-template-columns: 240px minmax(0, 1fr) 288px;
+  grid-template-columns: var(--left-w, 240px) minmax(0, 1fr) var(--right-w, 288px);
   grid-template-rows: 48px 48px minmax(0, 1fr);
   grid-template-areas: "top top top" "side tools tools" "side work panel";
 }
-.app.no-left { grid-template-columns: 0 minmax(0, 1fr) 288px; }
-.app.no-right { grid-template-columns: 240px minmax(0, 1fr) 0; }
+.app.no-left { grid-template-columns: 0 minmax(0, 1fr) var(--right-w, 288px); }
+.app.no-right { grid-template-columns: var(--left-w, 240px) minmax(0, 1fr) 0; }
 .app.no-left.no-right { grid-template-columns: 0 minmax(0, 1fr) 0; }
 .app > .banner { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 50; border-radius: var(--radius); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12); }
 .grow { flex: 1 1 auto; }
@@ -51,7 +51,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .save.failed { color: var(--danger); font-weight: 600; }
 
 /* Toolbar */
-.toolbar { grid-area: tools; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.toolbar { grid-area: tools; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; container: toolbar / inline-size; }
+.toolbar > * { flex-shrink: 0; }
+.toolbar > .ruler { flex-shrink: 1; }
+/* A narrow row gives way in order: the ruler (the width field stays), the button labels, then the zoom steps. */
+@container toolbar (max-width: 840px) { .toolbar .ruler { display: none; } }
+@container toolbar (max-width: 700px) {
+  .toolbar .btn-label { display: none; }
+  .toolbar .btn { padding: 0 8px; }
+}
+@container toolbar (max-width: 520px) { .toolbar [data-testid=zoom-in], .toolbar [data-testid=zoom-out] { display: none; } }
 .tool-group { display: flex; align-items: center; gap: 2px; }
 .tool {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -96,6 +105,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .input.num { width: 72px; }
 .banner { padding: 8px 12px; background: #fef3f2; border: 1px solid #fecdca; color: var(--danger); }
+.banner.info { display: flex; align-items: center; gap: 8px; background: var(--bg); border-color: var(--line); color: inherit; }
 .problem { color: var(--danger); font-size: 12px; line-height: 1.45; }
 .hint { color: var(--muted); font-size: 12px; line-height: 1.45; }
 kbd { display: inline-block; min-width: 16px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font: 11px/16px ui-monospace, monospace; text-align: center; color: var(--ink-2); }
