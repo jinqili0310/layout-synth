@@ -5,7 +5,7 @@
  *   s   8  a caption to its control, a hint under its control, rows of a list, card padding
  *   m  12  fields inside a group, a group's padding, the panel's edge
  *   l  16  between groups
- * Repeated-item editors (buttons, menu items, social links, form fields) can take their gaps from here too.
+ * R51's repeated-item rows (items.css) use the same steps: s between rows, m before the add control.
  */
 :root {
   --space-xs: 4px;

@@ -3,8 +3,8 @@
  *   1. Each sidebar has a drag handle on its inner edge: a focusable vertical separator with its width as value and
  *      its range, and a col-resize cursor. Both start at their defaults, 240 and 288.
  *   2. At the narrowest, default and widest widths, nothing in either sidebar runs past its edge or scrolls sideways:
- *      the left sidebar, and the right panel's Site panel (the menu bar's Block tab), Add tab, Style tab and a block's
- *      Block tab. The canvas takes the rest of the window, and the Site panel's fields and previews reflow to the width.
+ *      the left sidebar, and the right panel's Site panel (the menu bar's Block tab, with the menu-bar and footer
+ *      choosers each inside the panel), Add tab, Style tab and a block's Block tab. The canvas takes the rest of the window, and the Site panel's fields and previews reflow to the width.
  *   3. Dragging a handle changes its panel by the drag; the arrow, Page, Home and End keys step it and stop at its
  *      range; a reload keeps both widths; a double-click and Enter reset a panel to its default.
  *   4. The widths are an editor preference: resizing leaves every other stored byte and the undo history alone, and
@@ -48,6 +48,20 @@ const overflowIn = (page, sel) => page.evaluate((selector) => {
   return bad;
 }, sel);
 
+/** The menu-bar and footer choosers in the Site panel: each card inside its chooser, each chooser inside the panel. */
+const choosersFit = (page) => page.evaluate(() => {
+  const panel = document.querySelector('.rightpanel').getBoundingClientRect();
+  return ['navbar-styles', 'footer-styles'].map((id) => {
+    const box = document.querySelector(`[data-testid=${id}]`);
+    if (!box) return `${id}: missing`;
+    const b = box.getBoundingClientRect();
+    const cards = [...box.children].map((c) => c.getBoundingClientRect());
+    const wide = cards.filter((c) => c.right > b.right + 0.5 || c.left < b.left - 0.5).length;
+    return wide || b.right > panel.right + 0.5 || box.scrollWidth > box.clientWidth + 1
+      ? `${id}: ${wide} of ${cards.length} cards past a ${Math.round(b.width)} px chooser` : '';
+  }).filter(Boolean);
+});
+
 async function sitePanel(page) {
   await selectBlock(page, 'site-top');
   await panelTab(page, 'block');
@@ -61,6 +75,7 @@ async function everyView(page) {
   await look('left sidebar', '.sidebar');
   await sitePanel(page);
   await look('Site panel', '.rightpanel');
+  found.push(...await choosersFit(page));
   await selectBlock(page, 'home-hero');
   await panelTab(page, 'block');
   await settled(page);

@@ -21,7 +21,7 @@ The group rules:
 - **Group** (`.fieldset`). The group stacks its fields `m` apart inside an `m` padding. Its legend lines up with the
   content, and it is never wider than the panel: `min-width: 0`. A `<fieldset>` defaults to its content's
   min-width, which was what let the 260 px menu-bar previews push "Top of every page" 21 px past the panel and
-  gave the panel a horizontal scrollbar.
+  the 266 px footer-style cards overflow their 239 px box, giving the Site tab a horizontal scrollbar.
 - **Field.** A caption sits `s` above its control. A hint that follows a control sits `s` under it, never beside it.
   Buttons that belong together sit in one `.field-row`, `s` apart, wrapping as needed. A control and its hint go in a
   `.field-stack`.
@@ -39,8 +39,9 @@ The group rules:
 - **Landing notice** (R52). The notice that leftover sample pages were removed sits in the workspace's flow, above
   the hint bar and inset `m`. It used to sit fixed over the canvas toolbar.
 
-Repeated-item editors (Buttons, menu items, social links, form fields) are not restyled here. They sit inside the
-same groups, so they get the group's gap, and they can adopt the tokens directly.
+Repeated-item editors (Buttons, Help links, social links, form questions) use R51's summary rows
+(`ui/items.css`, `docs/editor/panel.md`), which this pass leaves alone. Their steps are the same scale: 8 px between
+rows (`s`), with the add control 12 px under the list (`m`, the group's gap). The rows sit inside the same groups.
 
 ## Resizable sidebars (R55)
 
@@ -73,7 +74,8 @@ border, that shows a line on hover and on focus. It is a focusable `role="separa
 
 - the handles' roles and values;
 - that nothing runs past either panel's edge, and no scroller scrolls sideways, at the minimum, default and maximum
-  widths, in the left sidebar, the Site panel, a hero's Block tab, the Add tab and the Style tab;
+  widths, in the left sidebar, the Site panel, a hero's Block tab, the Add tab and the Style tab. Every menu-bar
+  and footer-style card must also sit inside its chooser;
 - that the canvas takes the rest of the window, and the Site panel's inputs and previews reflow;
 - drags, including past both ends; arrow and Page keys; Home, End, Enter and a double-click;
 - that a reload keeps both widths;

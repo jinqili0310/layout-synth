@@ -26,7 +26,8 @@ pattern (`ui/ItemRows.tsx`, `ui/items.css`).
   a second line, down to a 260 px panel (`.fieldset:has(.item-list)` drops the fieldset's `min-content` width).
 
 Not changed: the menu bar's page checklist and the Bars list are already one short line per item, so they keep
-their own layout. The general panel, group and Site-section spacing belong to builder/07-sidebars.
+their own layout. The general panel, group and Site-section spacing are on one scale (`ui/space.css`,
+`docs/editor/sidebars.md`, R54); these rows use its 8 and 12 px steps.
 
 Storage, undo and the R48 link options are unchanged: the rows edit the same fields through the same edits.
 
