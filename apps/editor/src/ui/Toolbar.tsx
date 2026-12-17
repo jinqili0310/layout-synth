@@ -112,8 +112,8 @@ export function Toolbar(props: ToolbarProps) {
         <IconButton icon="redo" label="Redo" testId="redo" disabled={!props.canRedo} onClick={props.onRedo} />
         <IconButton icon="panelRight" label={props.rightPanel ? 'Hide side panel' : 'Show side panel'} testId="toggle-right" pressed={props.rightPanel} onClick={() => props.onRightPanel(!props.rightPanel)} />
       </div>
-      <button type="button" className="btn ghost" data-testid="preview" onClick={props.onPreview}><Icon name="play" size={14} />Preview</button>
-      <button type="button" className="btn primary" data-testid="download" onClick={props.onDownload}><Icon name="download" size={14} />Download</button>
+      <button type="button" className="btn ghost" aria-label="Preview" title="Preview" data-testid="preview" onClick={props.onPreview}><Icon name="play" size={14} /><span className="btn-label">Preview</span></button>
+      <button type="button" className="btn primary" aria-label="Download" title="Download" data-testid="download" onClick={props.onDownload}><Icon name="download" size={14} /><span className="btn-label">Download</span></button>
     </div>
   );
 }

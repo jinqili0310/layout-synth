@@ -68,6 +68,23 @@ border, that shows a line on hover and on focus. It is a focusable `role="separa
   rest of the window and scales the page to fit. The panels' content reflows: the inputs, the chooser previews
   and the page-list rows all follow the width.
 
+## Toolbar (builder/08)
+
+The toolbar above the canvas spans the canvas and the right panel, so its room depends on the window and both
+sidebars. It is a size container (`ui/app.css`), and as it narrows it gives way in a fixed order:
+
+| Toolbar width (content box) | Hidden |
+|---|---|
+| ≤ 840 px | the width ruler; the width field stays |
+| ≤ 700 px | the Preview and Download labels; the buttons keep their icons, `aria-label` and title |
+| ≤ 520 px | the zoom-in and zoom-out steps; the zoom reset and Fit stay |
+
+At an 820 px window with the default sidebars, the 580 px toolbar shows its icons only. Before this change it ran
+past the window and hid the side-panel toggle, Preview and Download. `e2e/builder-08-toolbar.cjs` checks windows of
+768, 820, 1024, 1280 and 1440 px, and 1024 px with both sidebars at their widest. At each width, nothing may run
+past the toolbar, nothing may scroll sideways, and every control must be inside the window and take a click. It
+also checks the order above and that Preview opens at 820. On f8a8ec0 the 768, 820 and 1024 px steps fail.
+
 ## Checks
 
 `e2e/builder-07-sidebars.cjs` (in `yarn editor:e2e`) runs in a 1440 × 900 window. It checks:

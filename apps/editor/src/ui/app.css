@@ -51,7 +51,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .save.failed { color: var(--danger); font-weight: 600; }
 
 /* Toolbar */
-.toolbar { grid-area: tools; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.toolbar { grid-area: tools; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; container: toolbar / inline-size; }
+.toolbar > * { flex-shrink: 0; }
+.toolbar > .ruler { flex-shrink: 1; }
+/* A narrow row gives way in order: the ruler (the width field stays), the button labels, then the zoom steps. */
+@container toolbar (max-width: 840px) { .toolbar .ruler { display: none; } }
+@container toolbar (max-width: 700px) {
+  .toolbar .btn-label { display: none; }
+  .toolbar .btn { padding: 0 8px; }
+}
+@container toolbar (max-width: 520px) { .toolbar [data-testid=zoom-in], .toolbar [data-testid=zoom-out] { display: none; } }
 .tool-group { display: flex; align-items: center; gap: 2px; }
 .tool {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
