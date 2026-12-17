@@ -208,7 +208,6 @@ export function App() {
         />
       </TopBar>
       {docs.save.status === 'failed' && <div className="banner" role="alert" data-testid="save-error">{docs.save.message}</div>}
-      {landed.notice && <LandingNotice text={landed.notice} onUndo={docs.undo} onClose={landed.close} />}
       {panels.left && (
         <Sidebar
           siteName={site.site.name} logo={site.site.logo?.image} pack={pack} onAllPages={() => setAllPages(true)}
@@ -238,6 +237,7 @@ export function App() {
           drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} live={liveDrag} movePreview={watches.move} addPreview={watches.add} gaps={gaps.props}
           onSelect={editing.select} onEdit={editing.edit} tips={links.tips} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth} onView={sections.onView}
         />
+        {landed.notice && <LandingNotice text={landed.notice} onUndo={docs.undo} onClose={landed.close} />}
         <HintBar live={live} placement={cv.placement} docBlocks={doc.blocks.length} laidOut={derived.page.blocks.length} />
       </main>
       {panels.right && (

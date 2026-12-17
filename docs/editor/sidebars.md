@@ -36,6 +36,8 @@ The group rules:
 - **Logo.** The mark and its description sit `m` apart. Upload/Replace and Remove share one row, and the format hint
   and any error sit under them.
 - **Left sidebar.** The site name and the First steps card use the same tokens.
+- **Landing notice** (R52). The notice that leftover sample pages were removed sits in the workspace's flow, above
+  the hint bar and inset `m`. It used to sit fixed over the canvas toolbar.
 
 Repeated-item editors (Buttons, menu items, social links, form fields) are not restyled here. They sit inside the
 same groups, so they get the group's gap, and they can adopt the tokens directly.

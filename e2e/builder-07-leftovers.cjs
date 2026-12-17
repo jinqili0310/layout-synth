@@ -3,7 +3,7 @@
  * user's browser kept an edited "Sample page" from before the starter (R37 keeps edited samples), so its site
  * "My site" listed it first in the sidebar and the menu bar. Checks:
  *   1. That browser's next load, outside developer mode, removes the Sample page from the sidebar and the menu bar,
- *      opens Home and says so in a notice that offers Undo.
+ *      opens Home and says so in a notice that offers Undo, in the workspace's flow, covering no control (R54).
  *   2. The notice's Undo restores the Sample page and its storage byte for byte; a reload does not run it again.
  *   3. Developer mode (`?dev=1`) keeps the Sample page and shows no notice.
  * No page error and no console error is allowed. Screenshots go to docs/layout/e2e-screenshots/builder-07-dev-tools/.
@@ -55,6 +55,13 @@ async function stepRemoved(page, url) {
   await notice.waitFor();
   const said = (await notice.innerText()).trim();
   expect(said.startsWith('Removed the engine’s sample page.'), `notice: ${said}`);
+  const covered = await notice.evaluate((el) => {
+    const n = el.getBoundingClientRect();
+    const hits = (b) => n.left < b.right && b.left < n.right && n.top < b.bottom && b.top < n.bottom;
+    return ['.topbar', '.toolbar', '.section-bar', '.hintbar', '.sidebar', '.rightpanel']
+      .flatMap((sel) => [...document.querySelectorAll(sel)].filter((b) => hits(b.getBoundingClientRect())).map(() => sel));
+  });
+  expect(covered.length === 0, `the notice covers ${covered.join(', ')}`);
   await shoot(page, 'leftover-after-1440.png');
   return `${list.length} pages, Home open; notice "${said.replace(/\s+/g, ' ')}"`;
 }

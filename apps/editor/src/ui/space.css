@@ -56,3 +56,7 @@
 /* The left sidebar on the same scale. */
 .site-name { gap: var(--space-s); padding: var(--space-m) var(--space-l) var(--space-xs); }
 .first-steps { margin: var(--space-s); padding: var(--space-m) var(--space-m) var(--space-s); }
+
+/* A notice in the workspace (R52's landing notice) sits in the flow above the hint bar, so it covers no control. */
+.workspace > .banner.info { flex: none; margin: 0 var(--space-m) var(--space-s); border-radius: var(--radius); }
+.workspace > .banner.info > span { flex: 1; }

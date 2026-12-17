@@ -68,7 +68,8 @@ merchant's: one user's site "My site" listed "Sample page" first in its sidebar 
 - the open page stays open unless it was removed; then Home opens, or the first remaining page. A browser left
   with no page at all gets the starter site;
 - a notice says what went ("Removed the engine's sample page.", "…sample pages.", "Removed the test pages.") and
-  offers **Undo**, which restores every page, the order and the site exactly;
+  offers **Undo**, which restores every page, the order and the site exactly. The notice sits in the workspace's
+  flow, above the hint bar, so it covers neither the canvas toolbar nor the section bar (R54);
 - it runs once per browser, decided by its own marker `layout-editor:leftover-cleanup`, so a reload after undo
   keeps the restored pages. `?sample=engine` sets the marker without a change. Developer mode (`?dev=1`) changes
   nothing and does not set the marker, so the clean-up runs on the first load after leaving it.
@@ -88,7 +89,7 @@ add them are developer-only (`apps/editor/README.md`, "Developer mode").
   menu and hidden list, with a notice; not again after undo; a browser of samples only gets the starter; the
   user's own page stays and opens; edited test pages go too; developer mode and `?sample=engine` keep them.
 - `e2e/builder-07-leftovers.cjs` (R52): the user's browser ("My site" with an edited Sample page first) loses it from
-  the sidebar and the menu bar, opens Home and shows the notice; its Undo restores the page byte for byte and a
+  the sidebar and the menu bar, opens Home and shows the notice, covering no control; its Undo restores the page byte for byte and a
   reload keeps it; `?dev=1` keeps it. Screenshots `leftover-before-1440.png` and `leftover-after-1440.png` in
   `docs/layout/e2e-screenshots/builder-07-dev-tools/`.
 - `e2e/builder-07-merchant.cjs`: a fresh browser lists only the 11 merchant pages; every new page verifies with 0
