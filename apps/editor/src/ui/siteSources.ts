@@ -40,7 +40,7 @@ export function liveData(self: SitePage, page: LayoutPage, pages: readonly SiteP
     files: Object.fromEntries(pages.map((p) => [p.id, fileNameFor(p.title)])),
     ...(thanks ? { thanks } : {}),
     ...pageTargets(self, page.blocks, pages, site && {
-      menu: menuEntries(site, pages).map((e) => e.page),
+      menu: menuEntries(site, pages).map((e) => (e.url === undefined ? e.page : { url: e.url })),
       help: helpEntries(site, pages).map((e) => e.page),
       social: shownSocial(site.footer?.social).map((s) => s.href),
     }, chosen),

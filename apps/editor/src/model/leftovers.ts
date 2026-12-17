@@ -9,7 +9,8 @@ import { devModeFromUrl } from './devMode';
 import type { EditorDoc } from './doc';
 import { sampleOf } from './homePage';
 import type { LandingPlan } from './landing';
-import type { MenuLink, Site } from './site';
+import type { Site } from './site';
+import { isWebLink, type SiteLink } from './webLinks';
 import { OFF_MENU, STARTER_HOME, starterSite } from './starter';
 import { PageStore, type KeyValueStorage } from './storage';
 import { hideFromMenu, isTestPage } from './testPages';
@@ -22,7 +23,7 @@ function noticeOf(samples: number, tests: number): string {
   return samples === 0 ? 'Removed the test pages.' : 'Removed the engine’s sample and test pages.';
 }
 
-const without = (links: readonly MenuLink[], gone: readonly string[]): MenuLink[] => links.filter((l) => !gone.includes(l.page));
+const without = <T extends SiteLink>(links: readonly T[], gone: readonly string[]): T[] => links.filter((l) => isWebLink(l) || !gone.includes(l.page));
 
 /** The site without the removed pages in its menu, its hidden list or its footer's help links. */
 function stripped(site: Site, gone: readonly string[]): Site {

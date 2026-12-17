@@ -38,6 +38,15 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
     relabelled (`site.menu`), a new page appears unticked. At six links the unticked ticks are disabled ("A menu bar
     holds at most 6 links: untick one to add another"). Deleting a page removes its link; renaming it renames links
     without a label of their own.
+  - **Web links (builder/08).** The menu can also link to a web address outside the site, such as an Instagram
+    page (`model/webLinks.ts`, `ui/MenuWebLinks.tsx`). "Add a web link" under the checklist takes a label and an
+    `https://` address (the button web-link rule, `validUrl` in `model/buttonLinks.ts`) and adds `{ url, label }`
+    at the end of `site.menu`, while the menu has room. A web link is a row of the ordered list with its label, its
+    address, ↑/↓ and a remove button instead of a tick. An empty or invalid label shows the address's site name
+    ("Instagram"). An address edited to something invalid is flagged and kept, and the link goes nowhere in
+    Preview and a download until it is fixed; a valid one opens in a new tab (`target=_blank`, `rel=noopener`),
+    from the menu bar and from the footer's Shop column, which mirrors the menu. Deleting pages never drops a web
+    link. The footer's Help column stays pages only. e2e: `e2e/builder-08-menu-links.cjs`.
 - **Menu bar arrangement (R41).** `site.navbar` is one of `split` (name left, links right), `centred` (name
   centred, links below), `button` (links left, name centred, the first link as a button at the right), `middle`
   (name left, links centred) or `compact` (name and a menu button that opens the links). Absent means the

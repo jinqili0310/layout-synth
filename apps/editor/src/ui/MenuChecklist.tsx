@@ -3,11 +3,13 @@
  * first, in menu order, each with a tick, a label (empty is the page title) and up and down; then the pages not in
  * it, in the page list's order, unticked. A tick adds the page's link at the end and an untick removes it, so a
  * link always goes to a page that exists. Labels follow the solver's label rules (SPEC 2.5): one that breaks them
- * is flagged, and the page title is shown until it is fixed. The menu holds at most MAX_LINKS links.
+ * is flagged, and the page title is shown until it is fixed. The menu holds at most MAX_LINKS links. Links to web
+ * addresses outside the site (MenuWebLinks.tsx) join the ordered list, with a remove button instead of a tick.
  */
 import { moveLink, pagesOffMenu, relabelLink, setInMenu } from '../model/menu';
 import { labelProblem, MAX_LINKS, menuEntries, type MenuEntry, type Site, type SitePage } from '../model/site';
 import { Icon } from './icons';
+import { AddWebLink, WebLinkRow } from './MenuWebLinks';
 
 export interface MenuChecklistProps {
   site: Site;
@@ -41,6 +43,7 @@ interface RowProps extends MenuChecklistProps {
 
 function LinkRow({ entry, index, count, ...props }: RowProps) {
   const { pages, onSite } = props;
+  if (entry.url !== undefined) return <WebLinkRow {...props} entry={entry} index={index} count={count} />;
   const n = index + 1;
   const problem = entry.custom !== undefined && entry.custom.trim() !== '' ? labelProblem(entry.custom) : undefined;
   const title = pages.find((p) => p.id === entry.page)?.title ?? '';
@@ -98,6 +101,7 @@ export function MenuChecklist(props: MenuChecklistProps) {
         ? <p className="hint" data-testid="menu-empty">No links: the menu bar shows only the site name.</p>
         : <ol className="menu-rows" data-testid="site-links">{entries.map((entry, i) => <LinkRow key={`${i}-${entry.page}`} {...props} entry={entry} index={i} count={entries.length} />)}</ol>}
       <OffList {...props} off={off} full={full} />
+      <AddWebLink pages={pages} onSite={props.onSite} count={entries.length} />
     </div>
   );
 }

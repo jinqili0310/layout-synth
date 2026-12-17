@@ -12,6 +12,7 @@ import { brandFields, expandNote, NOTE_TOKENS, type FooterBrand } from './footer
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
 import { menuLogo, type SiteLogo } from './logo';
 import type { Navbar } from './navbar';
+import { isWebLink, webTitle, type SiteLink } from './webLinks';
 
 export const SITE_TOP = 'site-top';
 export const SITE_FOOTER = 'site-footer';
@@ -26,7 +27,7 @@ export interface Site {
   /** Pages left out of the menu, while it follows the pages (no `menu`). */
   hidden?: string[];
   /** The menu's links in order, once the merchant has edited it; a link to a deleted page is not shown. */
-  menu?: MenuLink[];
+  menu?: SiteLink[];
   /** How the menu bar places its name and links (model/navbar.ts); absent is the original bar. */
   navbar?: Navbar;
   /** The site's logo (model/logo.ts); absent means the name's initial, and no mark in the menu bar. */
@@ -57,11 +58,15 @@ export interface MenuLink {
   label?: string;
 }
 
-/** A link as the menu shows it: the label in use, and the merchant's own label when there is one. */
+/**
+ * A link as the menu shows it: the label in use, and the merchant's own label when there is one. A web link has its
+ * address in `url` and no page (`page` is '').
+ */
 export interface MenuEntry {
   page: string;
   label: string;
   custom?: string;
+  url?: string;
 }
 
 export interface SitePage {
@@ -125,16 +130,20 @@ export function labelProblem(label: string): string | undefined {
   return fitsLabel(words) ? undefined : 'A label is too wide: labels may be at most 9 em wide.';
 }
 
-function shownLabel(link: MenuLink, title: string): string {
-  const custom = link.label?.replace(NOT_LABEL, ' ').trim().split(/ +/).filter(Boolean).join(' ');
+function shownLabel(label: string | undefined, title: string): string {
+  const custom = label?.replace(NOT_LABEL, ' ').trim().split(/ +/).filter(Boolean).join(' ');
   return custom && labelProblem(custom) === undefined ? custom : linkLabel(title || 'Untitled');
 }
 
-/** Links as shown: those to deleted pages dropped, at most `MAX_LINKS`, each with the label in use. */
-function entriesOf(links: readonly MenuLink[], pages: readonly SitePage[]): MenuEntry[] {
+/**
+ * Links as shown: those to deleted pages dropped, at most `MAX_LINKS`, each with the label in use. A web link is
+ * kept whatever its address, which the editor flags until it is valid.
+ */
+function entriesOf(links: readonly SiteLink[], pages: readonly SitePage[]): MenuEntry[] {
   const titles = new Map(pages.map((p) => [p.id, p.title]));
-  return links.filter((l) => titles.has(l.page)).slice(0, MAX_LINKS).map((link) => {
-    const entry: MenuEntry = { page: link.page, label: shownLabel(link, titles.get(link.page) ?? '') };
+  return links.filter((l) => isWebLink(l) || titles.has(l.page)).slice(0, MAX_LINKS).map((link) => {
+    if (isWebLink(link)) return { page: '', label: shownLabel(link.label, webTitle(link.url)), custom: link.label, url: link.url };
+    const entry: MenuEntry = { page: link.page, label: shownLabel(link.label, titles.get(link.page) ?? '') };
     if (link.label !== undefined) entry.custom = link.label;
     return entry;
   });

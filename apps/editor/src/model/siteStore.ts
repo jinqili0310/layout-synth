@@ -12,6 +12,7 @@ import { readBrandField } from './footerBrand';
 import { migrateFooter } from './footerMigrate';
 import { DEFAULT_SITE_NAME, defaultSite, SITE_FOOTER, SITE_TOP, type MenuLink, type Site, type SiteBlockId, type SiteFooter } from './site';
 import type { KeyValueStorage, PageStore } from './storage';
+import type { SiteLink } from './webLinks';
 import type { SectionTone } from './doc';
 
 export const SITE_KEY = 'layout-editor:site';
@@ -34,6 +35,14 @@ function readMenu(value: readonly unknown[]): MenuLink[] {
   return value.flatMap((link): MenuLink[] => {
     if (!isRecord(link) || typeof link.page !== 'string') return [];
     return [typeof link.label === 'string' ? { page: link.page, label: link.label } : { page: link.page }];
+  });
+}
+
+/** The menu's links: pages, and web links (webLinks.ts) with their address and label. */
+function readSiteMenu(value: readonly unknown[]): SiteLink[] {
+  return value.flatMap((link, i): SiteLink[] => {
+    if (isRecord(link) && typeof link.url === 'string') return [{ url: link.url, label: typeof link.label === 'string' ? link.label : '' }];
+    return readMenu(value.slice(i, i + 1));
   });
 }
 
@@ -72,7 +81,7 @@ export function readSite(value: unknown): Site | undefined {
   const backToTop = readBackToTop(value.backToTop);
   if (backToTop) site.backToTop = backToTop;
   // Last: the order a menu edit writes them in (menu.ts, backToTop.ts), so a reload stores the same JSON.
-  if (Array.isArray(value.menu)) site.menu = readMenu(value.menu);
+  if (Array.isArray(value.menu)) site.menu = readSiteMenu(value.menu);
   return site;
 }
 

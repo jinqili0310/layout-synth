@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pageTargets } from '../src/export/targets';
 import { emptyDoc } from '../src/model/doc';
-import { addLink, editMenu, inMenu, moveLink, pagesOffMenu, relabelLink, removeLink, retargetLink, setInMenu } from '../src/model/menu';
+import { addLink, addWebLink, editMenu, inMenu, moveLink, pagesOffMenu, relabelLink, removeLink, retargetLink, setInMenu, setWebUrl } from '../src/model/menu';
 import { composePage, labelProblem, menuEntries, menuLinks, SITE_TOP, type Site, type SitePage } from '../src/model/site';
 import { readSite } from '../src/model/siteStore';
 import { derivePage } from '../src/model/page';
@@ -85,5 +85,29 @@ describe('menu links in Preview', () => {
     const blocks = derivePage(doc).page.blocks;
     const menu = menuEntries(s, pages).map((e) => e.page);
     expect(pageTargets({ id: 'home', title: 'Home' }, blocks, pages, { menu }).links[SITE_TOP]).toEqual([{ page: 'home' }, { page: 'about' }, { page: 'shop' }]);
+  });
+});
+
+describe('web links in the menu', () => {
+  const url = 'https://www.instagram.com/harbour';
+
+  it('are added, relabelled, readdressed and moved, kept with an invalid address, and survive deleted pages', () => {
+    let s = addWebLink(site, pages, url, '');
+    expect(menuEntries(s, pages).at(-1)).toEqual({ page: '', label: 'Instagram', custom: '', url });
+    s = relabelLink(s, pages, 3, 'Follow us');
+    s = setWebUrl(s, pages, 3, 'instagram');
+    expect(menuEntries(s, pages).at(-1)).toEqual({ page: '', label: 'Follow us', custom: 'Follow us', url: 'instagram' });
+    s = moveLink(s, pages, 3, -3);
+    expect(menuLinks(s, [])).toEqual(['Follow us']);
+    expect(setInMenu(s, pages, 'faq', true).menu?.at(-1)).toEqual({ page: 'faq' });
+  });
+
+  it('round-trip through storage and go to their address in a new tab, or nowhere when it is not valid', () => {
+    const s = addWebLink(addWebLink(site, pages, url, 'Instagram'), pages, 'http://x.com', 'Old');
+    expect(readSite(JSON.parse(JSON.stringify(s)))).toEqual(s);
+    const blocks = derivePage(composePage(emptyDoc('home', 'Home'), s, pages)).page.blocks;
+    const menu = menuEntries(s, pages).map((e) => (e.url === undefined ? e.page : { url: e.url }));
+    const links = pageTargets({ id: 'home', title: 'Home' }, blocks, pages, { menu }).links[SITE_TOP];
+    expect(links?.slice(-2)).toEqual([{ href: url, external: true }, { broken: expect.any(String) }]);
   });
 });

@@ -3,11 +3,19 @@
  * list: from then on pages added later stay out of the menu until the merchant adds them. Every edit returns a new
  * site, so the editor's history keeps it as one undo step.
  */
-import { MAX_LINKS, menuEntries, type MenuLink, type Site, type SitePage } from './site';
+import { MAX_LINKS, menuEntries, type MenuEntry, type Site, type SitePage } from './site';
+import { isWebLink, type SiteLink } from './webLinks';
+
+function linkOf(e: MenuEntry): SiteLink {
+  if (e.url !== undefined) return { url: e.url, label: e.custom ?? '' };
+  return e.custom === undefined ? { page: e.page } : { page: e.page, label: e.custom };
+}
+
+const toPage = (links: readonly SiteLink[], page: string): boolean => links.some((l) => !isWebLink(l) && l.page === page);
 
 /** The site with its own menu list, made by `edit` from the links the menu shows now. */
-export function editMenu(site: Site, pages: readonly SitePage[], edit: (links: MenuLink[]) => MenuLink[]): Site {
-  const links = menuEntries(site, pages).map((e): MenuLink => (e.custom === undefined ? { page: e.page } : { page: e.page, label: e.custom }));
+export function editMenu(site: Site, pages: readonly SitePage[], edit: (links: SiteLink[]) => SiteLink[]): Site {
+  const links = menuEntries(site, pages).map(linkOf);
   const { hidden: _hidden, ...rest } = site;
   return { ...rest, menu: edit(links).slice(0, MAX_LINKS) };
 }
@@ -21,7 +29,7 @@ export function pagesOffMenu(site: Site, pages: readonly SitePage[]): SitePage[]
 }
 
 export function addLink(site: Site, pages: readonly SitePage[], page: string): Site {
-  return editMenu(site, pages, (links) => (links.some((l) => l.page === page) ? links : [...links, { page }]));
+  return editMenu(site, pages, (links) => (toPage(links, page) ? links : [...links, { page }]));
 }
 
 export function removeLink(site: Site, pages: readonly SitePage[], index: number): Site {
@@ -38,14 +46,31 @@ export function moveLink(site: Site, pages: readonly SitePage[], index: number, 
   });
 }
 
-/** A link with the merchant's label; an empty label goes back to the page title. */
+/**
+ * A link with the merchant's label; an empty label goes back to the page title. A web link keeps the text as typed
+ * (empty shows its site's name, webLinks.ts).
+ */
 export function relabelLink(site: Site, pages: readonly SitePage[], index: number, label: string): Site {
-  return editMenu(site, pages, (links) => links.map((l, i) => (i !== index ? l : label.trim() === '' ? { page: l.page } : { page: l.page, label })));
+  return editMenu(site, pages, (links) => links.map((l, i): SiteLink => {
+    if (i !== index) return l;
+    if (isWebLink(l)) return { url: l.url, label };
+    return label.trim() === '' ? { page: l.page } : { page: l.page, label };
+  }));
 }
 
-/** A link to another page; its own label, if any, stays. */
+/** A link to another page; a page link's own label, if any, stays. */
 export function retargetLink(site: Site, pages: readonly SitePage[], index: number, page: string): Site {
-  return editMenu(site, pages, (links) => (links.some((l) => l.page === page) ? links : links.map((l, i) => (i === index ? { ...l, page } : l))));
+  return editMenu(site, pages, (links) => (toPage(links, page) ? links : links.map((l, i) => (i !== index ? l : isWebLink(l) ? { page } : { ...l, page }))));
+}
+
+/** A web link added at the end, while the menu has room (webLinks.ts). */
+export function addWebLink(site: Site, pages: readonly SitePage[], url: string, label: string): Site {
+  return editMenu(site, pages, (links) => [...links, { url: url.trim(), label: label.trim() }]);
+}
+
+/** A web link's address, as typed: an invalid one is flagged in the editor, not dropped. */
+export function setWebUrl(site: Site, pages: readonly SitePage[], index: number, url: string): Site {
+  return editMenu(site, pages, (links) => links.map((l, i) => (i === index && isWebLink(l) ? { url, label: l.label } : l)));
 }
 
 /** Whether a page has a link in the menu. */
