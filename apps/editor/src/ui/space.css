@@ -1,0 +1,58 @@
+/*
+ * The side panels' spacing scale (R54, docs/editor/sidebars.md): every gap, padding and indent in the sidebars and the
+ * right panel is one of these steps, so groups, fields and their captions keep one rhythm at every panel width.
+ *   xs  4  inside a control (icon to label)
+ *   s   8  a caption to its control, a hint under its control, rows of a list, card padding
+ *   m  12  fields inside a group, a group's padding, the panel's edge
+ *   l  16  between groups
+ * Repeated-item editors (buttons, menu items, social links, form fields) can take their gaps from here too.
+ */
+:root {
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-l: 16px;
+}
+
+/* The panel: its edge and the distance between whole groups. */
+.tab-body { gap: var(--space-l); padding: var(--space-m); }
+.block-section.site-panel { gap: var(--space-l); }
+
+/*
+ * A group (a fieldset): its fields stack at `m`, inside an `m` padding, and it never grows wider than the panel. A
+ * fieldset's default min-width is its content's, which let wide previews push the group past the panel's edge.
+ */
+.fieldset {
+  display: flex; flex-direction: column; gap: var(--space-m);
+  min-width: 0; padding: var(--space-s) var(--space-m) var(--space-m);
+}
+.fieldset legend { margin-left: calc(-1 * var(--space-xs)); padding: 0 var(--space-xs); }
+.fieldset > :where(p, ul, ol, div, .bars, .form-entries, .section-help) { margin-top: 0; margin-bottom: 0; }
+/* A hint belongs to the control above it: `s` under it, not a whole field's distance. */
+.fieldset > * + .hint, .field-stack > * + .hint { margin-top: calc(var(--space-s) - var(--space-m)); }
+.field-label { gap: var(--space-s); }
+.field-stack { display: flex; flex-direction: column; gap: var(--space-m); min-width: 0; }
+.field-row { gap: var(--space-s); }
+
+/* A checkbox row: the box on the group's content edge, its text beside it, wrapping under itself. */
+.check-row { align-items: flex-start; gap: var(--space-s); line-height: 18px; }
+.check-row > input { flex: none; margin: 2px 0 0; }
+.segmented { gap: var(--space-xs); }
+.segmented > .check-row { flex: 1; padding: var(--space-xs) var(--space-s); }
+
+/* Arrangement choosers (NavbarStyles.tsx, FooterStyles.tsx): full-width cards, a preview, a short name and one line. */
+.footer-styles { gap: var(--space-s); min-width: 0; }
+.footer-style { gap: var(--space-s); min-width: 0; padding: var(--space-s); }
+.footer-thumb { width: 100%; border: 1px solid var(--line-2); }
+.style-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.style-name { color: var(--ink); font-size: 13px; font-weight: 600; }
+.style-note { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.footer-style.on .style-name { color: var(--blue); }
+
+/* The logo group (LogoFields.tsx): the mark beside what it is, then the upload with its hint under it. */
+.logo-row { gap: var(--space-m); }
+.logo-row .hint { min-width: 0; }
+
+/* The left sidebar on the same scale. */
+.site-name { gap: var(--space-s); padding: var(--space-m) var(--space-l) var(--space-xs); }
+.first-steps { margin: var(--space-s); padding: var(--space-m) var(--space-m) var(--space-s); }

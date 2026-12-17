@@ -15,13 +15,19 @@ export const NAVBARS: readonly Navbar[] = limitsJson.composite.kinds.menu.arrang
 
 export const NAVBAR_CHOICES: readonly NavbarChoice[] = ['inline', ...NAVBARS];
 
-export const NAVBAR_NAMES: Readonly<Record<NavbarChoice, string>> = {
-  inline: 'In a row: name and links in one row that wraps',
-  split: 'Name left, links right',
-  centred: 'Centred: name centred, links below',
-  button: 'With a button: links left, name centred, the first link as a button',
-  middle: 'Name left, links centred',
-  compact: 'Compact: name and a menu button that opens the links',
+/** A choice's short name and the one line under it in the chooser. */
+export interface ChoiceName {
+  name: string;
+  note: string;
+}
+
+export const NAVBAR_NAMES: Readonly<Record<NavbarChoice, ChoiceName>> = {
+  inline: { name: 'In a row', note: 'Name and links in one row that wraps' },
+  split: { name: 'Links right', note: 'Name left, links right' },
+  centred: { name: 'Centred', note: 'Name centred, links below it' },
+  button: { name: 'With a button', note: 'Links left, name centred, first link as a button' },
+  middle: { name: 'Links centred', note: 'Name left, links in the middle' },
+  compact: { name: 'Compact', note: 'Name and a menu button that opens the links' },
 };
 
 export function isNavbar(value: unknown): value is Navbar {

@@ -41,6 +41,9 @@ The builder has three panes around the page.
   lines, social icons (a fixed set of platforms, plain links) and three arrangements picked from live previews;
   cards and prices are padded surfaces of matching width, and a card can show a bundled icon, none by default
   (`docs/editor/surfaces.md`). An optional "Back to top" button shows in Preview and Download (`docs/editor/site.md`).
+- **Panel widths**: drag the handle on either side panel's inner edge (or focus it and use the arrow keys,
+  Home/End; double-click or Enter resets) to make it narrower or wider. The widths are kept per browser, apart
+  from the site, so they never touch undo; the panels share one spacing scale (`docs/editor/sidebars.md`).
 - **Canvas** (centre): the page at the chosen width, scaled to fit the workspace times the zoom. Click a
   block to select it; click it again (or double-click) to type. Enter adds a block below, Backspace on an
   empty block deletes it, "/" in an empty block opens the palette. Press anywhere on a block and drag to move

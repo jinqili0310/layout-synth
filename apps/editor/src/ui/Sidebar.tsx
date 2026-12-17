@@ -87,7 +87,7 @@ export function Sidebar(props: SidebarProps) {
   const listed = listedPages(props);
   const split = usePagesSplit(side, listed.length);
   return (
-    <aside className="sidebar" data-testid="sidebar" ref={side}>
+    <aside className="sidebar" id="sidebar" data-testid="sidebar" ref={side}>
       <div className="site-name" data-testid="site-name"><SiteMark siteName={props.siteName} logo={props.logo} pack={props.pack} /><span className="ellipsis">{props.siteName}</span></div>
       <PageList listed={listed} currentId={props.currentId} title={props.title} onOpen={props.onOpen} onNew={props.onNew} onAllPages={props.onAllPages} style={split.height === undefined ? undefined : { maxHeight: split.height }} />
       <PagesDivider split={split} />

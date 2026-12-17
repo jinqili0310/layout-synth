@@ -39,16 +39,20 @@ export function LogoFields({ site, pack, onSite }: LogoFieldsProps) {
         <LogoPreview site={site} pack={pack} />
         <span className="hint">{site.logo?.image ? 'Your logo, on every page.' : 'Your name’s initial on a theme colour, until you upload a logo.'}</span>
       </div>
-      <label className="btn logo-upload">
-        {site.logo?.image ? 'Replace logo' : 'Upload a logo'}
-        <input
-          type="file" className="visually-hidden" data-testid="logo-file" accept={LOGO_ACCEPT}
-          onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }}
-        />
-      </label>
-      {site.logo?.image && <button type="button" className="btn" data-testid="logo-remove" onClick={() => onSite(withoutLogoImage)}>Remove logo</button>}
-      {error && <span className="hint warn" role="alert" data-testid="logo-error">{error}</span>}
-      <span className="hint">PNG, JPEG, WebP or SVG; kept in this browser only.</span>
+      <div className="field-stack">
+        <div className="field-row">
+          <label className="btn logo-upload">
+            {site.logo?.image ? 'Replace logo' : 'Upload a logo'}
+            <input
+              type="file" className="visually-hidden" data-testid="logo-file" accept={LOGO_ACCEPT}
+              onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }}
+            />
+          </label>
+          {site.logo?.image && <button type="button" className="btn" data-testid="logo-remove" onClick={() => onSite(withoutLogoImage)}>Remove logo</button>}
+        </div>
+        <span className="hint">PNG, JPEG, WebP or SVG; kept in this browser only.</span>
+        {error && <span className="hint warn" role="alert" data-testid="logo-error">{error}</span>}
+      </div>
       <label className="check-row">
         <input type="checkbox" data-testid="logo-top" checked={site.logo?.top === true} onChange={(e) => onSite((s) => withTopLogo(s, e.target.checked))} />
         Show the logo in the menu bar

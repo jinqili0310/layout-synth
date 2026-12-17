@@ -1,0 +1,15 @@
+/*
+ * The side panels' drag handles (SideResizer.tsx, R55): a 9 px strip centred on each panel's inner border, above the
+ * canvas and the panel, that shows a line on hover and a blue line and grip when focused. The grid's side columns
+ * read their widths from --left-w and --right-w (app.css), set by sideWidths.ts.
+ */
+.side-resizer { position: relative; z-index: 6; width: 9px; cursor: col-resize; touch-action: none; outline: none; }
+.side-resizer.left { grid-area: side; justify-self: end; margin-right: -5px; }
+.side-resizer.right { grid-area: panel; justify-self: start; margin-left: -5px; }
+.side-resizer::before { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 3px; border-radius: 2px; background: transparent; }
+.side-resizer::after { content: ''; position: absolute; top: 50%; left: 2px; width: 5px; height: 28px; margin-top: -14px; border-radius: 3px; background: var(--faint); opacity: 0; }
+.side-resizer:hover::before, .side-resizer:active::before { background: var(--line); }
+.side-resizer:hover::after, .side-resizer:active::after { opacity: 0.7; }
+.side-resizer:focus-visible::before { background: var(--blue); }
+.side-resizer:focus-visible::after { opacity: 1; background: var(--blue); }
+@media (prefers-reduced-motion: no-preference) { .side-resizer::before, .side-resizer::after { transition: opacity 120ms, background-color 120ms; } }

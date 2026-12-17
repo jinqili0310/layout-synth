@@ -41,6 +41,8 @@ import { SectionBar } from './SectionBar';
 import { TryAnotherPicker, useTryAnother } from './TryAnother';
 import { sectionLayer } from './SectionChrome';
 import { SitePanel } from './SitePanel';
+import { SideResizer } from './SideResizer';
+import { useSideWidths } from './sideWidths';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
 import { ToolsMenu } from './ToolsMenu';
@@ -187,11 +189,12 @@ export function App() {
     if (!TYPED_KINDS.has(kind) && kind !== 'divider') ui.showTab('block');
   };
   const { panels } = ui;
+  const widths = useSideWidths({ left: panels.left, right: panels.right });
   const { drop, dropContext, subjectOf } = useDrops(doc, editing, cv.placement, addBlock);
   const sitePanel = <SitePanel site={site.site} pages={site.pages} pack={pack} onSite={site.updateSite} />;
 
   return (
-    <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')}>
+    <div className={['app', panels.left ? '' : 'no-left', panels.right ? '' : 'no-right'].join(' ')} style={widths.style}>
       <style data-testid="theme-css">{themeCss(pack)}</style>
       <style data-testid="logo-css">{logoCss(site.site.logo?.image)}</style>
       <TopBar title={doc.title} save={docs.save} leftPanel={panels.left} onLeftPanel={ui.setLeft} onRename={(title) => change((d) => ({ ...d, title }), 'title')}>
@@ -217,6 +220,7 @@ export function App() {
           footer={<FirstSteps state={steps.state} onClose={steps.close} />}
         />
       )}
+      {panels.left && <SideResizer side="left" widths={widths} />}
       <Toolbar
         width={view.width} fit={view.fit} scale={cv.scale} zoom={view.zoom} points={cv.points}
         canUndo={docs.canUndo} canRedo={docs.canRedo} rightPanel={panels.right}
@@ -251,6 +255,7 @@ export function App() {
           )}
         </RightPanel>
       )}
+      {panels.right && <SideResizer side="right" widths={widths} />}
       {allPages && (
         <AllPages
           pack={pack}

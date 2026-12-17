@@ -18,7 +18,7 @@ export interface RightPanelProps {
 
 export function RightPanel({ tab, onTab, children }: RightPanelProps) {
   return (
-    <aside className="rightpanel" data-testid="right-panel">
+    <aside className="rightpanel" id="rightpanel" data-testid="right-panel">
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'tab on' : 'tab'} data-testid={`tab-${t.id}`} onClick={() => onTab(t.id)}>

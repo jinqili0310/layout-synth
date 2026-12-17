@@ -81,7 +81,7 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   - **Arrangement:** three choices, each shown as a real preview drawn with the site's Look, pages and footer
     (`ui/FooterStyles.tsx`): **Columns** (the default; brand, tagline, info, contact and social left, then the
     Shop and Help columns), **Centred** (the mark, brand, lines, links and icons each on the centre line) and
-    **Compact** (`row`: the brand, links and icons as one wrapping row, the note under the divider; the tagline,
+    **One row** (`row`: the brand, links and icons as one wrapping row, the note under the divider; the tagline,
     info and contact lines stay stored but aren't drawn). All three are part plans of the solver
     (`packages/layout/src/footer.ts`, SPEC 2.5 "Footer arrangements") checked by the independent verifier, so they
     follow the grid, the spacing scale and the theme roles, wrap or stack by rule on a phone, and verify with no
@@ -122,6 +122,10 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   rows, re-clamped when the sidebar resizes (a taller window gives the chosen height back), and saved per browser
   under `layout-editor:pages-height`, applied before the first paint. Only a drag, a key or a reset changes it; every
   R30 guarantee still holds. `e2e/builder-07-sidebar-resize.cjs` checks it at 1440 and 820 px.
+- Panel widths and spacing (R54, R55): both side panels are resizable from a handle on their inner edge (drag,
+  arrow keys, Home/End, double-click or Enter to reset), saved per browser apart from the site; every gap in them is
+  a step of one spacing scale, and choosers show short names under previews that fill the card
+  (`docs/editor/sidebars.md`).
 - All pages: a card per page (Home badge on the first, title, block count, "In the menu", Open, Delete), New
   page, and the site's settings. "In the menu" is off for a page not in the menu once it holds six links.
 - Editing the menu (R33, R41): with the menu bar selected, its Block tab shows a **Menu bar** chooser, a real
