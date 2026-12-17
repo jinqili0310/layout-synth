@@ -205,6 +205,6 @@ The last Look card, **Your colour**, lets the user pick one colour. The editor d
   - Changing one section's colour changes only that section's pictures; the others are byte-identical.
   - Shuffle changes the seed.
   - The website sample (banner, buttons, cards, footer) passes under every pack at 390 and 1440 px.
-  - One fuzz page per pack (Tools > Random page, from `@layout-synth/layout/fuzz`, the packs rotated in) passes the
+  - One fuzz page per pack (Tools > Random page in developer mode, from `@layout-synth/layout/fuzz`, the packs rotated in) passes the
     check at 390 and 1440 px and gives `Verified: 0 violations`.
   - Block rectangles are identical under every pack at every width checked.

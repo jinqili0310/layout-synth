@@ -36,7 +36,7 @@ function asStored(doc: EditorDoc): string {
 }
 
 /** The sample this page was made from: at least half of the sample's blocks are still there, by id and kind. */
-function sampleOf(doc: EditorDoc): EditorDoc | undefined {
+export function sampleOf(doc: EditorDoc): EditorDoc | undefined {
   const kinds = new Map(doc.blocks.map((b) => [b.id, b.kind]));
   return SAMPLES.map((make) => make(doc.id)).find((sample) => {
     const kept = sample.blocks.filter((b) => kinds.get(b.id) === b.kind).length;

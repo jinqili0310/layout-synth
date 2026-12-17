@@ -112,10 +112,16 @@ The builder has three panes around the page.
   Shop, a product page, Gifts, Coffee club, Brewing guide, About, Contact, FAQ, Shipping & returns and Thank you,
   built from the local product data in `docs/editor/starter.json` (`docs/editor/starter.md`). The pages the tests
   use are fixtures only and never shown (`docs/editor/test-pages.md`); a browser that got them earlier loses the
-  unedited ones once, as one undo step. `?sample=engine` opens the engine explainer page instead.
-- **Tools** (top right): the sample page, a website sample with the composite blocks, random pages of 30, 200 or 1,000 blocks (the session 4 fuzz
-  generator; the largest leaves room for the site's top and footer), the device presets from `docs/layout/data/devices.json`, outlines, **Verify** (runs the
-  independent verifier, `@layout-synth/layout-verify`, on the current layout at every width) and delete page.
+  unedited ones once, as one undo step. Outside developer mode an engine sample or test page the user edited goes
+  too, once, with a notice that offers Undo (R52). `?sample=engine` opens the engine explainer page instead.
+- **More** (top right): the device presets from `docs/layout/data/devices.json` and Delete page.
+- **Developer mode** (R52): the engine and test tools are not for merchants, so they show only after `?dev=1` was
+  opened in this browser, which keeps it until `?dev=0` or the menu's "Leave developer mode". The menu is then
+  **Tools** and adds the sample page, a website sample with the composite blocks, random pages of 30, 200 or 1,000
+  blocks (the session 4 fuzz generator; the largest leaves room for the site's top and footer), box outlines and
+  **Verify** (runs the independent verifier, `@layout-synth/layout-verify`, on the current layout at every width).
+  `?sample=engine` is the other developer entry. The e2e helper `tools()` in `e2e/editor-server.cjs` turns
+  developer mode on before it opens the menu.
 
 Pages are kept in this browser's localStorage ("Saved in this browser" in the top bar); pictures from local
 files are scaled down and kept in IndexedDB (the page stores `local:<id>`).
@@ -144,6 +150,8 @@ node e2e/builder-07-menu.cjs      # menu bar links: tick, untick, reorder, relab
 node e2e/builder-07-navbar.cjs    # menu checklist of the pages, menu bar arrangements at 320-2560, undo, reload, compact menu in Preview
 node e2e/builder-07-logo.cjs      # site logo: initial on theme colours, menu bar mark, upload checks, every arrangement, undo, reload, Preview, Download
 node e2e/builder-07-buttons.cjs   # button labels and links: Block tab, canvas label, each link kind, broken links, undo, Preview, Download
+node e2e/builder-07-dev-tools.cjs  # merchant menu without engine and test tools; ?dev=1 shows them, kept, ?dev=0 and Leave turn it off
+node e2e/builder-07-leftovers.cjs  # an edited Sample page leaves the sidebar and menu bar with a notice; Undo restores it; ?dev=1 keeps it
 node e2e/design-proof.cjs         # annotated proof shots, relationships, 320-2560 sweep and insert/delete recordings
 node e2e/editor-view.cjs          # heuristics, device presets, fit window, random pages, Verify
 node e2e/editor-images.cjs        # local pictures in IndexedDB across reloads, refused input

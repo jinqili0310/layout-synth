@@ -96,6 +96,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 .input.num { width: 72px; }
 .banner { padding: 8px 12px; background: #fef3f2; border: 1px solid #fecdca; color: var(--danger); }
+.banner.info { display: flex; align-items: center; gap: 8px; background: var(--bg); border-color: var(--line); color: inherit; }
 .problem { color: var(--danger); font-size: 12px; line-height: 1.45; }
 .hint { color: var(--muted); font-size: 12px; line-height: 1.45; }
 kbd { display: inline-block; min-width: 16px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font: 11px/16px ui-monospace, monospace; text-align: center; color: var(--ink-2); }

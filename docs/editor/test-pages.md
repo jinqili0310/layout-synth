@@ -23,8 +23,8 @@ pages" button are gone, and so is `?pages=all`.
 
 - `?sample=engine` on empty storage opens the engine explainer, as before (without it, an empty store opens Home
   and a browser with only unedited samples gets the starter, `starter.md` R37); the engine, layout and design-proof
-  e2e scripts use it, and the Tools menu still makes the sample page, the website sample and random pages on
-  demand.
+  e2e scripts use it, and in developer mode (`?dev=1`, R52) the Tools menu still makes the sample page, the
+  website sample and random pages on demand. A merchant's menu, "More", has none of them.
 - `?seed=r26` (tests only, never linked from the UI) builds a browser as R26 left it: the first five starter
   pages, every test page out of the menu, the old footer and no R27 marker. `e2e/builder-07-merchant.cjs` uses it
   for the clean-up case below.
@@ -56,13 +56,41 @@ unedited pages as one undo step. A test page stays when it was edited, and that 
 `EditorDoc` stores: picking a Look, a section colour, "Try another" or a spacing step while that page was open
 counts as an edit. Such a page is the user's to delete (All pages, or the page's menu).
 
+## Leftover engine pages (R52)
+
+R27 and R37 kept a test page or an engine sample the user had edited. Such a page is still the engine's, not the
+merchant's: one user's site "My site" listed "Sample page" first in its sidebar and its menu bar. Now
+(`apps/editor/src/model/leftovers.ts`), outside developer mode:
+
+- every page that is a test page (by id) or still recognisably an engine sample (`sampleOf` in `homePage.ts`: the
+  sample's block ids), **edited or not**, is removed on the next load, together with the R27 and R37 clean-ups,
+  as **one undo step**; the site's menu, `hidden` list and footer Help links lose it;
+- the open page stays open unless it was removed; then Home opens, or the first remaining page. A browser left
+  with no page at all gets the starter site;
+- a notice says what went ("Removed the engine's sample page.", "…sample pages.", "Removed the test pages.") and
+  offers **Undo**, which restores every page, the order and the site exactly;
+- it runs once per browser, decided by its own marker `layout-editor:leftover-cleanup`, so a reload after undo
+  keeps the restored pages. `?sample=engine` sets the marker without a change. Developer mode (`?dev=1`) changes
+  nothing and does not set the marker, so the clean-up runs on the first load after leaving it.
+
+The merchant UI no longer makes these pages: the empty-store fallback is Home (R37) and the Tools entries that
+add them are developer-only (`apps/editor/README.md`, "Developer mode").
+
 ## Tests
 
 - `apps/editor/test/testPages.test.ts`: each fixture equals what its builder makes; the landing site is the
   merchant pages only, with the shop pages in the menu; no query but `?seed=r26` stores a test page.
 - `apps/editor/test/landing.test.ts`: the clean-up removes unedited test pages, keeps edited ones, adds the
   missing shop pages and hides the right ones, runs once, and leaves fresh, own-page and engine browsers alone;
-  it also cleans up a browser whose starter version was already current (R30), and not again after undo.
+  it also cleans up a browser whose starter version was already current (R30), and not again after undo. These
+  run in developer mode, which keeps edited pages.
+- `apps/editor/test/leftovers.test.ts` (R52): an edited Sample page leaves a site that already has the starter, its
+  menu and hidden list, with a notice; not again after undo; a browser of samples only gets the starter; the
+  user's own page stays and opens; edited test pages go too; developer mode and `?sample=engine` keep them.
+- `e2e/builder-07-leftovers.cjs` (R52): the user's browser ("My site" with an edited Sample page first) loses it from
+  the sidebar and the menu bar, opens Home and shows the notice; its Undo restores the page byte for byte and a
+  reload keeps it; `?dev=1` keeps it. Screenshots `leftover-before-1440.png` and `leftover-after-1440.png` in
+  `docs/layout/e2e-screenshots/builder-07-dev-tools/`.
 - `e2e/builder-07-merchant.cjs`: a fresh browser lists only the 11 merchant pages; every new page verifies with 0
-  violations; an R26 browser with one edited test page loses only the unedited ones, as one undo step. Screenshots
+  violations; an R26 browser with one edited test page loses only the unedited ones in developer mode, as one undo step. Screenshots
   in `docs/layout/e2e-screenshots/builder-07-merchant/`.

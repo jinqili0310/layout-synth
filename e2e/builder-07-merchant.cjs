@@ -5,7 +5,7 @@
  *   2. Every new ecommerce page opens, lays out every block and verifies with 0 violations; each is drawn, as its
  *      Preview exports it, at 1440 and 390 px.
  *   3. A browser from R26 (`?seed=r26`: the first five pages and every test page) with one test page edited: the next
- *      load removes the unedited test pages, keeps the edited one, adds the missing shop pages; one undo restores the
+ *      load in developer mode removes the unedited test pages, keeps the edited one, adds the missing shop pages; one undo restores the
  *      site, the page list and its order exactly, and redo applies it again.
  * No page error and no console error is allowed. Screenshots go to docs/layout/e2e-screenshots/builder-07-merchant/.
  */
@@ -107,7 +107,8 @@ async function stepCleanup(page, url) {
   await settled(page);
   await page.waitForTimeout(600);
   await shoot(page, 'r26-before-1440.png');
-  await page.goto(`${url}/?w=1440`, { waitUntil: 'load' });
+  // Developer mode keeps R27's behaviour for the edited test page; outside it R52 removes it too (builder-07-dev-tools).
+  await page.goto(`${url}/?w=1440&dev=1`, { waitUntil: 'load' });
   await settled(page);
   const mid = await fingerprint(page);
   const ids = await storedIds(page);

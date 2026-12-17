@@ -127,8 +127,21 @@ async function laidOut(page, n, timeout) {
   return text;
 }
 
-/** Opens the Tools menu unless it is open; returns the menu. */
+/**
+ * Turns on developer mode (R52) in the open tab without a reload: the flag the editor keeps for `?dev=1`, then the
+ * storage event another tab's change would send, which the editor listens to.
+ */
+async function devMode(page) {
+  await page.evaluate(() => {
+    if (localStorage.getItem('layout-editor:dev') === '1') return;
+    localStorage.setItem('layout-editor:dev', '1');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'layout-editor:dev', newValue: '1', storageArea: localStorage }));
+  });
+}
+
+/** Opens the Tools menu, in developer mode for its engine and test tools, unless it is open; returns the menu. */
 async function tools(page) {
+  await devMode(page);
   const button = page.getByTestId('tools');
   if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
   return page.getByTestId('tools-menu');
@@ -164,4 +177,4 @@ async function verifyNow(page, timeout = 60_000) {
   return page.getByTestId('verify-result').innerText();
 }
 
-module.exports = { startEditor, stepper, expect, settled, pageSeq, saysLaidOut, shoot, useShots, openTab, laidOut, verifyNow, tools, panelTab, outlineIds, drawnIds, selectBlock, boxOf };
+module.exports = { startEditor, stepper, expect, settled, pageSeq, saysLaidOut, shoot, useShots, openTab, laidOut, verifyNow, tools, devMode, panelTab, outlineIds, drawnIds, selectBlock, boxOf };

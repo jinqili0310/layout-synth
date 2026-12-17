@@ -30,7 +30,7 @@ function apply(store: PageStore, plan: ReturnType<typeof landingPlan>): void {
 }
 
 describe('landingPlan', () => {
-  it('removes the unedited test pages, keeps an edited one, and adds the missing merchant pages', () => {
+  it('removes the unedited test pages, keeps an edited one in developer mode, and adds the missing merchant pages', () => {
     const { storage, store } = r26();
     const website = store.load('test-website');
     if (website) store.save({ ...website, title: 'My copy of the website' });
@@ -38,7 +38,7 @@ describe('landingPlan', () => {
     if (engine) store.save({ ...engine, blocks: engine.blocks.slice(1) });
     store.setCurrent('home');
     expect(landingPlan(storage, '?seed=r26')).toBeUndefined();
-    const plan = landingPlan(storage, '');
+    const plan = landingPlan(storage, '?dev=1');
     const unedited = testPages().map((p) => p.id).filter((id) => id !== 'test-website' && id !== 'test-engine');
     expect(plan?.removed).toEqual(unedited);
     expect(plan?.added.map((d) => d.id)).toEqual(NEW_PAGES);
@@ -51,14 +51,14 @@ describe('landingPlan', () => {
     expect(landingPlan(storage, '')).toBeUndefined();
   });
 
-  it('cleans up test pages stored after the version was marked, once, keeping edited ones, not again after undo (R30)', () => {
+  it('cleans up test pages stored after the version was marked, once, keeping edited ones in developer mode, not again after undo (R30)', () => {
     const { storage, store } = r26();
     for (const id of ['home', 'shop', 'about', 'contact', 'thanks']) store.remove(id);
     store.save({ id: 'p-1', title: 'Sample page', heuristic: { kind: 'golden' }, blocks: [] });
     const engine = store.load('test-engine');
     if (engine) store.save({ ...engine, theme: 'orchard' });
     storage.setItem(STARTER_KEY, STARTER_VERSION);
-    const plan = landingPlan(storage, '');
+    const plan = landingPlan(storage, '?dev=1');
     expect(plan?.removed).toEqual(testPages().map((p) => p.id).filter((id) => id !== 'test-engine'));
     expect(plan?.added.map((d) => d.id)).toEqual(starterPages().map((d) => d.id));
     const removed = (plan?.removed ?? []).flatMap((id) => store.load(id) ?? []);
@@ -210,14 +210,14 @@ describe('landingPlan for engine samples (R37)', () => {
     expect(landingPlan(storage, '')?.removed).toEqual(['pmxox74go1sa0z']);
   });
 
-  it('keeps an edited sample as an ordinary page after the starter, and removes an unedited website sample', () => {
+  it('in developer mode, keeps an edited sample as an ordinary page after the starter, and removes an unedited website sample', () => {
     const { storage, store } = sampleBrowser();
     const sample = store.load('pmxox74go1sa0z');
     if (!sample) throw new Error('fixture');
     store.save({ ...sample, blocks: sample.blocks.slice(0, -2) });
     store.save(websiteDoc('pweb'));
     store.setCurrent('pmxox74go1sa0z');
-    const plan = landingPlan(storage, '');
+    const plan = landingPlan(storage, '?dev=1');
     expect(plan?.removed).toEqual(['pweb']);
     expect(plan?.order).toEqual([...starterIds, 'pmxox74go1sa0z']);
     expect(plan?.open).toBe('home');
@@ -225,10 +225,10 @@ describe('landingPlan for engine samples (R37)', () => {
     expect(store.index().pages.map((p) => p.id)).toEqual([...starterIds, 'pmxox74go1sa0z']);
   });
 
-  it('leaves a browser with a page of the user’s own alone, even beside a sample', () => {
+  it('in developer mode, leaves a browser with a page of the user’s own alone, even beside a sample', () => {
     const { storage, store } = sampleBrowser();
     store.save({ id: 'p-own', title: 'Mine', heuristic: { kind: 'golden' }, blocks: [{ id: 'b1', kind: 'text', text: 'Hello' }] });
-    expect(landingPlan(storage, '')).toBeUndefined();
+    expect(landingPlan(storage, '?dev=1')).toBeUndefined();
   });
 
   it('does not run again after undo and a reload', () => {

@@ -121,7 +121,8 @@ page, and kept it: the starter seeds only empty storage. Now (`apps/editor/src/m
   page (house icon, the brand's link, Preview), and Home opens. A site the user never changed becomes a fresh
   visitor's (menu, footer, colours); a changed one keeps its settings, with the starter's off-menu pages hidden.
 - A sample the user edited stays, as an ordinary page after the starter's. A browser with any page of the user's
-  own is left alone.
+  own is left alone. Since R52 this holds in developer mode only: outside it, an edited sample is removed too, with
+  a notice that offers Undo (`test-pages.md`, "Leftover engine pages").
 - It runs once per browser, decided by its own marker `layout-editor:sample-cleanup`, so a reload after undo does
   not run it again, and it also runs in a browser the starter version had already marked. `?sample=engine` sets
   the marker without a change: that browser asked for the explainer.
@@ -151,8 +152,8 @@ page, and kept it: the starter seeds only empty storage. Now (`apps/editor/src/m
   colour, "Try another layout", a question and a section added to the Contact form, page name, Back to top,
   site name) changes what is stored, and one undo gives back every stored key byte for byte. Red before the fix on every page edit.
 - `apps/editor/test/landing.test.ts` (R37) and `apps/editor/test/home.test.ts`: a lone unedited sample becomes the
-  starter with Home first and open; an edited sample is kept after the starter; the user's own pages are left
-  alone; undo and a reload do not run it again; an empty store opens Home.
+  starter with Home first and open; in developer mode an edited sample is kept after the starter and the user's
+  own pages are left alone; undo and a reload do not run it again; an empty store opens Home.
 - `e2e/builder-07-home.cjs`: the exact storage of a browser that had only the Sample page
   (`e2e/builder-07-home.json`) loads the starter, with the house icon on Home, Home open, the site a fresh
   visitor's and 0 violations; one undo restores the Sample page byte for byte and a reload keeps it; the Preview

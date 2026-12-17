@@ -31,6 +31,7 @@ import { Canvas } from './Canvas';
 import { FirstSteps } from './FirstSteps';
 import { canvasLayers } from './CanvasLayers';
 import { HintBar } from './HintBar';
+import { LandingNotice } from './LandingNotice';
 import { Preview } from './Preview';
 import { RightPanel, type PanelTab } from './RightPanel';
 import { StyleTab } from './StyleTab';
@@ -61,6 +62,7 @@ import { useShortcuts } from './useShortcuts';
 import { useSite, useSiteStore, type SiteState } from './useSite';
 import { useVerify } from './useVerify';
 import { useView } from './useView';
+import { useDevMode } from './useDevMode';
 
 const storage = browserStorage();
 seedStarter(storage, window.location.search);
@@ -120,19 +122,22 @@ function slashHandler(site: SiteState, editing: Editing, ui: PanelControls) {
   };
 }
 
-/** Moves an older landing site to the current one once, as one undo step (model/landing.ts). */
-function useLanding(docs: Documents<Site>): void {
+/** Moves an older landing site to the current one once, as one undo step (model/landing.ts); returns its notice. */
+function useLanding(docs: Documents<Site>): { notice: string | undefined; close(): void } {
+  const [notice, setNotice] = useState<string | undefined>();
   useEffect(() => {
     const plan = landing;
     landing = undefined;
     if (plan) docs.replacePages(plan);
+    if (plan?.notice) setNotice(plan.notice);
   }, [docs]);
+  return { notice, close: useCallback(() => setNotice(undefined), []) };
 }
 
 export function App() {
   const siteStore = useSiteStore(storage);
   const docs = useDocuments(storage, siteStore.aux, () => emptyStoreDoc(window.location.search));
-  useLanding(docs);
+  const landed = useLanding(docs);
   const site = useSite(siteStore, docs);
   const { doc, change } = site;
   const [allPages, setAllPages] = useState(false);
@@ -145,6 +150,7 @@ export function App() {
   const steps = useFirstSteps(storage);
   const editing = useEditing(doc, change, steps.tick);
   const view = useView();
+  const dev = useDevMode(storage);
   const cv = useCanvasView(view, live);
   const liveDrag = useLiveDrag(doc, cv.placement?.w ?? view.width, live);
   const watches = useLiveWatches(liveDrag);
@@ -190,15 +196,16 @@ export function App() {
       <style data-testid="logo-css">{logoCss(site.site.logo?.image)}</style>
       <TopBar title={doc.title} save={docs.save} leftPanel={panels.left} onLeftPanel={ui.setLeft} onRename={(title) => change((d) => ({ ...d, title }), 'title')}>
         <ToolsMenu
-          title={doc.title} deviceId={view.deviceId} outlines={view.outlines} verify={verify}
+          title={doc.title} dev={dev.on} deviceId={view.deviceId} outlines={view.outlines} verify={verify}
           onSample={() => docs.create({ ...sampleDoc(newId('p')) })}
           onWebsite={() => docs.create(websiteDoc(newId('p')))}
           onRandom={(n, seed) => docs.create(randomDoc(newId('p'), { seed, blocks: Math.min(n, LIMITS.maxBlocks - sharedBlocks(site.site)) }))}
           onDevice={(id) => { view.setFit(false); view.setDevice(id); }}
-          onOutlines={view.setOutlines} onVerify={runVerify} onDelete={() => deletePage(doc.id, true)}
+          onOutlines={view.setOutlines} onVerify={runVerify} onDelete={() => deletePage(doc.id, true)} onLeaveDev={dev.leave}
         />
       </TopBar>
       {docs.save.status === 'failed' && <div className="banner" role="alert" data-testid="save-error">{docs.save.message}</div>}
+      {landed.notice && <LandingNotice text={landed.notice} onUndo={docs.undo} onClose={landed.close} />}
       {panels.left && (
         <Sidebar
           siteName={site.site.name} logo={site.site.logo?.image} pack={pack} onAllPages={() => setAllPages(true)}
@@ -221,7 +228,7 @@ export function App() {
         {doc.blocks.length > 0 && <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} picking={tryAnother.picker.key !== undefined} opener={tryAnother.opener} onTone={sections.setTone} onAnother={() => tryAnother.picker.open(sections.key)} />}
         <Canvas
           placement={tryAnother.placement} blocks={tryAnother.blocks} preview={tryAnother.layer.frame?.key} placeholders={derived.placeholders} captions={derived.captions} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
-          drawAll={view.drawAll} outlines={view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} backToTop={site.site.backToTop} reveal={panels.reveal}
+          drawAll={view.drawAll} outlines={dev.on && view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} backToTop={site.site.backToTop} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
           drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} live={liveDrag} movePreview={watches.move} addPreview={watches.add} gaps={gaps.props}

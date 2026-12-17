@@ -10,6 +10,7 @@
 import type { EditorDoc } from './doc';
 import { withHelpLinks } from './footerMigrate';
 import { samplePlan } from './homePage';
+import { withLeftovers } from './leftovers';
 import type { Site, SitePage } from './site';
 import { loadSite } from './siteStore';
 import { hasOldStarterFooter, withStarterBrand } from './starterBrand';
@@ -28,6 +29,8 @@ export interface LandingPlan {
   /** Opens `open` even when the open page stays. */
   switchTo?: boolean;
   site(site: Site): Site;
+  /** What the editor tells the merchant it did, with an Undo (leftovers.ts). */
+  notice?: string;
 }
 
 /** The page as storage gives it back, so a stored page and a fixture compare the same way. */
@@ -68,11 +71,15 @@ export const CLEANUP_KEY = 'layout-editor:test-cleanup';
  * the starter version (R30: test pages stored after a newer tab had marked the version were never cleaned up), and
  * brings the merchant pages a browser lacks. A browser whose pages are all engine samples gets the starter with Home
  * open first (R37, homePage.ts); one with the user's own site from before the starter is left alone. Marks the
- * version and the clean-ups.
+ * version and the clean-ups. Outside developer mode, leftover engine sample and test pages then go too (R52, leftovers.ts).
  */
 export function landingPlan(storage: KeyValueStorage, search: string): LandingPlan | undefined {
   const query = new URLSearchParams(search);
   if (query.get('seed') === 'r26') return undefined;
+  return withLeftovers(basePlan(storage, query), storage, search);
+}
+
+function basePlan(storage: KeyValueStorage, query: URLSearchParams): LandingPlan | undefined {
   const samples = samplePlan(storage, query);
   if (samples) {
     storage.setItem(STARTER_KEY, STARTER_VERSION);

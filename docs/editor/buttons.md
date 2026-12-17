@@ -53,7 +53,7 @@ Block tab and a warning mark on the block in the outline, for example `"Visit us
 removed. Choose where it links to.` The select then shows "A deleted page (broken)" or "A removed section (broken)".
 In Preview and Download a broken button goes nowhere and its tooltip says why. It never falls back to the guess.
 
-Deleting a page (from Tools or All pages) asks first when buttons on other pages link to it, and names them, for
+Deleting a page (from the top bar's More menu or All pages) asks first when buttons on other pages link to it, and names them, for
 example `This button links to it: "Shop coffee" on Home.`
 
 ## Changed in Preview

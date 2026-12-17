@@ -1,4 +1,7 @@
-/** The "Tools" popover: sample and random pages, device presets with their fold, outlines, Verify, Delete page. */
+/**
+ * The top bar's menu. A merchant gets "More": device presets and Delete page. Developer mode (model/devMode.ts)
+ * turns it into "Tools" and adds the engine and test tools: sample and random pages, box outlines and Verify.
+ */
 import type { Report } from '@layout-synth/layout-verify';
 import { useEffect, useRef, useState } from 'react';
 import { DEVICES } from '../model/limits';
@@ -8,6 +11,8 @@ export type VerifyState = { status: 'idle' | 'running' } | { status: 'done'; rep
 
 export interface ToolsMenuProps {
   title: string;
+  /** Developer mode: show the engine and test tools. */
+  dev: boolean;
   deviceId: string | undefined;
   outlines: boolean;
   verify: VerifyState;
@@ -18,6 +23,7 @@ export interface ToolsMenuProps {
   onOutlines(on: boolean): void;
   onVerify(): void;
   onDelete(): void;
+  onLeaveDev(): void;
 }
 
 const RANDOM_SIZES = [30, 200, 1000] as const;
@@ -65,32 +71,50 @@ function RandomPage({ onRandom }: { onRandom(blocks: number, seed: number): void
   );
 }
 
+function DevPages(props: ToolsMenuProps) {
+  return (
+    <>
+      <div className="menu-title">Pages</div>
+      <button type="button" className="btn" data-testid="sample-page" onClick={props.onSample}>Sample page</button>
+      <button type="button" className="btn" data-testid="website-page" onClick={props.onWebsite}>Website sample</button>
+      <RandomPage onRandom={props.onRandom} />
+    </>
+  );
+}
+
+function DevCheck({ verify, onVerify }: { verify: VerifyState; onVerify(): void }) {
+  return (
+    <>
+      <div className="menu-title">Check</div>
+      <div className="menu-row">
+        <button type="button" className="btn" data-testid="verify" disabled={verify.status === 'running'} onClick={onVerify}>Verify</button>
+        <span className={verify.status === 'done' && verify.report.ok ? 'verify ok' : 'verify'} data-testid="verify-result">{verifyLabel(verify)}</span>
+      </div>
+    </>
+  );
+}
+
 export function ToolsMenu(props: ToolsMenuProps) {
   const [open, setOpen] = useState(false);
   const ref = useOutsideClose(open, () => setOpen(false));
-  const { verify } = props;
+  const { dev } = props;
+  const label = dev ? 'Tools' : 'More';
   return (
     <div className="menu-anchor" ref={ref}>
-      <button type="button" className="btn ghost" aria-expanded={open} data-testid="tools" onClick={() => setOpen(!open)}><Icon name="tools" size={14} />Tools</button>
+      <button type="button" className="btn ghost" aria-expanded={open} data-testid="tools" onClick={() => setOpen(!open)}><Icon name={dev ? 'tools' : 'more'} size={14} />{label}</button>
       {open && (
-        <div className="menu" role="dialog" aria-label="Tools" data-testid="tools-menu">
-          <div className="menu-title">Pages</div>
-          <button type="button" className="btn" data-testid="sample-page" onClick={props.onSample}>Sample page</button>
-          <button type="button" className="btn" data-testid="website-page" onClick={props.onWebsite}>Website sample</button>
-          <RandomPage onRandom={props.onRandom} />
+        <div className="menu" role="dialog" aria-label={label} data-testid="tools-menu">
+          {dev && <DevPages {...props} />}
           <div className="menu-title">View</div>
           <select className="input" aria-label="Device" data-testid="device" value={props.deviceId ?? ''} onChange={(e) => props.onDevice(e.target.value || undefined)}>
             <option value="">Device preset…</option>
             {DEVICES.map((d) => <option key={d.id} value={d.id}>{`${d.label} ${d.width}×${d.height}`}</option>)}
           </select>
-          <label className="menu-check"><input type="checkbox" data-testid="outlines" checked={props.outlines} onChange={(e) => props.onOutlines(e.target.checked)} />Box outlines</label>
-          <div className="menu-title">Check</div>
-          <div className="menu-row">
-            <button type="button" className="btn" data-testid="verify" disabled={verify.status === 'running'} onClick={props.onVerify}>Verify</button>
-            <span className={verify.status === 'done' && verify.report.ok ? 'verify ok' : 'verify'} data-testid="verify-result">{verifyLabel(verify)}</span>
-          </div>
+          {dev && <label className="menu-check"><input type="checkbox" data-testid="outlines" checked={props.outlines} onChange={(e) => props.onOutlines(e.target.checked)} />Box outlines</label>}
+          {dev && <DevCheck verify={props.verify} onVerify={props.onVerify} />}
           <div className="menu-sep" />
           <button type="button" className="btn danger" data-testid="delete-page" onClick={props.onDelete}>Delete page</button>
+          {dev && <button type="button" className="btn ghost" data-testid="dev-off" onClick={props.onLeaveDev}>Leave developer mode</button>}
         </div>
       )}
     </div>
