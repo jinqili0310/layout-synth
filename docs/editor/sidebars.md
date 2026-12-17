@@ -55,7 +55,8 @@ border, that shows a line on hover and on focus. It is a focusable `role="separa
 - **Keys:** ←/→ move the edge 16 px the way the arrow points, so on the right panel ← widens it. Page Up and Page
   Down widen or narrow by 64 px. Home and End go to the minimum and the maximum.
 - **Reset:** a double-click or Enter returns the panel to its default and forgets the saved width.
-- **Clamping:** the maximum also leaves the canvas at least 480 px beside the other panel (`sideBounds`). A
+- **Clamping:** past its default, a panel only widens while the canvas keeps at least 480 px beside the other
+  panel (`sideBounds`). It is never clamped below its default, so a narrow window keeps the layout it had. A
   narrower window re-clamps both widths, and a wider one gives the chosen width back.
 - **Storage:** the widths are an editor preference, saved per browser under `layout-editor:sidebar-widths` as
   `{"left":…,"right":…}` (`ui/sideWidths.ts`). They are kept apart from the site and its pages, so resizing never

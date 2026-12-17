@@ -1,8 +1,9 @@
 /**
  * The side panels' widths (R55, docs/editor/sidebars.md): the left sidebar and the right panel each have a drag
- * handle on their inner edge. A width is clamped to its panel's range and to what leaves the canvas `CANVAS_MIN`
- * wide, re-clamped when the window resizes, and saved per browser as an editor preference, apart from the site and
- * its pages, so it never touches a page's stored bytes or the undo history. Without a saved width the default applies.
+ * handle on their inner edge. A width is clamped to its panel's range and, past its default, to what leaves the
+ * canvas `CANVAS_MIN` wide, re-clamped when the window resizes, and saved per browser as an editor preference,
+ * apart from the site and its pages, so it never touches a page's stored bytes or the undo history. Without a saved
+ * width the default applies.
  */
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 
@@ -52,10 +53,13 @@ function writeStored(stored: Stored): void {
   }
 }
 
-/** The range a side may take in a window this wide, with the other panel at `other` px (0 when hidden). */
+/**
+ * The range a side may take in a window this wide, with the other panel at `other` px (0 when hidden). Widening stops
+ * where the canvas would drop under `CANVAS_MIN`, but never below the default, so a narrow window keeps its layout.
+ */
 export function sideBounds(side: Side, windowWidth: number, other: number): { min: number; max: number } {
-  const { min, max } = SIDE_RANGES[side];
-  return { min, max: Math.max(min, Math.min(max, windowWidth - CANVAS_MIN - other)) };
+  const { min, initial, max } = SIDE_RANGES[side];
+  return { min, max: Math.max(initial, Math.min(max, windowWidth - CANVAS_MIN - other)) };
 }
 
 const clamp = (value: number, b: { min: number; max: number }) => Math.round(Math.min(b.max, Math.max(b.min, value)));
