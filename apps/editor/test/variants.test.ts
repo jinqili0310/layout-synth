@@ -9,6 +9,9 @@ import { describeLayout, distinctOptions, layoutSignature } from '../src/model/o
 import { derivePage } from '../src/model/page';
 import { home } from '../src/model/starterPages';
 import { readDoc } from '../src/model/storage';
+import { withFooterArrangement } from '../src/model/siteArrangements';
+import { withNavbar } from '../src/model/navbar';
+import { composePage, newFooter, SITE_FOOTER, SITE_TOP, splitPage, type Site, type SitePage } from '../src/model/site';
 import { currentStyle, layoutOptions, sectionPart } from '../src/model/variants';
 
 const TEXT = 'Roasted every Tuesday in small batches, and posted the same day.';
@@ -120,5 +123,35 @@ describe('pick and cancel', () => {
     expect(readDoc(JSON.parse(JSON.stringify(picked)))?.styles).toEqual(picked?.styles);
     expect(readDoc(JSON.parse(JSON.stringify(doc(PAIRS))))).not.toHaveProperty('styles');
     expect(readDoc({ ...doc(PAIRS), styles: { h: { style: 'free-form', order: [] } } })?.styles?.h).toBeUndefined();
+  });
+});
+
+describe('the top and bottom of every page (R59)', () => {
+  const pages: SitePage[] = [{ id: 'home', title: 'Home' }, { id: 'shop', title: 'Shop' }];
+  const site: Site = { name: 'Harbour', top: true, navbar: 'centred', footer: newFooter('Harbour') };
+  const page = doc(PAIRS);
+  const shown = composePage(page, site, pages);
+
+  it('offers every menu bar arrangement, the current one first, each distinct and named', () => {
+    const options = layoutOptions(shown, SITE_TOP);
+    expect(options.map((o) => o.arrangement)).toEqual(['centred', 'inline', 'split', 'middle', 'button', 'compact']);
+    expect(options[0]?.key).toBe('current');
+    const shownOptions = distinctOptions(solved(shown, SITE_TOP, 1440), undefined);
+    expect(shownOptions.map((o) => o.label)).toEqual(['Centred', 'In a row', 'Links right', 'Links centred', 'With a button', 'Compact']);
+    expect(shownOptions[0]?.current).toBe(true);
+  });
+
+  it('offers every footer arrangement', () => {
+    expect(layoutOptions(shown, SITE_FOOTER).map((o) => o.label)).toEqual(['Columns', 'Centred', 'One row']);
+  });
+
+  it('a pick sets the site’s arrangement as the Site panel does, and nothing else', () => {
+    const top = layoutOptions(shown, SITE_TOP).find((o) => o.arrangement === 'inline');
+    const back = top && splitPage(top.doc, page, site);
+    expect(back?.page).toBe(page);
+    expect(back?.site).toEqual(withNavbar(site, 'inline'));
+    const footer = layoutOptions(shown, SITE_FOOTER).find((o) => o.arrangement === 'row');
+    expect(footer && splitPage(footer.doc, page, site).site).toEqual(withFooterArrangement(site, 'row'));
+    expect(splitPage(shown, page, site).site).toBe(site);
   });
 });

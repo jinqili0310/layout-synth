@@ -25,8 +25,8 @@ pattern (`ui/ItemRows.tsx`, `ui/items.css`).
 - Lists never scroll or overflow sideways. Names that don't fit are cut with an ellipsis, and the detail wraps to
   a second line, down to a 260 px panel (`.fieldset:has(.item-list)` drops the fieldset's `min-content` width).
 
-Not changed: the menu bar's page checklist and the Bars list are already one short line per item, so they keep
-their own layout. The general panel, group and Site-section spacing are on one scale (`ui/space.css`,
+Not changed: the Bars list is already one short line per item, so it keeps its own layout. The menu's links use
+these rows too since R58, with a drag handle before the summary (`ItemRow`'s `handle`; `docs/editor/site.md`). The general panel, group and Site-section spacing are on one scale (`ui/space.css`,
 `docs/editor/sidebars.md`, R54); these rows use its 8 and 12 px steps.
 
 Storage, undo and the R48 link options are unchanged: the rows edit the same fields through the same edits.

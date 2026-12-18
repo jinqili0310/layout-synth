@@ -48,21 +48,6 @@
 .chrome-label { padding: 0 6px 0 2px; }
 .chrome-tab button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #fff; cursor: pointer; }
 .chrome-tab button:hover { background: rgba(255, 255, 255, 0.2); }
-.menu-chip { position: absolute; pointer-events: auto; border-radius: 4px; }
-.menu-chip:hover, .menu-chip:focus-within { outline: 1px dashed var(--blue); outline-offset: 2px; }
-.menu-chip-remove {
-  position: absolute; top: -9px; right: -9px; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px;
-  padding: 0; border: 0; border-radius: 50%; background: var(--danger); color: #fff; cursor: pointer; opacity: 0;
-}
-.menu-chip:hover .menu-chip-remove, .menu-chip-remove:focus { opacity: 1; }
-.menu-plus {
-  position: absolute; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--blue); color: #fff; pointer-events: auto;
-}
-.menu-plus:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
-.menu-plus-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.menu-plus-select:disabled { cursor: not-allowed; }
-.menu-plus:has(.menu-plus-select:disabled) { opacity: 0.4; }
 .plus {
   position: absolute; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0;
   border: 2px solid #fff; border-radius: 50%; background: var(--blue); color: #fff; cursor: pointer; pointer-events: auto;

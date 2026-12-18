@@ -152,7 +152,7 @@ const EDITS = [
   ['edit the footer tagline', (page) => page.getByTestId('site-footer-tagline').fill('Roasted by the mill since 1921'), openFooter],
   ['pick a footer arrangement', (page) => page.locator('[data-testid=footer-style][data-arrangement=centred]').click(), openFooter],
   ['pick a menu bar arrangement', (page) => page.locator('[data-testid=navbar-style][data-arrangement=split]').click(), openMenu],
-  ['untick a page in the menu', (page) => page.getByTestId('site-panel').locator('[data-testid=menu-tick][data-page=about]').uncheck(), openMenu],
+  ['remove a page from the menu', (page) => page.getByTestId('site-panel').locator('[data-testid=menu-link][data-page=about]').getByTestId('menu-link-remove').click(), openMenu],
   ['show the logo in the menu bar', (page) => page.getByTestId('logo-top').check(), openMenu],
   ['upload a logo', async (page) => {
     await page.getByTestId('logo-file').setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(LOGO_SVG) });

@@ -1,6 +1,6 @@
 /**
  * The site's settings: its name, its logo (LogoFields.tsx), the menu bar across the top of every page with its arrangement (NavbarStyles.tsx)
- * and its links, a checklist of the pages (MenuChecklist.tsx), and the
+ * and its links, one ordered list of pages and web addresses (MenuLinks.tsx; also edited on the bar, MenuBarEditor.tsx), and the
  * footer at the bottom of every page: its arrangement (FooterStyles.tsx), its branding (FooterBrandFields.tsx), its
  * info text, its column titles, its Help links, its social links (SocialList.tsx) and its copyright line, and the
  * "Back to top" button (BackToTopFields.tsx).
@@ -12,8 +12,8 @@ import { BackToTopFields } from './BackToTopFields';
 import { FooterBrandFields } from './FooterBrandFields';
 import { FooterStyles } from './FooterStyles';
 import { LogoFields } from './LogoFields';
-import { MenuChecklist } from './MenuChecklist';
 import { HelpList } from './MenuList';
+import { MenuLinks } from './MenuLinks';
 import { NavbarStyles } from './NavbarStyles';
 import { SocialList } from './SocialList';
 
@@ -40,7 +40,7 @@ function TopFields({ site, pages, pack, onSite }: SitePanelProps) {
         Show the menu bar on every page
       </label>
       {site.top && <NavbarStyles site={site} pages={pages} pack={pack} onSite={onSite} />}
-      <MenuChecklist site={site} pages={pages} onSite={onSite} />
+      <MenuLinks site={site} pages={pages} onSite={onSite} />
     </fieldset>
   );
 }

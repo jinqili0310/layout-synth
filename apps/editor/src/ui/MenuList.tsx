@@ -1,13 +1,12 @@
 /**
- * A list of the site's page links as an editable list: the footer's Help column (the menu's links are a checklist
- * of the pages, MenuChecklist.tsx; the canvas "+" on the menu bar adds one with AddLinkSelect). Each link is a
+ * A list of the site's page links as an editable list: the footer's Help column (the menu's links are edited in
+ * MenuLinks.tsx and on the bar, MenuBarEditor.tsx). Each link is a
  * summary row (R51, ItemRows.tsx) that opens to its label and page; moved up or down or removed, and "+ Add link"
  * for a page not in the list yet. Labels follow the solver's label rules (SPEC 2.5): one that breaks them is flagged,
- * and the page title is shown until it is fixed. `menu-*` and `help-*` name the two lists' controls.
+ * and the page title is shown until it is fixed. `help-*` names the list's controls.
  */
 import { addHelp, moveHelp, pagesOffHelp, relabelHelp, removeHelp, retargetHelp } from '../model/footerLinks';
-import { addLink, moveLink, pagesOffMenu, relabelLink, removeLink, retargetLink } from '../model/menu';
-import { helpEntries, labelProblem, MAX_LINKS, menuEntries, type MenuEntry, type Site, type SitePage } from '../model/site';
+import { helpEntries, labelProblem, MAX_LINKS, type MenuEntry, type Site, type SitePage } from '../model/site';
 import { ItemAction, ItemAdd, ItemRow, useOpenItem } from './ItemRows';
 
 export interface MenuListProps {
@@ -20,7 +19,7 @@ type Pages = readonly SitePage[];
 
 /** One list's model and words. */
 interface LinkOps {
-  id: 'menu' | 'help';
+  id: 'help';
   entries(site: Site, pages: Pages): MenuEntry[];
   off(site: Site, pages: Pages): SitePage[];
   add(site: Site, pages: Pages, page: string): Site;
@@ -33,12 +32,6 @@ interface LinkOps {
   everyPage: string;
   empty: string;
 }
-
-const MENU: LinkOps = {
-  id: 'menu', entries: menuEntries, off: pagesOffMenu, add: addLink, remove: removeLink, move: moveLink, relabel: relabelLink, retarget: retargetLink,
-  shows: 'The menu', full: `A menu bar holds at most ${MAX_LINKS} links: remove one to add another.`, everyPage: 'Every page is in the menu.',
-  empty: 'No links: the menu bar shows only the site name.',
-};
 
 const HELP: LinkOps = {
   id: 'help', entries: helpEntries, off: pagesOffHelp, add: addHelp, remove: removeHelp, move: moveHelp, relabel: relabelHelp, retarget: retargetHelp,
@@ -91,8 +84,8 @@ function LinkRow({ ops, entry, index, count, others, pages, onSite, open, onTogg
   );
 }
 
-/** A choice of the pages not in the list (the menu, unless `ops` says otherwise); picking one adds its link at the end. */
-export function AddLinkSelect({ site, pages, onSite, className, testId, label, ops = MENU, onAdded }: MenuListProps & { className: string; testId: string; label: string; ops?: LinkOps; onAdded?(page: string): void }) {
+/** A choice of the pages not in the list; picking one adds its link at the end. */
+function AddLinkSelect({ site, pages, onSite, className, testId, label, ops, onAdded }: MenuListProps & { className: string; testId: string; label: string; ops: LinkOps; onAdded?(page: string): void }) {
   const off = ops.off(site, pages);
   const add = (page: string): void => {
     if (!page) return;
@@ -118,7 +111,7 @@ function LinkList({ ops, help, ...props }: MenuListProps & { ops: LinkOps; help:
     <div className="menu-list" data-testid={`${t}-list`}>
       <p className="section-help">{help}</p>
       {entries.length === 0 ? <p className="hint" data-testid={`${t}-empty`}>{ops.empty}</p> : (
-        <ol className="item-list" data-testid={t === 'menu' ? 'site-links' : 'help-links'}>
+        <ol className="item-list" data-testid="help-links">
           {entries.map((entry, i) => (
             <LinkRow
               key={`${i}-${entry.page}`} {...props} ops={ops} entry={entry} index={i} count={entries.length} others={others}

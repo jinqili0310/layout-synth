@@ -1,8 +1,8 @@
 /**
  * Menu links to web addresses outside the site (backlog b of builder/08; docs/editor/site.md), on the starter at
  * 1440 and 390 px:
- *   1. With the menu bar selected, its Block tab has an "Add a web link" form; with the menu full (six links) it is
- *      disabled, and after a link is removed an https address adds a web link at the end of the menu, which shows
+ *   1. With the menu bar selected, its Block tab's "Add link" offers a web address (R58 folded the separate "Add a
+ *      web link" form into it); with the menu full (six links) it is disabled, and after a link is removed an https address adds a web link at the end of the menu, which shows
  *      on the canvas menu bar. The add is one undo step: undo gives back the identical site and layout, redo the edit.
  *   2. The form refuses an address that is not https; an edited web link with an invalid address is flagged and
  *      kept, and a relabel is one undo step.
@@ -47,11 +47,23 @@ async function undoable(page, name, edit) {
   expect((await fingerprint(page)) === after, `${name}: redo did not give the edit back`);
 }
 
-/** Untick a page row of the menu (`at`: 'first' or 'last'), by its page so the locator follows it to the off list. */
+/** Remove a link of the menu (`at`: 'first' or 'last'). */
 async function untick(page, at) {
-  const id = await rows(page)[at]().getAttribute('data-page');
-  await panel(page).locator(`[data-testid=menu-tick][data-page="${id}"]`).uncheck();
+  await rows(page)[at]().getByTestId('menu-link-remove').click();
   await settled(page);
+}
+
+/** A field in the last row, opening the row if it is closed. */
+async function lastField(page, id) {
+  const field = rows(page).last().getByTestId(id);
+  if ((await field.count()) === 0) await rows(page).last().getByTestId('menu-link-summary').click();
+  return field;
+}
+
+async function webForm(page, url) {
+  await panel(page).getByTestId('menu-add').click();
+  await panel(page).getByTestId('menu-add-dest').selectOption('web');
+  await panel(page).getByTestId('menu-add-url').fill(url);
 }
 
 async function openMenu(page) {
@@ -62,18 +74,16 @@ async function openMenu(page) {
 
 async function stepAdd(page, w) {
   await openMenu(page);
-  const form = panel(page).getByTestId('menu-web-add');
-  expect((await form.count()) === 1, 'no "Add a web link" form');
-  await form.getByTestId('menu-web-url').fill(URL_OK);
-  expect(await form.getByTestId('menu-web-submit').isDisabled(), 'a seventh link can be added');
+  expect(await panel(page).getByTestId('menu-add').isDisabled(), 'a seventh link can be added');
   await untick(page, 'last');
-  await form.getByTestId('menu-web-label').fill('Instagram');
-  await undoable(page, 'add web link', () => form.getByTestId('menu-web-submit').click());
+  await webForm(page, URL_OK);
+  await panel(page).getByTestId('menu-add-label').fill('Instagram');
+  await undoable(page, 'add web link', () => panel(page).getByTestId('menu-add-submit').click());
   const top = await textOf(page, TOP);
   expect(top.endsWith('Instagram'), `menu bar: ${top}`);
   const web = rows(page).last();
   expect((await web.getAttribute('data-web')) === 'true', 'the last row is not a web link');
-  expect((await web.getByTestId('menu-link-url').inputValue()) === URL_OK, 'address not shown');
+  expect((await (await lastField(page, 'menu-link-url')).inputValue()) === URL_OK, 'address not shown');
   await shoot(page, `menu-links-editor-${w}.png`, panel(page));
   await shoot(page, `menu-links-canvas-${w}.png`, page.getByTestId('canvas'));
   return top;
@@ -81,23 +91,22 @@ async function stepAdd(page, w) {
 
 async function stepInvalid(page) {
   await openMenu(page);
-  const form = panel(page).getByTestId('menu-web-add');
   await untick(page, 'first');
-  await form.getByTestId('menu-web-url').fill('http://example.com');
-  expect(await form.getByTestId('menu-web-submit').isDisabled(), 'an http address can be added');
-  expect((await form.getByTestId('menu-web-warn').count()) === 1, 'no hint for an http address');
-  await form.getByTestId('menu-web-url').fill('');
+  await webForm(page, 'http://example.com');
+  expect(await panel(page).getByTestId('menu-add-submit').isDisabled(), 'an http address can be added');
+  expect((await panel(page).getByTestId('menu-add-warn').count()) === 1, 'no hint for an http address');
+  await panel(page).getByTestId('menu-add-cancel').click();
   await press(page, false);
   await openMenu(page);
   const web = rows(page).last();
-  await web.getByTestId('menu-link-url').fill('instagram');
+  await (await lastField(page, 'menu-link-url')).fill('instagram');
   await settled(page);
   expect((await web.getByTestId('menu-url-warn').count()) === 1, 'an invalid address is not flagged');
   expect((await textOf(page, TOP)).endsWith('Instagram'), 'the flagged link left the menu');
   await web.getByTestId('menu-link-url').fill(URL_OK);
   await settled(page);
   expect((await web.getByTestId('menu-url-warn').count()) === 0, 'flag left after fixing');
-  await undoable(page, 'relabel web link', () => rows(page).last().getByTestId('menu-link-label').fill('Follow us'));
+  await undoable(page, 'relabel web link', async () => (await lastField(page, 'menu-link-label')).fill('Follow us'));
   expect((await textOf(page, TOP)).endsWith('Follow us'), `relabel: ${await textOf(page, TOP)}`);
   return 'http refused; "instagram" flagged and kept; relabelled to Follow us';
 }

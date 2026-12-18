@@ -214,11 +214,7 @@
 .outline-tag { margin-left: auto; padding: 0 5px; border-radius: 4px; background: var(--bg-2); color: var(--muted); font-size: 11px; white-space: nowrap; }
 .outline-item[data-shared] { cursor: default; }
 .menu-list { display: flex; flex-direction: column; gap: 6px; }
-.menu-rows { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; border-radius: 6px; background: var(--bg-2); }
-.menu-row-fields { display: flex; flex: 1 1 160px; flex-direction: column; gap: 4px; min-width: 0; }
-.menu-row-fields .input { width: 100%; min-width: 0; box-sizing: border-box; }
-.menu-row-actions { display: flex; gap: 2px; }
 .menu-row .hint.warn { flex-basis: 100%; }
 .hint.warn { color: var(--danger); }
 /* The footer's branding, social links and arrangement previews (FooterBrandFields.tsx, SocialList.tsx, FooterStyles.tsx). */

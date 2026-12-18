@@ -1,8 +1,8 @@
 /**
  * The menu bar from the site's pages, in an arrangement the merchant picks (R41; docs/editor/site.md, SPEC 2.5
  * "Menu bar arrangements"), on the starter:
- *   1. The menu bar's Block tab lists every page once, as a checklist: the ticked ones are the bar's links.
- *   2. Ticking and unticking a page adds and removes its link, each one undo step; a deleted page leaves the menu.
+ *   1. The menu bar's Block tab lists the bar's links, in order, each to a page (R58 replaced R41's checklist).
+ *   2. Removing and adding a page's link are one undo step each; a deleted page leaves the menu.
  *   3. "Menu bar" shows a real preview of each arrangement; each verifies with 0 violations at 1440, 820 and 390
  *      (and 320 and 2560) with nothing outside the bar, clipped or overlapping; below its width the bar is the
  *      compact form. Picking is one undo step, and a reload keeps it.
@@ -33,8 +33,8 @@ async function fresh(browser, url, w) {
 }
 
 const menuText = async (page) => (await boxOf(page, TOP).innerText()).replace(/\s+/g, ' ').trim();
-const ticks = (page) => page.getByTestId('site-panel').getByTestId('menu-tick');
-const tick = (page, id) => page.getByTestId('site-panel').locator(`[data-testid=menu-tick][data-page="${id}"]`);
+const rows = (page) => page.getByTestId('site-panel').getByTestId('menu-link');
+const row = (page, id) => page.getByTestId('site-panel').locator(`[data-testid=menu-link][data-page="${id}"]`);
 const storedSite = (page) => page.evaluate(() => localStorage.getItem('layout-editor:site'));
 const pageIds = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('layout-editor:index') ?? '{}').pages.map((p) => p.id));
 
@@ -72,25 +72,29 @@ async function undoable(page, name, edit) {
 
 async function stepChecklist(page) {
   await menuBlock(page);
-  const listed = await ticks(page).evaluateAll((els) => els.map((el) => [el.dataset.page, el.checked]));
+  const listed = await rows(page).evaluateAll((els) => els.map((el) => el.dataset.page));
   const ids = await pageIds(page);
-  expect(JSON.stringify(listed.map((l) => l[0]).sort()) === JSON.stringify([...ids].sort()), `checklist ${listed.map((l) => l[0])} vs pages ${ids}`);
-  const on = listed.filter((l) => l[1]).map((l) => l[0]);
+  expect(listed.every((id) => ids.includes(id)), `menu ${listed} links a page that is not one of ${ids}`);
   const links = await boxOf(page, TOP).locator('.lc-link').count();
-  expect(on.length === links, `${on.length} ticked, ${links} links on the bar`);
-  expect((await page.getByTestId('menu-add').count()) === 0, 'the free "+ Add link" is still there');
-  return `${ids.length} pages listed, ${on.length} ticked: ${on.join(', ')}`;
+  expect(listed.length === links, `${listed.length} listed, ${links} links on the bar`);
+  expect((await page.getByTestId('menu-tick').count()) === 0, 'the old checklist is still there');
+  return `${ids.length} pages, ${listed.length} in the menu: ${listed.join(', ')}`;
+}
+
+async function addPage(page, id) {
+  await page.getByTestId('site-panel').getByTestId('menu-add').click();
+  await page.getByTestId('site-panel').getByTestId('menu-add-dest').selectOption(id);
 }
 
 async function stepTicks(page) {
-  expect(await tick(page, 'faq').isDisabled(), 'a seventh page can be ticked');
-  await undoable(page, 'untick About', () => tick(page, 'about').uncheck());
+  expect(await page.getByTestId('site-panel').getByTestId('menu-add').isDisabled(), 'a seventh link can be added');
+  await undoable(page, 'remove About', () => row(page, 'about').getByTestId('menu-link-remove').click());
   expect(!/About/.test(await menuText(page)), `About still on the bar: ${await menuText(page)}`);
-  await undoable(page, 'tick FAQ', () => tick(page, 'faq').check());
+  await undoable(page, 'add FAQ', () => addPage(page, 'faq'));
   expect((await menuText(page)).endsWith('FAQ'), `FAQ not last on the bar: ${await menuText(page)}`);
-  await undoable(page, 'untick FAQ', () => tick(page, 'faq').uncheck());
+  await undoable(page, 'remove FAQ', () => row(page, 'faq').getByTestId('menu-link-remove').click());
   expect(!(await menuText(page)).includes('FAQ'), `FAQ still on the bar: ${await menuText(page)}`);
-  return `full at six; About unticked, FAQ ticked and unticked: ${await menuText(page)}`;
+  return `full at six; About removed, FAQ added and removed: ${await menuText(page)}`;
 }
 
 async function stepDeleted(page) {
@@ -99,10 +103,9 @@ async function stepDeleted(page) {
   await page.getByTestId('page-title').fill('Events');
   await settled(page);
   await menuBlock(page);
-  // The menu still follows the pages, so a new page joins it ticked (docs/editor/site.md).
-  const box = page.getByTestId('site-panel').locator('[data-testid=menu-tick][aria-label^="Events:"]');
-  expect((await box.count()) === 1, 'Events not in the checklist');
-  expect(await box.isChecked(), 'a new page did not join the menu that follows the pages');
+  // The menu still follows the pages, so a new page joins it (docs/editor/site.md).
+  const box = rows(page).filter({ has: page.locator('.item-title', { hasText: /^Events$/ }) });
+  expect((await box.count()) === 1, 'a new page did not join the menu that follows the pages');
   const id = await box.getAttribute('data-page');
   await settled(page);
   expect((await menuText(page)).includes('Events'), 'Events not on the bar');
@@ -113,8 +116,8 @@ async function stepDeleted(page) {
   await settled(page);
   await menuBlock(page);
   expect(!(await menuText(page)).includes('Events'), `deleted page still linked: ${await menuText(page)}`);
-  expect((await tick(page, id).count()) === 0, 'deleted page still in the checklist');
-  return `Events ticked, then deleted: ${await menuText(page)}`;
+  expect((await row(page, id).count()) === 0, 'deleted page still in the menu list');
+  return `Events in the menu, then deleted: ${await menuText(page)}`;
 }
 
 async function pick(page, choice) {
@@ -223,8 +226,8 @@ async function main() {
     for (const w of [1440, 820, 390]) {
       const { context, page, errors } = await fresh(browser, server.url, w);
       if (w === 1440) {
-        await step('the checklist lists the pages; the ticked ones are the bar', () => stepChecklist(page));
-        await step('ticking and unticking, one undo step each', () => stepTicks(page));
+        await step('the menu list is the bar\'s links', () => stepChecklist(page));
+        await step('removing and adding links, one undo step each', () => stepTicks(page));
         await step('a deleted page leaves the menu', () => stepDeleted(page));
       }
       await step(`${w}: each arrangement verifies, nothing overflows`, () => stepArrangements(page, w, w !== 820));

@@ -12,7 +12,7 @@ import { hasButtonLinks } from '../model/buttonLinks';
 import { CaptionEditor } from './CaptionEditor';
 import { ChipEditor } from './ChipEditor';
 import { InlineEditor, type InlineEditorProps } from './InlineEditor';
-import { MenuChrome } from './MenuChrome';
+import { MenuBarEditor } from './MenuBarEditor';
 import type { ResizePreview } from './liveWatch';
 import type { ResizeSpec } from './ResizeHandles';
 import { InsertLine, screenRect, SelectionChrome } from './SelectionChrome';
@@ -123,7 +123,7 @@ function chromeLayer(input: LayersInput, byId: ReadonlyMap<string, PlacedBox>, s
           onAddCaption={selected.kind === 'image' && selected.caption === undefined ? () => addCaption(editing, selected) : undefined}
         />
       )}
-      {selected?.id === SITE_TOP && box && <MenuChrome rect={screenRect(box, scale, PAGE_PADDING)} site={input.site.site} pages={input.site.pages} onSite={input.site.updateSite} />}
+      {selected?.id === SITE_TOP && box && <MenuBarEditor rect={screenRect(box, scale, PAGE_PADDING)} site={input.site.site} pages={input.site.pages} onSite={input.site.updateSite} />}
       {anchor && anchorBox && <InsertLine rect={screenRect(anchorBox, scale, PAGE_PADDING)} where={anchor.where} beside={anchor.beside === true} testId="insert-line" />}
     </>
   );

@@ -7,6 +7,7 @@ import './ui/items.css';
 import './ui/space.css';
 import './ui/sideResize.css';
 import './ui/canvas.css';
+import './ui/menuEditor.css';
 import './ui/picker.css';
 import './ui/page.css';
 

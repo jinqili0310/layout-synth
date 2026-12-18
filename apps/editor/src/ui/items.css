@@ -36,8 +36,3 @@
 /* A form's section heads the questions under it. */
 .item-row.form-section { background: var(--bg-2); }
 .item-row.form-section .item-title { font-weight: 600; }
-/* The menu's web links (MenuWebLinks.tsx). */
-.menu-web-mark { display: inline-flex; width: 16px; justify-content: center; color: var(--muted); }
-.menu-web-add { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.menu-web-add .input { width: 100%; box-sizing: border-box; }
-.menu-web-add .btn { align-self: flex-start; }
