@@ -50,16 +50,19 @@ export interface ItemRowProps {
   onToggle(): void;
   /** Icon-only buttons on the right of the summary (ItemAction). */
   actions?: ReactNode;
+  /** A drag handle on the left of the summary, for a list that is reordered by dragging (useDragList.ts). */
+  handle?: ReactNode;
   children: ReactNode;
 }
 
-export function ItemRow({ testId, summaryTestId, className, data, icon, title, placeholder, detail, warn, open, onToggle, actions, children }: ItemRowProps) {
+export function ItemRow({ testId, summaryTestId, className, data, icon, title, placeholder, detail, warn, open, onToggle, actions, handle, children }: ItemRowProps) {
   const body = useId();
   const attrs = Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const shown = title.trim() !== '' ? title : placeholder ?? 'Untitled';
   return (
     <li className={`item-row${className ? ` ${className}` : ''}${open ? ' open' : ''}${warn ? ' warn' : ''}`} data-testid={testId} data-open={open} {...attrs}>
       <div className="item-head">
+        {handle}
         <button type="button" className="item-summary" aria-expanded={open} aria-controls={body} data-testid={summaryTestId ?? `${testId}-summary`} title={open ? 'Close' : 'Edit'} onClick={onToggle}>
           {icon}
           <span className="item-text">

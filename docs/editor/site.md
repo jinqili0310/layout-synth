@@ -31,18 +31,34 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
     a label loses words from its end until it fits.
   - Removing the last link is allowed; the menu bar then shows only the brand.
   - Links point at pages only. Outside URLs are a possible follow-up.
-  - **Pages, not free links (R41).** The menu is edited as a checklist of the site's current pages
-    (`ui/MenuChecklist.tsx`), so a link can never point at a page that doesn't exist. Ticked pages come first,
-    in menu order, each with its label field and ↑/↓; the unticked pages follow in page-list order. While the menu
-    still follows the pages, ticking toggles `hidden` and a new page joins ticked; once a link has been moved or
-    relabelled (`site.menu`), a new page appears unticked. At six links the unticked ticks are disabled ("A menu bar
-    holds at most 6 links: untick one to add another"). Deleting a page removes its link; renaming it renames links
-    without a label of their own.
+  - **One ordered list, edited in two places (R58; replaced R41's page checklist).** The menu's links, pages and
+    web addresses mixed, are one ordered list, edited both beside the menu bar on the canvas
+    (`ui/MenuBarEditor.tsx`) and in the Site panel (`ui/MenuLinks.tsx`); the two share their parts
+    (`ui/MenuLinkParts.tsx`) and the drag hook (`ui/useDragList.ts`). A page link can only go to a page that
+    exists: "Add link" and a row's "Goes to" offer only the pages not in the menu yet, or a web address. While the
+    menu still follows the pages, removing a page link or adding one back only toggles `hidden`
+    (`dropLink`, `addPageLink` in `model/menu.ts`), so a new page still joins and an old site loads byte for byte;
+    a move, a relabel or a web link makes it the site's own list (`site.menu`). At six links both "Add link"
+    buttons are disabled ("A menu bar holds at most 6 links: remove one to add another."). Deleting a page removes
+    its link; renaming it renames links without a label of their own. Every edit is one undo step.
+    - **On the bar.** Selecting the menu bar opens a small "Menu links" editor just below it, right-aligned to the
+      bar and clear of its tab and "+" buttons (`.plus-bottom`). Each link is a row: a drag handle, its label
+      (click to rename in place: Enter keeps it, Escape drops it, a label that breaks the rules is flagged while
+      typing) and ×. "Add link" picks a page, added at once, or a web address with its label. × or Escape closes
+      the editor; clicking the bar opens it again. The editor keeps Delete, Backspace, Escape and the arrow keys
+      from the canvas's shortcuts.
+    - **In the panel.** One compact list (the item rows of `docs/editor/panel.md`): a drag handle, the label and
+      where it goes, and ×. A row opens to its label (empty is the page title) and "Goes to": a page, or "A web
+      address" with its `https://` address. "Add link" is the same picker as on the bar.
+    - **Reordering.** Drag a handle with the pointer: the rows show the drop place while dragging, measured
+      against where the rows were when the drag began, and the move lands on release (`moveLinkTo`). With the
+      keyboard, ↑ or ↓ on a focused handle moves the link one place, and the focus stays on its handle.
   - **Web links (builder/08).** The menu can also link to a web address outside the site, such as an Instagram
-    page (`model/webLinks.ts`, `ui/MenuWebLinks.tsx`). "Add a web link" under the checklist takes a label and an
+    page (`model/webLinks.ts`). "Add link" → "A web address" takes a label and an
     `https://` address (the button web-link rule, `validUrl` in `model/buttonLinks.ts`) and adds `{ url, label }`
-    at the end of `site.menu`, while the menu has room. A web link is a row of the ordered list with its label, its
-    address, ↑/↓ and a remove button instead of a tick. An empty or invalid label shows the address's site name
+    at the end of `site.menu`, while the menu has room. A web link is a row of the ordered list like a page link,
+    with a ↗ mark on the bar's editor; a row's "Goes to" turns a page link into a web link and back
+    (`retargetWeb`, `retargetLink`). An empty or invalid label shows the address's site name
     ("Instagram"). An address edited to something invalid is flagged and kept, and the link goes nowhere in
     Preview and a download until it is fixed; a valid one opens in a new tab (`target=_blank`, `rel=noopener`),
     from the menu bar and from the footer's Shop column, which mirrors the menu. Deleting pages never drops a web
@@ -59,6 +75,14 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   1440 px, `middle` and `button` collapse at 820 px, and all are compact at 390 and 320 px. Nothing wraps, clips or
   overlaps at any width from 320 to 2560 px. The footer's Shop column keeps repeating the same `menuEntries`
   links, so it always matches the bar.
+- **"Try another layout" on the shared sections (R59).** The top and bottom of every page each hold one block, so
+  their cost-profile variants were all the same and the picker showed only "Stacked · Current". Their options are
+  now the site's arrangements, drawn live like any other section's (`model/siteArrangements.ts`): the menu bar's
+  six (`NAVBAR_CHOICES`) for the top and the footer's (`FOOTER_ARRANGEMENTS`) for the bottom, the current one
+  first and marked "Current". Picking one sets the same site value as the Block tab's chooser (`site.navbar`, or
+  the footer's `arrangement`, through `arrangementsAfter` in `siteAfter`), so the two always agree; it is one
+  undo step that gives back the identical layout, and a site that never picks keeps its bytes. e2e:
+  `e2e/builder-09-site-layouts.cjs`.
 - **Footer (R34, `docs/editor/surfaces.md`).** `SiteFooter { text, help?, linksTitle?, helpTitle?, note? }` is one
   surface, the footer's section colour edge to edge with no inner box:
   - a brand column: the site name over `text` (address and hours, editable);
@@ -139,9 +163,8 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   page, and the site's settings. "In the menu" is off for a page not in the menu once it holds six links.
 - Editing the menu (R33, R41): with the menu bar selected, its Block tab shows a **Menu bar** chooser, a real
   preview of each arrangement drawn with the site's Look, fonts and pages, the current one marked (a radio group;
-  picking is one undo step and persists), and the page checklist: a tick per page ("Title: in the menu"), and for
-  ticked pages a label field (empty means the page title, shown as the placeholder) and ↑/↓. On the canvas, the selected menu bar shows a × on each link (on hover, and on keyboard focus)
-  and a "+" after the last link that adds a page not yet in the menu (hidden while the bar is compact). Preview
+  picking is one undo step and persists), and the menu's links as one draggable list; on the canvas the selected
+  bar opens the same list in an editor beside it (R58, "One ordered list, edited in two places" above). Preview
   and Download follow the list: a menu or footer link goes to its page, and a compact bar's menu button opens the
   links (`export/liveNavbar.ts`, docs/editor/preview.md).
 - The site's settings are also in the Style tab, and in the Block tab when the top or footer is selected. The
@@ -216,7 +239,7 @@ Tests: `apps/editor/test/site.test.ts`, `apps/editor/test/menu.test.ts`, `apps/e
 `e2e/builder-07-site.cjs`, `e2e/builder-07-menu.cjs` and `e2e/builder-07-navbar.cjs` (screenshots in
 `docs/layout/e2e-screenshots/builder-07-site/`, `builder-07-menu/`, the latter with `before-*` shots of the
 read-only list and `after-*` shots of the editable one, and `builder-07-navbar/`: the chooser and each
-arrangement at 1440 and 390 px). The navbar e2e checks the checklist against the pages, ticking and unticking (one
+arrangement at 1440 and 390 px). The navbar e2e checks the list against the bar's links, removing and adding (one
 undo step each), a deleted page leaving the menu, every arrangement at 1440, 820, 390, 320 and 2560 px with 0
 violations and no overflow, undo, reload and Preview's compact menu. `apps/editor/test/logo.test.ts` and `e2e/builder-07-logo.cjs`
 (screenshots in `docs/layout/e2e-screenshots/builder-07-logo/`: the menu bar and footer at 1440, 820 and 390 px
@@ -225,3 +248,8 @@ menu bar mark (one undo step), refused files, a wide PNG drawn down and painting
 with the logo at 0 violations, an SVG's viewBox, Remove, reload, the initial following the name and the Look, and
 the logo in Preview and Download. `e2e/builder-07-undo-bytes.cjs` checks that undoing the menu bar mark and an
 upload gives back the stored bytes.
+`e2e/builder-09-menu-editing.cjs` (R58) drags links on the bar and in the panel, renames in place, removes a link,
+adds a page and a web link, holds the six-link limit, moves a link with ↑ and ↓, checks one undo step per edit gives
+back the identical site and layout, and checks that the bar's editor overlaps neither the bar nor its chrome and
+clips nothing at 1440, 820 and 390 px; `e2e/builder-09-site-layouts.cjs` covers R59. Screenshots, `before-*` on
+the old editor and `after-*` on the new one, are in `docs/layout/e2e-screenshots/builder-09-menu-editing/`.

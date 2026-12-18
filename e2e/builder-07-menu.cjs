@@ -1,13 +1,12 @@
 /**
  * Editing the menu bar's links (R33; docs/editor/site.md), on the starter, at 1440 and at 390 px:
- *   1. With the menu bar selected, its Block tab lists the links (tick, label, up, down; R41 made it a checklist of
- *      the pages, e2e/builder-07-navbar.cjs) and the canvas
- *      puts a remove control on each link (shown on hover and on keyboard focus) and a "+" after the last one.
- *   2. A link is removed from the canvas by keyboard, a page is added with the canvas "+", a link is moved up and
- *      relabelled in the Block tab: each is one undo step, undo gives back the identical site and layout, and
- *      redo the edit.
+ *   1. With the menu bar selected, its Block tab lists the links and the canvas opens the bar's link editor beside
+ *      it (R58 replaced the checklist and the canvas chips; e2e/builder-09-menu-editing.cjs covers it in depth).
+ *   2. A link is removed in the bar's editor by keyboard, a page is added there, a link is moved up with ↑ on its
+ *      handle and relabelled in the Block tab: each is one undo step, undo gives back the identical site and
+ *      layout, and redo the edit.
  *   3. A label that is too long or too wide is flagged and the menu keeps the page title until it fits.
- *   4. The menu holds six links: the unticked pages, the canvas "+" and a page card's "In the menu" are then disabled.
+ *   4. The menu holds six links: both "Add link" buttons and a page card's "In the menu" are then disabled.
  *   5. A new page is not added to an edited menu; added and then deleted, its link goes.
  *   6. Preview follows the menu: a relabelled link goes to its page, an added one to its own.
  *   7. The menu survives a reload, and the page verifies with 0 violations.
@@ -25,6 +24,19 @@ const LONG = 'Everything you ever wanted to know about our coffee';
 
 const menuText = async (page) => (await boxOf(page, TOP).innerText()).replace(/\s+/g, ' ').trim();
 const rows = (page) => page.getByTestId('site-panel').getByTestId('menu-link');
+const bar = (page) => page.getByTestId('menu-editor');
+
+/** The label field of the panel's row `i`, opening the row if it is closed. */
+async function labelOf(page, i) {
+  const field = rows(page).nth(i).getByTestId('menu-link-label');
+  if ((await field.count()) === 0) await rows(page).nth(i).getByTestId('menu-link-summary').click();
+  return field;
+}
+
+async function addInPanel(page, label) {
+  await page.getByTestId('site-panel').getByTestId('menu-add').click();
+  await page.getByTestId('site-panel').getByTestId('menu-add-dest').selectOption({ label });
+}
 
 const fingerprint = (page) => page.evaluate(() => JSON.stringify({
   site: localStorage.getItem('layout-editor:site'),
@@ -57,36 +69,35 @@ async function stepShown(page, w) {
   await panelTab(page, 'block');
   await settled(page);
   await shoot(page, `${PREFIX}-editor-${w}.png`, page.getByTestId('site-panel'));
-  const focusable = page.getByTestId('menu-chip-remove');
-  if ((await focusable.count()) > 0) await focusable.first().focus();
   await shoot(page, `${PREFIX}-canvas-${w}.png`, page.getByTestId('canvas'));
   const n = await rows(page).count();
-  const chips = await page.getByTestId('menu-chip').count();
-  expect(n === 6 && chips === 6, `${n} rows, ${chips} canvas links`);
-  expect((await page.getByTestId('menu-plus').count()) === 1, 'no "+" on the canvas');
+  const chips = await bar(page).getByTestId('menu-editor-link').count();
+  expect(n === 6 && chips === 6, `${n} rows, ${chips} links beside the bar`);
+  expect((await bar(page).getByTestId('menu-editor-add').count()) === 1, 'no "Add link" beside the bar');
   return `${n} links listed and on the canvas: ${await menuText(page)}`;
 }
 
 async function stepEdits(page) {
-  const remove = page.getByTestId('menu-chip-remove').last();
-  await remove.focus();
-  expect((await remove.evaluate((el) => getComputedStyle(el).opacity)) === '1', 'the remove control is hidden on focus');
-  const label = await remove.getAttribute('aria-label');
-  await undoable(page, 'remove', async () => { await page.getByTestId('menu-chip-remove').last().focus(); await page.keyboard.press('Enter'); });
+  const remove = () => bar(page).getByTestId('menu-editor-remove').last();
+  const label = await remove().getAttribute('aria-label');
+  await undoable(page, 'remove', async () => { await remove().focus(); await page.keyboard.press('Enter'); });
   expect((await rows(page).count()) === 5, `${label}: still 6 links`);
-  await undoable(page, 'add', () => page.getByTestId('menu-plus').selectOption({ label: 'FAQ' }));
+  await undoable(page, 'add', async () => {
+    await bar(page).getByTestId('menu-editor-add').click();
+    await bar(page).getByTestId('menu-editor-add-dest').selectOption({ label: 'FAQ' });
+  });
   expect((await menuText(page)).endsWith('FAQ'), `FAQ not last: ${await menuText(page)}`);
-  await undoable(page, 'move up', () => rows(page).last().getByTestId('menu-link-up').click());
+  await undoable(page, 'move up', async () => { await rows(page).last().getByTestId('menu-link-handle').focus(); await page.keyboard.press('ArrowUp'); });
   const order = await rows(page).evaluateAll((els) => els.map((el) => el.dataset.page));
   expect(order[4] === 'faq', `order ${order.join(', ')}`);
-  await undoable(page, 'relabel', () => rows(page).first().getByTestId('menu-link-label').fill('Beans'));
+  await undoable(page, 'relabel', async () => (await labelOf(page, 0)).fill('Beans'));
   expect((await menuText(page)).includes('Beans'), `no Beans: ${await menuText(page)}`);
   return `${label}; FAQ added and moved up; Shop relabelled: ${await menuText(page)}`;
 }
 
 async function stepLabelRules(page) {
   const second = rows(page).nth(1);
-  await second.getByTestId('menu-link-label').fill(LONG);
+  await (await labelOf(page, 1)).fill(LONG);
   await settled(page);
   const warn = await second.getByTestId('menu-link-warn').innerText();
   expect(/too long|too wide/.test(warn), `warning: ${warn}`);
@@ -101,8 +112,8 @@ async function stepLabelRules(page) {
 
 async function stepLimit(page) {
   expect((await rows(page).count()) === 6, 'not full');
-  expect(await page.getByTestId('site-panel').locator('[data-testid=menu-tick]:not(:checked)').first().isDisabled(), 'an unticked page can be ticked at six');
-  expect(await page.getByTestId('menu-plus').isDisabled(), 'canvas "+" enabled at six');
+  expect(await page.getByTestId('site-panel').getByTestId('menu-add').isDisabled(), 'the panel adds a seventh link');
+  expect(await bar(page).getByTestId('menu-editor-add').isDisabled(), '"Add link" beside the bar enabled at six');
   const hint = await page.getByTestId('menu-add-hint').innerText();
   await page.getByTestId('all-pages-open').click();
   const off = page.locator('[data-testid=page-card]').filter({ has: page.locator('[data-testid=page-card-menu]:not(:checked)') }).first();
@@ -114,8 +125,7 @@ async function stepLimit(page) {
 async function stepPages(page) {
   await selectBlock(page, TOP);
   await panelTab(page, 'block');
-  const lastPage = await rows(page).last().getAttribute('data-page');
-  await page.getByTestId('site-panel').locator(`[data-testid=menu-tick][data-page="${lastPage}"]`).uncheck();
+  await rows(page).last().getByTestId('menu-link-remove').click();
   await settled(page);
   const before = await menuText(page);
   await page.getByRole('button', { name: 'New page' }).click();
@@ -125,7 +135,7 @@ async function stepPages(page) {
   expect((await menuText(page)) === before, `a new page joined the menu: ${await menuText(page)}`);
   await selectBlock(page, TOP);
   await panelTab(page, 'block');
-  await page.getByTestId('site-panel').locator('[data-testid=menu-tick][aria-label^="Events:"]').check();
+  await addInPanel(page, 'Events');
   await settled(page);
   expect((await menuText(page)).endsWith('Events'), 'Events not added');
   await page.getByTestId('all-pages-open').click();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pageTargets } from '../src/export/targets';
 import { emptyDoc } from '../src/model/doc';
-import { addLink, addWebLink, editMenu, inMenu, moveLink, pagesOffMenu, relabelLink, removeLink, retargetLink, setInMenu, setWebUrl } from '../src/model/menu';
+import { addLink, addPageLink, addWebLink, dropLink, editMenu, inMenu, moveLink, moveLinkTo, pagesOffMenu, relabelLink, removeLink, retargetLink, retargetWeb, setInMenu, setWebUrl } from '../src/model/menu';
 import { composePage, labelProblem, menuEntries, menuLinks, SITE_TOP, type Site, type SitePage } from '../src/model/site';
 import { readSite } from '../src/model/siteStore';
 import { derivePage } from '../src/model/page';
@@ -109,5 +109,30 @@ describe('web links in the menu', () => {
     const menu = menuEntries(s, pages).map((e) => (e.url === undefined ? e.page : { url: e.url }));
     const links = pageTargets({ id: 'home', title: 'Home' }, blocks, pages, { menu }).links[SITE_TOP];
     expect(links?.slice(-2)).toEqual([{ href: url, external: true }, { broken: expect.any(String) }]);
+  });
+});
+
+describe('the one ordered list of menu links (R58)', () => {
+  it('moves a link to any place in one edit', () => {
+    expect(menuLinks(moveLinkTo(site, pages, 0, 2), pages)).toEqual(['Shop', 'About us', 'Home']);
+    expect(menuLinks(moveLinkTo(site, pages, 2, 0), pages)).toEqual(['About us', 'Home', 'Shop']);
+    expect(moveLinkTo(site, pages, 1, 1)).toBe(site);
+    expect(moveLinkTo(site, pages, 0, 9)).toBe(site);
+  });
+
+  it('removes and adds page links without leaving the pages while the menu follows them', () => {
+    const off = dropLink(site, pages, 1);
+    expect(off.menu).toBeUndefined();
+    expect(menuLinks(off, pages)).toEqual(['Home', 'About us']);
+    expect(menuLinks(addPageLink(off, pages, 'shop'), pages)).toEqual(['Home', 'Shop', 'About us']);
+    const own = moveLinkTo(site, pages, 0, 2);
+    expect(menuLinks(addPageLink(dropLink(own, pages, 0), pages, 'shop'), pages)).toEqual(['About us', 'Home', 'Shop']);
+  });
+
+  it('turns a page link into a web link and back, keeping the label it shows', () => {
+    const web = retargetWeb(site, pages, 1, 'https://example.com');
+    expect(menuEntries(web, pages)[1]).toEqual({ page: '', label: 'Shop', custom: 'Shop', url: 'https://example.com' });
+    expect(menuEntries(retargetLink(web, pages, 1, 'faq'), pages)[1]).toEqual({ page: 'faq', label: 'FAQ' });
+    expect(menuEntries(retargetWeb(web, pages, 1, 'https://x.org'), pages)[1]?.url).toBe('https://x.org');
   });
 });

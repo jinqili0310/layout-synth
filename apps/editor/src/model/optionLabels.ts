@@ -67,6 +67,7 @@ function keepsItsWord(style: SectionStyle, boxes: readonly PlacedBox[]): boolean
 }
 
 function labelOf(option: LayoutOption, current: boolean, style: SectionStyle | undefined, boxes: readonly PlacedBox[]): string {
+  if (option.label) return option.label;
   const named = option.style ?? (current ? style : undefined);
   return named ? STYLE_LABELS[named] : describeLayout(boxes);
 }
@@ -74,7 +75,8 @@ function labelOf(option: LayoutOption, current: boolean, style: SectionStyle | u
 /**
  * The options to show, in the given order, without those that lay out like an earlier one (the current layout
  * comes first, so it is never the one left out) and styles the solver did not follow. Labels are made unique:
- * first by adding the row count, then a number.
+ * first by adding the row count, then a number. Arrangements of the top and the bottom of every page are kept even
+ * where they lay out alike (every bar is compact on a phone), since each is a setting of its own.
  */
 export function distinctOptions<T extends SolvedOption>(solved: readonly T[], style: SectionStyle | undefined): (T & ShownOption)[] {
   const seen = new Set<string>();
@@ -82,7 +84,7 @@ export function distinctOptions<T extends SolvedOption>(solved: readonly T[], st
   const out: (T & ShownOption)[] = [];
   for (const entry of solved) {
     if (entry.boxes.length === 0 || (entry.option.style && !keepsItsWord(entry.option.style, entry.boxes))) continue;
-    const signature = layoutSignature(entry.boxes);
+    const signature = `${entry.option.arrangement ?? ''}|${layoutSignature(entry.boxes)}`;
     if (seen.has(signature)) continue;
     seen.add(signature);
     const current = entry.option.key === 'current';

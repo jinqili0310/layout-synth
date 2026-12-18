@@ -12,6 +12,7 @@ import { brandFields, expandNote, NOTE_TOKENS, type FooterBrand } from './footer
 import type { DocBlock, EditorDoc, SectionTone } from './doc';
 import { menuLogo, type SiteLogo } from './logo';
 import type { Navbar } from './navbar';
+import { arrangementsAfter } from './siteArrangements';
 import { isWebLink, webTitle, type SiteLink } from './webLinks';
 
 export const SITE_TOP = 'site-top';
@@ -252,6 +253,7 @@ function siteAfter(next: EditorDoc, site: Site): Site {
     if (block.id === SITE_TOP && block.kind === 'menu' && block.brand !== site.name) out = { ...out, name: block.brand };
     if (block.id === SITE_FOOTER && block.kind === 'footer' && site.footer && block.text !== site.footer.text) out = { ...out, footer: { ...site.footer, text: block.text } };
   }
+  out = arrangementsAfter(next, out);
   const tones: Partial<Record<SiteBlockId, SectionTone>> = {};
   for (const id of [SITE_TOP, SITE_FOOTER] as const) {
     const shown = next.blocks.some((b) => b.id === id);

@@ -36,14 +36,18 @@ export function removeLink(site: Site, pages: readonly SitePage[], index: number
   return editMenu(site, pages, (links) => links.filter((_, i) => i !== index));
 }
 
-export function moveLink(site: Site, pages: readonly SitePage[], index: number, delta: number): Site {
+/** The link at `from` moved to place `to` (both in the list as shown); the same site when it stays put. */
+export function moveLinkTo(site: Site, pages: readonly SitePage[], from: number, to: number): Site {
+  const count = menuEntries(site, pages).length;
+  if (from === to || from < 0 || to < 0 || from >= count || to >= count) return site;
   return editMenu(site, pages, (links) => {
-    const to = index + delta;
-    const link = links[index];
-    if (!link || to < 0 || to >= links.length) return links;
-    const rest = links.filter((_, i) => i !== index);
-    return [...rest.slice(0, to), link, ...rest.slice(to)];
+    const rest = links.filter((_, i) => i !== from);
+    return [...rest.slice(0, to), ...links.slice(from, from + 1), ...rest.slice(to)];
   });
+}
+
+export function moveLink(site: Site, pages: readonly SitePage[], index: number, delta: number): Site {
+  return moveLinkTo(site, pages, index, index + delta);
 }
 
 /**
@@ -61,6 +65,13 @@ export function relabelLink(site: Site, pages: readonly SitePage[], index: numbe
 /** A link to another page; a page link's own label, if any, stays. */
 export function retargetLink(site: Site, pages: readonly SitePage[], index: number, page: string): Site {
   return editMenu(site, pages, (links) => (toPage(links, page) ? links : links.map((l, i) => (i !== index ? l : isWebLink(l) ? { page } : { ...l, page }))));
+}
+
+/** A link turned into a web link to `url`, keeping the label it shows; a web link only changes its address. */
+export function retargetWeb(site: Site, pages: readonly SitePage[], index: number, url: string): Site {
+  const entry = menuEntries(site, pages)[index];
+  if (!entry) return site;
+  return editMenu(site, pages, (links) => links.map((l, i) => (i !== index ? l : { url, label: isWebLink(l) ? l.label : entry.label })));
 }
 
 /** A web link added at the end, while the menu has room (webLinks.ts). */
@@ -95,4 +106,19 @@ export function setInMenu(site: Site, pages: readonly SitePage[], page: string, 
   const { name, top, footer, hidden: _hidden, ...rest } = site;
   // In readSite's order (siteStore.ts), so a reload stores the same JSON.
   return { name, top, ...(footer ? { footer } : {}), ...(hidden.size > 0 ? { hidden: [...hidden] } : {}), ...rest };
+}
+
+/**
+ * The link at `index` taken out of the menu (R58). A page link leaves a menu that follows the pages as setInMenu
+ * does, so the menu keeps following them; anything else makes the menu the site's own list.
+ */
+export function dropLink(site: Site, pages: readonly SitePage[], index: number): Site {
+  const entry = menuEntries(site, pages)[index];
+  if (!entry) return site;
+  return !site.menu && entry.url === undefined ? setInMenu(site, pages, entry.page, false) : removeLink(site, pages, index);
+}
+
+/** A page's link put in the menu, while it has room: back in page order while the menu follows the pages, else at the end. */
+export function addPageLink(site: Site, pages: readonly SitePage[], page: string): Site {
+  return pagesOffMenu(site, pages).some((p) => p.id === page) ? setInMenu(site, pages, page, true) : site;
 }

@@ -9,12 +9,16 @@ import { applyStyle, stylesFor, type SectionStyle } from '@layout-synth/layout';
 import type { DocBlock, EditorDoc, StyleChoice } from './doc';
 import { setSectionVariant, VARIANTS } from './hints';
 import { sectionKeys } from './sections';
+import { arrangementOptions } from './siteArrangements';
 
 export interface LayoutOption {
   /** 'current', 'style:<style>' or 'variant:<n>'. */
   key: string;
   style?: SectionStyle;
   variant?: number;
+  /** The top's or the bottom's arrangement (siteArrangements.ts), named by `label`. */
+  arrangement?: string;
+  label?: string;
   /** The document after the pick; the current option's is the document itself. */
   doc: EditorDoc;
 }
@@ -62,9 +66,12 @@ function withSection(doc: EditorDoc, part: SectionPart, blocks: DocBlock[], key:
 /**
  * Every layout to offer for the section, the current one first, then its styles in a fixed order, then the other
  * cost profiles from the next one on (so the first of those is the old "Try another layout"). The same section
- * always gives the same list; options may still lay out alike, which the picker drops (optionLabels.ts).
+ * always gives the same list; options may still lay out alike, which the picker drops (optionLabels.ts). The top
+ * and the bottom of every page offer their arrangements instead (siteArrangements.ts).
  */
 export function layoutOptions(doc: EditorDoc, key: string): LayoutOption[] {
+  const arrangements = arrangementOptions(doc, key);
+  if (arrangements) return arrangements;
   const part = sectionPart(doc, key);
   const first = part.blocks[0];
   if (!first) return [];
