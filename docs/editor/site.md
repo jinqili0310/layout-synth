@@ -1,8 +1,8 @@
 # The site
 
 The editor edits a site, not loose pages: a site has a **name**, an ordered list of **pages** (the first one is
-Home), an optional **top of every page** (a menu bar) and an optional **bottom of every page** (a footer). The top
-and footer are edited once and shown on every page, on the canvas, in Preview and in Download.
+Home), a **top of every page** (a menu bar) and a **bottom of every page** (a footer), both on by default and each
+optional. The top and footer are edited once and shown on every page, on the canvas, in Preview and in Download.
 
 ## Model
 
@@ -124,10 +124,18 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   are kept: a leading "(c) …" sentence becomes the `note` with ©, a trailing "Help: A, B, C." becomes Help links
   when every item names a page ("Contact us" links Contact with that label), and the rest is the info `text`.
 - `site-top` and `site-footer` are reserved: a pasted or loaded block with either id gets a fresh one.
+- **Every page has a top and a footer by default (R60).** `defaultSite(name)` starts with the top on and
+  `newFooter(name)` in the footer's inverse section colour, like the starter (which is unchanged).
 - **Stored** in localStorage under `layout-editor:site`, next to the pages. A browser with pages saved before
-  sites existed gets a site named after the first saved menu bar's brand (else "My site") with the top and footer
-  **off**, so no saved page changes until the user turns them on. A page that has its own menu bar first (or its
-  own footer last) keeps it, and the site's is not added on top of it.
+  sites existed gets `defaultSite`, named after the first saved menu bar's brand (else "My site"), so the top and
+  footer are on. A page that has its own menu bar first (or its own footer last) keeps it, and the site's is not
+  added on top of it.
+- **Default footer migration (R60).** A site saved before R60 with no footer gets the default footer once, when
+  it loads (`withDefaultFooter` in `model/siteStore.ts`), and is saved at once, so it is not an undo step. The
+  migration is recorded under `layout-editor:site-version` (`2`), so from then on unticking "Show a footer on
+  every page" is kept: the stored site has no footer and it stays off across reloads. Nothing before R60
+  recorded that a user had chosen no footer, so a saved site without one could not be told apart from one that
+  never had one. e2e: `e2e/builder-09-footer.cjs`.
 
 ## Rules
 
@@ -145,8 +153,8 @@ and footer are edited once and shown on every page, on the canvas, in Preview an
   page" takes the rest. Both lists have the same inset and `scrollbar-gutter: stable`, so their tracks share one
   right edge with classic and overlay scroll bars alike. Revealing the current row (R25) scrolls only its own list
   (`ui/reveal.ts`), and a ticked First steps item keeps its hint's space, so nothing in the sidebar resizes on
-  scroll, hover, selection, section change or page switch. In a narrow workspace the section bar shrinks to fit
-  (its "Try another layout" label folds into the icon) instead of covering the sidebar. `e2e/builder-07-scrollbars.cjs`
+  scroll, hover, selection, section change or page switch. In a narrow canvas the section bar (at its section's top
+  right, `sections.md`) shrinks to fit: its "Try another layout" label folds into the icon. `e2e/builder-07-scrollbars.cjs`
   measures this at 1440 and 820 px, with classic and overlay scroll bars.
 - Page list height (R31): a divider between the two regions (`ui/pagesSplit.ts`, a focusable `role="separator"`
   with `aria-valuenow/min/max`) sets the page list's height. Drag it, or focus it and use ↑/↓ (one page row),

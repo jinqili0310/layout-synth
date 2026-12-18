@@ -94,8 +94,9 @@ export function isSiteId(id: string): id is SiteBlockId {
   return id === SITE_TOP || id === SITE_FOOTER;
 }
 
+/** A new site (R60): the menu bar at the top and a footer at the bottom of every page, the footer inverse as the starter's. */
 export function defaultSite(name = DEFAULT_SITE_NAME): Site {
-  return { name, top: false };
+  return { name, top: true, footer: newFooter(name), tones: { [SITE_FOOTER]: 'inverse' } };
 }
 
 /** A new footer: a line of info text to replace, a copyright line that follows the name and year, and no Help links yet. */
