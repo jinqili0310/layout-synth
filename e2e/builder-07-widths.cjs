@@ -59,7 +59,8 @@ async function stepEachKind(page) {
   await settled(page);
   // A heading stands alone (SPEC 3.3), so each added block has a row of its own and its default lane binds.
   const anchor = await addItem(page, 'add-h2');
-  await page.locator(`[data-testid=page] .lp-box[data-block="${anchor}"]`).dblclick();
+  // At its text's start: the section bar (R57) sits at the section's top right, over the heading's middle.
+  await page.locator(`[data-testid=page] .lp-box[data-block="${anchor}"]`).dblclick({ position: { x: 24, y: 12 } });
   await page.getByTestId('inline-editor').fill('Each kind comes and goes below');
   await page.keyboard.press('Escape');
   await settled(page);

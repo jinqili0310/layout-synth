@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyDoc, type EditorDoc } from '../src/model/doc';
-import { composePage, linkLabel, menuLinks, SITE_FOOTER, SITE_TOP, splitPage, type Site, type SitePage } from '../src/model/site';
-import { loadSite, migratedSite, readSite, saveSite } from '../src/model/siteStore';
+import { composePage, linkLabel, menuLinks, newFooter, SITE_FOOTER, SITE_TOP, splitPage, type Site, type SitePage } from '../src/model/site';
+import { loadSite, migratedSite, readSite, saveSite, SITE_KEY } from '../src/model/siteStore';
 import { PageStore, readDoc, type KeyValueStorage } from '../src/model/storage';
 
 class MemoryStorage implements KeyValueStorage {
@@ -95,15 +95,36 @@ describe('site storage', () => {
     expect(readSite({ name: 3, top: true })).toBeUndefined();
   });
 
-  it('migrates pages saved before sites without changing them: the name from a menu bar, the top and footer off', () => {
+  it('migrates pages saved before sites without changing them: the name from a menu bar, the top and footer on (R60)', () => {
     const storage = new MemoryStorage();
     const store = new PageStore(storage);
     const old: EditorDoc = { ...emptyDoc('old', 'Old'), blocks: [{ id: 'm', kind: 'menu', brand: 'Windward', links: ['Home'] }] };
     store.save(old);
     const before = storage.items.get('layout-editor:page:old');
-    expect(migratedSite(store)).toEqual({ name: 'Windward', top: false });
-    expect(composePage(old, migratedSite(store), [{ id: 'old', title: 'Old' }])).toBe(old);
+    expect(migratedSite(store)).toEqual({ name: 'Windward', top: true, footer: newFooter('Windward'), tones: { [SITE_FOOTER]: 'inverse' } });
+    expect(composePage(old, migratedSite(store), [{ id: 'old', title: 'Old' }]).blocks.map((b) => b.id)).toEqual(['m', SITE_FOOTER]);
+    expect(loadSite(storage, store)).toEqual(migratedSite(store));
     expect(storage.items.get('layout-editor:page:old')).toBe(before);
+  });
+
+  it('gives a site saved before R60 without a footer the default one once; a footer turned off later stays off', () => {
+    const storage = new MemoryStorage();
+    const store = new PageStore(storage);
+    saveSite(storage, { name: 'My site', top: true, tones: { [SITE_TOP]: 'accent' } });
+    const migrated = loadSite(storage, store);
+    expect(migrated).toEqual({ name: 'My site', top: true, footer: newFooter('My site'), tones: { [SITE_TOP]: 'accent', [SITE_FOOTER]: 'inverse' } });
+    expect(storage.items.get(SITE_KEY)).toBe(JSON.stringify(migrated));
+    const off: Site = { name: 'My site', top: true, tones: { [SITE_TOP]: 'accent' } };
+    saveSite(storage, off);
+    expect(loadSite(storage, store)).toEqual(off);
+    expect(loadSite(storage, store)).toEqual(off);
+  });
+
+  it('keeps the engine explainer fixture (?sample=engine) bare: no top and no footer', () => {
+    const storage = new MemoryStorage();
+    const store = new PageStore(storage);
+    expect(loadSite(storage, store, '?sample=engine')).toEqual({ name: 'My site', top: false });
+    expect(loadSite(new MemoryStorage(), store, '?w=1280')).toEqual(migratedSite(store));
   });
 
   it("gives a pasted block that uses a site block's id a fresh id", () => {

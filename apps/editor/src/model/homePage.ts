@@ -8,7 +8,7 @@ import { newId } from '../ids';
 import type { EditorDoc } from './doc';
 import { sampleDoc, websiteDoc } from './samples';
 import type { Site } from './site';
-import { migratedSite, readSite, SITE_KEY } from './siteStore';
+import { readSite, SITE_KEY, untouchedSite } from './siteStore';
 import { OFF_MENU, STARTER_HOME, starterSite } from './starter';
 import { home } from './starterPages';
 import { PageStore, readDoc, type KeyValueStorage } from './storage';
@@ -57,8 +57,7 @@ function nextSite(fresh: boolean, removed: readonly string[]) {
 }
 
 function siteUntouched(storage: KeyValueStorage, store: PageStore): boolean {
-  const text = storage.getItem(SITE_KEY);
-  return text === null || text === JSON.stringify(migratedSite(store));
+  return untouchedSite(storage.getItem(SITE_KEY), store);
 }
 
 /**

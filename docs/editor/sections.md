@@ -23,11 +23,29 @@ A click on a section row selects the section (`useSectionSelect.ts`). Selection 
 saved.
 
 - The canvas draws a frame around exactly the section's blocks, with a tab "Section · name" and its own "Add
-  block" button. The section bar above the page shows the name, and its colour swatches and "Try another layout"
-  apply to that section.
+  block" button. The section bar at the section's top right shows the name, and its colour swatches and "Try
+  another layout" apply to that section.
 - Gaps inside the selected section are not drawn or hit while it is selected: the frame is chrome, and chrome wins
   (as for a selected block, see `spacing.md`).
 - Selecting a block or a gap, Escape and a click on the page background clear it.
+
+## Where the bar sits
+
+The section bar (R57; `ui/SectionAnchor.tsx`, `model/sectionBarPlace.ts`) sits on the canvas at the top right of
+the section it acts on, 12 screen px inside the section's edges, and scrolls with it. While a section's top is
+scrolled out of view the bar sticks 12 px below the top of the canvas view (CSS `position: sticky` inside an anchor
+box over the section's span), but it never leaves the section: as the section's bottom comes up, the bar is pushed
+up with it, and the next section's bar takes over when the current section changes.
+
+- It keeps clear of the selected block's chrome (the tab above it, the + buttons and handles around it) and of a
+  selected gap: if one of them is in the bar's column at the section's right, the bar uses the first free stretch
+  of that column that holds it; if none does, it moves left of them. Only on a section too short for the bar (a
+  page zoomed far out) can it overlap the section's content or chrome.
+- It is hidden while a block is dragged, and is not drawn in Preview.
+- In a narrow canvas it shrinks to fit: the name is cut short and "Try another layout" folds into its icon.
+
+`e2e/builder-09-section-anchor.cjs` checks this at page widths 390, 820 and 1440, at every device size and in an
+820 px window, at a stop in every section and in a sweep of the scroll.
 
 ## Which section the bar names
 

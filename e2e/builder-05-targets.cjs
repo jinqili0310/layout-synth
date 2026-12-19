@@ -31,9 +31,12 @@ const geometry = async (page) => (await drawn(page)).map((b) => `${b.id} ${b.x} 
 const count = (page, id) => page.getByTestId(id).count();
 const cuesLeft = async (page) => (await count(page, 'target-map')) + (await count(page, 'move-preview')) + (await count(page, 'drop-slot')) + (await count(page, 'drop-spot'));
 
+/** Presses `id` at its middle, or at its left quarter where the section bar (R57, at the section's top right) covers the middle. */
 async function press(page, id) {
   const b = await boxOf(page, id).boundingBox();
-  const start = { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 30) };
+  const y = b.y + Math.min(b.height / 2, 30);
+  const covered = await page.evaluate(([x, py]) => document.elementFromPoint(x, py)?.closest('.section-anchor') != null, [b.x + b.width / 2, y]);
+  const start = { x: b.x + b.width / (covered ? 4 : 2), y };
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + 6, start.y + 6, { steps: 2 });

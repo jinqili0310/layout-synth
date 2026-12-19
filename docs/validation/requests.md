@@ -69,6 +69,8 @@ Gate runs, red/green evidence and the live-site runs are listed under [Gates](#g
 | R54 | Site panel spacing looks bad | builder-07-sidebars | Pass | |
 | R55 | Left and right sidebar widths adjustable | builder-07-sidebars, builder-08-toolbar (new) | Pass (fixed) | Builder/08 fixes the toolbar running past an 820 px window (backlog a). |
 | R56 | Final e2e and validation, backlog, video, deploy | This table; Gates; the PR | Pass | |
+| R57 | Section bar at the top right of the section it controls | builder-09-section-anchor (new) | Pass (fixed) | Added on builder/09-section-anchor: 1 of 12 pass on 9e8a667, 12 of 12 after. Shown for the selected or current section, not on hover. |
+| R60 | Every page has a footer by default, like the top | builder-09-footer (new) | Pass (fixed) | Added on builder/09-section-anchor: 4 of 7 pass on 9e8a667, 7 of 7 after. |
 
 ## Gates
 

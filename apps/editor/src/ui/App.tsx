@@ -184,6 +184,7 @@ export function App() {
     onSlash: slashHandler(site, editing, ui), site, liveResize: watches.resize,
   }, liveDrag.view?.byId ?? cv.byId);
   const selected = doc.blocks.find((b) => b.id === editing.selectedId);
+  const barSpan = sections.spans.find((s) => s.key === sections.key);
   const addBlock = (kind: AddKind, slot?: number, picture?: string, made?: DocBlock): void => {
     editing.edits.add(kind, slot, picture, made);
     if (!TYPED_KINDS.has(kind) && kind !== 'divider') ui.showTab('block');
@@ -228,12 +229,12 @@ export function App() {
       />
       <main className="workspace">
         {(editing.notice ?? exporter.error) && <div className="banner" role="alert">{editing.notice ?? exporter.error}</div>}
-        {doc.blocks.length > 0 && <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} picking={tryAnother.picker.key !== undefined} opener={tryAnother.opener} onTone={sections.setTone} onAnother={() => tryAnother.picker.open(sections.key)} />}
         <Canvas
           placement={tryAnother.placement} blocks={tryAnother.blocks} preview={tryAnother.layer.frame?.key} placeholders={derived.placeholders} captions={derived.captions} editingId={editing.editingId} scale={cv.scale} bands={sections.bands} tones={sections.tones} pack={pack}
           drawAll={view.drawAll} outlines={dev.on && view.outlines} selectedId={editing.selectedId} foldHeight={view.foldHeight} backToTop={site.site.backToTop} reveal={panels.reveal}
           empty={<EmptyPage onAdd={() => editing.edits.add('text')} />}
           pageLayer={layers.pageLayer} screenLayer={layers.screenLayer} sectionLayer={sectionChrome.layer} sectionArea={sectionChrome.area}
+          sectionBar={barSpan && !exporter.previewing ? { span: barSpan, bar: <SectionBar name={sections.name} tone={sections.tone} pack={pack} canTry={sections.canTry} picking={tryAnother.picker.key !== undefined} opener={tryAnother.opener} onTone={sections.setTone} onAnother={() => tryAnother.picker.open(sections.key)} /> } : undefined}
           drop={drop} dropContext={dropContext} subjectOf={subjectOf} heuristicKey={heuristicKey(doc.heuristic)} live={liveDrag} movePreview={watches.move} addPreview={watches.add} gaps={gaps.props}
           onSelect={editing.select} onEdit={editing.edit} tips={links.tips} onBackground={() => { editing.select(undefined); gaps.clear(); section.clear(); }} onPanelWidth={cv.onPanelWidth} onView={sections.onView}
         />

@@ -16,7 +16,7 @@ import { boxesInView, type PlacedBox, type Placement } from '../model/geometry';
 import type { SectionTone } from '../model/doc';
 import type { Pack } from '../theme/packs';
 import type { Placeholder } from '../model/page';
-import { bottomPadding, type Band } from '../model/sections';
+import { bottomPadding, type Band, type SectionSpan } from '../model/sections';
 import type { ScrollView } from '../model/readingSection';
 import type { Area, GapRect } from '../model/gaps';
 import type { Steps } from '../model/spacing';
@@ -26,6 +26,7 @@ import { BackToTopMarker } from './BackToTopMarker';
 import { GapLayer } from './GapLayer';
 import { MoveLayer } from './MoveLayer';
 import { PageBoxes } from './PageBoxes';
+import { SectionAnchor } from './SectionAnchor';
 import { useBlockMove } from './useBlockMove';
 import { useGapDrag } from './useGapDrag';
 import type { AddPreview, MovePreview, SpacingPreview } from './liveWatch';
@@ -65,6 +66,8 @@ export interface CanvasProps {
   /** Section chrome (SectionChrome.tsx), drawn under the selection chrome; `sectionArea` keeps gaps out of it. */
   sectionLayer?: ReactNode;
   sectionArea?: Area;
+  /** The section bar (SectionBar.tsx), anchored to the top right of the section it acts on (R57). */
+  sectionBar?: { span: SectionSpan; bar: ReactNode };
   drop: DropActions;
   /** Where blocks may be dropped (undefined before the page is laid out), and what a block is as a drop. */
   dropContext: DropContext | undefined;
@@ -186,7 +189,7 @@ export function Canvas(props: CanvasProps) {
   };
   const onClickEdit = useCallback((id: string, chip?: number) => grabbed.current === id && onEdit(id, chip), [onEdit]);
   const onBackground = (e: MouseEvent<HTMLElement>): void => {
-    if (!(e.target instanceof Element) || !e.target.closest('.lp-hit, .chrome, .lp-editor, .gap-hit')) props.onBackground();
+    if (!(e.target instanceof Element) || !e.target.closest('.lp-hit, .chrome, .lp-editor, .gap-hit, .section-bar')) props.onBackground();
   };
 
   return (
@@ -218,6 +221,11 @@ export function Canvas(props: CanvasProps) {
           />}
           <LiveMark live={props.live} />
           {!previewing && props.sectionLayer}
+          {props.sectionBar && (
+            <SectionAnchor span={props.sectionBar.span} width={w} scale={scale} view={{ top: view.top - GUTTER, bottom: view.top - GUTTER + view.height }}
+              selected={boxes.find((b) => b.id === props.selectedId)} gap={gaps.selected} dragging={(move.view ?? drop.view) !== undefined || props.live?.active === true}
+            >{props.sectionBar.bar}</SectionAnchor>
+          )}
           {!previewing && props.screenLayer}
           <MoveLayer placement={placement} scale={scale} heuristicKey={props.heuristicKey} view={move.view ?? drop.view} after={move.after}
             preview={props.movePreview?.shown} range={drawAll ? undefined : { top, bottom }}
