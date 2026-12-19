@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
+import { TipLayer } from './ui/Tip';
 import './ui/app.css';
 import './ui/panels.css';
 import './ui/items.css';
@@ -13,4 +14,4 @@ import './ui/page.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root is missing from index.html');
-createRoot(root).render(<StrictMode><App /></StrictMode>);
+createRoot(root).render(<StrictMode><App /><TipLayer /></StrictMode>);

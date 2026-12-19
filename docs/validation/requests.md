@@ -71,6 +71,7 @@ Gate runs, red/green evidence and the live-site runs are listed under [Gates](#g
 | R56 | Final e2e and validation, backlog, video, deploy | This table; Gates; the PR | Pass | |
 | R57 | Section bar at the top right of the section it controls | builder-09-section-anchor (new) | Pass (fixed) | Added on builder/09-section-anchor: 1 of 12 pass on 9e8a667, 12 of 12 after. Shown for the selected or current section, not on hover. |
 | R60 | Every page has a footer by default, like the top | builder-09-footer (new) | Pass (fixed) | Added on builder/09-section-anchor: 4 of 7 pass on 9e8a667, 7 of 7 after. |
+| R61 | No overlap: the section bar and tooltips never cover content or other chrome | builder-10-chrome-overlap (new) | Pass (fixed) | Added on builder/10-chrome-overlap: 1 of 13 pass on 6d17bf3, 13 of 13 after. In dense layouts the bar folds into a rail beside the page, with its name as a tooltip. |
 
 ## Gates
 

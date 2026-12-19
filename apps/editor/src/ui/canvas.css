@@ -72,14 +72,23 @@
 .resize-dot-right { right: -9px; }
 
 /*
- * Section bar (SectionAnchor.tsx, R57): at the top right of the section it acts on, sticky while the section scrolls.
- * Sticky offsets count from inside the canvas's 32 px padding, so -20px keeps the bar 12 px from the visible edge.
+ * Section bar (SectionAnchor.tsx, R57, R61): next to the section it acts on, clear of blocks and chrome, sticky in a
+ * tall section. Sticky offsets count from inside the canvas's 32 px padding, so -20px keeps the bar 12 px from the
+ * visible edge. Beside the page, the bar sits at its region's left, next to the page.
  */
 .section-anchor { position: absolute; z-index: 3; box-sizing: border-box; container-type: inline-size; pointer-events: none; }
 .section-anchor.dragging { visibility: hidden; }
 .section-bar-slot {
   position: sticky; top: -20px; right: -20px; width: max-content; max-width: calc(100% - 24px); margin: 12px 12px 12px auto; pointer-events: auto;
 }
+.section-anchor[data-where='beside'] .section-bar-slot { margin-left: 12px; margin-right: auto; }
+/* Folded into a rail in the margin right of the page (R61): colours and button stacked, the name as a tooltip. */
+.section-anchor[data-where='rail'] .section-bar-slot { width: 28px; max-width: none; margin: 12px 0; }
+.section-anchor[data-where='rail'] .section-bar { flex-direction: column; gap: 6px; width: 28px; height: auto; padding: 6px 0; }
+.section-anchor[data-where='rail'] .swatches { flex-direction: column; }
+.section-anchor[data-where='rail'] .section-label, .section-anchor[data-where='rail'] .try-label { display: none; }
+.section-anchor[data-where='rail'] .section-sep { width: 16px; height: 1px; }
+.section-anchor[data-where='rail'] .section-bar .btn { justify-content: center; width: 24px; height: 24px; padding: 0; }
 .section-bar {
   display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px; max-width: 100%; box-sizing: border-box;
   border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); font-size: 12px;
@@ -242,3 +251,9 @@ body.dragging-gap.gap-axis-x:not(.move-blocked), body.dragging-gap.gap-axis-x:no
 .lp-live .move-source { display: none; }
 .lp-live .preview-box { border-color: transparent; background: none; }
 .lp-live .target-map { opacity: 0.45; }
+
+/* Chrome tooltips (Tip.tsx, R61): placed in the window by script, hidden until placed. */
+.tip {
+  position: fixed; z-index: 1000; left: 0; top: 0; max-width: 260px; padding: 4px 8px; border-radius: 6px; background: #18181b; color: #fff;
+  font: 12px/1.4 system-ui, sans-serif; pointer-events: none; visibility: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
