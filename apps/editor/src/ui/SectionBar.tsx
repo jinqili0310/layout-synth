@@ -26,19 +26,19 @@ export function toneLabel(tone: SectionTone, pack: Pack): string {
 
 export function SectionBar({ name, tone, pack, canTry, picking, opener, onTone, onAnother }: SectionBarProps) {
   return (
-    <div className="section-bar" data-testid="section-bar">
-      <span className="section-label" data-testid="section-bar-name" title={name}>{`Section · ${name}`}</span>
+    <div className="section-bar" data-testid="section-bar" data-tip={`Section · ${name}`}>
+      <span className="section-label" data-testid="section-bar-name">{`Section · ${name}`}</span>
       <div className="swatches" role="radiogroup" aria-label="Section colour">
         {SECTION_TONES.map((t) => (
           <button
-            key={t} type="button" role="radio" aria-checked={t === tone} aria-label={toneLabel(t, pack)} title={toneLabel(t, pack)}
+            key={t} type="button" role="radio" aria-checked={t === tone} aria-label={toneLabel(t, pack)} data-tip={toneLabel(t, pack)}
             className={t === tone ? `swatch swatch-${t} on` : `swatch swatch-${t}`} data-testid={`swatch-${t}`} onClick={() => onTone(t)}
             style={{ background: schemeColours(pack, t).bg }}
           />
         ))}
       </div>
       <span className="section-sep" />
-      <button ref={opener} type="button" className="btn ghost" data-testid="try-another" aria-label="Try another layout" aria-haspopup="dialog" aria-expanded={picking} title="Try another layout" disabled={!canTry} onClick={onAnother}>
+      <button ref={opener} type="button" className="btn ghost" data-testid="try-another" aria-label="Try another layout" aria-haspopup="dialog" aria-expanded={picking} data-tip="Try another layout" disabled={!canTry} onClick={onAnother}>
         <Icon name="shuffle" size={14} /><span className="try-label">Try another layout</span>
       </button>
     </div>

@@ -223,7 +223,7 @@ export function Canvas(props: CanvasProps) {
           {!previewing && props.sectionLayer}
           {props.sectionBar && (
             <SectionAnchor span={props.sectionBar.span} width={w} scale={scale} view={{ top: view.top - GUTTER, bottom: view.top - GUTTER + view.height }}
-              selected={boxes.find((b) => b.id === props.selectedId)} gap={gaps.selected} dragging={(move.view ?? drop.view) !== undefined || props.live?.active === true}
+              boxes={boxes} gap={gaps.selected} dragging={(move.view ?? drop.view) !== undefined || props.live?.active === true}
             >{props.sectionBar.bar}</SectionAnchor>
           )}
           {!previewing && props.screenLayer}

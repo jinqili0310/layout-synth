@@ -1,13 +1,15 @@
 /**
  * The section bar sits at the top right of the section it acts on (R57; docs/editor/sections.md), not in one fixed
  * place above the canvas. On the starter's home page:
- *   1. at page widths 390, 820 and 1440, at a stop in every section and in a top-to-bottom sweep, the bar's box is
- *      inside the box of the section it names, 12 px in from that section's right edge (or the canvas's, if that is
- *      nearer) and 12 px below its top, or below the top of the canvas while the section's top is scrolled away, but
- *      never past the section's bottom; the outline's "you are here" row names the same section (R25);
+ *   1. at page widths 390, 820 and 1440, at a stop in every section and in a top-to-bottom sweep, the bar is by the
+ *      section it names and the outline's "you are here" row names the same section (R25). Where the section has room
+ *      at its top right (data-where="inside"), the bar's box is inside the section's box, 12 px in from its right edge
+ *      (or the canvas's, if that is nearer) and 12 px below its top, or below the top of the canvas while the
+ *      section's top is scrolled away, but never past the section's bottom. Where it has not (R61), the bar is just
+ *      outside the section (above, below, beside the page or the nearest free strip) and covers no block;
  *   2. the same holds at the phone, tablet and desktop device sizes, and in a window 820 px wide (page width 390);
  *   3. with a block selected at the section's top right, the bar keeps clear of its selection chrome and the
- *      toolbar, and is still inside the section;
+ *      toolbar;
  *   4. the bar is not shown in Preview, and is hidden while a block is being dragged.
  * A section's box is taken from what is drawn, not from the bar's own anchor: the page's left and right edges, and
  * from halfway between its blocks and the previous section's to halfway between its blocks and the next one's (the
@@ -53,10 +55,14 @@ const geometry = (page) => page.evaluate(() => {
   const barEl = document.querySelector('[data-testid=section-bar]');
   const bar = barEl && barEl.getBoundingClientRect().width > 0 && getComputedStyle(barEl).visibility !== 'hidden' ? R(barEl) : null;
   const marked = [...document.querySelectorAll('[data-testid=outline-section-row][data-current]')].map((el) => el.closest('[data-testid=outline-section]')?.dataset.section);
-  return { view, sections, bar, name: document.querySelector('[data-testid=section-bar-name]')?.textContent ?? '', marked, scrollTop: canvas.scrollTop, max: canvas.scrollHeight - canvas.clientHeight };
+  const where = document.querySelector('[data-testid=section-anchor]')?.dataset.where ?? '';
+  const blocks = [...document.querySelectorAll('[data-testid=page] .lp-box')].map(R).filter((b) => b.right > b.left);
+  return { view, sections, bar, where, blocks, name: document.querySelector('[data-testid=section-bar-name]')?.textContent ?? '', marked, scrollTop: canvas.scrollTop, max: canvas.scrollHeight - canvas.clientHeight };
 });
 
 const fmt = (r) => r ? `[${[r.left, r.top, r.right, r.bottom].map(Math.round).join(',')}]` : 'none';
+
+const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /** Fails unless the bar is anchored at the top right of the section it names (see the header). Returns that section. */
 function expectAnchored(g, where) {
@@ -64,12 +70,20 @@ function expectAnchored(g, where) {
   const s = g.sections.find((x) => g.name === `Section · ${x.name}` || g.name === `${x.name} · every page`);
   expect(s, `${where}: the bar names "${g.name}", no drawn section has that name`);
   const b = g.bar;
-  const inside = b.left >= s.left - SLACK && b.right <= s.right + SLACK && b.top >= s.top - SLACK && b.bottom <= s.bottom + SLACK;
-  expect(inside, `${where}: bar ${fmt(b)} is not inside section "${s.name}" ${fmt(s)}`);
-  const right = Math.min(s.right, g.view.right) - INSET;
-  expect(Math.abs(b.right - right) <= SLACK, `${where}: bar right ${Math.round(b.right)}, expected ${Math.round(right)} (section "${s.name}" ${fmt(s)})`);
-  const top = Math.min(Math.max(s.top, g.view.top) + INSET, s.bottom - INSET - (b.bottom - b.top));
-  expect(Math.abs(b.top - top) <= SLACK, `${where}: bar top ${Math.round(b.top)}, expected ${Math.round(top)} (section "${s.name}" ${fmt(s)}, view top ${Math.round(g.view.top)})`);
+  const covered = g.blocks.find((x) => overlaps(b, x));
+  expect(!covered, `${where}: bar ${fmt(b)} (${g.where}) covers a block ${fmt(covered)}`);
+  if (g.where === 'inside') {
+    const inside = b.left >= s.left - SLACK && b.right <= s.right + SLACK && b.top >= s.top - SLACK && b.bottom <= s.bottom + SLACK;
+    expect(inside, `${where}: bar ${fmt(b)} is not inside section "${s.name}" ${fmt(s)}`);
+    const right = Math.min(s.right, g.view.right) - INSET;
+    expect(Math.abs(b.right - right) <= SLACK, `${where}: bar right ${Math.round(b.right)}, expected ${Math.round(right)} (section "${s.name}" ${fmt(s)})`);
+    const top = Math.min(Math.max(s.top, g.view.top) + INSET, s.bottom - INSET - (b.bottom - b.top));
+    expect(Math.abs(b.top - top) <= SLACK, `${where}: bar top ${Math.round(b.top)}, expected ${Math.round(top)} (section "${s.name}" ${fmt(s)}, view top ${Math.round(g.view.top)})`);
+  } else {
+    const h = b.bottom - b.top;
+    const near = b.bottom >= s.top - 2 * h && b.top <= s.bottom + 2 * h;
+    expect(near, `${where}: bar ${fmt(b)} (${g.where}) is not by section "${s.name}" ${fmt(s)}`);
+  }
   expect(g.marked.length === 1 && g.marked[0] === s.key, `${where}: outline marks [${g.marked.join(', ')}], the bar is on "${s.key}"`);
   return s;
 }
@@ -108,7 +122,6 @@ const chromeBox = (page, id) => page.evaluate((blockId) => {
   return { box, parts: parts.length, toolbar: { left: toolbar.left, top: toolbar.top, right: toolbar.right, bottom: toolbar.bottom } };
 }, id);
 
-const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 async function main() {
   const { url, stop } = await startEditor();
@@ -148,7 +161,8 @@ async function main() {
       await scrollTo(page, Math.round(g0.scrollTop + tall.top - g0.view.top + 200));
       const g = await geometry(page);
       const s = expectAnchored(g, `"${tall.name}" scrolled 200 px past its top`);
-      expect(s.top < g.view.top && Math.abs(g.bar.top - (g.view.top + INSET)) <= SLACK, `bar top ${Math.round(g.bar.top)}, view top ${Math.round(g.view.top)}`);
+      expect(s.top < g.view.top && Math.abs(g.bar.top - (g.view.top + INSET)) <= SLACK, `bar top ${Math.round(g.bar.top)} (${g.where}), view top ${Math.round(g.view.top)}`);
+      expect(g.bar.bottom <= s.bottom, `bar ${fmt(g.bar)} runs past the bottom of "${s.name}" ${fmt(s)}`);
       if (!before) await shoot(page, 'sticky-390.png');
       return `"${s.name}" top ${Math.round(s.top - g.view.top)} px above the view; bar ${Math.round(g.bar.top - g.view.top)} px below it`;
     });
@@ -181,10 +195,7 @@ async function main() {
       await settled(page);
       const g = await geometry(page);
       expect(g.bar, 'no section bar');
-      const s = g.sections.find((x) => g.name === `Section · ${x.name}`);
-      expect(s, `the bar names "${g.name}"`);
-      const inside = g.bar.left >= s.left - SLACK && g.bar.right <= s.right + SLACK && g.bar.top >= s.top - SLACK && g.bar.bottom <= s.bottom + SLACK;
-      expect(inside, `bar ${fmt(g.bar)} is not inside "${s.name}" ${fmt(s)}`);
+      expectAnchored(g, 'with "A fresh cup" selected');
       const c = await chromeBox(page, id);
       expect(!overlaps(g.bar, c.box), `bar ${fmt(g.bar)} covers the selection chrome ${fmt(c.box)}`);
       expect(!overlaps(g.bar, c.toolbar), `bar ${fmt(g.bar)} covers the toolbar ${fmt(c.toolbar)}`);

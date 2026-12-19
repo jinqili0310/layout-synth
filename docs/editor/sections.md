@@ -37,15 +37,29 @@ scrolled out of view the bar sticks 12 px below the top of the canvas view (CSS 
 box over the section's span), but it never leaves the section: as the section's bottom comes up, the bar is pushed
 up with it, and the next section's bar takes over when the current section changes.
 
-- It keeps clear of the selected block's chrome (the tab above it, the + buttons and handles around it) and of a
-  selected gap: if one of them is in the bar's column at the section's right, the bar uses the first free stretch
-  of that column that holds it; if none does, it moves left of them. Only on a section too short for the bar (a
-  page zoomed far out) can it overlap the section's content or chrome.
+- It never covers block content or other editor chrome (R61): the blocks of its section, the selected block's
+  outline, tab, + buttons and handles, a selected gap, and the Menu links popover. It takes the first of these
+  places that is free:
+  1. **inside** the section's top right, in the first free stretch of its right column (sticky as above);
+  2. **above** the section's top edge, right-aligned on the line of the selection tab;
+  3. **below** the section's bottom edge, only when that place shows (not while the section's top is scrolled away,
+     nor past the view's bottom);
+  4. **beside** the page, in the canvas to the page's right, when the canvas is wide enough;
+  5. **rail**: folded into a 28 px vertical strip in the gutter just right of the page, with the swatches in a
+     column; the section's name then shows as a tooltip;
+  6. otherwise the nearest free spot.
+  While the section's top is scrolled out of view, the same order is tried against the visible part of the
+  section, so the bar stays on screen. `data-where` on `section-anchor` names the place.
+- Its tooltips (and the swatches' and "Try another layout"'s) come from `ui/Tip.tsx`, not the browser's `title`:
+  they sit under the control, flip above it near the window's bottom, and are clamped inside the window.
 - It is hidden while a block is dragged, and is not drawn in Preview.
 - In a narrow canvas it shrinks to fit: the name is cut short and "Try another layout" folds into its icon.
 
 `e2e/builder-09-section-anchor.cjs` checks this at page widths 390, 820 and 1440, at every device size and in an
-820 px window, at a stop in every section and in a sweep of the scroll.
+820 px window, at a stop in every section and in a sweep of the scroll. `e2e/builder-10-chrome-overlap.cjs` checks
+that the bar covers no block and no chrome for the top, a middle section and the footer in a 1180 px window, at page
+widths 390, 820, 1180 and 1440, zoomed out to 18% or less, at scroll stops every 200 px and on the website sample, and that its tooltips stay
+inside the window.
 
 ## Which section the bar names
 
