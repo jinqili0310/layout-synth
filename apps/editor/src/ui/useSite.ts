@@ -29,7 +29,7 @@ export interface SiteState {
 
 /** The stored site and its reader and writer for the page history; call before useDocuments. */
 export function useSiteStore(storage: KeyValueStorage): SiteStore {
-  const [site, setSiteState] = useState<Site>(() => loadSite(storage, new PageStore(storage)));
+  const [site, setSiteState] = useState<Site>(() => loadSite(storage, new PageStore(storage), window.location.search));
   const siteRef = useRef(site);
   useEffect(() => {
     saveSite(storage, siteRef.current);

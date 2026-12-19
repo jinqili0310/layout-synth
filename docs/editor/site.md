@@ -125,7 +125,9 @@ optional. The top and footer are edited once and shown on every page, on the can
   when every item names a page ("Contact us" links Contact with that label), and the rest is the info `text`.
 - `site-top` and `site-footer` are reserved: a pasted or loaded block with either id gets a fresh one.
 - **Every page has a top and a footer by default (R60).** `defaultSite(name)` starts with the top on and
-  `newFooter(name)` in the footer's inverse section colour, like the starter (which is unchanged).
+  `newFooter(name)` in the footer's inverse section colour, like the starter (which is unchanged). The one
+  exception is the engine explainer fixture (`?sample=engine`, for developers and the engine e2e scripts): with
+  no stored site it keeps the bare site it always had, no top and no footer.
 - **Stored** in localStorage under `layout-editor:site`, next to the pages. A browser with pages saved before
   sites existed gets `defaultSite`, named after the first saved menu bar's brand (else "My site"), so the top and
   footer are on. A page that has its own menu bar first (or its own footer last) keeps it, and the site's is not

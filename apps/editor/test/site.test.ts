@@ -120,6 +120,13 @@ describe('site storage', () => {
     expect(loadSite(storage, store)).toEqual(off);
   });
 
+  it('keeps the engine explainer fixture (?sample=engine) bare: no top and no footer', () => {
+    const storage = new MemoryStorage();
+    const store = new PageStore(storage);
+    expect(loadSite(storage, store, '?sample=engine')).toEqual({ name: 'My site', top: false });
+    expect(loadSite(new MemoryStorage(), store, '?w=1280')).toEqual(migratedSite(store));
+  });
+
   it("gives a pasted block that uses a site block's id a fresh id", () => {
     const doc = readDoc({ ...emptyDoc('x', 'X'), blocks: [{ id: SITE_TOP, kind: 'text', text: 'hi' }] });
     expect(doc?.blocks[0]?.id).not.toBe(SITE_TOP);

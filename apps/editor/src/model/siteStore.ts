@@ -102,6 +102,12 @@ export function migratedSite(pages: PageStore): Site {
   return defaultSite(brandOf(pages));
 }
 
+/**
+ * The engine explainer (`?sample=engine`) is a developer fixture, not a merchant site: with no stored site it keeps
+ * the bare site it always had, no top and no footer, so the engine e2e scripts see only the sample's own blocks.
+ */
+const isEngineSample = (search: string): boolean => new URLSearchParams(search).get('sample') === 'engine';
+
 /** A site saved before R60 with no footer, with the default one (inverse, as a new site's); the same site otherwise. */
 export function withDefaultFooter(site: Site): Site {
   if (site.footer) return site;
@@ -144,10 +150,10 @@ function footerMigrationDue(storage: KeyValueStorage): boolean {
   return true;
 }
 
-export function loadSite(storage: KeyValueStorage, pages: PageStore): Site {
+export function loadSite(storage: KeyValueStorage, pages: PageStore, search = ''): Site {
   const stored = storedSite(storage);
   const due = footerMigrationDue(storage);
-  if (!stored) return migratedSite(pages);
+  if (!stored) return isEngineSample(search) ? { name: brandOf(pages), top: false } : migratedSite(pages);
   const columns = withColumns(stored, pages);
   const site = due ? withDefaultFooter(columns) : columns;
   if (site !== stored) saveSite(storage, site);
